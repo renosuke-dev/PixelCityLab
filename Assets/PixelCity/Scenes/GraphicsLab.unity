@@ -467,11 +467,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4073517395894918957, guid: f3746d9a9be26304a9126390b2210528, type: 3}
       propertyPath: yaw
-      value: 31.5
+      value: 30
       objectReference: {fileID: 0}
     - target: {fileID: 4073517395894918957, guid: f3746d9a9be26304a9126390b2210528, type: 3}
       propertyPath: zoom
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5231946574446361025, guid: f3746d9a9be26304a9126390b2210528, type: 3}
       propertyPath: field of view
