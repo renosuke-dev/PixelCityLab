@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace PixelCity.EditorTools
+{
+    /// <summary>箱のどの面を作るか。Front は -Z、Back は +Z、Left は -X、Right は +X。</summary>
+    [Flags]
+    public enum BoxFaces
+    {
+        None = 0,
+        Front = 1,
+        Back = 2,
+        Left = 4,
+        Right = 8,
+        Top = 16,
+        Bottom = 32,
+        Sides = Front | Back | Left | Right,
+        All = Sides | Top | Bottom,
+    }
+
+    /// <summary>
+    /// メッシュを組み立てる補助。
+    /// UVは「1unit＝テクスチャ1枚分（64ドット）」で付ける。マテリアルのTilingは(1,1)のまま使う前提。
+    /// 面のUVは面の位置から求めるので、同じ平面上の面どうしは模様がつながる。
+    /// </summary>
+    public class PixelMeshBuilder
+    {
+        readonly List<Vector3> _vertices = new List<Vector3>();
+        readonly List<Vector3> _normals = new List<Vector3>();
+        readonly List<Vector2> _uvs = new List<Vector2>();
+        readonly List<int>[] _triangles;
+
+        public PixelMeshBuilder(int submeshCount)
+        {
+            _triangles = new List<int>[submeshCount];
+            for (int i = 0; i < submeshCount; i++) _triangles[i] = new List<int>();
+        }
+
+        /// <summary>4点の面を追加する。p0→p1→p2→p3 は面の外周の順。normal の側を表にする。</summary>
+        public void AddQuad(int submesh, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3,
+            Vector2 uv0, Vector2 uv1, Vector2 uv2, Vector2 uv3, Vector3 normal)
+        {
+            normal = normal.normalized;
+            int i = _vertices.Count;
+            _vertices.Add(p0); _vertices.Add(p1); _vertices.Add(p2); _vertices.Add(p3);
+            _uvs.Add(uv0); _uvs.Add(uv1); _uvs.Add(uv2); _uvs.Add(uv3);
+            for (int k = 0; k < 4; k++) _normals.Add(normal);
+
+            var tris = _triangles[submesh];
+            // Unityは「表から見て時計回り」が表。外積が normal と同じ向きなら時計回り。
+            if (Vector3.Dot(Vector3.Cross(p1 - p0, p2 - p0), normal) >= 0f)
+            {
+                tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+                tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
+            }
+            else
+            {
+                tris.Add(i); tris.Add(i + 2); tris.Add(i + 1);
+                tris.Add(i); tris.Add(i + 3); tris.Add(i + 2);
+            }
+        }
+
+        /// <summary>3点の面を追加する。</summary>
+        public void AddTriangle(int submesh, Vector3 p0, Vector3 p1, Vector3 p2,
+            Vector2 uv0, Vector2 uv1, Vector2 uv2, Vector3 normal)
+        {
+            normal = normal.normalized;
+            int i = _vertices.Count;
+            _vertices.Add(p0); _vertices.Add(p1); _vertices.Add(p2);
+            _uvs.Add(uv0); _uvs.Add(uv1); _uvs.Add(uv2);
+            for (int k = 0; k < 3; k++) _normals.Add(normal);
+
+            var tris = _triangles[submesh];
+            if (Vector3.Dot(Vector3.Cross(p1 - p0, p2 - p0), normal) >= 0f)
+            {
+                tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+            }
+            else
+            {
+                tris.Add(i); tris.Add(i + 2); tris.Add(i + 1);
+            }
+        }
+
+        /// <summary>
+        /// 長方形の面を追加する。origin は表から見た左下、right と up は辺のベクトル。
+        /// UVは左下が uvOrigin で、辺の長さ（unit）だけ増える。
+        /// </summary>
+        public void AddRect(int submesh, Vector3 origin, Vector3 right, Vector3 up, Vector2 uvOrigin, Vector3 normal)
+        {
+            float w = right.magnitude;
+            float h = up.magnitude;
+            AddQuad(submesh,
+                origin, origin + up, origin + up + right, origin + right,
+                uvOrigin, uvOrigin + new Vector2(0f, h), uvOrigin + new Vector2(w, h), uvOrigin + new Vector2(w, 0f),
+                normal);
+        }
+
+        /// <summary>
+        /// 軸にそろった箱を追加する。UVは面ごとに位置から付け、表から見て左右が反転しない向きにする。
+        /// </summary>
+        public void AddBox(int submesh, Vector3 min, Vector3 max, BoxFaces faces = BoxFaces.All)
+        {
+            Vector3 size = max - min;
+            if ((faces & BoxFaces.Front) != 0)
+                AddRect(submesh, new Vector3(min.x, min.y, min.z), Vector3.right * size.x, Vector3.up * size.y,
+                    new Vector2(min.x, min.y), Vector3.back);
+            if ((faces & BoxFaces.Back) != 0)
+                AddRect(submesh, new Vector3(max.x, min.y, max.z), Vector3.left * size.x, Vector3.up * size.y,
+                    new Vector2(-max.x, min.y), Vector3.forward);
+            if ((faces & BoxFaces.Right) != 0)
+                AddRect(submesh, new Vector3(max.x, min.y, min.z), Vector3.forward * size.z, Vector3.up * size.y,
+                    new Vector2(min.z, min.y), Vector3.right);
+            if ((faces & BoxFaces.Left) != 0)
+                AddRect(submesh, new Vector3(min.x, min.y, max.z), Vector3.back * size.z, Vector3.up * size.y,
+                    new Vector2(-max.z, min.y), Vector3.left);
+            if ((faces & BoxFaces.Top) != 0)
+                AddRect(submesh, new Vector3(min.x, max.y, min.z), Vector3.right * size.x, Vector3.forward * size.z,
+                    new Vector2(min.x, min.z), Vector3.up);
+            if ((faces & BoxFaces.Bottom) != 0)
+                AddRect(submesh, new Vector3(min.x, min.y, max.z), Vector3.right * size.x, Vector3.back * size.z,
+                    new Vector2(min.x, -max.z), Vector3.down);
+        }
+
+        /// <summary>方向に対応する箱の面。</summary>
+        public static BoxFaces FaceFor(Vector3 direction)
+        {
+            if (direction.x > 0.5f) return BoxFaces.Right;
+            if (direction.x < -0.5f) return BoxFaces.Left;
+            if (direction.z > 0.5f) return BoxFaces.Back;
+            if (direction.z < -0.5f) return BoxFaces.Front;
+            if (direction.y > 0.5f) return BoxFaces.Top;
+            return BoxFaces.Bottom;
+        }
+
+        /// <summary>組み立てた内容を mesh に書き込む（中身は置き換える）。</summary>
+        public void WriteTo(Mesh mesh)
+        {
+            mesh.Clear();
+            mesh.indexFormat = _vertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            mesh.SetVertices(_vertices);
+            mesh.SetNormals(_normals);
+            mesh.SetUVs(0, _uvs);
+            mesh.subMeshCount = _triangles.Length;
+            for (int i = 0; i < _triangles.Length; i++) mesh.SetTriangles(_triangles[i], i);
+            mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
+        }
+    }
+
+    /// <summary>生成物の保存の補助。再生成しても既存アセットを上書きし、GUIDと参照を保つ。</summary>
+    public static class PixelAssetUtil
+    {
+        public const string TextureFolder = "Assets/PixelCity/Art/Textures";
+        public const string ModelFolder = "Assets/PixelCity/Art/Models";
+        public const string MaterialFolder = "Assets/PixelCity/Materials";
+        public const string PrefabFolder = "Assets/PixelCity/Prefabs";
+
+        /// <summary>メッシュアセットを作る。既にあれば中身だけ書き換える。</summary>
+        public static Mesh SaveMesh(PixelMeshBuilder builder, string path)
+        {
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool isNew = mesh == null;
+            if (isNew) mesh = new Mesh();
+            mesh.name = Path.GetFileNameWithoutExtension(path);
+            builder.WriteTo(mesh);
+            if (isNew) AssetDatabase.CreateAsset(mesh, path);
+            else EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        /// <summary>
+        /// MeshFilter と MeshRenderer を持つPrefabを作る。既にあれば、メッシュとマテリアルだけ差し替える
+        /// （Prefabに後から足した部品や設定は残る）。
+        /// </summary>
+        public static GameObject SavePrefab(string prefabPath, Mesh mesh, Material[] materials)
+        {
+            bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+            GameObject root = exists
+                ? PrefabUtility.LoadPrefabContents(prefabPath)
+                : new GameObject(Path.GetFileNameWithoutExtension(prefabPath));
+            try
+            {
+                var filter = root.GetComponent<MeshFilter>();
+                if (filter == null) filter = root.AddComponent<MeshFilter>();
+                var renderer = root.GetComponent<MeshRenderer>();
+                if (renderer == null) renderer = root.AddComponent<MeshRenderer>();
+                filter.sharedMesh = mesh;
+                renderer.sharedMaterials = materials;
+                return PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            }
+            finally
+            {
+                if (exists) PrefabUtility.UnloadPrefabContents(root);
+                else UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        /// <summary>
+        /// 標準のURP Litマテリアルを用意する。無ければ作り、テクスチャを割り当てる。
+        /// 既にあるマテリアルは変更しない（手で調整した値を壊さないため）。
+        /// </summary>
+        public static Material EnsureLitMaterial(string materialName, string textureFileName)
+        {
+            string path = $"{MaterialFolder}/{materialName}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            material = new Material(shader) { name = materialName };
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TextureFolder}/{textureFileName}");
+            if (texture == null) Debug.LogWarning($"[PixelCity] テクスチャが見つかりません: {TextureFolder}/{textureFileName}");
+            material.SetTexture("_BaseMap", texture);
+            material.SetTexture("_MainTex", texture);
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", 0.1f); // つやを抑える（ドット絵の色を光の反射で白く飛ばさないため）
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+    }
+}
