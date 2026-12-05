@@ -189,14 +189,26 @@ namespace PixelCity
         {
             if (targetCamera == null) targetCamera = GetComponentInChildren<Camera>();
 #if UNITY_EDITOR
-            if (!Application.isPlaying && targetCamera != null)
-                UnityEditor.Undo.RecordObjects(new Object[] { this, transform, targetCamera, targetCamera.transform }, "固定アングル");
+            bool record = !Application.isPlaying && targetCamera != null;
+            var changed = record ? new Object[] { this, transform, targetCamera, targetCamera.transform } : null;
+            if (record) UnityEditor.Undo.RecordObjects(changed, "固定アングル");
 #endif
             ResetToHome();
             zoom = zoomValue;
             _zoomTarget = zoomValue;
             _zoomVelocity = 0f;
             Apply();
+#if UNITY_EDITOR
+            if (record)
+            {
+                // Undo.RecordObjects だけでは、Prefabのインスタンスの変更（シーンに保存される差分）が
+                // エディタのフレームの終わりまで記録されない。スクリプトから当てて同じ処理の中でシーンを保存すると
+                // 古い値が保存されるため、ここで記録を済ませ、シーンを未保存の状態にする。
+                UnityEditor.Undo.FlushUndoRecordObjects();
+                foreach (var o in changed) UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(o);
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+            }
+#endif
         }
     }
 }
