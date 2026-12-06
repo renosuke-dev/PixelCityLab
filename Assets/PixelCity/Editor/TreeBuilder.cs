@@ -60,14 +60,15 @@ namespace PixelCity.EditorTools
             // 葉の板は、絵1枚（cardPictureSize）をセル1つに当てるので倍率は付けない。
             body.SetUvScale(SubBark, PixelAssetUtil.UvScaleFor(spec.barkMaterial));
             body.SetUvScale(SubLeafCore, PixelAssetUtil.UvScaleFor(spec.leafMaterial));
+            var crown = Crown.From(spec);
             BuildTrunk(spec, body);
             foreach (var branch in spec.branches) BuildBranch(spec, branch, body);
-            foreach (var cluster in spec.clusters) BuildCore(spec, cluster, body);
+            foreach (var cluster in spec.clusters) BuildCore(spec, cluster, crown, body);
 
             var cards = new PixelMeshBuilder(1);
             if (spec.leafCards)
             {
-                for (int i = 0; i < spec.clusters.Count; i++) BuildCards(spec, spec.clusters[i], i, cards);
+                for (int i = 0; i < spec.clusters.Count; i++) BuildCards(spec, spec.clusters[i], i, crown, cards);
             }
 
             string specPath = AssetDatabase.GetAssetPath(spec);
@@ -197,9 +198,49 @@ namespace PixelCity.EditorTools
             }
         }
 
+        // ---- 樹冠全体の楕円体（陰影の法線を寄せる先） ----
+
+        struct Crown
+        {
+            public Vector3 center;
+            public Vector3 radii;
+            public float blend;
+
+            public static Crown From(TreeSpec spec)
+            {
+                var c = new Crown { blend = Mathf.Clamp01(spec.crownNormalBlend), center = spec.crownCenter, radii = spec.crownRadii };
+                if (c.radii.x > 1e-4f && c.radii.y > 1e-4f && c.radii.z > 1e-4f) return c;
+                // 自動：房の芯の外接する箱（水平の回転は、最も長い半径を全方向にとって安全側に見積もる）
+                var min = Vector3.positiveInfinity;
+                var max = Vector3.negativeInfinity;
+                foreach (var cl in spec.clusters)
+                {
+                    float h = Mathf.Max(cl.radii.x, cl.radii.z);
+                    var ext = new Vector3(h, cl.radii.y, h);
+                    min = Vector3.Min(min, cl.center - ext);
+                    max = Vector3.Max(max, cl.center + ext);
+                }
+                if (spec.clusters.Count == 0) { min = Vector3.zero; max = Vector3.one; }
+                c.center = (min + max) * 0.5f;
+                c.radii = (max - min) * 0.5f;
+                return c;
+            }
+
+            /// <summary>房ごとの法線 n（点 p）を、樹冠全体の楕円体の法線へ blend の割合だけ寄せる。</summary>
+            public Vector3 Blend(Vector3 n, Vector3 p)
+            {
+                if (blend <= 0f) return n;
+                Vector3 d = p - center;
+                var g = new Vector3(d.x / (radii.x * radii.x), d.y / (radii.y * radii.y), d.z / (radii.z * radii.z));
+                if (g.sqrMagnitude < 1e-8f) return n;
+                Vector3 r = Vector3.Lerp(n.normalized, g.normalized, blend);
+                return r.sqrMagnitude < 1e-8f ? n : r.normalized;
+            }
+        }
+
         // ---- 葉の房の芯 ----
 
-        static void BuildCore(TreeSpec spec, LeafClusterSpec cl, PixelMeshBuilder b)
+        static void BuildCore(TreeSpec spec, LeafClusterSpec cl, Crown crown, PixelMeshBuilder b)
         {
             int rings = Mathf.Max(3, spec.coreRings);
             int segs = Mathf.Max(5, spec.coreSegments);
@@ -218,18 +259,46 @@ namespace PixelCity.EditorTools
                 for (int si = 0; si < segs; si++)
                 {
                     Vector3 u00 = Unit(ri, si), u01 = Unit(ri, si + 1), u10 = Unit(ri + 1, si), u11 = Unit(ri + 1, si + 1);
-                    if (ri != 0) AddCoreTriangle(b, cl, rot, u00, u01, u11);          // 南極の帯は三角形1つ
-                    if (ri != rings - 1) AddCoreTriangle(b, cl, rot, u00, u11, u10);  // 北極の帯は三角形1つ
+                    if (ri != 0) AddCoreTriangle(spec, b, cl, crown, rot, u00, u01, u11);          // 南極の帯は三角形1つ
+                    if (ri != rings - 1) AddCoreTriangle(spec, b, cl, crown, rot, u00, u11, u10);  // 北極の帯は三角形1つ
                 }
             }
         }
 
-        static void AddCoreTriangle(PixelMeshBuilder b, LeafClusterSpec cl, Quaternion rot, Vector3 u0, Vector3 u1, Vector3 u2)
+        static void AddCoreTriangle(TreeSpec spec, PixelMeshBuilder b, LeafClusterSpec cl, Crown crown, Quaternion rot, Vector3 u0, Vector3 u1, Vector3 u2)
         {
             Vector3 p0 = EllipsoidPoint(cl, rot, u0), p1 = EllipsoidPoint(cl, rot, u1), p2 = EllipsoidPoint(cl, rot, u2);
             Vector3 n0 = EllipsoidNormal(cl, rot, p0), n1 = EllipsoidNormal(cl, rot, p1), n2 = EllipsoidNormal(cl, rot, p2);
             Vector3 face = (n0 + n1 + n2).normalized;
-            b.AddTriangle(SubLeafCore, p0, p1, p2, BoxUV(p0, face), BoxUV(p1, face), BoxUV(p2, face), n0, n1, n2, face);
+            Vector2 t0, t1, t2;
+            if (spec.coreUvMapping == CoreUvMapping.AxisBox)
+            {
+                t0 = BoxUV(p0, face); t1 = BoxUV(p1, face); t2 = BoxUV(p2, face);
+            }
+            else
+            {
+                // 三角形の面そのものに貼る（どの向きの面も1unit＝64ドット）。原点は房の中心（隣の三角形との模様のずれを小さくする）
+                Vector3 plane = Vector3.Cross(p1 - p0, p2 - p0);
+                if (Vector3.Dot(plane, face) < 0f) plane = -plane;
+                plane = plane.sqrMagnitude > 1e-12f ? plane.normalized : face;
+                t0 = FaceUV(p0, plane, cl.center); t1 = FaceUV(p1, plane, cl.center); t2 = FaceUV(p2, plane, cl.center);
+            }
+            b.AddTriangle(SubLeafCore, p0, p1, p2, t0, t1, t2,
+                crown.Blend(n0, p0), crown.Blend(n1, p1), crown.Blend(n2, p2), face);
+        }
+
+        /// <summary>
+        /// 面の向き n の平面に、位置 p を写したUV（1unit＝64ドット）。絵の縦は真上を面に写した向き、
+        /// 真上や真下を向いた面では +Z を写した向き。外から見て左右が反転しない向きにする。
+        /// </summary>
+        static Vector2 FaceUV(Vector3 p, Vector3 n, Vector3 origin)
+        {
+            Vector3 up = Vector3.ProjectOnPlane(Vector3.up, n);
+            if (up.sqrMagnitude < 0.01f) up = Vector3.ProjectOnPlane(Vector3.forward, n);
+            up.Normalize();
+            Vector3 right = Vector3.Cross(n, up).normalized;
+            Vector3 d = p - origin;
+            return new Vector2(Vector3.Dot(d, right), Vector3.Dot(d, up));
         }
 
         static Vector3 EllipsoidPoint(LeafClusterSpec cl, Quaternion rot, Vector3 unit)
@@ -258,7 +327,7 @@ namespace PixelCity.EditorTools
 
         // ---- 葉の板 ----
 
-        static void BuildCards(TreeSpec spec, LeafClusterSpec cl, int clusterIndex, PixelMeshBuilder b)
+        static void BuildCards(TreeSpec spec, LeafClusterSpec cl, int clusterIndex, Crown crown, PixelMeshBuilder b)
         {
             var rnd = new System.Random(spec.seed * 7919 + clusterIndex * 101);
             int count = cl.cardCount >= 0 ? cl.cardCount : spec.cardsPerCluster;
@@ -269,13 +338,13 @@ namespace PixelCity.EditorTools
                 float azimuth = start + i * GoldenAngle;
                 float t = (i + 0.2f + 0.6f * (float)rnd.NextDouble()) / count;
                 float elevation = Mathf.Lerp(spec.cardElevationRange.x, spec.cardElevationRange.y, t);
-                AddCard(spec, cl, azimuth, elevation, rnd, b);
+                AddCard(spec, cl, crown, azimuth, elevation, rnd, b);
             }
-            foreach (var extra in cl.extraCards) AddCard(spec, cl, extra.x, extra.y, rnd, b);
+            foreach (var extra in cl.extraCards) AddCard(spec, cl, crown, extra.x, extra.y, rnd, b);
         }
 
         /// <summary>方位（0°＝+Z、90°＝+X）と仰角の方向に、葉の板を1枚差し込む。</summary>
-        static void AddCard(TreeSpec spec, LeafClusterSpec cl, float azimuth, float elevation, System.Random rnd, PixelMeshBuilder b)
+        static void AddCard(TreeSpec spec, LeafClusterSpec cl, Crown crown, float azimuth, float elevation, System.Random rnd, PixelMeshBuilder b)
         {
             var rot = Quaternion.Euler(0f, cl.yaw, 0f);
             Vector3 dir = Quaternion.Euler(-elevation, azimuth, 0f) * Vector3.forward;
@@ -316,11 +385,19 @@ namespace PixelCity.EditorTools
             else
             {
                 // 面を外へ向けた板。絵の縦は、真上を板の面に写した向き（絵は外向きの軸のまわりに回さない）
+                // 上半分の板（面が水平より上を向く板）は、面の向きが cardFacingMinElevation より下なら、方位を変えずに上へ傾ける（位置は変えない）。
+                // 下半分の板は傾けない（傾けると、板の下半分が房の下へ垂れた平らな板に見えるため）
                 faceNormal = normal;
-                right = Vector3.Cross(Vector3.up, normal);
+                float facingElevation = Mathf.Asin(Mathf.Clamp(normal.y, -1f, 1f)) * Mathf.Rad2Deg;
+                if (facingElevation >= 0f && facingElevation < spec.cardFacingMinElevation)
+                {
+                    float e = spec.cardFacingMinElevation * Mathf.Deg2Rad;
+                    faceNormal = (horizontal * Mathf.Cos(e) + Vector3.up * Mathf.Sin(e)).normalized;
+                }
+                right = Vector3.Cross(Vector3.up, faceNormal);
                 if (right.sqrMagnitude < 1e-4f) right = Vector3.Cross(Vector3.up, horizontal);
                 right.Normalize();
-                up = Vector3.Cross(normal, right).normalized;
+                up = Vector3.Cross(faceNormal, right).normalized;
                 // 板を芯の中へ沈める深さ：板を真横から見たとき、葉先が芯の輪郭から protrusion だけ出る深さ
                 float r = Vector3.Distance(surface, cl.center);
                 float reach = (r + protrusion) * (r + protrusion) - foliage * foliage;
@@ -351,7 +428,8 @@ namespace PixelCity.EditorTools
             Vector3 p3 = center + right * h - up * h;
             b.AddQuad(0, p0, p1, p2, p3,
                 new Vector2(U(wx0), wy0), new Vector2(U(wx0), wy1), new Vector2(U(wx1), wy1), new Vector2(U(wx1), wy0),
-                EllipsoidNormal(cl, rot, p0), EllipsoidNormal(cl, rot, p1), EllipsoidNormal(cl, rot, p2), EllipsoidNormal(cl, rot, p3),
+                crown.Blend(EllipsoidNormal(cl, rot, p0), p0), crown.Blend(EllipsoidNormal(cl, rot, p1), p1),
+                crown.Blend(EllipsoidNormal(cl, rot, p2), p2), crown.Blend(EllipsoidNormal(cl, rot, p3), p3),
                 faceNormal);
         }
     }
