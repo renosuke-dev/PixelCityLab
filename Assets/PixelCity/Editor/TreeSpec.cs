@@ -174,15 +174,26 @@ namespace PixelCity.EditorTools
         [Range(-1f, 1f)] public float clumpDarkBelow = -0.25f;
         [Tooltip("暗い房にする内側の範囲。樹冠の楕円体の中心からの距離（0＝中心、1＝表面）がこれより小さければ暗い房")]
         [Range(0f, 1f)] public float clumpDarkInside = 0.55f;
+        [Tooltip("房の法線を上へ寄せる量（0＝樹冠の楕円体の法線のまま）。平たい植え込みで、下を向いた房が真っ暗になるのを防ぐ（2026-12-06 自然物の作り込み2）")]
+        [Min(0f)] public float clumpNormalUpBias;
         [Tooltip("奥行きのふくらみ（PixelBillboards.depthBulge）。重なった房の前後が、回したときに一度に入れ替わらないようにする。0で平らな板")]
         [Range(0f, 1.5f)] public float clumpDepthBulge = 0.6f;
         [Tooltip("房の板が影を落とす")] public bool clumpsCastShadows;
-        [Tooltip("房の板が影を受ける。ONにすると、見えない芯の影が房の板にも落ちる（板は芯の中にあるため）")] public bool clumpsReceiveShadows;
+        [Tooltip("（効かない。2026-12-06 自然物の作り込み2で確認）URP Lit では、房の板が影を受けるかは房のマテリアルの Receive Shadows で決まる。" +
+                 "PixelBillboards.receiveShadows にそのまま入れるが、描画には使われない。今の房のマテリアルは受ける設定（住宅の影がかかったときに房も暗くなる）")]
+        public bool clumpsReceiveShadows = true;
         [Tooltip("見えない芯（影の係）の大きさの倍率")] [Min(0.01f)] public float shadowCoreScale = 1f;
         [Tooltip("明るい房の絵（樹冠の上側と外側）。切り抜きの URP Lit")] public Material clumpBrightMaterial;
         [Tooltip("暗い房の絵（樹冠の下側と内側）。切り抜きの URP Lit")] public Material clumpDarkMaterial;
-        [Tooltip("房の揺れの大きさ（ドット。PixelWind の強さ1のとき）")] [Min(0f)] public float clumpWindDots = 1f;
-        [Tooltip("房の揺れの速さ（往復/秒。PixelWind の強さ1のとき）")] [Min(0f)] public float clumpWindFrequency = 0.2f;
+        [Header("風（2026-12-06 自然物の作り込み2で作り直し。向き・速さ・波は PixelWind）")]
+        [Tooltip("木全体のしなりの大きさ（ドット）。いちばん上の房で、しなり1のとき。高い所ほど大きい（高さの2乗）")] [Min(0f)] public float clumpWindSwayDots = 1.0f;
+        [Tooltip("枝ごとの組の揺れの大きさ（ドット）")] [Min(0f)] public float clumpWindGroupDots = 0.6f;
+        [Tooltip("枝ごとの組の数（房を近いものどうしでまとめる）")] [Range(1, 8)] public int clumpGroups = 4;
+        [Tooltip("組どうしのタイミングのずれの最大（秒）。組ごとに0〜この値を乱数で決める")] [Min(0f)] public float clumpGroupDelay = 0.25f;
+        [Tooltip("房ごとの細かい揺れの大きさ（ドット）。ごく小さく")] [Min(0f)] public float clumpWindDots = 0.25f;
+        [Tooltip("房ごとの細かい揺れの速さ（往復/秒）")] [Min(0f)] public float clumpWindFrequency = 0.8f;
+        [Tooltip("影を落とす見えない芯を、枝ごとの組に分けて、組と一緒に動かす（再生中だけ）。OFFなら芯は動かない")]
+        public bool coresFollowGroups = true;
 
         [Header("素材")]
         public Material barkMaterial;

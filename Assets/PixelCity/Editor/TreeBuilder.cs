@@ -159,31 +159,71 @@ namespace PixelCity.EditorTools
             foreach (var branch in spec.branches) BuildBranch(spec, branch, body);
 
             var crown = Crown.From(spec);
-            var cores = new PixelMeshBuilder(1);
-            cores.SetUvScale(0, PixelAssetUtil.UvScaleFor(spec.leafMaterial));
+            var cards = BuildClumpCards(spec, crown, out var bounds, out int dotsPerUnit);
+
+            // 枝ごとの組と、全体のしなりの効き方（2026-12-06 自然物の作り込み2）
+            float top = 0.01f;
+            foreach (var c in cards) top = Mathf.Max(top, c.position.y + c.size.y * 0.5f);
+            var anchors = AssignGroups(cards, Mathf.Max(1, spec.clumpGroups));
+            for (int i = 0; i < cards.Count; i++)
+            {
+                var c = cards[i];
+                float hRatio = Mathf.Clamp01(c.position.y / top);
+                c.sway = hRatio * hRatio;
+                cards[i] = c;
+            }
+            var delayRnd = new System.Random(spec.seed * 31 + 7);
+            var delays = new List<float>();
+            foreach (var _ in anchors) delays.Add((float)delayRnd.NextDouble() * spec.clumpGroupDelay);
+
+            // 影を落とす見えない芯。Envelope のときは、房と同じ写し方（樹冠の楕円体の中心のずれと半径の倍率）で芯も動かし、地面の影を見える樹冠に合わせる。
+            // coresFollowGroups なら、芯を一番近い組に分け、組ごとのメッシュ（子「Cores_G番号」）にする
+            int coreGroups = spec.coresFollowGroups ? anchors.Count : 1;
+            var cores = new PixelMeshBuilder[coreGroups];
+            var coreCount = new int[coreGroups];
+            for (int g = 0; g < coreGroups; g++)
+            {
+                cores[g] = new PixelMeshBuilder(1);
+                cores[g].SetUvScale(0, PixelAssetUtil.UvScaleFor(spec.leafMaterial));
+            }
             foreach (var cluster in spec.clusters)
             {
-                // Envelope のときは、房と同じ写し方（樹冠の楕円体の中心のずれと半径の倍率）で芯も動かし、地面の影を見える樹冠に合わせる
                 Vector3 center = cluster.center, radii = cluster.radii;
                 if (spec.clumpLayout == ClumpLayout.Envelope)
                 {
                     center = crown.center + spec.clumpCrownOffset + Vector3.Scale(cluster.center - crown.center, spec.clumpCrownScale);
                     radii = Vector3.Scale(cluster.radii, spec.clumpCrownScale);
                 }
+                int g = spec.coresFollowGroups ? Nearest(anchors, center) : 0;
                 var scaled = new LeafClusterSpec(center, radii * spec.shadowCoreScale, cluster.yaw);
-                BuildCore(spec, scaled, crown, cores, 0);
+                BuildCore(spec, scaled, crown, cores[g], 0);
+                coreCount[g]++;
             }
-
-            var cards = BuildClumpCards(spec, crown, out var bounds, out int dotsPerUnit);
 
             string specPath = AssetDatabase.GetAssetPath(spec);
             string folder = Path.GetDirectoryName(specPath).Replace('\\', '/');
             string baseName = spec.name.EndsWith("_Spec") ? spec.name.Substring(0, spec.name.Length - 5) : spec.name;
             var bodyMesh = PixelAssetUtil.SaveMesh(body, $"{folder}/{baseName}_Mesh.asset");
-            var coreMesh = PixelAssetUtil.SaveMesh(cores, $"{folder}/{baseName}_Cores_Mesh.asset");
+            var coreMeshes = new Mesh[coreGroups];
+            var coreNames = new string[coreGroups];
+            var keepCorePaths = new HashSet<string>();
+            for (int g = 0; g < coreGroups; g++)
+            {
+                string suffix = spec.coresFollowGroups ? $"_G{g}" : "";
+                string path = $"{folder}/{baseName}_Cores{suffix}_Mesh.asset";
+                coreMeshes[g] = PixelAssetUtil.SaveMesh(cores[g], path);
+                coreNames[g] = CoresChildName + suffix;
+                keepCorePaths.Add(path);
+            }
+            // 使わなくなった芯のメッシュを消す（組の数を変えたとき、組に分ける前のメッシュなど）
+            foreach (var guid in AssetDatabase.FindAssets($"{baseName}_Cores t:Mesh", new[] { folder }))
+            {
+                string p = AssetDatabase.GUIDToAssetPath(guid);
+                if (Path.GetFileName(p).StartsWith(baseName + "_Cores") && !keepCorePaths.Contains(p)) AssetDatabase.DeleteAsset(p);
+            }
 
             int bright = cards.FindAll(c => c.material == 0).Count;
-            Debug.Log($"[PixelCity] 房の板 {cards.Count}枚（明るい房 {bright}、暗い房 {cards.Count - bright}）、1unit＝{dotsPerUnit}ドット");
+            Debug.Log($"[PixelCity] 房の板 {cards.Count}枚（明るい房 {bright}、暗い房 {cards.Count - bright}）、枝ごとの組 {anchors.Count}（房 [{string.Join(", ", GroupSizes(cards, anchors.Count))}]、芯 [{string.Join(", ", coreCount)}]）、1unit＝{dotsPerUnit}ドット");
 
             return PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{baseName}.prefab", bodyMesh,
                 new[] { spec.barkMaterial },
@@ -194,16 +234,35 @@ namespace PixelCity.EditorTools
                     var oldCards = root.transform.Find(LeafCardsChildName);
                     if (oldCards != null) UnityEngine.Object.DestroyImmediate(oldCards.gameObject);
 
-                    // 見えない芯（影だけ）
-                    var coreChild = FindOrCreateChild(root.transform, CoresChildName);
-                    var cf = coreChild.GetComponent<MeshFilter>();
-                    if (cf == null) cf = coreChild.gameObject.AddComponent<MeshFilter>();
-                    var cr = coreChild.GetComponent<MeshRenderer>();
-                    if (cr == null) cr = coreChild.gameObject.AddComponent<MeshRenderer>();
-                    cf.sharedMesh = coreMesh;
-                    cr.sharedMaterials = new[] { spec.leafMaterial };
-                    cr.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
-                    cr.receiveShadows = false;
+                    // 見えない芯（影だけ）。使わなくなった芯の子を消す
+                    var keepNames = new HashSet<string>(coreNames);
+                    for (int i = root.transform.childCount - 1; i >= 0; i--)
+                    {
+                        var ch = root.transform.GetChild(i);
+                        if (ch.name.StartsWith(CoresChildName) && !keepNames.Contains(ch.name)) UnityEngine.Object.DestroyImmediate(ch.gameObject);
+                    }
+                    var followers = new List<Transform>();
+                    var followerGroups = new List<int>();
+                    var followerSway = new List<float>();
+                    for (int g = 0; g < coreGroups; g++)
+                    {
+                        var coreChild = FindOrCreateChild(root.transform, coreNames[g]);
+                        var cf = coreChild.GetComponent<MeshFilter>();
+                        if (cf == null) cf = coreChild.gameObject.AddComponent<MeshFilter>();
+                        var cr = coreChild.GetComponent<MeshRenderer>();
+                        if (cr == null) cr = coreChild.gameObject.AddComponent<MeshRenderer>();
+                        cf.sharedMesh = coreMeshes[g];
+                        cr.sharedMaterials = new[] { spec.leafMaterial };
+                        cr.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                        cr.receiveShadows = false;
+                        if (spec.coresFollowGroups)
+                        {
+                            followers.Add(coreChild);
+                            followerGroups.Add(g);
+                            float hRatio = Mathf.Clamp01(anchors[g].y / top);
+                            followerSway.Add(hRatio * hRatio);
+                        }
+                    }
 
                     // カメラを向く房の板
                     var clumpChild = FindOrCreateChild(root.transform, ClumpsChildName);
@@ -218,12 +277,78 @@ namespace PixelCity.EditorTools
                     bb.depthBulge = spec.clumpDepthBulge;
                     bb.grid = 4;
                     bb.hideBelowPixelsPerUnit = 0f;
+                    bb.drawWithRenderer = false;
+                    bb.windSwayDots = spec.clumpWindSwayDots;
+                    bb.windGroupDots = spec.clumpWindGroupDots;
                     bb.windAmplitudeDots = spec.clumpWindDots;
                     bb.windFrequency = spec.clumpWindFrequency;
                     bb.windSnapToDots = true;
                     bb.dotsPerUnit = dotsPerUnit;
+                    bb.groupAnchors = anchors;
+                    bb.groupDelays = delays;
+                    bb.groupFollowers = followers;
+                    bb.followerGroups = followerGroups;
+                    bb.followerSway = followerSway;
                     bb.localBounds = bounds;
                 });
+        }
+
+        /// <summary>
+        /// 房を、近いものどうしの組（枝ごとのまとまり）に分ける。一番高い房から始めて、遠い房を順に組の中心に選び（最遠点）、
+        /// そのあと k 平均法で10回まとめ直す。組の中心（ローカル座標）を返し、各房の group に組の番号を入れる。
+        /// </summary>
+        static List<Vector3> AssignGroups(List<PixelCity.PixelBillboards.Card> cards, int k)
+        {
+            var centers = new List<Vector3>();
+            if (cards.Count == 0) return centers;
+            k = Mathf.Min(k, cards.Count);
+            int first = 0;
+            for (int i = 1; i < cards.Count; i++) if (cards[i].position.y > cards[first].position.y) first = i;
+            centers.Add(cards[first].position);
+            while (centers.Count < k)
+            {
+                int best = 0; float bestD = -1f;
+                for (int i = 0; i < cards.Count; i++)
+                {
+                    float d = float.MaxValue;
+                    foreach (var c in centers) d = Mathf.Min(d, (cards[i].position - c).sqrMagnitude);
+                    if (d > bestD) { bestD = d; best = i; }
+                }
+                centers.Add(cards[best].position);
+            }
+            var groups = new int[cards.Count];
+            for (int iter = 0; iter < 10; iter++)
+            {
+                for (int i = 0; i < cards.Count; i++) groups[i] = Nearest(centers, cards[i].position);
+                var sum = new Vector3[k]; var n = new int[k];
+                for (int i = 0; i < cards.Count; i++) { sum[groups[i]] += cards[i].position; n[groups[i]]++; }
+                for (int g = 0; g < k; g++) if (n[g] > 0) centers[g] = sum[g] / n[g];
+            }
+            for (int i = 0; i < cards.Count; i++)
+            {
+                var c = cards[i];
+                c.group = groups[i];
+                cards[i] = c;
+            }
+            return centers;
+        }
+
+        static int Nearest(List<Vector3> centers, Vector3 p)
+        {
+            int best = 0; float bestD = float.MaxValue;
+            for (int g = 0; g < centers.Count; g++)
+            {
+                float d = (p - centers[g]).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = g; }
+            }
+            return best;
+        }
+
+        static int[] GroupSizes(List<PixelCity.PixelBillboards.Card> cards, int k)
+        {
+            var n = new int[Mathf.Max(1, k)];
+            foreach (var c in cards) if (c.group >= 0 && c.group < n.Length) n[c.group]++;
+            return n;
         }
 
         static Transform FindOrCreateChild(Transform root, string childName)
@@ -279,6 +404,7 @@ namespace PixelCity.EditorTools
                 bool dark = q.y < spec.clumpDarkBelow || q.magnitude < spec.clumpDarkInside;
                 var g = new Vector3(d.x / (envRadii.x * envRadii.x), d.y / (envRadii.y * envRadii.y), d.z / (envRadii.z * envRadii.z));
                 Vector3 n = g.sqrMagnitude > 1e-8f ? g.normalized : Vector3.up;
+                if (spec.clumpNormalUpBias > 0f) n = (n + Vector3.up * spec.clumpNormalUpBias).normalized;
                 float u0 = variant * cellW, u1 = (variant + 1) * cellW;
                 if (mirror) (u0, u1) = (u1, u0);
                 // 揺れの位相：近い房はほぼ同じ向きに揺れる（風が通り抜けるように、位置でずらす）＋少しのばらつき

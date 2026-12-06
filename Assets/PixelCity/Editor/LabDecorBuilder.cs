@@ -162,13 +162,21 @@ namespace PixelCity.EditorTools
                 shortMeshes[pair.Key] = PixelAssetUtil.SaveMesh(pair.Value, path);
                 keep.Add(path);
             }
+            // カメラを向く草の房のメッシュ（決まった向きに並べた形。再生中・編集中は PixelBillboards がカメラごとにメモリの上で書き換える）
+            var tuftMeshes = new Dictionary<Vector2Int, Mesh>();
+            foreach (var key in tuftBillboards.Keys)
+            {
+                string path = $"{meshFolder}/{baseName}_{ChunkName(key)}_Tufts.asset";
+                tuftMeshes[key] = PixelAssetUtil.SaveMesh(new PixelMeshBuilder(2), path);
+                keep.Add(path);
+            }
             foreach (var guid in AssetDatabase.FindAssets("t:Mesh", new[] { meshFolder }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (!keep.Contains(path)) AssetDatabase.DeleteAsset(path);
             }
 
-            var prefab = SavePrefab(spec, meshes, shortMeshes, tuftBillboards, prefabPath, baseName);
+            var prefab = SavePrefab(spec, meshes, shortMeshes, tuftBillboards, tuftMeshes, prefabPath, baseName);
             if (AssetDatabase.LoadAssetAtPath<Mesh>(OldMeshPath) != null) AssetDatabase.DeleteAsset(OldMeshPath); // 区画に分ける前のメッシュ
 
             string shortInfo = shortPlaced > 0 ? $"、短い草 {shortPlaced}株（板 {shortCards}枚）" : "";
@@ -180,7 +188,7 @@ namespace PixelCity.EditorTools
 
         /// <summary>ルート（描画なし）の下に、区画ごとの子（MeshFilter・MeshRenderer・LODGroup）を持つPrefabを作る。</summary>
         static GameObject SavePrefab(LabDecorSpec spec, Dictionary<Vector2Int, Mesh> meshes, Dictionary<Vector2Int, Mesh> shortMeshes,
-            SortedDictionary<Vector2Int, List<PixelCity.PixelBillboards.Card>> tuftBillboards, string prefabPath, string rootName)
+            SortedDictionary<Vector2Int, List<PixelCity.PixelBillboards.Card>> tuftBillboards, Dictionary<Vector2Int, Mesh> tuftMeshes, string prefabPath, string rootName)
         {
             bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
             GameObject root = exists ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject(rootName);
@@ -246,7 +254,9 @@ namespace PixelCity.EditorTools
                     }
                     else if (shortChild != null) Object.DestroyImmediate(shortChild.gameObject);
 
-                    // 縦軸のまわりにカメラを向く草の房：子「Tufts」（LOD Group には入れない。遠いときは PixelBillboards が自分で描かない）
+                    // 縦軸のまわりにカメラを向く草の房：子「Tufts」。
+                    // 2026-12-06 自然物の作り込み2：MeshRenderer で描き（メッシュは実行時に PixelBillboards が入れる。Prefab では空）、
+                    // 区画の LOD Group に入れる。遠いときは、ほかの草と同じく0.5秒かけて少しずつ消える
                     var tuftChild = t.Find(TuftsChildName);
                     if (tuftBillboards.TryGetValue(pair.Key, out var tuftCards))
                     {
@@ -255,17 +265,27 @@ namespace PixelCity.EditorTools
                             tuftChild = new GameObject(TuftsChildName).transform;
                             tuftChild.SetParent(t, false);
                         }
+                        var tf = tuftChild.GetComponent<MeshFilter>();
+                        if (tf == null) tf = tuftChild.gameObject.AddComponent<MeshFilter>();
+                        var tr = tuftChild.GetComponent<MeshRenderer>();
+                        if (tr == null) tr = tuftChild.gameObject.AddComponent<MeshRenderer>();
+                        tr.sharedMaterials = new[] { spec.grassMaterial, spec.flowerMaterial };
+                        tr.shadowCastingMode = spec.castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                        tr.receiveShadows = true;
+                        lodRenderers.Add(tr);
                         var bb = tuftChild.GetComponent<PixelCity.PixelBillboards>();
                         if (bb == null) bb = tuftChild.gameObject.AddComponent<PixelCity.PixelBillboards>();
                         bb.facing = PixelCity.PixelBillboards.FacingMode.VerticalAxis;
                         bb.pivot = PixelCity.PixelBillboards.PivotMode.Bottom;
                         bb.cards = tuftCards;
                         bb.materials = new[] { spec.grassMaterial, spec.flowerMaterial };
+                        bb.drawWithRenderer = true;
                         bb.castShadows = spec.castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                         bb.receiveShadows = true;
                         bb.depthBulge = spec.tuftDepthBulge;
                         bb.grid = 4;
-                        bb.hideBelowPixelsPerUnit = spec.hideBelowPixelsPerUnit;
+                        bb.hideBelowPixelsPerUnit = 0f; // LOD Group が決める
+                        bb.windSwayDots = 0f; bb.windGroupDots = 0f;
                         bb.windAmplitudeDots = 0f; // 草の揺れはシェーダーで付ける（根元を止め、葉先ほど大きく）
                         var min = Vector3.positiveInfinity; var max = Vector3.negativeInfinity;
                         foreach (var c in tuftCards)
@@ -275,6 +295,10 @@ namespace PixelCity.EditorTools
                             max = Vector3.Max(max, c.position + new Vector3(r, c.size.y, r));
                         }
                         bb.localBounds = new Bounds((min + max) * 0.5f, max - min + Vector3.one * 0.1f);
+                        var tuftMesh = tuftMeshes[pair.Key];
+                        bb.BuildDefaultMesh(tuftMesh);
+                        EditorUtility.SetDirty(tuftMesh);
+                        tf.sharedMesh = tuftMesh;
                     }
                     else if (tuftChild != null) Object.DestroyImmediate(tuftChild.gameObject);
 

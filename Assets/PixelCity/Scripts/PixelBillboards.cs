@@ -6,21 +6,28 @@ using UnityEngine.Rendering;
 namespace PixelCity
 {
     /// <summary>
-    /// 絵を貼った板の集まりを、カメラごとにカメラのほうへ向けて描く（2026-12-06 自然物の作り込み1）。
+    /// 絵を貼った板の集まりを、カメラごとにカメラのほうへ向けて描く（2026-12-06 自然物の作り込み1、2回目で風と描き方を追加）。
     /// 樹木の葉の房（全方向にカメラを向く）と、草の房（縦軸のまわりにだけカメラを向く）に使う。
     ///
     /// しくみ
-    /// - 自作シェーダーは使わない。標準の URP Lit のマテリアルで描く。
+    /// - 自作シェーダーは使わない（草の房は、風のシェーダー SG_PixelWindLit のマテリアルでも描ける）。
     /// - URP がカメラを1台描く直前（RenderPipelineManager.beginCameraRendering。カリングの前）に、
-    ///   そのカメラ用のメッシュの頂点を作り直し、Graphics.RenderMesh でそのカメラにだけ描く。
-    ///   再生していないとき（編集中の Scene ビュー、Game ビュー、撮影用の一時的なカメラ）も同じように向く。
-    /// - メッシュはカメラごとに1つ持つ（保存しない）。シーンとPrefabには、板の一覧（下の cards）だけが保存される。
+    ///   そのカメラ用に頂点を作り直す。再生していないとき（編集中の Scene ビュー、Game ビュー、撮影用のカメラ）も同じように向く。
+    /// - 描き方は2つ
+    ///   - drawWithRenderer＝OFF：Graphics.RenderMesh でそのカメラにだけ描く。メッシュはカメラごとに1つ持つ。
+    ///   - drawWithRenderer＝ON：同じオブジェクトの MeshFilter・MeshRenderer で描く（LOD Group に入れて少しずつ消せる）。
+    ///     MeshFilter のメッシュ（アセット）の頂点を、カメラごとにメモリの上だけで書き換える（ファイルには保存しない）。
     /// - 陰影の法線は板ごとに固定（cards の normal）。板がカメラを向いて回っても変わらない。
     /// - 板の並びは、エディタの TreeBuilder などが設定値から作る。手で編集するものではない。
     ///
-    /// 奥行きのふくらみ（depthBulge）：板の頂点を、画面上の位置を変えずにカメラのほうへ寄せ、
-    /// 板の奥行きを半球のようにする。重なった房どうしの前後が、カメラを回したときに一度に入れ替わらず、
-    /// 境目が少しずつ動くようにするため（深度だけが変わり、絵の形と大きさは変わらない）。
+    /// 奥行きのふくらみ（depthBulge）：板の頂点を、画面上の位置を変えずにカメラのほうへ寄せ、板の奥行きを半球のようにする。
+    /// 重なった房どうしの前後が、カメラを回したときに一度に入れ替わらず、境目が少しずつ動くようにするため。
+    ///
+    /// 風（再生中だけ。PixelWind）：揺れはすべて風の向きに沿う（上下には動かさない）。3つを足す。
+    /// 1. 全体のしなり：根元の位置の風で、sway（高い所ほど大きい）に比例して風下へ傾く。
+    /// 2. 組ごとの揺れ：房を枝ごとの組に分け、組の位置（groupAnchors）の風で、組ごとに同じ向き・同じタイミングで動く。groupDelays だけ少し遅らせる。
+    /// 3. 房ごとの細かい揺れ：ごく小さく。
+    /// 影を落とす見えない芯（groupFollowers）も、組と全体のしなりに合わせて動かす。
     /// </summary>
     [ExecuteAlways]
     public class PixelBillboards : MonoBehaviour
@@ -50,7 +57,9 @@ namespace PixelCity
             [Tooltip("絵の範囲（UVの左下 x,y と右上 z,w）。左右反転は x と z を入れ替える")] public Vector4 uvRect;
             [Tooltip("陰影に使う法線（ローカル座標）。板が回っても変えない")] public Vector3 normal;
             [Tooltip("マテリアルの番号（materials の何番目で描くか）")] public int material;
-            [Tooltip("揺れの位相（0〜1）。板ごとに揺れ方をずらす")] public float phase;
+            [Tooltip("細かい揺れの位相（0〜1）")] public float phase;
+            [Tooltip("枝ごとの組の番号（groupAnchors の何番目か）。範囲外なら組の揺れなし")] public int group;
+            [Tooltip("全体のしなりの効き方（0＝根元、1＝いちばん上）")] public float sway;
         }
 
         [Tooltip("板の向け方")] public FacingMode facing = FacingMode.Camera;
@@ -58,8 +67,13 @@ namespace PixelCity
         public List<Card> cards = new List<Card>();
         public Material[] materials = new Material[0];
 
-        [Header("影")]
+        [Header("描き方")]
+        [Tooltip("ON：同じオブジェクトの MeshFilter・MeshRenderer で描く（LOD Group で少しずつ消せる。影の設定は MeshRenderer のもの）。OFF：Graphics.RenderMesh で描く")]
+        public bool drawWithRenderer;
+
+        [Header("影（drawWithRenderer が OFF のとき）")]
         public ShadowCastingMode castShadows = ShadowCastingMode.Off;
+        [Tooltip("Graphics.RenderMesh に渡すが、URP Lit では効かない（影を受けるかはマテリアルの Receive Shadows で決まる。2026-12-06 確認）")]
         public bool receiveShadows = true;
 
         [Header("奥行きのふくらみ")]
@@ -68,25 +82,36 @@ namespace PixelCity
         [Tooltip("板1枚の分割数（ふくらみを付けるときの格子。縦横とも）")]
         [Range(1, 8)] public int grid = 4;
 
-        [Header("遠いときに描かない")]
+        [Header("遠いときに描かない（drawWithRenderer が OFF のとき）")]
         [Tooltip("1unitが画面の何画素より小さく映ったら描かない（0なら常に描く）。画面の高さ720画素のときの値")]
         [Min(0f)] public float hideBelowPixelsPerUnit;
 
-        [Header("風（再生中だけ。強さは PixelWind）")]
-        [Tooltip("揺れの大きさ（ドット）。PixelWind の強さ1のとき")] [Min(0f)] public float windAmplitudeDots = 1f;
-        [Tooltip("揺れの速さ（往復/秒）。PixelWind の強さ1のとき")] [Min(0f)] public float windFrequency = 0.25f;
-        [Tooltip("揺れを、画面のドットの格子にそろえる（1ドットずつ動く）。OFFなら滑らかに動く")]
+        [Header("風（再生中だけ。風の向き・速さ・波・強さは PixelWind）")]
+        [Tooltip("全体のしなりの大きさ（ドット。sway＝1、風の強さ1、しなり1のとき）")] [Min(0f)] public float windSwayDots;
+        [Tooltip("枝ごとの組の揺れの大きさ（ドット）")] [Min(0f)] public float windGroupDots;
+        [Tooltip("房ごとの細かい揺れの大きさ（ドット）")] [Min(0f)] public float windAmplitudeDots;
+        [Tooltip("房ごとの細かい揺れの速さ（往復/秒）")] [Min(0f)] public float windFrequency = 0.8f;
+        [Tooltip("揺れを、画面のドットの格子にそろえる（1ドットずつ動く）。OFFなら滑らかに動く。PixelWind の Snap To Dots がOFFならOFF")]
         public bool windSnapToDots = true;
-        [Tooltip("1unitあたりのドット数（揺れをドットの格子にそろえるときに使う）")] [Min(1)] public int dotsPerUnit = 128;
+        [Tooltip("1unitあたりのドット数（揺れの大きさとドットの格子に使う）")] [Min(1)] public int dotsPerUnit = 128;
+        [Tooltip("枝ごとの組の位置（ローカル座標）。組の揺れは、この位置の風で決まる")] public List<Vector3> groupAnchors = new List<Vector3>();
+        [Tooltip("組ごとの遅れ（秒）。組どうしのタイミングを少しずらす")] public List<float> groupDelays = new List<float>();
+        [Tooltip("組と一緒に動かす物（影を落とす見えない芯など）。再生中だけ動かす")] public List<Transform> groupFollowers = new List<Transform>();
+        [Tooltip("groupFollowers の組の番号")] public List<int> followerGroups = new List<int>();
+        [Tooltip("groupFollowers の全体のしなりの効き方")] public List<float> followerSway = new List<float>();
 
         [Header("範囲（カリング用。ローカル座標）")]
         public Bounds localBounds = new Bounds(Vector3.zero, Vector3.one);
 
         readonly Dictionary<Camera, Mesh> _meshes = new Dictionary<Camera, Mesh>();
+        Mesh _rendererMesh;
+        MeshFilter _filter;
         readonly List<Vector3> _v = new List<Vector3>();
         readonly List<Vector3> _n = new List<Vector3>();
         readonly List<Vector2> _uv = new List<Vector2>();
         List<int>[] _tris = new List<int>[0];
+        float[] _groupBend = new float[0];
+        bool _followersMoved;
 
         /// <summary>今描いている板の枚数（確認用）。</summary>
         public int CardCount => cards.Count;
@@ -94,6 +119,14 @@ namespace PixelCity
         void OnEnable()
         {
             RenderPipelineManager.beginCameraRendering += OnBeginCamera;
+            if (drawWithRenderer && !IsPrefabPreview())
+            {
+                // MeshFilter のメッシュ（エディタの LabDecorBuilder が作ったアセット。板を決まった向きに並べたもの）の頂点を、
+                // カメラごとにメモリの上だけで書き換える。MeshFilter の参照は変えない（シーンや Prefab に差分を出さないため）。
+                // 書き換えたことはエディタの「保存が必要」の印に残さない（ファイルには最初の向きのまま残る）
+                _filter = GetComponent<MeshFilter>();
+                _rendererMesh = _filter != null ? _filter.sharedMesh : null;
+            }
         }
 
         void OnDisable()
@@ -101,6 +134,18 @@ namespace PixelCity
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
             foreach (var mesh in _meshes.Values) DestroyMesh(mesh);
             _meshes.Clear();
+            _rendererMesh = null;
+            ResetFollowers();
+        }
+
+        /// <summary>Prefab の中身を編集用に読み込んだとき（プレビュー用のシーン）は、実行時のメッシュを入れない。</summary>
+        bool IsPrefabPreview()
+        {
+#if UNITY_EDITOR
+            return gameObject.scene.IsValid() && UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(gameObject.scene);
+#else
+            return false;
+#endif
         }
 
         static void DestroyMesh(Mesh mesh)
@@ -110,6 +155,74 @@ namespace PixelCity
             else DestroyImmediate(mesh);
         }
 
+        // ---- 風 ----
+
+        bool WindActive(out PixelWind wind) => PixelWind.TryGet(out wind) && wind.Strength > 0f;
+
+        /// <summary>全体のしなり（根元の位置の風）と、組ごとのしなりを求める。</summary>
+        float ComputeBends(PixelWind wind)
+        {
+            float tree = wind.Bend(transform.position);
+            if (_groupBend.Length != groupAnchors.Count) _groupBend = new float[groupAnchors.Count];
+            for (int g = 0; g < groupAnchors.Count; g++)
+            {
+                float delay = g < groupDelays.Count ? groupDelays[g] : 0f;
+                _groupBend[g] = wind.Bend(transform.TransformPoint(groupAnchors[g]), delay);
+            }
+            return tree;
+        }
+
+        /// <summary>揺れの大きさ（ドット）。風の向きに沿う。</summary>
+        float SwayDots(float sway, int group, float treeBend)
+        {
+            float dots = windSwayDots * sway * treeBend;
+            if (group >= 0 && group < _groupBend.Length) dots += windGroupDots * _groupBend[group];
+            return dots;
+        }
+
+        void LateUpdate()
+        {
+            if (!Application.isPlaying || groupFollowers.Count == 0) return;
+            if (!WindActive(out var wind)) { ResetFollowers(); return; }
+            float tree = ComputeBends(wind);
+            for (int i = 0; i < groupFollowers.Count; i++)
+            {
+                var f = groupFollowers[i];
+                if (f == null) continue;
+                int g = i < followerGroups.Count ? followerGroups[i] : -1;
+                float sway = i < followerSway.Count ? followerSway[i] : 1f;
+                float meters = SwayDots(sway, g, tree) / dotsPerUnit * wind.Strength;
+                Vector3 dirParent = f.parent != null ? f.parent.InverseTransformDirection(wind.Direction) : wind.Direction;
+                f.localPosition = dirParent * meters;
+            }
+            _followersMoved = true;
+        }
+
+        void ResetFollowers()
+        {
+            if (!_followersMoved) return;
+            foreach (var f in groupFollowers) if (f != null) f.localPosition = Vector3.zero;
+            _followersMoved = false;
+        }
+
+        // ---- 描画 ----
+
+        /// <summary>
+        /// 板を決まった向き（+Z から見て、右が +X、上が +Y）に並べたメッシュを作る。drawWithRenderer のメッシュのアセット用（エディタから呼ぶ）。
+        /// </summary>
+        public void BuildDefaultMesh(Mesh mesh)
+        {
+            var go = new GameObject("PixelBillboardsDefaultView") { hideFlags = HideFlags.HideAndDontSave };
+            try
+            {
+                var cam = go.AddComponent<Camera>();
+                cam.enabled = false;
+                go.transform.SetPositionAndRotation(transform.TransformPoint(localBounds.center + Vector3.back * 50f), transform.rotation);
+                Build(cam, mesh);
+            }
+            finally { DestroyImmediate(go); }
+        }
+
         void OnBeginCamera(ScriptableRenderContext context, Camera cam)
         {
             if (this == null || !isActiveAndEnabled || cards.Count == 0 || materials.Length == 0) return;
@@ -117,6 +230,19 @@ namespace PixelCity
             if ((cam.cullingMask & (1 << gameObject.layer)) == 0) return;
             // 別のシーン（Prefabの編集画面など）のカメラには描かない
             if (cam.scene.IsValid() && cam.scene != gameObject.scene) return;
+
+            if (drawWithRenderer)
+            {
+                // LOD Group と MeshRenderer が見えるかを決める。頂点だけをこのカメラ向けに作り直す
+                if (_rendererMesh != null)
+                {
+                    Build(cam, _rendererMesh);
+#if UNITY_EDITOR
+                    UnityEditor.EditorUtility.ClearDirty(_rendererMesh);
+#endif
+                }
+                return;
+            }
 
             var worldBounds = TransformBounds(transform.localToWorldMatrix, localBounds);
             if (hideBelowPixelsPerUnit > 0f && PixelsPerUnit(cam, worldBounds.center) < hideBelowPixelsPerUnit) return;
@@ -192,13 +318,18 @@ namespace PixelCity
             }
 
             // 風：再生中だけ。強さ0なら動かない
-            float windAmount = 0f, time = 0f;
+            bool windOn = false;
+            float treeBend = 0f, time = 0f, scale = 0f;
+            bool snap = windSnapToDots;
             Vector3 windDir = Vector3.right;
-            if (Application.isPlaying && PixelWind.TryGet(out var wind) && wind.Strength > 0f)
+            if ((windSwayDots > 0f || windGroupDots > 0f || windAmplitudeDots > 0f) && WindActive(out var wind))
             {
-                windAmount = windAmplitudeDots / dotsPerUnit * wind.Strength;
+                windOn = true;
+                treeBend = ComputeBends(wind);
                 time = wind.Time;
+                scale = wind.Strength / dotsPerUnit;
                 windDir = toLocal.MultiplyVector(wind.Direction).normalized;
+                snap &= wind.snapToDots;
             }
 
             int matCount = materials.Length;
@@ -221,11 +352,12 @@ namespace PixelCity
                 int m = Mathf.Clamp(card.material, 0, matCount - 1);
                 Vector3 p = card.position;
 
-                if (windAmount > 0f)
+                if (windOn)
                 {
-                    float w = WindWave(time * windFrequency + card.phase);
-                    Vector3 off = windDir * (windAmount * w);
-                    if (windSnapToDots)
+                    float dots = SwayDots(card.sway, card.group, treeBend)
+                                 + windAmplitudeDots * Mathf.Sin((time * windFrequency + card.phase) * Mathf.PI * 2f);
+                    Vector3 off = windDir * (dots * scale);
+                    if (snap)
                     {
                         // 画面のドットの格子（板の右と上の向き）にそろえる
                         float ox = Mathf.Round(Vector3.Dot(off, right) / dot) * dot;
@@ -286,14 +418,6 @@ namespace PixelCity
             mesh.bounds = localBounds;
         }
 
-        /// <summary>ゆっくりした揺れ（−1〜1）。周期の違う2つの波を足して、規則的に見えないようにする。</summary>
-        static float WindWave(float t)
-        {
-            float a = Mathf.Sin(t * Mathf.PI * 2f);
-            float b = Mathf.Sin(t * Mathf.PI * 2f * 0.37f + 1.3f);
-            return Mathf.Clamp(a * 0.7f + b * 0.3f, -1f, 1f);
-        }
-
         static Bounds TransformBounds(Matrix4x4 m, Bounds b)
         {
             var center = m.MultiplyPoint3x4(b.center);
@@ -313,6 +437,8 @@ namespace PixelCity
             Gizmos.matrix = transform.localToWorldMatrix;
             Gizmos.color = new Color(0.4f, 1f, 0.4f, 0.5f);
             Gizmos.DrawWireCube(localBounds.center, localBounds.size);
+            Gizmos.color = new Color(1f, 0.6f, 0.2f, 0.8f);
+            foreach (var a in groupAnchors) Gizmos.DrawWireSphere(a, 0.05f);
         }
     }
 }
