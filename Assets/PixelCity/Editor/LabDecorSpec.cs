@@ -73,19 +73,32 @@ namespace PixelCity.EditorTools
             return hideBelowPixelsPerUnit / screenHeight * lodBias;
         }
 
-        /// <summary>幹の根元、住宅の基礎の前、歩道の芝生側を密に。加えて庭全体にまばらに置く。</summary>
+        /// <summary>
+        /// 手入れされた庭に見える置き方（2026-12-06 見た目の改善2）。
+        /// 幹の根元と基礎の角に少数をまとめ、歩道沿いは短い区間だけ（草のない区間のほうを長く）、
+        /// 庭の中はごく少数を不規則な3か所にだけ置く。玄関の前は空ける（DefaultExclusions）。
+        /// </summary>
         public static List<DecorArea> DefaultAreas()
         {
             return new List<DecorArea>
             {
                 // Tree01 は (-0.75, 0, 1.0)。幹の根元の半径は約0.115
-                new DecorArea { label = "幹の根元", shape = DecorAreaShape.Ring, center = new Vector2(-0.75f, 1f), innerRadius = 0.2f, outerRadius = 0.4f, bundles = 6, tuftsPerBundle = new Vector2Int(3, 5), bundleRadius = 0.12f, flowerRatio = 0.2f },
-                // House01 の表側の基礎の外面は z＝0.46875、x＝0.47〜2.53
-                new DecorArea { label = "住宅の基礎の前", shape = DecorAreaShape.Band, min = new Vector2(0.5f, 0.3f), max = new Vector2(2.5f, 0.4f), bundles = 10, tuftsPerBundle = new Vector2Int(3, 5), bundleRadius = 0.1f, flowerRatio = 0.25f },
-                // 敷地側の歩道の端は z＝0（ここから +Z が芝生）。x はL2の基準の画面に入る範囲（-3.35〜7.6）
-                new DecorArea { label = "歩道の芝生側", shape = DecorAreaShape.Band, min = new Vector2(-3.5f, 0.12f), max = new Vector2(7.7f, 0.2f), bundles = 26, tuftsPerBundle = new Vector2Int(3, 5), bundleRadius = 0.1f, flowerRatio = 0.25f },
-                // 庭全体（住宅の側の芝生）。まばらに
-                new DecorArea { label = "庭全体", shape = DecorAreaShape.Band, min = new Vector2(-4f, 0.3f), max = new Vector2(7.7f, 6f), bundles = 22, tuftsPerBundle = new Vector2Int(2, 4), bundleRadius = 0.15f, flowerRatio = 0.2f },
+                new DecorArea { label = "幹の根元", shape = DecorAreaShape.Ring, center = new Vector2(-0.75f, 1f), innerRadius = 0.18f, outerRadius = 0.3f, bundles = 3, tuftsPerBundle = new Vector2Int(3, 5), bundleRadius = 0.1f, flowerRatio = 0.25f },
+                // House01 の基礎の外面は x・z とも 0.46875〜2.53125。角から斜め外へ約0.1ずらした点のまわりに置く
+                new DecorArea { label = "基礎の角（表・左）", shape = DecorAreaShape.Ring, center = new Vector2(0.37f, 0.37f), innerRadius = 0f, outerRadius = 0.08f, bundles = 2, tuftsPerBundle = new Vector2Int(3, 4), bundleRadius = 0.08f, flowerRatio = 0.2f },
+                new DecorArea { label = "基礎の角（表・右）", shape = DecorAreaShape.Ring, center = new Vector2(2.63f, 0.37f), innerRadius = 0f, outerRadius = 0.08f, bundles = 2, tuftsPerBundle = new Vector2Int(3, 4), bundleRadius = 0.08f, flowerRatio = 0.2f },
+                new DecorArea { label = "基礎の角（裏・左）", shape = DecorAreaShape.Ring, center = new Vector2(0.37f, 2.63f), innerRadius = 0f, outerRadius = 0.08f, bundles = 1, tuftsPerBundle = new Vector2Int(3, 4), bundleRadius = 0.08f, flowerRatio = 0.2f },
+                new DecorArea { label = "基礎の角（裏・右）", shape = DecorAreaShape.Ring, center = new Vector2(2.63f, 2.63f), innerRadius = 0f, outerRadius = 0.08f, bundles = 1, tuftsPerBundle = new Vector2Int(3, 4), bundleRadius = 0.08f, flowerRatio = 0.2f },
+                // 敷地側の歩道の端は z＝0（ここから +Z が芝生）。L2の基準の画面に入る x −3.35〜7.6 のうち、草のある区間は合計2.8、ない区間は7.2以上
+                new DecorArea { label = "歩道沿い1", shape = DecorAreaShape.Band, min = new Vector2(-3.3f, 0.1f), max = new Vector2(-2.8f, 0.2f), bundles = 2, tuftsPerBundle = new Vector2Int(3, 5), bundleRadius = 0.1f, flowerRatio = 0.25f },
+                new DecorArea { label = "歩道沿い2", shape = DecorAreaShape.Band, min = new Vector2(-1.6f, 0.1f), max = new Vector2(-1.0f, 0.2f), bundles = 3, tuftsPerBundle = new Vector2Int(3, 5), bundleRadius = 0.1f, flowerRatio = 0.25f },
+                new DecorArea { label = "歩道沿い3", shape = DecorAreaShape.Band, min = new Vector2(2.0f, 0.1f), max = new Vector2(2.5f, 0.2f), bundles = 2, tuftsPerBundle = new Vector2Int(3, 5), bundleRadius = 0.1f, flowerRatio = 0.25f },
+                new DecorArea { label = "歩道沿い4", shape = DecorAreaShape.Band, min = new Vector2(3.9f, 0.1f), max = new Vector2(4.6f, 0.2f), bundles = 3, tuftsPerBundle = new Vector2Int(3, 5), bundleRadius = 0.1f, flowerRatio = 0.25f },
+                new DecorArea { label = "歩道沿い5", shape = DecorAreaShape.Band, min = new Vector2(6.2f, 0.1f), max = new Vector2(6.7f, 0.2f), bundles = 2, tuftsPerBundle = new Vector2Int(3, 5), bundleRadius = 0.1f, flowerRatio = 0.25f },
+                // 庭の中（住宅の側の芝生）。間隔が不規則な3か所に、ごく少数
+                new DecorArea { label = "庭の中1", shape = DecorAreaShape.Ring, center = new Vector2(-2.4f, 3.1f), innerRadius = 0f, outerRadius = 0.3f, bundles = 2, tuftsPerBundle = new Vector2Int(2, 3), bundleRadius = 0.12f, flowerRatio = 0.2f },
+                new DecorArea { label = "庭の中2", shape = DecorAreaShape.Ring, center = new Vector2(4.6f, 1.7f), innerRadius = 0f, outerRadius = 0.3f, bundles = 2, tuftsPerBundle = new Vector2Int(2, 3), bundleRadius = 0.12f, flowerRatio = 0.2f },
+                new DecorArea { label = "庭の中3", shape = DecorAreaShape.Ring, center = new Vector2(6.4f, 4.4f), innerRadius = 0f, outerRadius = 0.3f, bundles = 1, tuftsPerBundle = new Vector2Int(2, 3), bundleRadius = 0.12f, flowerRatio = 0.2f },
             };
         }
 
@@ -93,7 +106,7 @@ namespace PixelCity.EditorTools
         {
             return new List<Rect>
             {
-                new Rect(0.72f, 0.2f, 0.56f, 0.3f),    // ドアの前の段
+                new Rect(0.55f, 0f, 0.9f, 0.5f),       // 玄関の前（ドアの段から歩道まで、何も生やさない）
                 new Rect(0.42f, 0.42f, 2.16f, 2.16f),  // 住宅の中（基礎の外面は 0.47〜2.53）
                 new Rect(-0.88f, 0.87f, 0.26f, 0.26f), // 幹
             };

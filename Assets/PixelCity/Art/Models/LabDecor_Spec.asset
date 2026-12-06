@@ -24,51 +24,150 @@ MonoBehaviour:
     min: {x: 0, y: 0}
     max: {x: 0, y: 0}
     center: {x: -0.75, y: 1}
-    innerRadius: 0.2
-    outerRadius: 0.4
-    bundles: 6
+    innerRadius: 0.18
+    outerRadius: 0.3
+    bundles: 3
     tuftsPerBundle: {x: 3, y: 5}
+    bundleRadius: 0.1
+    flowerRatio: 0.25
+  - label: "\u57FA\u790E\u306E\u89D2\uFF08\u8868\u30FB\u5DE6\uFF09"
+    shape: 1
+    min: {x: 0, y: 0}
+    max: {x: 0, y: 0}
+    center: {x: 0.37, y: 0.37}
+    innerRadius: 0
+    outerRadius: 0.08
+    bundles: 2
+    tuftsPerBundle: {x: 3, y: 4}
+    bundleRadius: 0.08
+    flowerRatio: 0.2
+  - label: "\u57FA\u790E\u306E\u89D2\uFF08\u8868\u30FB\u53F3\uFF09"
+    shape: 1
+    min: {x: 0, y: 0}
+    max: {x: 0, y: 0}
+    center: {x: 2.63, y: 0.37}
+    innerRadius: 0
+    outerRadius: 0.08
+    bundles: 2
+    tuftsPerBundle: {x: 3, y: 4}
+    bundleRadius: 0.08
+    flowerRatio: 0.2
+  - label: "\u57FA\u790E\u306E\u89D2\uFF08\u88CF\u30FB\u5DE6\uFF09"
+    shape: 1
+    min: {x: 0, y: 0}
+    max: {x: 0, y: 0}
+    center: {x: 0.37, y: 2.63}
+    innerRadius: 0
+    outerRadius: 0.08
+    bundles: 1
+    tuftsPerBundle: {x: 3, y: 4}
+    bundleRadius: 0.08
+    flowerRatio: 0.2
+  - label: "\u57FA\u790E\u306E\u89D2\uFF08\u88CF\u30FB\u53F3\uFF09"
+    shape: 1
+    min: {x: 0, y: 0}
+    max: {x: 0, y: 0}
+    center: {x: 2.63, y: 2.63}
+    innerRadius: 0
+    outerRadius: 0.08
+    bundles: 1
+    tuftsPerBundle: {x: 3, y: 4}
+    bundleRadius: 0.08
+    flowerRatio: 0.2
+  - label: "\u6B69\u9053\u6CBF\u30441"
+    shape: 0
+    min: {x: -3.3, y: 0.1}
+    max: {x: -2.8, y: 0.2}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 2
+    tuftsPerBundle: {x: 3, y: 5}
+    bundleRadius: 0.1
+    flowerRatio: 0.25
+  - label: "\u6B69\u9053\u6CBF\u30442"
+    shape: 0
+    min: {x: -1.6, y: 0.1}
+    max: {x: -1, y: 0.2}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 3
+    tuftsPerBundle: {x: 3, y: 5}
+    bundleRadius: 0.1
+    flowerRatio: 0.25
+  - label: "\u6B69\u9053\u6CBF\u30443"
+    shape: 0
+    min: {x: 2, y: 0.1}
+    max: {x: 2.5, y: 0.2}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 2
+    tuftsPerBundle: {x: 3, y: 5}
+    bundleRadius: 0.1
+    flowerRatio: 0.25
+  - label: "\u6B69\u9053\u6CBF\u30444"
+    shape: 0
+    min: {x: 3.9, y: 0.1}
+    max: {x: 4.6, y: 0.2}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 3
+    tuftsPerBundle: {x: 3, y: 5}
+    bundleRadius: 0.1
+    flowerRatio: 0.25
+  - label: "\u6B69\u9053\u6CBF\u30445"
+    shape: 0
+    min: {x: 6.2, y: 0.1}
+    max: {x: 6.7, y: 0.2}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 2
+    tuftsPerBundle: {x: 3, y: 5}
+    bundleRadius: 0.1
+    flowerRatio: 0.25
+  - label: "\u5EAD\u306E\u4E2D1"
+    shape: 1
+    min: {x: 0, y: 0}
+    max: {x: 0, y: 0}
+    center: {x: -2.4, y: 3.1}
+    innerRadius: 0
+    outerRadius: 0.3
+    bundles: 2
+    tuftsPerBundle: {x: 2, y: 3}
     bundleRadius: 0.12
     flowerRatio: 0.2
-  - label: "\u4F4F\u5B85\u306E\u57FA\u790E\u306E\u524D"
-    shape: 0
-    min: {x: 0.5, y: 0.3}
-    max: {x: 2.5, y: 0.4}
-    center: {x: 0, y: 0}
+  - label: "\u5EAD\u306E\u4E2D2"
+    shape: 1
+    min: {x: 0, y: 0}
+    max: {x: 0, y: 0}
+    center: {x: 4.6, y: 1.7}
     innerRadius: 0
-    outerRadius: 0
-    bundles: 10
-    tuftsPerBundle: {x: 3, y: 5}
-    bundleRadius: 0.1
-    flowerRatio: 0.25
-  - label: "\u6B69\u9053\u306E\u829D\u751F\u5074"
-    shape: 0
-    min: {x: -3.5, y: 0.12}
-    max: {x: 7.7, y: 0.2}
-    center: {x: 0, y: 0}
+    outerRadius: 0.3
+    bundles: 2
+    tuftsPerBundle: {x: 2, y: 3}
+    bundleRadius: 0.12
+    flowerRatio: 0.2
+  - label: "\u5EAD\u306E\u4E2D3"
+    shape: 1
+    min: {x: 0, y: 0}
+    max: {x: 0, y: 0}
+    center: {x: 6.4, y: 4.4}
     innerRadius: 0
-    outerRadius: 0
-    bundles: 26
-    tuftsPerBundle: {x: 3, y: 5}
-    bundleRadius: 0.1
-    flowerRatio: 0.25
-  - label: "\u5EAD\u5168\u4F53"
-    shape: 0
-    min: {x: -4, y: 0.3}
-    max: {x: 7.7, y: 6}
-    center: {x: 0, y: 0}
-    innerRadius: 0
-    outerRadius: 0
-    bundles: 22
-    tuftsPerBundle: {x: 2, y: 4}
-    bundleRadius: 0.15
+    outerRadius: 0.3
+    bundles: 1
+    tuftsPerBundle: {x: 2, y: 3}
+    bundleRadius: 0.12
     flowerRatio: 0.2
   exclusions:
   - serializedVersion: 2
-    x: 0.72
-    y: 0.2
-    width: 0.56
-    height: 0.3
+    x: 0.55
+    y: 0
+    width: 0.9
+    height: 0.5
   - serializedVersion: 2
     x: 0.42
     y: 0.42
