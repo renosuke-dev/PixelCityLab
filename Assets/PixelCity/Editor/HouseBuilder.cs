@@ -11,7 +11,7 @@ namespace PixelCity.EditorTools
     /// HouseSpec（設定値）から住宅の形を作る。Phase 1の住宅1軒分の作りで、汎用の建物エディターではない。
     /// 生成したメッシュは「（設定値の名前）_Mesh.asset」に上書きし、Prefabs/ のPrefabを更新する。
     /// サブメッシュの順番：0 外壁、1 屋根（瓦の段・棟瓦）、2 縁材、3 窓、4 ドア、5 石材（基礎と玄関の踏み段）、
-    /// 6 煙道の内側の上の帯、7 煙道の奥・チムニーポットの内側、8 チムニーポット。Prefabのマテリアルもこの順。
+    /// 6 煙道の内側の上の帯、7 煙道の奥と底。Prefabのマテリアルもこの順。
     /// </summary>
     public static class HouseBuilder
     {
@@ -23,8 +23,7 @@ namespace PixelCity.EditorTools
         public const int SubStone = 5;
         public const int SubFlue = 6;
         public const int SubFlueDeep = 7;
-        public const int SubPot = 8;
-        const int SubmeshCount = 9;
+        const int SubmeshCount = 8;
 
         const float Dot = 1f / PixelAssetUtil.DotsPerUnit;
 
@@ -98,7 +97,7 @@ namespace PixelCity.EditorTools
                 spec.stoneMaterial = PixelAssetUtil.EnsureLitMaterial("M_StoneBlock", "stone_block_02_hi.png");
                 EditorUtility.SetDirty(spec);
             }
-            // 2026-12-07 煙突の煙道とチムニーポット。今あるテクスチャに色を掛けて使う（新しい絵は作らない）
+            // 2026-12-07 煙突の煙道の内側。今あるテクスチャに色を掛けて使う（新しい絵は作らない）
             if (spec.flueMaterial == null)
             {
                 spec.flueMaterial = PixelAssetUtil.EnsureLitMaterial("M_ChimneyFlue", "wall_brick_02_hi.png", new Color(0.30f, 0.30f, 0.30f));
@@ -107,11 +106,6 @@ namespace PixelCity.EditorTools
             if (spec.flueDeepMaterial == null)
             {
                 spec.flueDeepMaterial = PixelAssetUtil.EnsureLitMaterial("M_ChimneyFlueDeep", "wall_brick_02_hi.png", new Color(0.08f, 0.08f, 0.08f));
-                EditorUtility.SetDirty(spec);
-            }
-            if (spec.potMaterial == null)
-            {
-                spec.potMaterial = PixelAssetUtil.EnsureLitMaterial("M_ChimneyPot", "trim_02.png", new Color(0.72f, 0.47f, 0.36f));
                 EditorUtility.SetDirty(spec);
             }
 
@@ -124,7 +118,6 @@ namespace PixelCity.EditorTools
             b.SetUvScale(SubStone, PixelAssetUtil.UvScaleFor(spec.stoneMaterial));
             b.SetUvScale(SubFlue, PixelAssetUtil.UvScaleFor(spec.flueMaterial));
             b.SetUvScale(SubFlueDeep, PixelAssetUtil.UvScaleFor(spec.flueDeepMaterial));
-            b.SetUvScale(SubPot, PixelAssetUtil.UvScaleFor(spec.potMaterial));
             BuildFoundation(spec, b);
             foreach (WallSide side in Enum.GetValues(typeof(WallSide))) BuildWall(spec, side, b);
             BuildGableRoof(spec, b);
@@ -135,7 +128,7 @@ namespace PixelCity.EditorTools
             string baseName = spec.name.EndsWith("_Spec") ? spec.name.Substring(0, spec.name.Length - 5) : spec.name;
             var mesh = PixelAssetUtil.SaveMesh(b, $"{folder}/{baseName}_Mesh.asset");
             var materials = new[] { spec.wallMaterial, spec.roofMaterial, spec.trimMaterial, spec.windowMaterial, spec.doorMaterial, spec.stoneMaterial,
-                spec.flueMaterial, spec.flueDeepMaterial, spec.potMaterial };
+                spec.flueMaterial, spec.flueDeepMaterial };
             return PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{baseName}.prefab", mesh, materials);
         }
 
@@ -492,10 +485,11 @@ namespace PixelCity.EditorTools
             var cmax = new Vector3(c.x + half + lip, topY + capHeight, c.y + half + lip);
             float capTop = cmax.y;
             b.AddBox(SubTrim, cmin, cmax, BoxFaces.Sides | BoxFaces.Bottom);
-            float fs = s.flueSize;
+            // 煙道の穴は笠石の中央に1つ。穴の壁が煙突の本体の中に収まるよう、本体より2ドット以上小さくする
+            float fs = Mathf.Min(s.flueSize, s.chimneySize - 2f * Dot);
             if (fs > 0f)
             {
-                float hx0 = c.x + s.fluePosition.x - fs * 0.5f, hz0 = c.y + s.fluePosition.y - fs * 0.5f;
+                float hx0 = c.x - fs * 0.5f, hz0 = c.y - fs * 0.5f;
                 float hx1 = hx0 + fs, hz1 = hz0 + fs;
                 AddTopRect(b, SubTrim, cmin.x, cmax.x, cmin.z, hz0, capTop);
                 AddTopRect(b, SubTrim, cmin.x, cmax.x, hz1, cmax.z, capTop);
@@ -504,8 +498,6 @@ namespace PixelCity.EditorTools
                 BuildFlue(s, b, hx0, hx1, hz0, hz1, capTop);
             }
             else AddTopRect(b, SubTrim, cmin.x, cmax.x, cmin.z, cmax.z, capTop);
-
-            if (s.chimneyPot) BuildPot(s, b, new Vector3(c.x + s.potPosition.x, capTop, c.y + s.potPosition.y));
         }
 
         /// <summary>上向きの長方形（UVは位置から。箱の上面と同じ付け方）。</summary>
@@ -537,57 +529,6 @@ namespace PixelCity.EditorTools
                     new Vector2(-z1, ya), new Vector2(-z1, yb), new Vector2(-z0, yb), new Vector2(-z0, ya), Vector3.left);
             }
             AddTopRect(b, SubFlueDeep, x0, x1, z0, z1, bottom);
-        }
-
-        /// <summary>
-        /// チムニーポット（煙の出口の筒）。potSides 角の筒を笠石の上に立て、口に少し太い縁を付ける。
-        /// 外側は丸く見えるよう法線をなめらかにする。内側は煙道と同じ暗い2段の色で、底は笠石のすぐ上でふさぐ。
-        /// </summary>
-        static void BuildPot(HouseSpec s, PixelMeshBuilder b, Vector3 basePos)
-        {
-            int n = Mathf.Max(3, s.potSides);
-            float r = Mathf.Max(s.potRadius, 2f * Dot);
-            float ri = Mathf.Max(r - Mathf.Max(s.potWall, Dot), Dot);
-            float rc = r + Mathf.Max(s.potCollar.x, 0f);
-            float yTop = basePos.y + Mathf.Max(s.potHeight, 2f * Dot);
-            float yCollar = yTop - Mathf.Clamp(s.potCollar.y, 0f, s.potHeight);
-            float yInnerBottom = basePos.y + Dot;
-            float rim = Mathf.Clamp(s.flueRimDepth, 0f, yTop - yInnerBottom);
-            Vector3 Dir(int i) { float a = Mathf.PI * 2f * i / n + Mathf.PI / n; return new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); }
-            Vector3 At(int i, float rad, float y) => new Vector3(basePos.x, y, basePos.z) + Dir(i) * rad;
-            float Arc(int i, float rad) => rad * Mathf.PI * 2f * i / n;
-
-            for (int i = 0; i < n; i++)
-            {
-                int j = i + 1;
-                Vector3 di = Dir(i), dj = Dir(j), dm = (di + dj).normalized;
-                // 筒の外側と、口の縁の外側（法線は半径の向きでなめらかに）
-                foreach (var (rad, ya, yb) in new[] { (r, basePos.y, yCollar), (rc, yCollar, yTop) })
-                {
-                    if (yb - ya < 1e-5f) continue;
-                    b.AddQuad(SubPot, At(i, rad, ya), At(i, rad, yb), At(j, rad, yb), At(j, rad, ya),
-                        new Vector2(Arc(i, rad), ya), new Vector2(Arc(i, rad), yb), new Vector2(Arc(j, rad), yb), new Vector2(Arc(j, rad), ya),
-                        di, di, dj, dj, dm);
-                }
-                // 縁の下面（下向き）と、口の上面（内側の半径から縁の外まで）
-                if (rc > r + 1e-5f)
-                    b.AddQuad(SubPot, At(i, r, yCollar), At(i, rc, yCollar), At(j, rc, yCollar), At(j, r, yCollar),
-                        new Vector2(Arc(i, r), r), new Vector2(Arc(i, r), rc), new Vector2(Arc(j, r), rc), new Vector2(Arc(j, r), r), Vector3.down);
-                b.AddQuad(SubPot, At(i, ri, yTop), At(i, rc, yTop), At(j, rc, yTop), At(j, ri, yTop),
-                    new Vector2(Arc(i, ri), ri), new Vector2(Arc(i, ri), rc), new Vector2(Arc(j, ri), rc), new Vector2(Arc(j, ri), ri), Vector3.up);
-                // 内側（中心を向く）。上の帯はすすけた色、その下は暗い色
-                foreach (var (sub, ya, yb) in new[] { (SubFlue, yTop - rim, yTop), (SubFlueDeep, yInnerBottom, yTop - rim) })
-                {
-                    if (yb - ya < 1e-5f) continue;
-                    b.AddQuad(sub, At(i, ri, ya), At(i, ri, yb), At(j, ri, yb), At(j, ri, ya),
-                        new Vector2(Arc(i, ri), ya), new Vector2(Arc(i, ri), yb), new Vector2(Arc(j, ri), yb), new Vector2(Arc(j, ri), ya),
-                        -di, -di, -dj, -dj, -dm);
-                }
-                // 内側の底
-                var center = new Vector3(basePos.x, yInnerBottom, basePos.z);
-                b.AddTriangle(SubFlueDeep, center, At(i, ri, yInnerBottom), At(j, ri, yInnerBottom),
-                    new Vector2(basePos.x, basePos.z), new Vector2(At(i, ri, 0f).x, At(i, ri, 0f).z), new Vector2(At(j, ri, 0f).x, At(j, ri, 0f).z), Vector3.up);
-            }
         }
     }
 }

@@ -36,17 +36,9 @@ MonoBehaviour:
   chimneyPosition: {x: 0.5, y: 0.375}
   chimneySize: 0.25
   chimneyAboveRidge: 0.25
-  flueSize: 0.078125
+  flueSize: 0.15625
   flueDepth: 0.25
-  fluePosition: {x: -0.0625, y: 0}
   flueRimDepth: 0.03125
-  chimneyPot: 1
-  potPosition: {x: 0.0625, y: 0}
-  potRadius: 0.046875
-  potHeight: 0.09375
-  potSides: 8
-  potWall: 0.015625
-  potCollar: {x: 0.0078125, y: 0.015625}
   windowSize: {x: 0.25, y: 0.375}
   windowSillHeight: 0.1875
   doorSize: {x: 0.25, y: 0.5}
@@ -113,4 +105,3 @@ MonoBehaviour:
   stoneMaterial: {fileID: 2100000, guid: fb99f79068008c9439e366046bdec7a8, type: 2}
   flueMaterial: {fileID: 2100000, guid: 1156d03d8163a004280dcd2cdd7d1b08, type: 2}
   flueDeepMaterial: {fileID: 2100000, guid: ab884d518b732fa4f9a12866c7bfb786, type: 2}
-  potMaterial: {fileID: 2100000, guid: 6f96950733035244cbaf4ced15bce8a2, type: 2}

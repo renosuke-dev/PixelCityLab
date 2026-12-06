@@ -88,18 +88,10 @@ namespace PixelCity.EditorTools
         [Tooltip("本体の中心からの位置（X, Z）。+Z は裏側")] public Vector2 chimneyPosition = new Vector2(0.5f, 0.375f);
         public float chimneySize = 0.25f;
         [Tooltip("棟の上面から煙突の上端までの高さ（1/16unit単位に切り上げる）")] public float chimneyAboveRidge = 0.25f;
-        // 2026-12-07 煙道の穴と、チムニーポット
-        [Tooltip("笠石の上面にあける煙道の穴の大きさ（正方形）。0なら穴なし")] public float flueSize = 0.078125f;
+        // 2026-12-07 煙道の穴（笠石の中央に1つ）
+        [Tooltip("笠石の上面の中央にあける煙道の穴の大きさ（正方形）。笠石は煙突の太さ＋左右4ドットずつ（煙突0.25なら40ドット）。20ドット＝0.15625で縁が左右10ドットずつ（12〜24ドットをL2と近景で比べて決めた）。0なら穴なし")] public float flueSize = 0.15625f;
         [Tooltip("煙道の穴の深さ（笠石の上面から）")] public float flueDepth = 0.25f;
-        [Tooltip("煙道の穴の、煙突の中心からの位置（X, Z）")] public Vector2 fluePosition = new Vector2(-0.0625f, 0f);
         [Tooltip("穴の内側の、上の帯（すすけたレンガ。flueMaterial）の深さ。その下は flueDeepMaterial")] public float flueRimDepth = 0.03125f;
-        [Tooltip("笠石の上にチムニーポット（煙の出口の筒）を1つ載せる")] public bool chimneyPot = true;
-        [Tooltip("チムニーポットの、煙突の中心からの位置（X, Z）")] public Vector2 potPosition = new Vector2(0.0625f, 0f);
-        [Tooltip("チムニーポットの半径（外側）")] public float potRadius = 0.046875f;
-        [Tooltip("チムニーポットの高さ（笠石の上面から口まで）")] public float potHeight = 0.09375f;
-        [Tooltip("チムニーポットの側面の数（多角形の筒）")] [Min(3)] public int potSides = 8;
-        [Tooltip("チムニーポットの筒の厚み")] public float potWall = 0.015625f;
-        [Tooltip("口の縁（太くなった帯）の、外への出と高さ")] public Vector2 potCollar = new Vector2(0.0078125f, 0.015625f);
 
         [Header("窓・ドア")]
         [Tooltip("窓の幅と高さ。テクスチャ window_02 は 32×48 ドット（1マス128ドット）")] public Vector2 windowSize = new Vector2(0.25f, 0.375f);
@@ -121,8 +113,7 @@ namespace PixelCity.EditorTools
         public Material doorMaterial;
         [Tooltip("基礎と玄関の踏み段（石積み）。空なら M_StoneBlock（stone_block_02_hi.png）を用意して入れる")] public Material stoneMaterial;
         [Tooltip("煙道の穴の内側の上の帯。空なら M_ChimneyFlue（外壁のレンガの絵を暗くした色）を用意して入れる")] public Material flueMaterial;
-        [Tooltip("煙道の穴の奥と底、チムニーポットの内側。空なら M_ChimneyFlueDeep（さらに暗い色）を用意して入れる")] public Material flueDeepMaterial;
-        [Tooltip("チムニーポット。空なら M_ChimneyPot（縁材の絵を、くすんだ素焼きの茶色にした仮の色）を用意して入れる")] public Material potMaterial;
+        [Tooltip("煙道の穴の奥と底。空なら M_ChimneyFlueDeep（さらに暗い色）を用意して入れる")] public Material flueDeepMaterial;
 
         public float WallTop => foundationHeight + floors * floorHeight;
 

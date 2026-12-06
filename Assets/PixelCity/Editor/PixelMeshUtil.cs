@@ -288,7 +288,7 @@ namespace PixelCity.EditorTools
 
         /// <summary>
         /// 色（Base Color）を掛けた標準のURP Litマテリアルを用意する。無ければ作る。既にあるものは変更しない。
-        /// 今あるテクスチャを使い回して、別の色の部品（煙道の内側の暗い色、チムニーポットの素焼きの色など）を作るため。
+        /// 今あるテクスチャを使い回して、別の色の部品（煙道の内側の暗い色など）を作るため。
         /// </summary>
         public static Material EnsureLitMaterial(string materialName, string textureFileName, Color baseColor)
         {
