@@ -69,12 +69,12 @@ MonoBehaviour:
   shadowCoreScale: 0.7
   clumpBrightMaterial: {fileID: 2100000, guid: 33b0f552d4b17eb4db52056223987e06, type: 2}
   clumpDarkMaterial: {fileID: 2100000, guid: 751d6bbcf6b79a940a7d4ecbe25cc451, type: 2}
-  clumpWindSwayDots: 0.4
-  clumpWindGroupDots: 0.5
+  clumpWindSwayDots: 0.8
+  clumpWindGroupDots: 1
   clumpGroups: 2
   clumpGroupDelay: 0.15
-  clumpWindDots: 0.2
-  clumpWindFrequency: 0.8
+  clumpWindDots: 0.3
+  clumpWindFrequency: 0.5
   coresFollowGroups: 1
   barkMaterial: {fileID: 2100000, guid: 4916fc23c0e5e6e4d9a8eae3a47ef884, type: 2}
   leafMaterial: {fileID: 2100000, guid: ca672a7973d1527468ba20f0e5185c27, type: 2}

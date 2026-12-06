@@ -91,7 +91,7 @@ namespace PixelCity
         [Tooltip("枝ごとの組の揺れの大きさ（ドット）")] [Min(0f)] public float windGroupDots;
         [Tooltip("房ごとの細かい揺れの大きさ（ドット）")] [Min(0f)] public float windAmplitudeDots;
         [Tooltip("房ごとの細かい揺れの速さ（往復/秒）")] [Min(0f)] public float windFrequency = 0.8f;
-        [Tooltip("揺れを、画面のドットの格子にそろえる（1ドットずつ動く）。OFFなら滑らかに動く。PixelWind の Snap To Dots がOFFならOFF")]
+        [Tooltip("揺れを、画面のドットの格子にそろえてよいか。実際にそろえるのは PixelWind の Snap To Dots がONのときだけ（単位は PixelWind の Snap Step Dots）")]
         public bool windSnapToDots = true;
         [Tooltip("1unitあたりのドット数（揺れの大きさとドットの格子に使う）")] [Min(1)] public int dotsPerUnit = 128;
         [Tooltip("枝ごとの組の位置（ローカル座標）。組の揺れは、この位置の風で決まる")] public List<Vector3> groupAnchors = new List<Vector3>();
@@ -321,6 +321,7 @@ namespace PixelCity
             bool windOn = false;
             float treeBend = 0f, time = 0f, scale = 0f;
             bool snap = windSnapToDots;
+            float snapStep = 1f;
             Vector3 windDir = Vector3.right;
             if ((windSwayDots > 0f || windGroupDots > 0f || windAmplitudeDots > 0f) && WindActive(out var wind))
             {
@@ -330,6 +331,7 @@ namespace PixelCity
                 scale = wind.Strength / dotsPerUnit;
                 windDir = toLocal.MultiplyVector(wind.Direction).normalized;
                 snap &= wind.snapToDots;
+                snapStep = Mathf.Max(0.01f, wind.snapStepDots);
             }
 
             int matCount = materials.Length;
@@ -359,9 +361,10 @@ namespace PixelCity
                     Vector3 off = windDir * (dots * scale);
                     if (snap)
                     {
-                        // 画面のドットの格子（板の右と上の向き）にそろえる
-                        float ox = Mathf.Round(Vector3.Dot(off, right) / dot) * dot;
-                        float oy = Mathf.Round(Vector3.Dot(off, up) / dot) * dot;
+                        // 画面のドットの格子（板の右と上の向き）に、snapStep ドット単位でそろえる
+                        float s = dot * snapStep;
+                        float ox = Mathf.Round(Vector3.Dot(off, right) / s) * s;
+                        float oy = Mathf.Round(Vector3.Dot(off, up) / s) * s;
                         off = right * ox + up * oy;
                     }
                     p += off;

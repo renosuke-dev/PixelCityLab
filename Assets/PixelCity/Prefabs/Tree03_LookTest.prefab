@@ -1103,10 +1103,10 @@ MonoBehaviour:
   depthBulge: 0.6
   grid: 4
   hideBelowPixelsPerUnit: 0
-  windSwayDots: 1
-  windGroupDots: 0.6
-  windAmplitudeDots: 1
-  windFrequency: 0.2
+  windSwayDots: 2
+  windGroupDots: 1.2
+  windAmplitudeDots: 0.3
+  windFrequency: 0.5
   windSnapToDots: 1
   dotsPerUnit: 128
   groupAnchors:

@@ -424,11 +424,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PixelCity.PixelWind
   strength: 1
-  speed: 1.2
-  wavelength: 3.5
+  speed: 1
+  wavelength: 4
   directionDegrees: 20
   gust: 0.6
-  snapToDots: 1
+  snapToDots: 0
+  snapStepDots: 0.25
 --- !u!4 &878068343
 Transform:
   m_ObjectHideFlags: 0

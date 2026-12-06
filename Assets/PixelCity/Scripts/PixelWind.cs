@@ -12,7 +12,7 @@ namespace PixelCity
     /// 強さを0にすると止まる。再生していないとき（編集中・撮影時）は、常に止まった状態にする。
     ///
     /// シェーダーへ渡す値（グローバル）
-    /// - _PixelWind    = (強さ, 時間, 突風の強さ, ドットにそろえるか)
+    /// - _PixelWind    = (強さ, 時間, 突風の強さ, 丸めの単位（ドット。0なら丸めない）)
     /// - _PixelWindDir = (風の向き x, 風の向き z, 波の速さ, 波の間隔)
     /// </summary>
     [ExecuteAlways]
@@ -20,16 +20,18 @@ namespace PixelCity
     {
         [Tooltip("風の強さ。0で止まる。1で、各物の「揺れの大きさ」どおりに揺れる（そよ風）")]
         [Min(0f)] public float strength = 1f;
-        [Tooltip("風の波が進む速さ（unit/秒）。1unit＝4m")]
-        [Min(0f)] public float speed = 1.2f;
+        [Tooltip("風の波が進む速さ（unit/秒）。1unit＝4m。ある場所の揺れの周期は 波の間隔÷速さ 秒")]
+        [Min(0f)] public float speed = 1.0f;
         [Tooltip("風の波の間隔（unit）。強い所から次の強い所までの距離")]
-        [Min(0.1f)] public float wavelength = 3.5f;
+        [Min(0.1f)] public float wavelength = 4.0f;
         [Tooltip("風の向き（風下の向き。水平、度。0°＝+X、90°＝+Z）")]
         public float directionDegrees = 20f;
         [Tooltip("ときどき通る、少し強い風の強さ（0でなし。0.6なら最大1.6倍）")]
         [Min(0f)] public float gust = 0.6f;
-        [Tooltip("揺れを、ドットの格子にそろえる（1ドットずつ動く）。OFFなら滑らかに動く")]
-        public bool snapToDots = true;
+        [Tooltip("揺れを、ドットの格子にそろえる（snapStepDots ずつ動く）。OFF（標準）なら毎コマ少しずつ滑らかに動く（2026-12-06 自然物の作り込み3で標準をOFFにした）")]
+        public bool snapToDots = false;
+        [Tooltip("snapToDots のときの丸めの単位（ドット）。1で1ドットずつ、0.25で1/4ドットずつ")]
+        [Range(0.05f, 1f)] public float snapStepDots = 0.25f;
 
         /// <summary>突風の波の間隔（風の波の何倍か）と、進む速さ（風の波の何倍か）。HLSL と同じ値にする。</summary>
         public const float GustWavelengthScale = 4.3f;
@@ -105,7 +107,7 @@ namespace PixelCity
         void Push()
         {
             var d = Direction;
-            Shader.SetGlobalVector(WindId, new Vector4(Strength, _time, gust, snapToDots ? 1f : 0f));
+            Shader.SetGlobalVector(WindId, new Vector4(Strength, _time, gust, snapToDots ? snapStepDots : 0f));
             Shader.SetGlobalVector(WindDirId, new Vector4(d.x, d.z, speed, wavelength));
         }
     }

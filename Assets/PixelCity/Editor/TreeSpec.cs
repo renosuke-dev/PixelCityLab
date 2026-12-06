@@ -186,12 +186,12 @@ namespace PixelCity.EditorTools
         [Tooltip("明るい房の絵（樹冠の上側と外側）。切り抜きの URP Lit")] public Material clumpBrightMaterial;
         [Tooltip("暗い房の絵（樹冠の下側と内側）。切り抜きの URP Lit")] public Material clumpDarkMaterial;
         [Header("風（2026-12-06 自然物の作り込み2で作り直し。向き・速さ・波は PixelWind）")]
-        [Tooltip("木全体のしなりの大きさ（ドット）。いちばん上の房で、しなり1のとき。高い所ほど大きい（高さの2乗）")] [Min(0f)] public float clumpWindSwayDots = 1.0f;
-        [Tooltip("枝ごとの組の揺れの大きさ（ドット）")] [Min(0f)] public float clumpWindGroupDots = 0.6f;
+        [Tooltip("木全体のしなりの大きさ（ドット）。いちばん上の房で、しなり1のとき。高い所ほど大きい（高さの2乗）")] [Min(0f)] public float clumpWindSwayDots = 2.0f;
+        [Tooltip("枝ごとの組の揺れの大きさ（ドット）")] [Min(0f)] public float clumpWindGroupDots = 1.2f;
         [Tooltip("枝ごとの組の数（房を近いものどうしでまとめる）")] [Range(1, 8)] public int clumpGroups = 4;
         [Tooltip("組どうしのタイミングのずれの最大（秒）。組ごとに0〜この値を乱数で決める")] [Min(0f)] public float clumpGroupDelay = 0.25f;
-        [Tooltip("房ごとの細かい揺れの大きさ（ドット）。ごく小さく")] [Min(0f)] public float clumpWindDots = 0.25f;
-        [Tooltip("房ごとの細かい揺れの速さ（往復/秒）")] [Min(0f)] public float clumpWindFrequency = 0.8f;
+        [Tooltip("房ごとの細かい揺れの大きさ（ドット）。ごく小さく")] [Min(0f)] public float clumpWindDots = 0.3f;
+        [Tooltip("房ごとの細かい揺れの速さ（往復/秒）")] [Min(0f)] public float clumpWindFrequency = 0.5f;
         [Tooltip("影を落とす見えない芯を、枝ごとの組に分けて、組と一緒に動かす（再生中だけ）。OFFなら芯は動かない")]
         public bool coresFollowGroups = true;
 

@@ -168,10 +168,10 @@ MonoBehaviour:
   depthBulge: 0.4
   grid: 4
   hideBelowPixelsPerUnit: 0
-  windSwayDots: 0.4
-  windGroupDots: 0.5
-  windAmplitudeDots: 0.2
-  windFrequency: 0.8
+  windSwayDots: 0.8
+  windGroupDots: 1
+  windAmplitudeDots: 0.3
+  windFrequency: 0.5
   windSnapToDots: 1
   dotsPerUnit: 128
   groupAnchors:
