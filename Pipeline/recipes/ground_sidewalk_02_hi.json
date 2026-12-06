@@ -1,0 +1,13 @@
+{
+  "name": "ground_sidewalk_02_hi",
+  "description": "歩道の敷石。1個32×16ドット、横8個、16段",
+  "source": "SourceArt/テクスチャ原案/sidewalk-gen-20261206.png",
+  "reference": "SourceArt/テクスチャ整形済み/ground_sidewalk_02_hi.png",
+  "kind": "tile",
+  "expect": { "width": 256, "height": 256 },
+  "pattern": { "brickW": 32, "brickH": 16, "shift": 16 },
+  "steps": [
+    { "op": "resynth", "brickW": 32, "brickH": 16, "columns": 8, "rows": 16,
+      "rowGap": 60, "colGap": 120, "rowDarkPercent": 15, "colDarkPercent": 12, "colors": 28 }
+  ]
+}

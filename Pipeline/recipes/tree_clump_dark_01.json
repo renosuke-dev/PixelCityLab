@@ -1,0 +1,15 @@
+{
+  "name": "tree_clump_dark_01",
+  "description": "葉の房・暗い。4個を48ドット角のマスに並べる",
+  "source": "SourceArt/テクスチャ原案/leafclump-dark-gen-20261206.png",
+  "reference": "SourceArt/テクスチャ整形済み/tree_clump_dark_01.png",
+  "kind": "sprite",
+  "parts": 4,
+  "cell": 48,
+  "expect": { "width": 192, "height": 48 },
+  "steps": [
+    { "op": "cutout", "dots": 98, "colors": 20, "key": "wide", "cell": 48, "align": "center" },
+    { "op": "adjustGreens", "dh": 0.0, "sat": 1.0, "val": 1.4 },
+    { "op": "liftDarks", "below": 0.35, "a": 0.10, "b": 0.92 }
+  ]
+}

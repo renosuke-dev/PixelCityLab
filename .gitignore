@@ -136,3 +136,10 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# まとめ作業（2026-12-07）で追加：整形の道具の出力と、ビルドの出力
+/Pipeline/.venv/
+/Pipeline/runs/
+/Pipeline/bin/
+/Pipeline/obj/
+/Builds/

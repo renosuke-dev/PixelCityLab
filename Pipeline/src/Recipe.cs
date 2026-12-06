@@ -1,0 +1,130 @@
+using System.Text.Json;
+
+namespace PixelPipeline;
+
+/// <summary>
+/// 素材ごとの手順書（レシピ）。Pipeline/recipes/*.json を1つ読む。書き方は Pipeline/README.md。
+/// </summary>
+public sealed class Recipe
+{
+    public string Path;
+    public string Name;
+    public string Description;
+    /// <summary>原案（リポジトリの根からの相対パス）。計算で作る絵は null。</summary>
+    public string Source;
+    /// <summary>今の整形済みの画像（比べる相手）。</summary>
+    public string Reference;
+    /// <summary>tile（繰り返す絵）／sprite（切り抜きの部品を並べた絵）／single（繰り返さない絵）。</summary>
+    public string Kind;
+    public int ExpectWidth, ExpectHeight;
+    /// <summary>4ドットの倍数でなくてよい理由（幹の絵など）。null なら4の倍数を求める。</summary>
+    public string SizeException;
+    /// <summary>並びの決まった絵の、1個の幅・段の高さ・段ごとのずれ（検査用）。</summary>
+    public int? PatternW, PatternH, PatternShift;
+    /// <summary>切り抜きの部品の個数とマスの大きさ（検査用）。</summary>
+    public int? Parts, Cell;
+    public List<JsonElement> Steps = new();
+
+    public static Recipe Load(string path)
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        var r = doc.RootElement;
+        var recipe = new Recipe
+        {
+            Path = path,
+            Name = r.GetProperty("name").GetString(),
+            Description = Str(r, "description"),
+            Source = Str(r, "source"),
+            Reference = Str(r, "reference"),
+            Kind = Str(r, "kind") ?? "tile",
+        };
+        var expect = r.GetProperty("expect");
+        recipe.ExpectWidth = expect.GetProperty("width").GetInt32();
+        recipe.ExpectHeight = expect.GetProperty("height").GetInt32();
+        recipe.SizeException = Str(expect, "sizeException");
+        if (r.TryGetProperty("pattern", out var pat))
+        {
+            recipe.PatternW = pat.GetProperty("brickW").GetInt32();
+            recipe.PatternH = pat.GetProperty("brickH").GetInt32();
+            recipe.PatternShift = pat.GetProperty("shift").GetInt32();
+        }
+        if (r.TryGetProperty("parts", out var parts)) recipe.Parts = parts.GetInt32();
+        if (r.TryGetProperty("cell", out var cell)) recipe.Cell = cell.GetInt32();
+        foreach (var s in r.GetProperty("steps").EnumerateArray()) recipe.Steps.Add(s.Clone());
+        return recipe;
+    }
+
+    static string Str(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    /// <summary>手順を順に実行して、整形後の画像を返す。notes に途中の情報（見つけた段の数など）を足す。</summary>
+    public Img Run(string root, List<string> notes)
+    {
+        Img img = Source != null ? Img.Load(System.IO.Path.Combine(root, Source)) : null;
+        foreach (var step in Steps)
+        {
+            string op = step.GetProperty("op").GetString();
+            switch (op)
+            {
+                case "fit":
+                {
+                    int dots = I(step, "dots");
+                    img = Ops.Fit(img, dots, I(step, "dotsY", dots), I(step, "colors", 14), Ops.KeyRule(S(step, "key") ?? "none"));
+                    break;
+                }
+                case "resynth":
+                {
+                    var p = new Ops.ResynthParams
+                    {
+                        BrickW = I(step, "brickW"),
+                        BrickH = I(step, "brickH"),
+                        Columns = I(step, "columns"),
+                        Rows = step.TryGetProperty("rows", out var rows) ? rows.GetInt32() : null,
+                        RowGap = I(step, "rowGap"),
+                        ColGap = I(step, "colGap"),
+                        RowDarkPercent = D(step, "rowDarkPercent", 15),
+                        ColDarkPercent = D(step, "colDarkPercent", 12),
+                        Colors = I(step, "colors", 16),
+                    };
+                    img = Ops.Resynth(img, p, out var info);
+                    notes.Add($"組み直し：見つけた段 {info.RowsFound}、段ごとの個数 {string.Join(",", info.CellsPerRow.Distinct())}、目地の色 ({info.Mortar.r},{info.Mortar.g},{info.Mortar.b})");
+                    break;
+                }
+                case "cutout":
+                    img = Ops.Cutout(img, I(step, "dots"), I(step, "colors", 20), Ops.KeyRule(S(step, "key") ?? "wide"), I(step, "cell"), S(step, "align") ?? "center", notes);
+                    break;
+                case "adjust":
+                    img = Ops.Adjust(img, D(step, "sat", 1), D(step, "val", 1), step.TryGetProperty("hueTo", out var h) ? h.EnumerateArray().Select(x => x.GetInt32()).ToArray() : null, D(step, "mix", 0));
+                    break;
+                case "adjustGreens":
+                    img = Ops.AdjustGreens(img, D(step, "dh", 0), D(step, "sat", 1), D(step, "val", 1));
+                    break;
+                case "liftDarks":
+                    img = Ops.LiftDarks(img, D(step, "below", 0.35), D(step, "a", 0.10), D(step, "b", 0.92));
+                    break;
+                case "multiply":
+                    img = Ops.Multiply(img, D(step, "r", 1), D(step, "g", 1), D(step, "b", 1));
+                    break;
+                case "softenJoints":
+                    img = Ops.SoftenVerticalJoints(img, I(step, "tile"));
+                    break;
+                case "quantize":
+                    img = Quantize.Apply(img, I(step, "colors"));
+                    break;
+                case "grass":
+                    img = Procedural.Grass(I(step, "size", 512), (ulong)I(step, "seed"));
+                    break;
+                case "road":
+                    img = Procedural.Road(I(step, "size", 512), (ulong)I(step, "seed"));
+                    break;
+                default:
+                    throw new InvalidDataException($"{Name}：知らない処理 \"{op}\"");
+            }
+        }
+        return img;
+    }
+
+    static int I(JsonElement e, string n) => e.GetProperty(n).GetInt32();
+    static int I(JsonElement e, string n, int def) => e.TryGetProperty(n, out var v) ? v.GetInt32() : def;
+    static double D(JsonElement e, string n, double def) => e.TryGetProperty(n, out var v) ? v.GetDouble() : def;
+    static string S(JsonElement e, string n) => e.TryGetProperty(n, out var v) ? v.GetString() : null;
+}

@@ -1,0 +1,14 @@
+{
+  // 外壁のレンガ。並びの決まった絵：1個ずつ読み取って組み直す
+  "name": "wall_brick_02_hi",
+  "description": "外壁のレンガ。1個16×8ドット、横14個、32段",
+  "source": "SourceArt/テクスチャ原案/brick-wall-gen-20261206.png",
+  "reference": "SourceArt/テクスチャ整形済み/wall_brick_02_hi.png",
+  "kind": "tile",
+  "expect": { "width": 224, "height": 256 },
+  "pattern": { "brickW": 16, "brickH": 8, "shift": 8 },
+  "steps": [
+    { "op": "resynth", "brickW": 16, "brickH": 8, "columns": 14, "rows": 32,
+      "rowGap": 25, "colGap": 60, "rowDarkPercent": 22, "colDarkPercent": 20, "colors": 24 }
+  ]
+}

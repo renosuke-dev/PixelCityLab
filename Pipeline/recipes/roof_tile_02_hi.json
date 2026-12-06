@@ -1,0 +1,15 @@
+{
+  // 屋根の瓦。組み直してから、瓦の左右の継ぎ目を弱める（重なりの下端の線は残す）
+  "name": "roof_tile_02_hi",
+  "description": "屋根の瓦。1枚16×16ドット、横16枚、16段",
+  "source": "SourceArt/テクスチャ原案/roof-tiles-gen-20261206.png",
+  "reference": "SourceArt/テクスチャ整形済み/roof_tile_02_hi.png",
+  "kind": "tile",
+  "expect": { "width": 256, "height": 256 },
+  "pattern": { "brickW": 16, "brickH": 16, "shift": 8 },
+  "steps": [
+    { "op": "resynth", "brickW": 16, "brickH": 16, "columns": 16, "rows": 16,
+      "rowGap": 55, "colGap": 55, "rowDarkPercent": 15, "colDarkPercent": 12, "colors": 24 },
+    { "op": "softenJoints", "tile": 16 }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "ground_road_02_fine",
+  "description": "車道。計算で作る（種5）",
+  "reference": "SourceArt/テクスチャ整形済み/ground_road_02_fine.png",
+  "kind": "tile",
+  "expect": { "width": 512, "height": 512 },
+  "steps": [ { "op": "road", "size": 512, "seed": 5 } ]
+}

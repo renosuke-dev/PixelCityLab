@@ -1,0 +1,13 @@
+{
+  // 幹。向きのない絵として93ドットに読み取り、彩度と明るさを下げて茶色へ寄せる
+  "name": "tree_bark_01",
+  "description": "幹の樹皮。93ドット（1マス64ドットの例外）",
+  "source": "SourceArt/テクスチャ原案/bark-gen-20261206.png",
+  "reference": "SourceArt/テクスチャ整形済み/tree_bark_01.png",
+  "kind": "tile",
+  "expect": { "width": 93, "height": 93, "sizeException": "幹は1マス64ドット（PixelDensity_Settings に記載の例外）" },
+  "steps": [
+    { "op": "fit", "dots": 93, "colors": 14, "key": "none" },
+    { "op": "adjust", "sat": 0.6, "val": 0.8, "hueTo": [120, 80, 50], "mix": 0.6 }
+  ]
+}

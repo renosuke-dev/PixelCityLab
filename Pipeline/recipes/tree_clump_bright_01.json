@@ -1,0 +1,17 @@
+{
+  // 葉の房（明るい）。背景を透明にし、全体を96ドットとして読み取り、4つに分けて48ドット角のマスの中央に置く
+  "name": "tree_clump_bright_01",
+  "description": "葉の房・明るい。4個を48ドット角のマスに並べる",
+  "source": "SourceArt/テクスチャ原案/leafclump-bright-gen-20261206.png",
+  "reference": "SourceArt/テクスチャ整形済み/tree_clump_bright_01.png",
+  "kind": "sprite",
+  "parts": 4,
+  "cell": 48,
+  "expect": { "width": 192, "height": 48 },
+  "steps": [
+    { "op": "cutout", "dots": 96, "colors": 20, "key": "wide", "cell": 48, "align": "center" },
+    { "op": "adjust", "sat": 0.82, "val": 0.95 },
+    { "op": "adjustGreens", "dh": 0.03, "sat": 0.85, "val": 0.97 },
+    { "op": "adjustGreens", "dh": 0.0, "sat": 0.90, "val": 1.08 }
+  ]
+}

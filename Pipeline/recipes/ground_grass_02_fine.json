@@ -1,0 +1,9 @@
+{
+  // 計算で作る芝生（原案なし）。乱数の実装が numpy と違うので、相談役の絵と画素は一致しない
+  "name": "ground_grass_02_fine",
+  "description": "芝生。計算で作る（種11）",
+  "reference": "SourceArt/テクスチャ整形済み/ground_grass_02_fine.png",
+  "kind": "tile",
+  "expect": { "width": 512, "height": 512 },
+  "steps": [ { "op": "grass", "size": 512, "seed": 11 } ]
+}

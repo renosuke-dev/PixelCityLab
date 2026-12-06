@@ -1,0 +1,15 @@
+{
+  // 石（基礎など）。組み直したあと、明るさをチャンネルごとに下げる
+  "name": "stone_block_02_hi",
+  "description": "石積み。1個32×16ドット、横8個、16段",
+  "source": "SourceArt/テクスチャ原案/stone-gen-20261206.png",
+  "reference": "SourceArt/テクスチャ整形済み/stone_block_02_hi.png",
+  "kind": "tile",
+  "expect": { "width": 256, "height": 256 },
+  "pattern": { "brickW": 32, "brickH": 16, "shift": 16 },
+  "steps": [
+    { "op": "resynth", "brickW": 32, "brickH": 16, "columns": 8, "rows": 16,
+      "rowGap": 60, "colGap": 120, "rowDarkPercent": 12, "colDarkPercent": 10, "colors": 24 },
+    { "op": "multiply", "r": 0.90, "g": 0.885, "b": 0.85 }
+  ]
+}

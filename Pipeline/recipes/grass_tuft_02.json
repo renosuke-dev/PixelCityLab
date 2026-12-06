@@ -1,0 +1,18 @@
+{
+  // 草の房。全体を122ドット・48色で読み取り、4つに分け、56ドット角のマスの下端にそろえる
+  // 色：相談役のメモは「彩度0.9 → dh+0.03・彩度0.82・明るさ0.95 → dh+0.014・明るさ1.06」。最初の「彩度0.9」を全体にかけると
+  // 今の整形済みと合わなかった（不透明な画素の一致 61.6%）。外すと 75.8% になったので外した（2026-12-07、作り直しの比較で決めた）
+  "name": "grass_tuft_02",
+  "description": "草の房。4個を56ドット角のマスに、下端をそろえて並べる",
+  "source": "SourceArt/テクスチャ原案/grass-tuft-gen-20261206.png",
+  "reference": "SourceArt/テクスチャ整形済み/grass_tuft_02.png",
+  "kind": "sprite",
+  "parts": 4,
+  "cell": 56,
+  "expect": { "width": 224, "height": 56 },
+  "steps": [
+    { "op": "cutout", "dots": 122, "colors": 48, "key": "wide", "cell": 56, "align": "bottom" },
+    { "op": "adjustGreens", "dh": 0.03, "sat": 0.82, "val": 0.95 },
+    { "op": "adjustGreens", "dh": 0.014, "sat": 1.0, "val": 1.06 }
+  ]
+}
