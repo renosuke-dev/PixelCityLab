@@ -13,6 +13,10 @@ namespace PixelCity.EditorTools
     public class PixelTextureImporter : AssetPostprocessor
     {
         const string Folder = "Assets/PixelCity/Art/Textures/";
+        const string LookTestFolder = Folder + "LookTest/";
+
+        /// <summary>見た目の上限テストの画像の Mip Bias（段階1：0・−0.5・−1・Mip なしを比べて選んだ値）。</summary>
+        public const float LookTestMipBias = -0.5f;
 
         /// <summary>板の絵の Alpha Cutoff。マテリアルの Threshold と同じ値にする。</summary>
         public const float CardAlphaCutoff = 0.5f;
@@ -43,6 +47,14 @@ namespace PixelCity.EditorTools
             bool isPart = fileName.StartsWith("window_") || fileName.StartsWith("door_");
             bool isCard = IsCardTexture(fileName);
             importer.wrapMode = isPart || isCard ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+
+            // 見た目の上限テスト（2026-12-06）
+            // ・名前の末尾が「_n」の画像はノーマルマップ（Texture Type＝Normal map。sRGB は自動でOFF）
+            // ・LookTest フォルダの画像は Mip Bias −0.5（段階1で選んだ値）
+            if (System.IO.Path.GetFileNameWithoutExtension(assetPath).EndsWith("_n"))
+                importer.textureType = TextureImporterType.NormalMap;
+            if (assetPath.StartsWith(LookTestFolder))
+                importer.mipMapBias = LookTestMipBias;
 
             if (isCard)
             {
