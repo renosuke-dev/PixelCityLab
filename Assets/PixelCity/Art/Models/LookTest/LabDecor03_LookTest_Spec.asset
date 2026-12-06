@@ -747,4 +747,4 @@ MonoBehaviour:
   shortCastShadows: 0
   grassMaterial: {fileID: 2100000, guid: d1caabb58f2f1cc419e0d03f7694dc26, type: 2}
   flowerMaterial: {fileID: 2100000, guid: d1caabb58f2f1cc419e0d03f7694dc26, type: 2}
-  shortMaterial: {fileID: 2100000, guid: 7157036d26f050145baaeb03572762b6, type: 2}
+  shortMaterial: {fileID: 2100000, guid: 984fe37cdb8649e4ba90ac3352161015, type: 2}
