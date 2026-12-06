@@ -206,8 +206,9 @@ namespace PixelCity.EditorTools
         public const int DotsPerUnit = 64;
 
         /// <summary>
-        /// マテリアルのテクスチャ（_BaseMap）の画素数から、1unit＝DotsPerUnit ドットになるUVの倍率を求める。
-        /// 64×64なら(1,1)、202×202なら(64/202, 64/202)。テクスチャが無いときは(1,1)。
+        /// マテリアルのテクスチャ（_BaseMap）の画素数から、1unitに指定のドット数が入るUVの倍率を求める。
+        /// ドット数は PixelDensitySettings のテクスチャごとの指定（既定は DotsPerUnit＝64）。
+        /// 64ドットなら、64×64は(1,1)、202×202は(64/202, 64/202)。テクスチャが無いときは(1,1)。
         /// </summary>
         public static Vector2 UvScaleFor(Material material)
         {
@@ -217,7 +218,9 @@ namespace PixelCity.EditorTools
                 Debug.LogWarning($"[PixelCity] UVの倍率を決めるテクスチャがありません: {(material != null ? material.name : "(マテリアルなし)")}");
                 return Vector2.one;
             }
-            return new Vector2((float)DotsPerUnit / texture.width, (float)DotsPerUnit / texture.height);
+            var settings = PixelDensitySettings.Load();
+            float dots = settings != null ? settings.DotsPerUnitFor(texture) : DotsPerUnit;
+            return new Vector2(dots / texture.width, dots / texture.height);
         }
 
         /// <summary>メッシュアセットを作る。既にあれば中身だけ書き換える。</summary>
