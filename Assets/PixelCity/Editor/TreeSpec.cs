@@ -69,6 +69,15 @@ namespace PixelCity.EditorTools
         AxisBox,
     }
 
+    /// <summary>カメラを向く房の並べ方。</summary>
+    public enum ClumpLayout
+    {
+        /// <summary>樹冠全体（上が細く下が広い楕円体）の表面近くと内側に並べる。ひとつのまとまりに見える。</summary>
+        Envelope,
+        /// <summary>房の芯（clusters）ごとに、芯の表面より内側に並べる。芯の並びがそのまま段々に見える。</summary>
+        PerCore,
+    }
+
     /// <summary>葉の板の向き。</summary>
     public enum LeafCardOrientation
     {
@@ -136,6 +145,44 @@ namespace PixelCity.EditorTools
         [Range(0f, 1f)] public float shadeByLow = 1f;
         [Tooltip("内側ほど暗くする強さ（0〜1）。樹冠の楕円体の中心に近い板ほど暗い段になる")]
         [Range(0f, 1f)] public float shadeByInner = 1f;
+
+        [Header("カメラを向く房（2026-12-06 自然物の作り込み1で追加。OFFなら前の作り）")]
+        [Tooltip("ON：葉を「房の絵を貼った板」で作り、板をカメラごとにカメラへ向ける（子「Clumps」の PixelBillboards）。" +
+                 "房の芯は見えない影の係になり（子「Cores」、影だけを落とす）、葉の板（leafCards）は作らない")]
+        public bool clumpBillboards;
+        [Tooltip("房の並べ方。Envelope：樹冠全体（上が細く下が広い楕円体）の表面と内側に並べる。PerCore：房の芯ごとに並べる")]
+        public ClumpLayout clumpLayout = ClumpLayout.Envelope;
+        [Tooltip("Envelope：外側の層の房の数")] [Min(0)] public int clumpOuterCount = 56;
+        [Tooltip("Envelope：外側の層の位置（樹冠の楕円体の半径に対する割合）")] [Range(0f, 1.2f)] public float clumpOuterShell = 0.85f;
+        [Tooltip("Envelope：内側の層の房の数（すき間から向こうが見えないように埋める。暗い房）")] [Min(0)] public int clumpInnerCount = 14;
+        [Tooltip("Envelope：内側の層の位置（樹冠の楕円体の半径に対する割合）")] [Range(0f, 1f)] public float clumpInnerShell = 0.45f;
+        [Tooltip("Envelope：樹冠の頂部の横幅の倍率（下端を1として）。1より小さいと上が細くなる")] [Range(0.3f, 1.5f)] public float clumpTopWidth = 0.75f;
+        [Tooltip("Envelope：位置のばらつき（樹冠の楕円体の半径に対する割合）")] [Range(0f, 0.3f)] public float clumpJitter = 0.08f;
+        [Tooltip("Envelope：樹冠の底の真ん中を空ける範囲（らせんの高さ −1〜1 のうち、これより下の房を置かない）。下から枝の分かれ目が見えるようにする。−1で空けない")]
+        [Range(-1f, 0f)] public float clumpOpenBottom = -1f;
+        [Tooltip("Envelope：樹冠の楕円体の半径の倍率（房の芯から自動で決めた大きさに掛ける）")] public Vector3 clumpCrownScale = Vector3.one;
+        [Tooltip("Envelope：樹冠の楕円体の中心のずれ")] public Vector3 clumpCrownOffset;
+        [Tooltip("房の絵1枚の大きさ（unit）。48ドットの絵を1マス128ドットで貼るなら0.375")] [Min(0.01f)] public float clumpSize = 0.375f;
+        [Tooltip("房の大きさのばらつき（±割合）")] [Range(0f, 0.5f)] public float clumpSizeJitter = 0.1f;
+        [Tooltip("芯1つあたりの房の数の目安（平均の半径0.27の芯のとき）。芯の大きさ（半径の2乗）に比例して増減する。最小2")]
+        [Min(0f)] public float clumpsPerCore = 4f;
+        [Tooltip("房を置く位置（芯の半径に対する割合）。1より小さくすると、房の絵の葉先が芯の輪郭のあたりに来る")]
+        [Range(0f, 1.5f)] public float clumpShell = 0.65f;
+        [Tooltip("芯ごとに、中心にも房を1つ置く（内側を埋める。すき間から芯の向こうが見えないようにする）")] public bool clumpAtCoreCenter = true;
+        [Tooltip("房の絵の種類の数（テクスチャを横に等分した数）")] [Min(1)] public int clumpVariants = 4;
+        [Tooltip("暗い房にする高さ。樹冠の楕円体の中での高さ（−1＝下端、0＝中心、+1＝上端）がこれより下なら暗い房")]
+        [Range(-1f, 1f)] public float clumpDarkBelow = -0.25f;
+        [Tooltip("暗い房にする内側の範囲。樹冠の楕円体の中心からの距離（0＝中心、1＝表面）がこれより小さければ暗い房")]
+        [Range(0f, 1f)] public float clumpDarkInside = 0.55f;
+        [Tooltip("奥行きのふくらみ（PixelBillboards.depthBulge）。重なった房の前後が、回したときに一度に入れ替わらないようにする。0で平らな板")]
+        [Range(0f, 1.5f)] public float clumpDepthBulge = 0.6f;
+        [Tooltip("房の板が影を落とす")] public bool clumpsCastShadows;
+        [Tooltip("房の板が影を受ける。ONにすると、見えない芯の影が房の板にも落ちる（板は芯の中にあるため）")] public bool clumpsReceiveShadows;
+        [Tooltip("見えない芯（影の係）の大きさの倍率")] [Min(0.01f)] public float shadowCoreScale = 1f;
+        [Tooltip("明るい房の絵（樹冠の上側と外側）。切り抜きの URP Lit")] public Material clumpBrightMaterial;
+        [Tooltip("暗い房の絵（樹冠の下側と内側）。切り抜きの URP Lit")] public Material clumpDarkMaterial;
+        [Tooltip("房の揺れの大きさ（ドット。PixelWind の強さ1のとき）")] [Min(0f)] public float clumpWindDots = 1f;
+        [Tooltip("房の揺れの速さ（往復/秒。PixelWind の強さ1のとき）")] [Min(0f)] public float clumpWindFrequency = 0.2f;
 
         [Header("素材")]
         public Material barkMaterial;

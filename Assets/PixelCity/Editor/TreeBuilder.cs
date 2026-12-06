@@ -54,6 +54,7 @@ namespace PixelCity.EditorTools
         public static GameObject Build(TreeSpec spec)
         {
             EnsureMaterials(spec);
+            if (spec.clumpBillboards) return BuildClumpTree(spec);
 
             var body = new PixelMeshBuilder(2);
             // 幹・枝と房の芯は、テクスチャの画素数からUVの倍率を決め、1unit＝64ドットを保つ（93×93、110×110 など）。
@@ -63,7 +64,7 @@ namespace PixelCity.EditorTools
             var crown = Crown.From(spec);
             BuildTrunk(spec, body);
             foreach (var branch in spec.branches) BuildBranch(spec, branch, body);
-            foreach (var cluster in spec.clusters) BuildCore(spec, cluster, crown, body);
+            foreach (var cluster in spec.clusters) BuildCore(spec, cluster, crown, body, SubLeafCore);
 
             // 葉の板のサブメッシュ：0＝leafCardMaterial、1〜＝暗さの段（leafCardShadeMaterials。空なら1つだけ）
             var shadeMaterials = spec.leafCardShadeMaterials.FindAll(m => m != null);
@@ -122,7 +123,225 @@ namespace PixelCity.EditorTools
                     PixelTextureImporter.CardAlphaCutoff);
                 changed = true;
             }
+            if (spec.clumpBillboards)
+            {
+                float smoothness = spec.leafMaterial.HasProperty("_Smoothness") ? spec.leafMaterial.GetFloat("_Smoothness") : 0.1f;
+                if (spec.clumpBrightMaterial == null)
+                {
+                    spec.clumpBrightMaterial = PixelAssetUtil.EnsureCutoutMaterial("M_TreeClumpBright", "tree_clump_bright_01.png", smoothness, PixelTextureImporter.CardAlphaCutoff);
+                    changed = true;
+                }
+                if (spec.clumpDarkMaterial == null)
+                {
+                    spec.clumpDarkMaterial = PixelAssetUtil.EnsureCutoutMaterial("M_TreeClumpDark", "tree_clump_dark_01.png", smoothness, PixelTextureImporter.CardAlphaCutoff);
+                    changed = true;
+                }
+            }
             if (changed) EditorUtility.SetDirty(spec);
+        }
+
+        // ---- カメラを向く房の樹木（2026-12-06 自然物の作り込み1） ----
+
+        public const string CoresChildName = "Cores";
+        public const string ClumpsChildName = "Clumps";
+
+        /// <summary>
+        /// 房を「カメラを向く絵の板」で作る樹木。
+        /// - ルート：幹と枝（「（名前）_Mesh.asset」、サブメッシュ0だけ）。
+        /// - 子「Cores」：房の芯（「（名前）_Cores_Mesh.asset」）。見えない（Shadows Only）。地面などに落ちる影だけを受け持つ。
+        /// - 子「Clumps」：PixelBillboards。房の絵の板の一覧を設定値から作って入れる。板はカメラごとにカメラを向く。
+        /// </summary>
+        static GameObject BuildClumpTree(TreeSpec spec)
+        {
+            var body = new PixelMeshBuilder(1);
+            body.SetUvScale(SubBark, PixelAssetUtil.UvScaleFor(spec.barkMaterial));
+            BuildTrunk(spec, body);
+            foreach (var branch in spec.branches) BuildBranch(spec, branch, body);
+
+            var crown = Crown.From(spec);
+            var cores = new PixelMeshBuilder(1);
+            cores.SetUvScale(0, PixelAssetUtil.UvScaleFor(spec.leafMaterial));
+            foreach (var cluster in spec.clusters)
+            {
+                // Envelope のときは、房と同じ写し方（樹冠の楕円体の中心のずれと半径の倍率）で芯も動かし、地面の影を見える樹冠に合わせる
+                Vector3 center = cluster.center, radii = cluster.radii;
+                if (spec.clumpLayout == ClumpLayout.Envelope)
+                {
+                    center = crown.center + spec.clumpCrownOffset + Vector3.Scale(cluster.center - crown.center, spec.clumpCrownScale);
+                    radii = Vector3.Scale(cluster.radii, spec.clumpCrownScale);
+                }
+                var scaled = new LeafClusterSpec(center, radii * spec.shadowCoreScale, cluster.yaw);
+                BuildCore(spec, scaled, crown, cores, 0);
+            }
+
+            var cards = BuildClumpCards(spec, crown, out var bounds, out int dotsPerUnit);
+
+            string specPath = AssetDatabase.GetAssetPath(spec);
+            string folder = Path.GetDirectoryName(specPath).Replace('\\', '/');
+            string baseName = spec.name.EndsWith("_Spec") ? spec.name.Substring(0, spec.name.Length - 5) : spec.name;
+            var bodyMesh = PixelAssetUtil.SaveMesh(body, $"{folder}/{baseName}_Mesh.asset");
+            var coreMesh = PixelAssetUtil.SaveMesh(cores, $"{folder}/{baseName}_Cores_Mesh.asset");
+
+            int bright = cards.FindAll(c => c.material == 0).Count;
+            Debug.Log($"[PixelCity] 房の板 {cards.Count}枚（明るい房 {bright}、暗い房 {cards.Count - bright}）、1unit＝{dotsPerUnit}ドット");
+
+            return PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{baseName}.prefab", bodyMesh,
+                new[] { spec.barkMaterial },
+                root =>
+                {
+                    root.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+
+                    var oldCards = root.transform.Find(LeafCardsChildName);
+                    if (oldCards != null) UnityEngine.Object.DestroyImmediate(oldCards.gameObject);
+
+                    // 見えない芯（影だけ）
+                    var coreChild = FindOrCreateChild(root.transform, CoresChildName);
+                    var cf = coreChild.GetComponent<MeshFilter>();
+                    if (cf == null) cf = coreChild.gameObject.AddComponent<MeshFilter>();
+                    var cr = coreChild.GetComponent<MeshRenderer>();
+                    if (cr == null) cr = coreChild.gameObject.AddComponent<MeshRenderer>();
+                    cf.sharedMesh = coreMesh;
+                    cr.sharedMaterials = new[] { spec.leafMaterial };
+                    cr.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                    cr.receiveShadows = false;
+
+                    // カメラを向く房の板
+                    var clumpChild = FindOrCreateChild(root.transform, ClumpsChildName);
+                    var bb = clumpChild.GetComponent<PixelCity.PixelBillboards>();
+                    if (bb == null) bb = clumpChild.gameObject.AddComponent<PixelCity.PixelBillboards>();
+                    bb.facing = PixelCity.PixelBillboards.FacingMode.Camera;
+                    bb.pivot = PixelCity.PixelBillboards.PivotMode.Center;
+                    bb.cards = cards;
+                    bb.materials = new[] { spec.clumpBrightMaterial, spec.clumpDarkMaterial };
+                    bb.castShadows = spec.clumpsCastShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    bb.receiveShadows = spec.clumpsReceiveShadows;
+                    bb.depthBulge = spec.clumpDepthBulge;
+                    bb.grid = 4;
+                    bb.hideBelowPixelsPerUnit = 0f;
+                    bb.windAmplitudeDots = spec.clumpWindDots;
+                    bb.windFrequency = spec.clumpWindFrequency;
+                    bb.windSnapToDots = true;
+                    bb.dotsPerUnit = dotsPerUnit;
+                    bb.localBounds = bounds;
+                });
+        }
+
+        static Transform FindOrCreateChild(Transform root, string childName)
+        {
+            var child = root.Find(childName);
+            if (child == null)
+            {
+                child = new GameObject(childName).transform;
+                child.SetParent(root, false);
+            }
+            child.localPosition = Vector3.zero;
+            child.localRotation = Quaternion.identity;
+            child.localScale = Vector3.one;
+            child.gameObject.SetActive(true);
+            return child;
+        }
+
+        /// <summary>
+        /// 房の板の一覧。芯ごとに、芯の表面より内側（clumpShell）の点に、黄金角のらせんで房を散らす。
+        /// 数は芯の大きさ（平均の半径の2乗）に比例。clumpAtCoreCenter なら芯の中心にも1つ。
+        /// 絵：樹冠の楕円体の中で、下側（clumpDarkBelow）か内側（clumpDarkInside）なら暗い房、ほかは明るい房。太陽の向きでは分けない。
+        /// 法線：樹冠の楕円体の中心から外向き（楕円体の法線）。板がカメラを向いて回っても変わらない。
+        /// </summary>
+        static List<PixelCity.PixelBillboards.Card> BuildClumpCards(TreeSpec spec, Crown crown, out Bounds bounds, out int dotsPerUnit)
+        {
+            var cards = new List<PixelCity.PixelBillboards.Card>();
+            var rnd = new System.Random(spec.seed * 7919 + 4243);
+            int variants = Mathf.Max(1, spec.clumpVariants);
+            float cellW = 1f / variants;
+
+            // 1unitあたりのドット数：絵1枚の画素数 ÷ 板の大きさ（揺れをドットの格子にそろえるときに使う）
+            var tex = spec.clumpBrightMaterial != null ? spec.clumpBrightMaterial.GetTexture("_BaseMap") : null;
+            dotsPerUnit = tex != null ? Mathf.Max(1, Mathf.RoundToInt(tex.height / spec.clumpSize)) : 128;
+
+            var min = Vector3.positiveInfinity;
+            var max = Vector3.negativeInfinity;
+
+            // 明暗の使い分けと法線の基準にする樹冠の楕円体
+            Vector3 envCenter = crown.center, envRadii = crown.radii;
+            if (spec.clumpLayout == ClumpLayout.Envelope)
+            {
+                envCenter = crown.center + spec.clumpCrownOffset;
+                envRadii = Vector3.Scale(crown.radii, spec.clumpCrownScale);
+            }
+
+            void Add(Vector3 p)
+            {
+                float size = spec.clumpSize * (1f + spec.clumpSizeJitter * ((float)rnd.NextDouble() * 2f - 1f));
+                int variant = rnd.Next(variants);
+                bool mirror = rnd.Next(2) == 1;
+                Vector3 d = p - envCenter;
+                var q = new Vector3(d.x / envRadii.x, d.y / envRadii.y, d.z / envRadii.z);
+                bool dark = q.y < spec.clumpDarkBelow || q.magnitude < spec.clumpDarkInside;
+                var g = new Vector3(d.x / (envRadii.x * envRadii.x), d.y / (envRadii.y * envRadii.y), d.z / (envRadii.z * envRadii.z));
+                Vector3 n = g.sqrMagnitude > 1e-8f ? g.normalized : Vector3.up;
+                float u0 = variant * cellW, u1 = (variant + 1) * cellW;
+                if (mirror) (u0, u1) = (u1, u0);
+                // 揺れの位相：近い房はほぼ同じ向きに揺れる（風が通り抜けるように、位置でずらす）＋少しのばらつき
+                float phase = p.x * 0.35f + p.z * 0.2f + (float)rnd.NextDouble() * 0.15f;
+                cards.Add(new PixelCity.PixelBillboards.Card
+                {
+                    position = p,
+                    size = new Vector2(size, size),
+                    uvRect = new Vector4(u0, 0f, u1, 1f),
+                    normal = n,
+                    material = dark ? 1 : 0,
+                    phase = phase - Mathf.Floor(phase),
+                });
+                float reach = size * 0.75f + spec.clumpDepthBulge * size * 0.5f;
+                min = Vector3.Min(min, p - Vector3.one * reach);
+                max = Vector3.Max(max, p + Vector3.one * reach);
+            }
+
+            if (spec.clumpLayout == ClumpLayout.Envelope)
+            {
+                // 外側の層、内側の層の順。黄金角のらせんで方向を散らし、上ほど横幅を細くした楕円体の上に置く
+                void Layer(int count, float shell)
+                {
+                    float start = (float)rnd.NextDouble() * 360f;
+                    for (int i = 0; i < count; i++)
+                    {
+                        float y = 1f - 2f * (i + 0.5f) / count;
+                        float r = Mathf.Sqrt(Mathf.Max(0f, 1f - y * y));
+                        float a = (start + i * GoldenAngle) * Mathf.Deg2Rad;
+                        float width = Mathf.Lerp(1f, spec.clumpTopWidth, (y + 1f) * 0.5f);
+                        var unit = new Vector3(r * Mathf.Cos(a) * width, y, r * Mathf.Sin(a) * width);
+                        var jitter = new Vector3((float)rnd.NextDouble() * 2f - 1f, (float)rnd.NextDouble() * 2f - 1f, (float)rnd.NextDouble() * 2f - 1f) * spec.clumpJitter;
+                        if (y < spec.clumpOpenBottom) continue; // 底の真ん中には置かない
+                        Add(envCenter + Vector3.Scale(unit * shell + jitter, envRadii));
+                    }
+                }
+                Layer(spec.clumpOuterCount, spec.clumpOuterShell);
+                Layer(spec.clumpInnerCount, spec.clumpInnerShell);
+                if (cards.Count == 0) { min = Vector3.zero; max = Vector3.one; }
+                bounds = new Bounds((min + max) * 0.5f, max - min);
+                return cards;
+            }
+
+            foreach (var cl in spec.clusters)
+            {
+                var rot = Quaternion.Euler(0f, cl.yaw, 0f);
+                float rAvg = (cl.radii.x + cl.radii.y + cl.radii.z) / 3f;
+                int n = Mathf.Max(2, Mathf.RoundToInt(spec.clumpsPerCore * (rAvg / 0.27f) * (rAvg / 0.27f)));
+                float start = (float)rnd.NextDouble() * 360f;
+                for (int i = 0; i < n; i++)
+                {
+                    float y = 1f - 2f * (i + 0.5f) / n;
+                    float r = Mathf.Sqrt(Mathf.Max(0f, 1f - y * y));
+                    float a = (start + i * GoldenAngle) * Mathf.Deg2Rad;
+                    var unit = new Vector3(r * Mathf.Cos(a), y, r * Mathf.Sin(a));
+                    Add(cl.center + rot * Vector3.Scale(unit, cl.radii) * spec.clumpShell);
+                }
+                if (spec.clumpAtCoreCenter) Add(cl.center);
+            }
+
+            if (cards.Count == 0) { min = Vector3.zero; max = Vector3.one; }
+            bounds = new Bounds((min + max) * 0.5f, max - min);
+            return cards;
         }
 
         // ---- 幹と枝 ----
@@ -244,7 +463,7 @@ namespace PixelCity.EditorTools
 
         // ---- 葉の房の芯 ----
 
-        static void BuildCore(TreeSpec spec, LeafClusterSpec cl, Crown crown, PixelMeshBuilder b)
+        static void BuildCore(TreeSpec spec, LeafClusterSpec cl, Crown crown, PixelMeshBuilder b, int submesh)
         {
             int rings = Mathf.Max(3, spec.coreRings);
             int segs = Mathf.Max(5, spec.coreSegments);
@@ -263,13 +482,13 @@ namespace PixelCity.EditorTools
                 for (int si = 0; si < segs; si++)
                 {
                     Vector3 u00 = Unit(ri, si), u01 = Unit(ri, si + 1), u10 = Unit(ri + 1, si), u11 = Unit(ri + 1, si + 1);
-                    if (ri != 0) AddCoreTriangle(spec, b, cl, crown, rot, u00, u01, u11);          // 南極の帯は三角形1つ
-                    if (ri != rings - 1) AddCoreTriangle(spec, b, cl, crown, rot, u00, u11, u10);  // 北極の帯は三角形1つ
+                    if (ri != 0) AddCoreTriangle(spec, b, submesh, cl, crown, rot, u00, u01, u11);          // 南極の帯は三角形1つ
+                    if (ri != rings - 1) AddCoreTriangle(spec, b, submesh, cl, crown, rot, u00, u11, u10);  // 北極の帯は三角形1つ
                 }
             }
         }
 
-        static void AddCoreTriangle(TreeSpec spec, PixelMeshBuilder b, LeafClusterSpec cl, Crown crown, Quaternion rot, Vector3 u0, Vector3 u1, Vector3 u2)
+        static void AddCoreTriangle(TreeSpec spec, PixelMeshBuilder b, int submesh, LeafClusterSpec cl, Crown crown, Quaternion rot, Vector3 u0, Vector3 u1, Vector3 u2)
         {
             Vector3 p0 = EllipsoidPoint(cl, rot, u0), p1 = EllipsoidPoint(cl, rot, u1), p2 = EllipsoidPoint(cl, rot, u2);
             Vector3 n0 = EllipsoidNormal(cl, rot, p0), n1 = EllipsoidNormal(cl, rot, p1), n2 = EllipsoidNormal(cl, rot, p2);
@@ -287,7 +506,7 @@ namespace PixelCity.EditorTools
                 plane = plane.sqrMagnitude > 1e-12f ? plane.normalized : face;
                 t0 = FaceUV(p0, plane, cl.center); t1 = FaceUV(p1, plane, cl.center); t2 = FaceUV(p2, plane, cl.center);
             }
-            b.AddTriangle(SubLeafCore, p0, p1, p2, t0, t1, t2,
+            b.AddTriangle(submesh, p0, p1, p2, t0, t1, t2,
                 crown.Blend(n0, p0), crown.Blend(n1, p1), crown.Blend(n2, p2), face);
         }
 
