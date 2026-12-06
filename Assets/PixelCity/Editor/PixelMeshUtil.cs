@@ -64,6 +64,34 @@ namespace PixelCity.EditorTools
             }
         }
 
+        /// <summary>
+        /// 4点の面を、頂点ごとの法線を指定して追加する。表裏は faceNormal の側を表にする
+        /// （陰影に使う法線と、面の向きを別にしたいとき。葉の房を球のように光らせる場合など）。
+        /// </summary>
+        public void AddQuad(int submesh, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3,
+            Vector2 uv0, Vector2 uv1, Vector2 uv2, Vector2 uv3,
+            Vector3 n0, Vector3 n1, Vector3 n2, Vector3 n3, Vector3 faceNormal)
+        {
+            int i = _vertices.Count;
+            AddQuad(submesh, p0, p1, p2, p3, uv0, uv1, uv2, uv3, faceNormal);
+            _normals[i] = n0.normalized;
+            _normals[i + 1] = n1.normalized;
+            _normals[i + 2] = n2.normalized;
+            _normals[i + 3] = n3.normalized;
+        }
+
+        /// <summary>3点の面を、頂点ごとの法線を指定して追加する。表裏は faceNormal の側を表にする。</summary>
+        public void AddTriangle(int submesh, Vector3 p0, Vector3 p1, Vector3 p2,
+            Vector2 uv0, Vector2 uv1, Vector2 uv2,
+            Vector3 n0, Vector3 n1, Vector3 n2, Vector3 faceNormal)
+        {
+            int i = _vertices.Count;
+            AddTriangle(submesh, p0, p1, p2, uv0, uv1, uv2, faceNormal);
+            _normals[i] = n0.normalized;
+            _normals[i + 1] = n1.normalized;
+            _normals[i + 2] = n2.normalized;
+        }
+
         /// <summary>3点の面を追加する。</summary>
         public void AddTriangle(int submesh, Vector3 p0, Vector3 p1, Vector3 p2,
             Vector2 uv0, Vector2 uv1, Vector2 uv2, Vector3 normal)
@@ -176,7 +204,8 @@ namespace PixelCity.EditorTools
         /// MeshFilter と MeshRenderer を持つPrefabを作る。既にあれば、メッシュとマテリアルだけ差し替える
         /// （Prefabに後から足した部品や設定は残る）。
         /// </summary>
-        public static GameObject SavePrefab(string prefabPath, Mesh mesh, Material[] materials)
+        public static GameObject SavePrefab(string prefabPath, Mesh mesh, Material[] materials,
+            Action<GameObject> configure = null)
         {
             bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
             GameObject root = exists
@@ -190,6 +219,7 @@ namespace PixelCity.EditorTools
                 if (renderer == null) renderer = root.AddComponent<MeshRenderer>();
                 filter.sharedMesh = mesh;
                 renderer.sharedMaterials = materials;
+                configure?.Invoke(root);
                 return PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             }
             finally
@@ -218,6 +248,35 @@ namespace PixelCity.EditorTools
             material.SetColor("_BaseColor", Color.white);
             material.SetFloat("_Metallic", 0f);
             material.SetFloat("_Smoothness", 0.1f); // つやを抑える（ドット絵の色を光の反射で白く飛ばさないため）
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        /// <summary>
+        /// 絵を貼った板（葉・草・花）用の URP Lit マテリアルを用意する。無ければ作る。既にあるものは変更しない。
+        /// 切り抜き（Alpha Clipping、Threshold＝cutoff）、両面表示（Render Face＝Both）。半透明の重ね描きはしない。
+        /// smoothness は、板を重ねる相手（芝生・葉の芯）のマテリアルにそろえる。
+        /// </summary>
+        public static Material EnsureCutoutMaterial(string materialName, string textureFileName, float smoothness, float cutoff = 0.5f)
+        {
+            string path = $"{MaterialFolder}/{materialName}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            material = new Material(shader) { name = materialName };
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TextureFolder}/{textureFileName}");
+            if (texture == null) Debug.LogWarning($"[PixelCity] テクスチャが見つかりません: {TextureFolder}/{textureFileName}");
+            material.SetTexture("_BaseMap", texture);
+            material.SetTexture("_MainTex", texture);
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_Smoothness", smoothness);
+            material.SetFloat("_AlphaClip", 1f);
+            material.SetFloat("_Cutoff", cutoff);
+            material.SetFloat("_Cull", (float)CullMode.Off);
+            // Inspectorで設定を変えたときと同じ処理で、キーワード・描画順・Alpha To Coverage を設定する
+            BaseShaderGUI.SetMaterialKeywords(material, UnityEditor.Rendering.Universal.ShaderGUI.LitGUI.SetMaterialKeywords);
             AssetDatabase.CreateAsset(material, path);
             return material;
         }

@@ -6,11 +6,25 @@ namespace PixelCity.EditorTools
     /// <summary>
     /// Assets/PixelCity/Art/Textures/ に初めて置かれた画像に、ドット絵用の読み込み設定を付ける。
     /// Filter Mode は Point、Mip Maps は ON、圧縮なし。窓とドア（部品）は Clamp、それ以外（タイル素材）は Repeat。
+    /// 切り抜きで使う板の絵（葉・草・花）は Clamp にし、縮小しても切り抜きの面積を保つ設定
+    /// （Preserve Coverage、Alpha Cutoff＝CardAlphaCutoff）と、透明部分の色の自動処理（Alpha Is Transparency）を付ける。
     /// 既に読み込んだ画像は変更しない。同じ名前のPNGで上書きした場合も、それまでの設定が残る。
     /// </summary>
     public class PixelTextureImporter : AssetPostprocessor
     {
         const string Folder = "Assets/PixelCity/Art/Textures/";
+
+        /// <summary>板の絵の Alpha Cutoff。マテリアルの Threshold と同じ値にする。</summary>
+        public const float CardAlphaCutoff = 0.5f;
+
+        static readonly string[] CardPrefixes = { "tree_leafcard_", "grass_tuft_", "flower_" };
+
+        public static bool IsCardTexture(string fileName)
+        {
+            foreach (var prefix in CardPrefixes)
+                if (fileName.StartsWith(prefix)) return true;
+            return false;
+        }
 
         void OnPreprocessTexture()
         {
@@ -27,7 +41,16 @@ namespace PixelCity.EditorTools
 
             string fileName = System.IO.Path.GetFileName(assetPath);
             bool isPart = fileName.StartsWith("window_") || fileName.StartsWith("door_");
-            importer.wrapMode = isPart ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            bool isCard = IsCardTexture(fileName);
+            importer.wrapMode = isPart || isCard ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+
+            if (isCard)
+            {
+                importer.alphaSource = TextureImporterAlphaSource.FromInput;
+                importer.alphaIsTransparency = true;
+                importer.mipMapsPreserveCoverage = true;
+                importer.alphaTestReferenceValue = CardAlphaCutoff;
+            }
         }
     }
 }

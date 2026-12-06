@@ -4,8 +4,8 @@ using UnityEngine;
 namespace PixelCity.EditorTools
 {
     /// <summary>
-    /// GraphicsLab（Phase 1の検証シーン）用の地面・歩道・道路と、樹木1本を作る。
-    /// 検証シーン専用で、汎用の道路や樹木の生成ツールにはしない。UVの規則は住宅と同じ（1unit＝64ドット）。
+    /// GraphicsLab（Phase 1の検証シーン）用の地面・歩道・道路を作る。樹木は TreeBuilder、草花は LabDecorBuilder で作る。
+    /// 検証シーン専用で、汎用の道路の生成ツールにはしない。UVの規則は住宅と同じ（1unit＝64ドット）。
     /// </summary>
     public static class LabPropsBuilder
     {
@@ -20,16 +20,14 @@ namespace PixelCity.EditorTools
         const float CurbHeight = 0.0625f; // 車道を歩道より下げる高さ
 
         public const int GroundGrass = 0, GroundSidewalk = 1, GroundRoad = 2, GroundTrim = 3;
-        public const int TreeBark = 0, TreeLeaf = 1;
 
-        [MenuItem("PixelCity/検証用の地面と樹木を再生成")]
+        [MenuItem("PixelCity/検証用の地面を再生成")]
         public static void RegenerateAll()
         {
             EnsureMaterials();
             BuildGround();
-            BuildTree();
             AssetDatabase.SaveAssets();
-            Debug.Log("[PixelCity] 地面と樹木を再生成しました");
+            Debug.Log("[PixelCity] 地面を再生成しました");
         }
 
         /// <summary>Phase 1で使うマテリアル（標準のURP Lit）を用意する。既にあるものは変更しない。</summary>
@@ -77,23 +75,6 @@ namespace PixelCity.EditorTools
             var mesh = PixelAssetUtil.SaveMesh(b, $"{PixelAssetUtil.ModelFolder}/LabGround_Mesh.asset");
             PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/LabGround.prefab", mesh,
                 new[] { Mat("M_Grass"), Mat("M_Sidewalk"), Mat("M_Road"), Mat("M_Trim") });
-        }
-
-        /// <summary>樹木1本。高さ1.5unit（6m相当）、葉の広がり約1.25unit。原点は幹の根元。</summary>
-        static void BuildTree()
-        {
-            var b = new PixelMeshBuilder(2);
-            // 幹（12ドット角）
-            b.AddBox(TreeBark, new Vector3(-0.09375f, 0f, -0.09375f), new Vector3(0.09375f, 0.75f, 0.09375f), BoxFaces.Sides);
-            // 葉のかたまり
-            b.AddBox(TreeLeaf, new Vector3(-0.5f, 0.5625f, -0.5f), new Vector3(0.5f, 1.125f, 0.5f));
-            b.AddBox(TreeLeaf, new Vector3(-0.375f, 1.125f, -0.3125f), new Vector3(0.3125f, 1.5f, 0.375f), BoxFaces.All & ~BoxFaces.Bottom);
-            b.AddBox(TreeLeaf, new Vector3(0.25f, 0.75f, -0.25f), new Vector3(0.625f, 1.0625f, 0.1875f));
-            b.AddBox(TreeLeaf, new Vector3(-0.625f, 0.6875f, 0f), new Vector3(-0.3125f, 1f, 0.375f));
-
-            var mesh = PixelAssetUtil.SaveMesh(b, $"{PixelAssetUtil.ModelFolder}/Tree01_Mesh.asset");
-            PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/Tree01.prefab", mesh,
-                new[] { Mat("M_TreeBark"), Mat("M_TreeLeaf") });
         }
     }
 }
