@@ -22,29 +22,46 @@ namespace PixelCity.EditorTools
         public const int SubFlower = 1;
 
         const string SpecPath = PixelAssetUtil.ModelFolder + "/LabDecor_Spec.asset";
-        const string MeshFolder = PixelAssetUtil.ModelFolder + "/LabDecor";
         const string OldMeshPath = PixelAssetUtil.ModelFolder + "/LabDecor_Mesh.asset";
-        const string PrefabPath = PixelAssetUtil.PrefabFolder + "/LabDecor.prefab";
         const string ChunkPrefix = "Chunk_";
+
+        /// <summary>
+        /// 設定値の置き場所と名前から、区画のメッシュのフォルダとPrefabの場所を決める（住宅・樹木と同じ決め方）。
+        /// 例：Art/Models/LabDecor_Spec.asset → メッシュ Art/Models/LabDecor/、Prefab Prefabs/LabDecor.prefab。
+        /// </summary>
+        static void OutputPaths(LabDecorSpec spec, out string meshFolder, out string baseName, out string prefabPath)
+        {
+            string specPath = AssetDatabase.GetAssetPath(spec);
+            string folder = Path.GetDirectoryName(specPath).Replace('\\', '/');
+            baseName = spec.name.EndsWith("_Spec") ? spec.name.Substring(0, spec.name.Length - 5) : spec.name;
+            meshFolder = $"{folder}/{baseName}";
+            prefabPath = $"{PixelAssetUtil.PrefabFolder}/{baseName}.prefab";
+        }
 
         [MenuItem("PixelCity/草花を再配置")]
         public static void Regenerate()
         {
-            var spec = AssetDatabase.LoadAssetAtPath<LabDecorSpec>(SpecPath);
-            if (spec == null)
+            var guids = AssetDatabase.FindAssets("t:LabDecorSpec", new[] { "Assets/PixelCity" });
+            if (guids.Length == 0)
             {
-                spec = ScriptableObject.CreateInstance<LabDecorSpec>();
-                AssetDatabase.CreateAsset(spec, SpecPath);
+                var created = ScriptableObject.CreateInstance<LabDecorSpec>();
+                AssetDatabase.CreateAsset(created, SpecPath);
+                guids = new[] { AssetDatabase.AssetPathToGUID(SpecPath) };
                 Debug.Log($"[PixelCity] 草花の設定値を作りました: {SpecPath}");
             }
-            var prefab = Build(spec);
+            foreach (var guid in guids)
+            {
+                var spec = AssetDatabase.LoadAssetAtPath<LabDecorSpec>(AssetDatabase.GUIDToAssetPath(guid));
+                var prefab = Build(spec);
+                Debug.Log($"[PixelCity] 草花を再配置しました: {AssetDatabase.GetAssetPath(prefab)}");
+            }
             AssetDatabase.SaveAssets();
-            Debug.Log($"[PixelCity] 草花を再配置しました: {AssetDatabase.GetAssetPath(prefab)}");
         }
 
         public static GameObject Build(LabDecorSpec spec)
         {
             EnsureMaterials(spec);
+            OutputPaths(spec, out string meshFolder, out string baseName, out string prefabPath);
 
             // 株を区画ごとに分けて組み立てる
             var chunks = new SortedDictionary<Vector2Int, PixelMeshBuilder>(new KeyOrder());
@@ -79,22 +96,23 @@ namespace PixelCity.EditorTools
             }
 
             // 区画ごとのメッシュを保存する（使わなくなった区画のメッシュは消す）
-            if (!AssetDatabase.IsValidFolder(MeshFolder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, "LabDecor");
+            if (!AssetDatabase.IsValidFolder(meshFolder))
+                AssetDatabase.CreateFolder(Path.GetDirectoryName(meshFolder).Replace('\\', '/'), Path.GetFileName(meshFolder));
             var meshes = new Dictionary<Vector2Int, Mesh>();
             var keep = new HashSet<string>();
             foreach (var pair in chunks)
             {
-                string path = $"{MeshFolder}/LabDecor_{ChunkName(pair.Key)}.asset";
+                string path = $"{meshFolder}/{baseName}_{ChunkName(pair.Key)}.asset";
                 meshes[pair.Key] = PixelAssetUtil.SaveMesh(pair.Value, path);
                 keep.Add(path);
             }
-            foreach (var guid in AssetDatabase.FindAssets("t:Mesh", new[] { MeshFolder }))
+            foreach (var guid in AssetDatabase.FindAssets("t:Mesh", new[] { meshFolder }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 if (!keep.Contains(path)) AssetDatabase.DeleteAsset(path);
             }
 
-            var prefab = SavePrefab(spec, meshes);
+            var prefab = SavePrefab(spec, meshes, prefabPath, baseName);
             if (AssetDatabase.LoadAssetAtPath<Mesh>(OldMeshPath) != null) AssetDatabase.DeleteAsset(OldMeshPath); // 区画に分ける前のメッシュ
 
             Debug.Log($"[PixelCity] 草花：{placed}株（うち花 {flowers}株、置かない範囲で除いた株 {skipped}）、区画 {chunks.Count}");
@@ -102,10 +120,10 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>ルート（描画なし）の下に、区画ごとの子（MeshFilter・MeshRenderer・LODGroup）を持つPrefabを作る。</summary>
-        static GameObject SavePrefab(LabDecorSpec spec, Dictionary<Vector2Int, Mesh> meshes)
+        static GameObject SavePrefab(LabDecorSpec spec, Dictionary<Vector2Int, Mesh> meshes, string prefabPath, string rootName)
         {
-            bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null;
-            GameObject root = exists ? PrefabUtility.LoadPrefabContents(PrefabPath) : new GameObject("LabDecor");
+            bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+            GameObject root = exists ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject(rootName);
             try
             {
                 // 区画に分ける前はルートに描画を持っていた。今はルートには持たない
@@ -155,7 +173,7 @@ namespace PixelCity.EditorTools
                     lod.localReferencePoint = new Vector3(spec.chunkSize * 0.5f, 0.1f, spec.chunkSize * 0.5f);
                     lod.size = spec.lodSize;
                 }
-                return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+                return PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             }
             finally
             {

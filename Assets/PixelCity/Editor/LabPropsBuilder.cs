@@ -34,10 +34,30 @@ namespace PixelCity.EditorTools
         public static void RegenerateAll()
         {
             EnsureMaterials();
-            BuildGround();
+            BuildGround("LabGround", new[] { Mat("M_Grass"), Mat("M_Sidewalk"), Mat("M_Road"), Mat("M_StoneBlock") });
+            // 見た目の上限テスト（GraphicsLab_LookTest）用の地面。マテリアルが無ければ作らない
+            BuildLookTestGround();
             AssetDatabase.SaveAssets();
             Debug.Log("[PixelCity] 地面を再生成しました");
         }
+
+        /// <summary>
+        /// 見た目の上限テスト用の地面。マテリアルは Materials/LookTest/ の（名前）_LookTest.mat。1つでも無ければ作らない。
+        /// - LabGround_LookTest：芝生 M_Grass_LookTest（段階0〜4の芝生）
+        /// - LabGround02_LookTest：芝生 M_Grass02_LookTest（段階5の新しい芝生。画像の大きさとドット数が違うのでUVも違う）
+        /// 歩道・車道・石積みは両方とも M_Sidewalk_LookTest・M_Road_LookTest・M_StoneBlock_LookTest。
+        /// </summary>
+        public static void BuildLookTestGround()
+        {
+            foreach (var (prefabName, lawn) in new[] { ("LabGround_LookTest", "M_Grass"), ("LabGround02_LookTest", "M_Grass02") })
+            {
+                var lookTest = new[] { LookTestMat(lawn), LookTestMat("M_Sidewalk"), LookTestMat("M_Road"), LookTestMat("M_StoneBlock") };
+                if (System.Array.TrueForAll(lookTest, m => m != null)) BuildGround(prefabName, lookTest);
+            }
+        }
+
+        static Material LookTestMat(string name) =>
+            AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/LookTest/{name}_LookTest.mat");
 
         /// <summary>Phase 1で使うマテリアル（標準のURP Lit）を用意する。既にあるものは変更しない。</summary>
         public static void EnsureMaterials()
@@ -93,9 +113,12 @@ namespace PixelCity.EditorTools
                 Vector3.up);
         }
 
-        static void BuildGround()
+        /// <summary>
+        /// 地面を作る。materials は 芝生・歩道・車道・石積み（縁石）の順。
+        /// メッシュは Art/Models/（名前）_Mesh.asset（LookTest 用は Art/Models/LookTest/）、Prefabは Prefabs/（名前）.prefab。
+        /// </summary>
+        static void BuildGround(string name, Material[] materials)
         {
-            var materials = new[] { Mat("M_Grass"), Mat("M_Sidewalk"), Mat("M_Road"), Mat("M_StoneBlock") };
             var b = new PixelMeshBuilder(4);
             // テクスチャの画素数からUVの倍率を決め、1unit＝64ドットを保つ（64×64なら倍率1）。
             // 画像の大きさを変えたときは、このメニューで地面を再生成する。
@@ -120,8 +143,9 @@ namespace PixelCity.EditorTools
             b.AddRect(GroundCurb, new Vector3(MaxX, -CurbHeight, RoadFar), Vector3.left * width, Vector3.up * CurbHeight,
                 new Vector2(-MaxX, side0), Vector3.forward);
 
-            var mesh = PixelAssetUtil.SaveMesh(b, $"{PixelAssetUtil.ModelFolder}/LabGround_Mesh.asset");
-            PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/LabGround.prefab", mesh, materials);
+            string folder = name.EndsWith("_LookTest") ? $"{PixelAssetUtil.ModelFolder}/LookTest" : PixelAssetUtil.ModelFolder;
+            var mesh = PixelAssetUtil.SaveMesh(b, $"{folder}/{name}_Mesh.asset");
+            PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{name}.prefab", mesh, materials);
         }
     }
 }
