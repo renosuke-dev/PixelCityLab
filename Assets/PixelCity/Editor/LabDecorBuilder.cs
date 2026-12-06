@@ -24,6 +24,7 @@ namespace PixelCity.EditorTools
         const string SpecPath = PixelAssetUtil.ModelFolder + "/LabDecor_Spec.asset";
         const string OldMeshPath = PixelAssetUtil.ModelFolder + "/LabDecor_Mesh.asset";
         const string ChunkPrefix = "Chunk_";
+        const string ShortChildName = "Short";
 
         /// <summary>
         /// 設定値の置き場所と名前から、区画のメッシュのフォルダとPrefabの場所を決める（住宅・樹木と同じ決め方）。
@@ -65,10 +66,12 @@ namespace PixelCity.EditorTools
 
             // 株を区画ごとに分けて組み立てる
             var chunks = new SortedDictionary<Vector2Int, PixelMeshBuilder>(new KeyOrder());
+            var shortChunks = new SortedDictionary<Vector2Int, PixelMeshBuilder>(new KeyOrder());
             var rnd = new System.Random(spec.seed * 7919);
-            int placed = 0, flowers = 0, skipped = 0;
+            int placed = 0, flowers = 0, skipped = 0, shortPlaced = 0, cards = 0, shortCards = 0;
             foreach (var area in spec.areas)
             {
+                bool isShort = area.kind == DecorKind.Short;
                 for (int i = 0; i < area.bundles; i++)
                 {
                     Vector2 bundleCenter = Sample(area, rnd);
@@ -79,31 +82,54 @@ namespace PixelCity.EditorTools
                         float a = (float)rnd.NextDouble() * Mathf.PI * 2f;
                         float r = area.bundleRadius * Mathf.Sqrt((float)rnd.NextDouble());
                         Vector2 xz = bundleCenter + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
-                        float yaw = (float)rnd.NextDouble() * 180f; // 十字なので 0〜180° で全方向
+                        // 向き：全方向（十字なので 0〜180°）、または決めた向き±ばらつき
+                        float yaw = area.yaw < 0f ? (float)rnd.NextDouble() * 180f : area.yaw + ((float)rnd.NextDouble() * 2f - 1f) * area.yawJitter;
                         bool flower = rnd.NextDouble() < area.flowerRatio;
+                        // 大きさの倍率（範囲を決めたときだけ乱数を使う。前の作りと同じ並びを保つため）
+                        float scale = area.scaleRange.x == area.scaleRange.y ? area.scaleRange.x
+                            : Mathf.Lerp(area.scaleRange.x, area.scaleRange.y, (float)rnd.NextDouble());
                         if (Excluded(spec, xz)) { skipped++; continue; }
 
                         var key = new Vector2Int(Mathf.FloorToInt(xz.x / spec.chunkSize), Mathf.FloorToInt(xz.y / spec.chunkSize));
-                        if (!chunks.TryGetValue(key, out var b)) chunks[key] = b = new PixelMeshBuilder(2);
                         Vector3 origin = ChunkOrigin(spec, key);
+                        if (isShort)
+                        {
+                            if (!shortChunks.TryGetValue(key, out var sb)) shortChunks[key] = sb = new PixelMeshBuilder(1);
+                            AddCard(spec, area, sb, xz, origin, yaw, 0, true, scale, rnd);
+                            shortCards++;
+                            if (area.cross) { AddCard(spec, area, sb, xz, origin, yaw + 90f, 0, true, scale, rnd); shortCards++; }
+                            shortPlaced++;
+                            continue;
+                        }
+                        if (!chunks.TryGetValue(key, out var b)) chunks[key] = b = new PixelMeshBuilder(2);
                         // 花の株は「花の板＋草の板」、草の株は「草の板2枚」
-                        AddCard(spec, b, xz, origin, yaw, flower ? SubFlower : SubGrass, rnd);
-                        AddCard(spec, b, xz, origin, yaw + 90f, SubGrass, rnd);
+                        AddCard(spec, area, b, xz, origin, yaw, flower ? SubFlower : SubGrass, false, scale, rnd);
+                        cards++;
+                        if (area.cross) { AddCard(spec, area, b, xz, origin, yaw + 90f, SubGrass, false, scale, rnd); cards++; }
                         placed++;
                         if (flower) flowers++;
                     }
                 }
             }
+            // 短い草だけの区画にも、草の房のメッシュ（空）を用意する
+            foreach (var key in shortChunks.Keys) if (!chunks.ContainsKey(key)) chunks[key] = new PixelMeshBuilder(2);
 
             // 区画ごとのメッシュを保存する（使わなくなった区画のメッシュは消す）
             if (!AssetDatabase.IsValidFolder(meshFolder))
                 AssetDatabase.CreateFolder(Path.GetDirectoryName(meshFolder).Replace('\\', '/'), Path.GetFileName(meshFolder));
             var meshes = new Dictionary<Vector2Int, Mesh>();
+            var shortMeshes = new Dictionary<Vector2Int, Mesh>();
             var keep = new HashSet<string>();
             foreach (var pair in chunks)
             {
                 string path = $"{meshFolder}/{baseName}_{ChunkName(pair.Key)}.asset";
                 meshes[pair.Key] = PixelAssetUtil.SaveMesh(pair.Value, path);
+                keep.Add(path);
+            }
+            foreach (var pair in shortChunks)
+            {
+                string path = $"{meshFolder}/{baseName}_{ChunkName(pair.Key)}_Short.asset";
+                shortMeshes[pair.Key] = PixelAssetUtil.SaveMesh(pair.Value, path);
                 keep.Add(path);
             }
             foreach (var guid in AssetDatabase.FindAssets("t:Mesh", new[] { meshFolder }))
@@ -112,15 +138,16 @@ namespace PixelCity.EditorTools
                 if (!keep.Contains(path)) AssetDatabase.DeleteAsset(path);
             }
 
-            var prefab = SavePrefab(spec, meshes, prefabPath, baseName);
+            var prefab = SavePrefab(spec, meshes, shortMeshes, prefabPath, baseName);
             if (AssetDatabase.LoadAssetAtPath<Mesh>(OldMeshPath) != null) AssetDatabase.DeleteAsset(OldMeshPath); // 区画に分ける前のメッシュ
 
-            Debug.Log($"[PixelCity] 草花：{placed}株（うち花 {flowers}株、置かない範囲で除いた株 {skipped}）、区画 {chunks.Count}");
+            string shortInfo = shortPlaced > 0 ? $"、短い草 {shortPlaced}株（板 {shortCards}枚）" : "";
+            Debug.Log($"[PixelCity] 草花：{placed}株（板 {cards}枚、うち花 {flowers}株、置かない範囲で除いた株 {skipped}）{shortInfo}、区画 {chunks.Count}");
             return prefab;
         }
 
         /// <summary>ルート（描画なし）の下に、区画ごとの子（MeshFilter・MeshRenderer・LODGroup）を持つPrefabを作る。</summary>
-        static GameObject SavePrefab(LabDecorSpec spec, Dictionary<Vector2Int, Mesh> meshes, string prefabPath, string rootName)
+        static GameObject SavePrefab(LabDecorSpec spec, Dictionary<Vector2Int, Mesh> meshes, Dictionary<Vector2Int, Mesh> shortMeshes, string prefabPath, string rootName)
         {
             bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
             GameObject root = exists ? PrefabUtility.LoadPrefabContents(prefabPath) : new GameObject(rootName);
@@ -163,12 +190,34 @@ namespace PixelCity.EditorTools
                     renderer.sharedMaterials = new[] { spec.grassMaterial, spec.flowerMaterial };
                     renderer.shadowCastingMode = spec.castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                     renderer.receiveShadows = true;
+                    var lodRenderers = new List<Renderer> { renderer };
+
+                    // 短い草：子「Short」に別の Renderer（影を落とすかを草の房と別に決めるため）
+                    var shortChild = t.Find(ShortChildName);
+                    if (shortMeshes.TryGetValue(pair.Key, out var shortMesh))
+                    {
+                        if (shortChild == null)
+                        {
+                            shortChild = new GameObject(ShortChildName).transform;
+                            shortChild.SetParent(t, false);
+                        }
+                        var sf = shortChild.GetComponent<MeshFilter>();
+                        if (sf == null) sf = shortChild.gameObject.AddComponent<MeshFilter>();
+                        var sr = shortChild.GetComponent<MeshRenderer>();
+                        if (sr == null) sr = shortChild.gameObject.AddComponent<MeshRenderer>();
+                        sf.sharedMesh = shortMesh;
+                        sr.sharedMaterials = new[] { spec.shortMaterial };
+                        sr.shadowCastingMode = spec.shortCastShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                        sr.receiveShadows = true;
+                        lodRenderers.Add(sr);
+                    }
+                    else if (shortChild != null) Object.DestroyImmediate(shortChild.gameObject);
 
                     var lod = t.GetComponent<LODGroup>();
                     if (lod == null) lod = t.gameObject.AddComponent<LODGroup>();
                     lod.fadeMode = spec.crossFade ? LODFadeMode.CrossFade : LODFadeMode.None;
                     lod.animateCrossFading = spec.crossFade && spec.animateCrossFade; // OFF：映る大きさだけで決まる。ON：切り替わった瞬間から時間で消す
-                    lod.SetLODs(new[] { new LOD(transition, new Renderer[] { renderer }) { fadeTransitionWidth = spec.fadeTransitionWidth } });
+                    lod.SetLODs(new[] { new LOD(transition, lodRenderers.ToArray()) { fadeTransitionWidth = spec.fadeTransitionWidth } });
                     // 区画の中心（地面の少し上）を基準点にし、大きさはどの区画も同じにする
                     lod.localReferencePoint = new Vector3(spec.chunkSize * 0.5f, 0.1f, spec.chunkSize * 0.5f);
                     lod.size = spec.lodSize;
@@ -232,17 +281,30 @@ namespace PixelCity.EditorTools
             return false;
         }
 
-        /// <summary>縦向きの板1枚。下端が地面。頂点は区画の原点からの位置。UVは絵の種類と左右の反転を選ぶ。</summary>
-        static void AddCard(LabDecorSpec spec, PixelMeshBuilder b, Vector2 xz, Vector3 origin, float yaw, int submesh, System.Random rnd)
+        /// <summary>
+        /// 縦向きの板1枚。下端が地面。頂点は区画の原点からの位置。UVは絵の種類と左右の反転を選ぶ。
+        /// isShort なら短い草の板（shortCardWidth×shortCardHeight、絵は shortVariants 種）。scale は板の大きさの倍率。
+        /// 草と短い草の絵は、範囲の variantRange（最大が0以上のとき）の中から選ぶ。花は全部から選ぶ。
+        /// </summary>
+        static void AddCard(LabDecorSpec spec, DecorArea area, PixelMeshBuilder b, Vector2 xz, Vector3 origin, float yaw, int submesh, bool isShort, float scale, System.Random rnd)
         {
-            int variants = Mathf.Max(1, submesh == SubFlower ? spec.flowerVariants : spec.grassVariants);
-            int variant = rnd.Next(variants);
+            int variants = Mathf.Max(1, isShort ? spec.shortVariants : submesh == SubFlower ? spec.flowerVariants : spec.grassVariants);
+            int variant;
+            if (submesh == SubFlower || area.variantRange.y < 0) variant = rnd.Next(variants);
+            else
+            {
+                int lo = Mathf.Clamp(area.variantRange.x, 0, variants - 1);
+                int hi = Mathf.Clamp(area.variantRange.y, lo, variants - 1);
+                variant = rnd.Next(lo, hi + 1);
+            }
             bool mirror = rnd.Next(2) == 1;
             float u0 = (float)variant / variants, u1 = (float)(variant + 1) / variants;
             if (mirror) (u0, u1) = (u1, u0);
 
-            Vector3 right = Quaternion.Euler(0f, yaw, 0f) * Vector3.right * (spec.cardWidth * 0.5f);
-            Vector3 up = Vector3.up * spec.cardHeight;
+            float width = (isShort ? spec.shortCardWidth : spec.cardWidth) * scale;
+            float height = (isShort ? spec.shortCardHeight : spec.cardHeight) * scale;
+            Vector3 right = Quaternion.Euler(0f, yaw, 0f) * Vector3.right * (width * 0.5f);
+            Vector3 up = Vector3.up * height;
             var basePoint = new Vector3(xz.x, 0f, xz.y) - origin;
             Vector3 p0 = basePoint - right, p1 = basePoint - right + up, p2 = basePoint + right + up, p3 = basePoint + right;
             Vector3 n = Vector3.up;

@@ -27,6 +27,23 @@ namespace PixelCity.EditorTools
         [Tooltip("1束あたりの株の数（最小, 最大）")] public Vector2Int tuftsPerBundle = new Vector2Int(3, 5);
         [Tooltip("束の半径（株を散らす範囲、unit）")] public float bundleRadius = 0.15f;
         [Tooltip("花の株の割合")] [Range(0f, 1f)] public float flowerRatio = 0.3f;
+
+        // ---- 2026-12-06 見た目の上限テストで追加。既定値なら前と同じ置き方になる ----
+        [Tooltip("種類。Tuft：草の房と花（板 cardWidth×cardHeight）。Short：短い草（板 shortCardWidth×shortCardHeight、影は shortCastShadows）")]
+        public DecorKind kind = DecorKind.Tuft;
+        [Tooltip("株ごとの大きさの倍率（最小, 最大）。同じ値なら倍率を変えない")] public Vector2 scaleRange = Vector2.one;
+        [Tooltip("板の向き（度、0＝板の面が X 方向に沿う）。負なら全方向（前の作り）")] public float yaw = -1f;
+        [Tooltip("向きのばらつき（±度）。yaw が0以上のときだけ使う")] public float yawJitter;
+        [Tooltip("使う絵の番号の範囲（最小, 最大）。最大が負なら全部（前の作り）")] public Vector2Int variantRange = new Vector2Int(0, -1);
+        [Tooltip("十字（板2枚）にする。OFFなら板1枚")] public bool cross = true;
+    }
+
+    public enum DecorKind
+    {
+        /// <summary>草の房と小花。</summary>
+        Tuft,
+        /// <summary>芝生の上に薄く敷く短い草、境目に並べる短い草。</summary>
+        Short,
     }
 
     /// <summary>
@@ -60,9 +77,16 @@ namespace PixelCity.EditorTools
         [Tooltip("Cross Fade の幅（LOD Group の Fade Transition Width。0〜1）。animateCrossFade がOFFのときに使う")] [Range(0f, 1f)] public float fadeTransitionWidth = 0.1f;
         [Tooltip("Cross Fade を時間で行う（切り替わった瞬間から LODGroup.crossFadeAnimationDuration 秒、既定0.5秒で消す）。crossFade がONのときだけ。OFFにすると映る大きさで消える幅が決まり、ディザの点が長く残ってちらつく")] public bool animateCrossFade = true;
 
+        [Header("短い草（2026-12-06 見た目の上限テストで追加。kind＝Short の範囲で使う）")]
+        [Tooltip("板の幅（unit）。0.125＝128ドット/unit で16ドット")] public float shortCardWidth = 0.125f;
+        [Tooltip("板の高さ（unit）。0.0625＝128ドット/unit で8ドット")] public float shortCardHeight = 0.0625f;
+        [Tooltip("短い草の絵の種類の数（テクスチャを横に等分した数）")] [Min(1)] public int shortVariants = 4;
+        [Tooltip("短い草が影を落とす")] public bool shortCastShadows;
+
         [Header("素材")]
         public Material grassMaterial;
         public Material flowerMaterial;
+        [Tooltip("短い草（kind＝Short）。区画ごとの子「Short」の Renderer に付ける")] public Material shortMaterial;
 
         /// <summary>
         /// LOD Group の Transition に入れる値。LOD Group は「大きさ ÷ 画面の高さに映る範囲」に LOD Bias を掛けた値で切り替える。

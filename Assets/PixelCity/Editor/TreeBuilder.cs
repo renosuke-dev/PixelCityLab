@@ -65,7 +65,9 @@ namespace PixelCity.EditorTools
             foreach (var branch in spec.branches) BuildBranch(spec, branch, body);
             foreach (var cluster in spec.clusters) BuildCore(spec, cluster, crown, body);
 
-            var cards = new PixelMeshBuilder(1);
+            // 葉の板のサブメッシュ：0＝leafCardMaterial、1〜＝暗さの段（leafCardShadeMaterials。空なら1つだけ）
+            var shadeMaterials = spec.leafCardShadeMaterials.FindAll(m => m != null);
+            var cards = new PixelMeshBuilder(1 + shadeMaterials.Count);
             if (spec.leafCards)
             {
                 for (int i = 0; i < spec.clusters.Count; i++) BuildCards(spec, spec.clusters[i], i, crown, cards);
@@ -99,7 +101,9 @@ namespace PixelCity.EditorTools
                     var renderer = child.GetComponent<MeshRenderer>();
                     if (renderer == null) renderer = child.gameObject.AddComponent<MeshRenderer>();
                     filter.sharedMesh = cardMesh;
-                    renderer.sharedMaterials = new[] { spec.leafCardMaterial };
+                    var cardMaterials = new List<Material> { spec.leafCardMaterial };
+                    cardMaterials.AddRange(shadeMaterials);
+                    renderer.sharedMaterials = cardMaterials.ToArray();
                     renderer.shadowCastingMode = spec.leafCardsCastShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                     renderer.receiveShadows = true;
                 });
@@ -343,6 +347,24 @@ namespace PixelCity.EditorTools
             foreach (var extra in cl.extraCards) AddCard(spec, cl, crown, extra.x, extra.y, rnd, b);
         }
 
+        /// <summary>
+        /// 葉の板の暗さの段（サブメッシュの番号）。暗さの段のマテリアルが無ければ0。
+        /// 樹冠の楕円体で、板の中心が中心より下にあるほど（shadeByLow）、楕円体の中心に近いほど（shadeByInner）暗い段にする。
+        /// 下側：高さ ny（−1＝下端、+1＝上端）が0.3以上で0、−1で1。内側：楕円体の中での距離 ρ が0.9以上で0、0.4以下で1。
+        /// 2つのうち大きいほうを段の数で等分する。
+        /// </summary>
+        static int ShadeLevel(TreeSpec spec, Crown crown, Vector3 p)
+        {
+            int levels = spec.leafCardShadeMaterials.FindAll(m => m != null).Count;
+            if (levels == 0) return 0;
+            Vector3 d = p - crown.center;
+            var q = new Vector3(d.x / crown.radii.x, d.y / crown.radii.y, d.z / crown.radii.z);
+            float low = Mathf.Clamp01((0.3f - q.y) / 1.3f) * spec.shadeByLow;
+            float inner = Mathf.Clamp01((0.9f - q.magnitude) / 0.5f) * spec.shadeByInner;
+            float score = Mathf.Max(low, inner);
+            return Mathf.Min(levels, Mathf.FloorToInt(score * (levels + 1)));
+        }
+
         /// <summary>方位（0°＝+Z、90°＝+X）と仰角の方向に、葉の板を1枚差し込む。</summary>
         static void AddCard(TreeSpec spec, LeafClusterSpec cl, Crown crown, float azimuth, float elevation, System.Random rnd, PixelMeshBuilder b)
         {
@@ -426,7 +448,7 @@ namespace PixelCity.EditorTools
             Vector3 p1 = center - right * h + up * h;
             Vector3 p2 = center + right * h + up * h;
             Vector3 p3 = center + right * h - up * h;
-            b.AddQuad(0, p0, p1, p2, p3,
+            b.AddQuad(ShadeLevel(spec, crown, center), p0, p1, p2, p3,
                 new Vector2(U(wx0), wy0), new Vector2(U(wx0), wy1), new Vector2(U(wx1), wy1), new Vector2(U(wx1), wy0),
                 crown.Blend(EllipsoidNormal(cl, rot, p0), p0), crown.Blend(EllipsoidNormal(cl, rot, p1), p1),
                 crown.Blend(EllipsoidNormal(cl, rot, p2), p2), crown.Blend(EllipsoidNormal(cl, rot, p3), p3),

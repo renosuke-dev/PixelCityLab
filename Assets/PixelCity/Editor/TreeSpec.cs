@@ -128,6 +128,15 @@ namespace PixelCity.EditorTools
         [Tooltip("葉の板が影を落とす。Phase 2 で重さを比べるための切り替え")] public bool leafCardsCastShadows = true;
         [Tooltip("並べ方の乱数の種。板の向きの並びが変わり、細い筋に見える板の数が大きく変わる（2026-12-06：種1〜8を比べて2にした）")] public int seed = 2;
 
+        [Header("房の内側と下側の暗さ（2026-12-06 見た目の上限テストで追加）")]
+        [Tooltip("葉の板を暗さの段に分けて塗るマテリアル（上から順に暗い）。空なら全部 leafCardMaterial（前の作り）。" +
+                 "樹冠の下側・内側にある板ほど後ろのマテリアルになる。Base Color を暗くした標準の URP Lit を入れる")]
+        public List<Material> leafCardShadeMaterials = new List<Material>();
+        [Tooltip("下側ほど暗くする強さ（0〜1）。樹冠の楕円体の高さで、中心より下ほど暗い段になる")]
+        [Range(0f, 1f)] public float shadeByLow = 1f;
+        [Tooltip("内側ほど暗くする強さ（0〜1）。樹冠の楕円体の中心に近い板ほど暗い段になる")]
+        [Range(0f, 1f)] public float shadeByInner = 1f;
+
         [Header("素材")]
         public Material barkMaterial;
         [Tooltip("葉の房の芯")] public Material leafMaterial;
