@@ -218,6 +218,9 @@ namespace PixelCity
                 var cam = go.AddComponent<Camera>();
                 cam.enabled = false;
                 go.transform.SetPositionAndRotation(transform.TransformPoint(localBounds.center + Vector3.back * 50f), transform.rotation);
+                // 頂点の並び（使う欄）も作り直す。前のメッシュの接線の欄が残ると、そこに初期化されていない値が入り、
+                // 作り直すたびにアセットの中身が変わるため（2026-12-07 確認。見た目には使っていない欄）
+                mesh.Clear(false);
                 Build(cam, mesh);
             }
             finally { DestroyImmediate(go); }

@@ -114,8 +114,9 @@ namespace PixelCity.EditorTools
         {
             bool changed = false;
             if (spec.barkMaterial == null) { spec.barkMaterial = PixelAssetUtil.EnsureLitMaterial("M_TreeBark", "tree_bark_01.png"); changed = true; }
-            if (spec.leafMaterial == null) { spec.leafMaterial = PixelAssetUtil.EnsureLitMaterial("M_TreeLeaf", "tree_leaf_01.png"); changed = true; }
-            if (spec.leafCardMaterial == null)
+            if (spec.leafMaterial == null) { spec.leafMaterial = PixelAssetUtil.EnsureLitMaterial("M_TreeLeaf", "tree_leaf_02.png"); changed = true; }
+            // 葉の板（leafCards）は房の板ではない樹木（Phase 1 の途中の作り方）だけで使う。房の板の樹木では用意しない
+            if (!spec.clumpBillboards && spec.leafCardMaterial == null)
             {
                 // つやは葉の芯にそろえる
                 float smoothness = spec.leafMaterial.HasProperty("_Smoothness") ? spec.leafMaterial.GetFloat("_Smoothness") : 0.1f;

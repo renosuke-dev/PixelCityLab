@@ -8,15 +8,15 @@ namespace PixelCity.EditorTools
     /// Filter Mode は Point、Mip Maps は ON、圧縮なし。窓とドア（部品）は Clamp、それ以外（タイル素材）は Repeat。
     /// 切り抜きで使う板の絵（葉・草・花）は Clamp にし、縮小しても切り抜きの面積を保つ設定
     /// （Preserve Coverage、Alpha Cutoff＝CardAlphaCutoff）と、透明部分の色の自動処理（Alpha Is Transparency）を付ける。
+    /// Mip Bias は −0.5（2026-12-06 見た目の上限テストの段階1で選んだ値。2026-12-07 から標準）。名前の末尾が「_n」の画像はノーマルマップ。
     /// 既に読み込んだ画像は変更しない。同じ名前のPNGで上書きした場合も、それまでの設定が残る。
     /// </summary>
     public class PixelTextureImporter : AssetPostprocessor
     {
         const string Folder = "Assets/PixelCity/Art/Textures/";
-        const string LookTestFolder = Folder + "LookTest/";
 
-        /// <summary>見た目の上限テストの画像の Mip Bias（段階1：0・−0.5・−1・Mip なしを比べて選んだ値）。</summary>
-        public const float LookTestMipBias = -0.5f;
+        /// <summary>画像の Mip Bias（見た目の上限テストの段階1：0・−0.5・−1・Mip なしを比べて選んだ値）。</summary>
+        public const float MipBias = -0.5f;
 
         /// <summary>板の絵の Alpha Cutoff。マテリアルの Threshold と同じ値にする。</summary>
         public const float CardAlphaCutoff = 0.5f;
@@ -48,13 +48,11 @@ namespace PixelCity.EditorTools
             bool isCard = IsCardTexture(fileName);
             importer.wrapMode = isPart || isCard ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
 
-            // 見た目の上限テスト（2026-12-06）
             // ・名前の末尾が「_n」の画像はノーマルマップ（Texture Type＝Normal map。sRGB は自動でOFF）
-            // ・LookTest フォルダの画像は Mip Bias −0.5（段階1で選んだ値）
+            // ・Mip Bias −0.5
             if (System.IO.Path.GetFileNameWithoutExtension(assetPath).EndsWith("_n"))
                 importer.textureType = TextureImporterType.NormalMap;
-            if (assetPath.StartsWith(LookTestFolder))
-                importer.mipMapBias = LookTestMipBias;
+            importer.mipMapBias = MipBias;
 
             if (isCard)
             {

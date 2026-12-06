@@ -337,12 +337,13 @@ namespace PixelCity.EditorTools
             bool changed = false;
             if (spec.grassMaterial == null)
             {
-                spec.grassMaterial = PixelAssetUtil.EnsureCutoutMaterial("M_GrassTuft", "grass_tuft_01.png", smoothness, PixelTextureImporter.CardAlphaCutoff);
+                spec.grassMaterial = PixelAssetUtil.EnsureCutoutMaterial("M_GrassTuft", "grass_tuft_02.png", smoothness, PixelTextureImporter.CardAlphaCutoff);
                 changed = true;
             }
             if (spec.flowerMaterial == null)
             {
-                spec.flowerMaterial = PixelAssetUtil.EnsureCutoutMaterial("M_Flower", "flower_01.png", smoothness, PixelTextureImporter.CardAlphaCutoff);
+                // 2026-12-07 Phase 1の締め：小花は草の房の絵（grass_tuft_02 の花入りの株）に含めたので、専用の絵はない。草の房と同じマテリアルにする
+                spec.flowerMaterial = spec.grassMaterial;
                 changed = true;
             }
             if (changed) EditorUtility.SetDirty(spec);

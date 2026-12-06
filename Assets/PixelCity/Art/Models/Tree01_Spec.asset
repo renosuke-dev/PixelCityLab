@@ -15,48 +15,71 @@ MonoBehaviour:
   trunkSides: 6
   trunk:
   - height: 0
+    radius: 0.19
+    offset: {x: 0, y: 0}
+  - height: 0.04
+    radius: 0.14
+    offset: {x: 0, y: 0}
+  - height: 0.1
     radius: 0.115
     offset: {x: 0, y: 0}
-  - height: 0.0625
-    radius: 0.085
-    offset: {x: 0, y: 0}
-  - height: 0.35
-    radius: 0.07
+  - height: 0.3
+    radius: 0.1
     offset: {x: 0.01, y: 0}
-  - height: 0.6
-    radius: 0.06
+  - height: 0.5
+    radius: 0.085
     offset: {x: 0.02, y: -0.01}
-  - height: 0.9
+  - height: 0.75
+    radius: 0.06
+    offset: {x: 0.01, y: 0}
+  - height: 1
     radius: 0.04
     offset: {x: 0.01, y: 0}
-  - height: 1.15
-    radius: 0.028
-    offset: {x: 0.01, y: 0}
   branches:
-  - startHeight: 0.52
-    tip: {x: -0.42, y: 0.82, z: 0.05}
-    baseRadius: 0.05
-    tipRadius: 0.018
-  - startHeight: 0.56
-    tip: {x: 0.4, y: 0.9, z: -0.04}
-    baseRadius: 0.05
-    tipRadius: 0.018
-  - startHeight: 0.6
-    tip: {x: 0.06, y: 0.92, z: -0.3}
-    baseRadius: 0.04
-    tipRadius: 0.015
-  - startHeight: 0.58
-    tip: {x: -0.05, y: 0.86, z: 0.32}
-    baseRadius: 0.04
-    tipRadius: 0.015
+  - startHeight: 0.45
+    tip: {x: -0.55, y: 0.85, z: 0.05}
+    baseRadius: 0.07
+    tipRadius: 0.025
   - startHeight: 0.48
-    tip: {x: 0.38, y: 0.7, z: -0.28}
-    baseRadius: 0.035
-    tipRadius: 0.012
-  - startHeight: 0.75
-    tip: {x: -0.2, y: 1.18, z: -0.12}
-    baseRadius: 0.035
-    tipRadius: 0.012
+    tip: {x: 0.52, y: 0.92, z: -0.04}
+    baseRadius: 0.07
+    tipRadius: 0.025
+  - startHeight: 0.5
+    tip: {x: 0.06, y: 0.95, z: -0.42}
+    baseRadius: 0.055
+    tipRadius: 0.02
+  - startHeight: 0.5
+    tip: {x: -0.05, y: 0.9, z: 0.42}
+    baseRadius: 0.055
+    tipRadius: 0.02
+  - startHeight: 0.42
+    tip: {x: 0.38, y: 0.78, z: -0.3}
+    baseRadius: 0.045
+    tipRadius: 0.015
+  - startHeight: 0.65
+    tip: {x: -0.22, y: 1.2, z: -0.14}
+    baseRadius: 0.045
+    tipRadius: 0.015
+  - startHeight: 0.06
+    tip: {x: 0.06988114, y: -0.04, z: 0.26079997}
+    baseRadius: 0.065
+    tipRadius: 0.02
+  - startHeight: 0.06
+    tip: {x: 0.26897258, y: -0.04, z: 0.023532068}
+    baseRadius: 0.065
+    tipRadius: 0.02
+  - startHeight: 0.06
+    tip: {x: 0.09234546, y: -0.04, z: -0.253717}
+    baseRadius: 0.065
+    tipRadius: 0.02
+  - startHeight: 0.06
+    tip: {x: -0.20683204, y: -0.04, z: -0.17355263}
+    baseRadius: 0.065
+    tipRadius: 0.02
+  - startHeight: 0.06
+    tip: {x: -0.23382688, y: -0.04, z: 0.13499998}
+    baseRadius: 0.065
+    tipRadius: 0.02
   coreSegments: 8
   coreRings: 6
   coreUvMapping: 0
@@ -113,10 +136,10 @@ MonoBehaviour:
     yaw: 0
     cardCount: -1
     extraCards: []
-  crownNormalBlend: 0.8
+  crownNormalBlend: 0.3
   crownCenter: {x: 0, y: 0, z: 0}
   crownRadii: {x: 0, y: 0, z: 0}
-  leafCards: 1
+  leafCards: 0
   cardsPerCluster: 6
   cardOrientation: 0
   cardPictureSize: 0.5
@@ -129,6 +152,42 @@ MonoBehaviour:
   cardVariants: 4
   leafCardsCastShadows: 1
   seed: 2
-  barkMaterial: {fileID: 2100000, guid: ff7bc50714e1b9f49bc96515beeecd23, type: 2}
-  leafMaterial: {fileID: 2100000, guid: 31e446d6b6900054b9e40b7b893372c0, type: 2}
-  leafCardMaterial: {fileID: 2100000, guid: fbdf3a685c3dfcf4b9f0a33e4d21e1c3, type: 2}
+  leafCardShadeMaterials: []
+  shadeByLow: 1
+  shadeByInner: 1
+  clumpBillboards: 1
+  clumpLayout: 0
+  clumpOuterCount: 72
+  clumpOuterShell: 0.85
+  clumpInnerCount: 18
+  clumpInnerShell: 0.45
+  clumpTopWidth: 0.8
+  clumpJitter: 0.08
+  clumpOpenBottom: -0.65
+  clumpCrownScale: {x: 1.06, y: 1.19, z: 1.07}
+  clumpCrownOffset: {x: 0, y: 0.1, z: 0}
+  clumpSize: 0.375
+  clumpSizeJitter: 0.1
+  clumpsPerCore: 4
+  clumpShell: 0.65
+  clumpAtCoreCenter: 1
+  clumpVariants: 4
+  clumpDarkBelow: -0.25
+  clumpDarkInside: 0.55
+  clumpNormalUpBias: 0
+  clumpDepthBulge: 0.6
+  clumpsCastShadows: 0
+  clumpsReceiveShadows: 1
+  shadowCoreScale: 1
+  clumpBrightMaterial: {fileID: 2100000, guid: 33b0f552d4b17eb4db52056223987e06, type: 2}
+  clumpDarkMaterial: {fileID: 2100000, guid: 751d6bbcf6b79a940a7d4ecbe25cc451, type: 2}
+  clumpWindSwayDots: 2
+  clumpWindGroupDots: 1.2
+  clumpGroups: 4
+  clumpGroupDelay: 0.25
+  clumpWindDots: 0.3
+  clumpWindFrequency: 0.5
+  coresFollowGroups: 1
+  barkMaterial: {fileID: 2100000, guid: 4916fc23c0e5e6e4d9a8eae3a47ef884, type: 2}
+  leafMaterial: {fileID: 2100000, guid: ca672a7973d1527468ba20f0e5185c27, type: 2}
+  leafCardMaterial: {fileID: 0}

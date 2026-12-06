@@ -4,7 +4,7 @@ using UnityEngine;
 namespace PixelCity.EditorTools
 {
     /// <summary>
-    /// GraphicsLab（Phase 1の検証シーン）用の地面・歩道・道路を作る。樹木は TreeBuilder、草花は LabDecorBuilder で作る。
+    /// GraphicsLab（Phase 1の検証シーン）用の地面・歩道・縁石・車道を作る。樹木は TreeBuilder、草花は LabDecorBuilder で作る。
     /// 検証シーン専用で、汎用の道路の生成ツールにはしない。UVの規則は住宅と同じ（1unit＝128ドット）。
     /// 画像の画素数からUVの倍率を決めて、1unit＝128ドット（PixelDensitySettings の値）にそろえる。
     /// </summary>
@@ -37,44 +37,20 @@ namespace PixelCity.EditorTools
         {
             EnsureMaterials();
             BuildGround("LabGround", new[] { Mat("M_Grass"), Mat("M_Sidewalk"), Mat("M_Road"), Mat("M_StoneBlock") });
-            // 見た目の上限テスト（GraphicsLab_LookTest）用の地面。マテリアルが無ければ作らない
-            BuildLookTestGround();
             AssetDatabase.SaveAssets();
             Debug.Log("[PixelCity] 地面を再生成しました");
         }
 
         /// <summary>
-        /// 見た目の上限テスト用の地面。マテリアルは Materials/LookTest/ の（名前）_LookTest.mat。1つでも無ければ作らない。
-        /// - LabGround_LookTest：芝生 M_Grass_LookTest（段階0〜4の芝生）
-        /// - LabGround02_LookTest：芝生 M_Grass02_LookTest（段階5の新しい芝生。画像の大きさとドット数が違うのでUVも違う）
-        /// 歩道・車道・石積みは両方とも M_Sidewalk_LookTest・M_Road_LookTest・M_StoneBlock_LookTest。
+        /// 地面のマテリアル（標準のURP Lit）を用意する。既にあるものは変更しない（ノーマルマップなどの手で付けた設定を壊さないため）。
+        /// 無いときだけ、色の絵だけを付けた状態で作る。
         /// </summary>
-        public static void BuildLookTestGround()
-        {
-            foreach (var (prefabName, lawn) in new[] { ("LabGround_LookTest", "M_Grass"), ("LabGround02_LookTest", "M_Grass02") })
-            {
-                var lookTest = new[] { LookTestMat(lawn), LookTestMat("M_Sidewalk"), LookTestMat("M_Road"), LookTestMat("M_StoneBlock") };
-                if (System.Array.TrueForAll(lookTest, m => m != null)) BuildGround(prefabName, lookTest);
-            }
-        }
-
-        static Material LookTestMat(string name) =>
-            AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/LookTest/{name}_LookTest.mat");
-
-        /// <summary>Phase 1で使うマテリアル（標準のURP Lit）を用意する。既にあるものは変更しない。</summary>
         public static void EnsureMaterials()
         {
-            PixelAssetUtil.EnsureLitMaterial("M_WallBrick", "wall_brick_01.png");
-            PixelAssetUtil.EnsureLitMaterial("M_RoofTile", "roof_tile_01.png");
-            PixelAssetUtil.EnsureLitMaterial("M_Trim", "trim_01.png");
-            PixelAssetUtil.EnsureLitMaterial("M_Window", "window_01.png");
-            PixelAssetUtil.EnsureLitMaterial("M_Door", "door_01.png");
-            PixelAssetUtil.EnsureLitMaterial("M_Grass", "ground_grass_01_calm.png");
-            PixelAssetUtil.EnsureLitMaterial("M_Sidewalk", "ground_sidewalk_01.png");
-            PixelAssetUtil.EnsureLitMaterial("M_Road", "ground_road_01.png");
-            PixelAssetUtil.EnsureLitMaterial("M_StoneBlock", "stone_block_01.png");
-            PixelAssetUtil.EnsureLitMaterial("M_TreeBark", "tree_bark_01.png");
-            PixelAssetUtil.EnsureLitMaterial("M_TreeLeaf", "tree_leaf_01.png");
+            PixelAssetUtil.EnsureLitMaterial("M_Grass", "ground_grass_02_fine.png");
+            PixelAssetUtil.EnsureLitMaterial("M_Sidewalk", "ground_sidewalk_02_hi.png");
+            PixelAssetUtil.EnsureLitMaterial("M_Road", "ground_road_02_fine.png");
+            PixelAssetUtil.EnsureLitMaterial("M_StoneBlock", "stone_block_02_hi.png");
         }
 
         static Material Mat(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{name}.mat");
@@ -117,7 +93,7 @@ namespace PixelCity.EditorTools
 
         /// <summary>
         /// 地面を作る。materials は 芝生・歩道・車道・石積み（縁石）の順。
-        /// メッシュは Art/Models/（名前）_Mesh.asset（LookTest 用は Art/Models/LookTest/）、Prefabは Prefabs/（名前）.prefab。
+        /// メッシュは Art/Models/（名前）_Mesh.asset、Prefabは Prefabs/（名前）.prefab。
         /// </summary>
         static void BuildGround(string name, Material[] materials)
         {
@@ -145,8 +121,7 @@ namespace PixelCity.EditorTools
             b.AddRect(GroundCurb, new Vector3(MaxX, -CurbHeight, RoadFar), Vector3.left * width, Vector3.up * CurbHeight,
                 new Vector2(-MaxX, side0), Vector3.forward);
 
-            string folder = name.EndsWith("_LookTest") ? $"{PixelAssetUtil.ModelFolder}/LookTest" : PixelAssetUtil.ModelFolder;
-            var mesh = PixelAssetUtil.SaveMesh(b, $"{folder}/{name}_Mesh.asset");
+            var mesh = PixelAssetUtil.SaveMesh(b, $"{PixelAssetUtil.ModelFolder}/{name}_Mesh.asset");
             PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{name}.prefab", mesh, materials);
         }
     }

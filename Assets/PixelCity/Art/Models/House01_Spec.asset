@@ -86,9 +86,9 @@ MonoBehaviour:
     wall: 3
     floor: 1
     center: 1
-  wallMaterial: {fileID: 2100000, guid: 74bd8f41505ba18499a7a3a9469b21b6, type: 2}
-  roofMaterial: {fileID: 2100000, guid: 9f942215019d9314cadb4b83058cd44e, type: 2}
-  trimMaterial: {fileID: 2100000, guid: 5728e26bfb36092408f3d4b6d7f2f9bc, type: 2}
-  windowMaterial: {fileID: 2100000, guid: 4b175dfa127afc74daf59ea6ce2a7d8f, type: 2}
-  doorMaterial: {fileID: 2100000, guid: e41116dd3fcd15c4ebb095c5b2d2c6fc, type: 2}
-  stoneMaterial: {fileID: 2100000, guid: ca640d8c7906c1d469bcc8508e9af30c, type: 2}
+  wallMaterial: {fileID: 2100000, guid: 103fbd6a609d84a46844f94fb3ba1120, type: 2}
+  roofMaterial: {fileID: 2100000, guid: 11ebc2e00a066a6438345a6c56b7ca26, type: 2}
+  trimMaterial: {fileID: 2100000, guid: 985f827df88445443aa78704313d5a5f, type: 2}
+  windowMaterial: {fileID: 2100000, guid: 0c77f6fb16b6bff47a2034b99a181fe8, type: 2}
+  doorMaterial: {fileID: 2100000, guid: 437bb3cb72e07d54a9d5f99f157e0028, type: 2}
+  stoneMaterial: {fileID: 2100000, guid: fb99f79068008c9439e366046bdec7a8, type: 2}
