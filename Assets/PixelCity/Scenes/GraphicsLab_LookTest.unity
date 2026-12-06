@@ -305,6 +305,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1470844860}
   - component: {fileID: 1470844859}
+  - component: {fileID: 1470844861}
   m_Layer: 0
   m_Name: LookTest_Volume
   m_TagString: Untagged
@@ -344,6 +345,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1470844861
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1470844858}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b7a1ad7009659b4295b5a96cd82dc8c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.DepthOfFieldFocusFollow
+  rig: {fileID: 4299982522978230187}
 --- !u!1001 &1478745482
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -848,6 +862,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f3746d9a9be26304a9126390b2210528, type: 3}
+--- !u!114 &4299982522978230187 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4073517395894918957, guid: f3746d9a9be26304a9126390b2210528, type: 3}
+  m_PrefabInstance: {fileID: 4299982522978230186}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d0285d750820164e8acf5a8e02bea65, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.CameraRig
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
