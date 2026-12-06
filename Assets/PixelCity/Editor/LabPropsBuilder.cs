@@ -78,6 +78,21 @@ namespace PixelCity.EditorTools
                 Vector3.up);
         }
 
+        /// <summary>
+        /// 歩道の上面。zCurb が縁石の側の端、zGrass が芝生の側の端。
+        /// レンガは1段8ドットで、各段の縁石側の1行が目地（v を縁石の側から芝生の側へ増やすため）。
+        /// 縁石の側の端を段の境目（v＝0）にして、縁石の側から丸ごとの段を並べる。歩道の幅（28ドット）は8で割り切れないので、
+        /// 半分の高さ（4ドット）の段は芝生の側の端に来る。uSign＝−1 の向かい側は、絵を180°回した向き（u＝−x）。
+        /// </summary>
+        static void AddSidewalk(PixelMeshBuilder b, float zCurb, float zGrass, float uSign)
+        {
+            float vGrass = Mathf.Abs(zGrass - zCurb);
+            b.AddQuad(GroundSidewalk,
+                new Vector3(MinX, 0f, zCurb), new Vector3(MinX, 0f, zGrass), new Vector3(MaxX, 0f, zGrass), new Vector3(MaxX, 0f, zCurb),
+                new Vector2(uSign * MinX, 0f), new Vector2(uSign * MinX, vGrass), new Vector2(uSign * MaxX, vGrass), new Vector2(uSign * MaxX, 0f),
+                Vector3.up);
+        }
+
         static void BuildGround()
         {
             var materials = new[] { Mat("M_Grass"), Mat("M_Sidewalk"), Mat("M_Road"), Mat("M_StoneBlock") };
@@ -90,9 +105,9 @@ namespace PixelCity.EditorTools
             // 芝生（道路の両側）
             AddTop(b, GroundGrass, MinX, MaxX, BandNear, MaxZ, 0f);
             AddTop(b, GroundGrass, MinX, MaxX, MinZ, BandFar, 0f);
-            // 歩道（車道側の端は縁石の上面）
-            AddTop(b, GroundSidewalk, MinX, MaxX, RoadNear + CurbWidth, BandNear, 0f);
-            AddTop(b, GroundSidewalk, MinX, MaxX, BandFar, RoadFar - CurbWidth, 0f);
+            // 歩道（車道側の端は縁石の上面）。レンガの段は縁石の側からそろえ、半分の高さの段は芝生の側に寄せる
+            AddSidewalk(b, RoadNear + CurbWidth, BandNear, +1f);
+            AddSidewalk(b, RoadFar - CurbWidth, BandFar, -1f);
             // 縁石の上面（UVは目地を含まない行に合わせる。向かい側は側面と同じく u＝−x にして縦の目地をそろえる）
             AddCurbTop(b, RoadNear, RoadNear + CurbWidth, +1f);
             AddCurbTop(b, RoadFar, RoadFar - CurbWidth, -1f);
