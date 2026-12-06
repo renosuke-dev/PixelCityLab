@@ -1,0 +1,17 @@
+{
+    "name": "PixelCity.Behavior.Runtime",
+    "rootNamespace": "PixelCity.Behavior",
+    "references": [
+        "PixelCity.Behavior.Core",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

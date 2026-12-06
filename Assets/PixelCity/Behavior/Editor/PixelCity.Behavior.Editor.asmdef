@@ -1,0 +1,20 @@
+{
+    "name": "PixelCity.Behavior.Editor",
+    "rootNamespace": "PixelCity.Behavior",
+    "references": [
+        "PixelCity.Behavior.Core",
+        "PixelCity.Behavior.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

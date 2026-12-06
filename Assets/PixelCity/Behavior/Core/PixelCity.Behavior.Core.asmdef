@@ -1,0 +1,14 @@
+{
+    "name": "PixelCity.Behavior.Core",
+    "rootNamespace": "PixelCity.Behavior",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
