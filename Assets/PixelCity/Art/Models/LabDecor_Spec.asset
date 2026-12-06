@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: LabDecor_Spec
   m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.LabDecorSpec
   cardWidth: 0.25
-  cardHeight: 0.125
+  cardHeight: 0.25
   grassVariants: 4
   flowerVariants: 4
   castShadows: 0
@@ -24,33 +24,66 @@ MonoBehaviour:
     min: {x: 0, y: 0}
     max: {x: 0, y: 0}
     center: {x: -0.75, y: 1}
-    innerRadius: 0.15
-    outerRadius: 0.35
-    count: 8
-    flowerRatio: 0.25
+    innerRadius: 0.2
+    outerRadius: 0.4
+    bundles: 6
+    tuftsPerBundle: {x: 3, y: 5}
+    bundleRadius: 0.12
+    flowerRatio: 0.2
   - label: "\u4F4F\u5B85\u306E\u57FA\u790E\u306E\u524D"
     shape: 0
-    min: {x: 0.5, y: 0.32}
-    max: {x: 2.5, y: 0.42}
+    min: {x: 0.5, y: 0.3}
+    max: {x: 2.5, y: 0.4}
     center: {x: 0, y: 0}
     innerRadius: 0
     outerRadius: 0
-    count: 12
-    flowerRatio: 0.3
+    bundles: 10
+    tuftsPerBundle: {x: 3, y: 5}
+    bundleRadius: 0.1
+    flowerRatio: 0.25
   - label: "\u6B69\u9053\u306E\u829D\u751F\u5074"
     shape: 0
-    min: {x: -3.5, y: 0.06}
-    max: {x: 7.7, y: 0.18}
+    min: {x: -3.5, y: 0.12}
+    max: {x: 7.7, y: 0.2}
     center: {x: 0, y: 0}
     innerRadius: 0
     outerRadius: 0
-    count: 30
-    flowerRatio: 0.3
+    bundles: 26
+    tuftsPerBundle: {x: 3, y: 5}
+    bundleRadius: 0.1
+    flowerRatio: 0.25
+  - label: "\u5EAD\u5168\u4F53"
+    shape: 0
+    min: {x: -4, y: 0.3}
+    max: {x: 7.7, y: 6}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 22
+    tuftsPerBundle: {x: 2, y: 4}
+    bundleRadius: 0.15
+    flowerRatio: 0.2
   exclusions:
   - serializedVersion: 2
     x: 0.72
     y: 0.2
     width: 0.56
     height: 0.3
+  - serializedVersion: 2
+    x: 0.42
+    y: 0.42
+    width: 2.16
+    height: 2.16
+  - serializedVersion: 2
+    x: -0.88
+    y: 0.87
+    width: 0.26
+    height: 0.26
+  chunkSize: 2
+  lodSize: 1
+  hideBelowPixelsPerUnit: 56
+  crossFade: 1
+  fadeTransitionWidth: 0.1
+  animateCrossFade: 1
   grassMaterial: {fileID: 2100000, guid: a787b3592bb7ac74eabe8b44b49af81f, type: 2}
   flowerMaterial: {fileID: 2100000, guid: 242a1f261a5c22243bcd55e74ff2eb86, type: 2}

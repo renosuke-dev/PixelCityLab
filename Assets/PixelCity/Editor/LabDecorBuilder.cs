@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -6,11 +8,13 @@ namespace PixelCity.EditorTools
 {
     /// <summary>
     /// LabDecorSpec（設定値）から GraphicsLab の草の房と小花を作る。検証シーン専用。
-    /// 全部を1つのメッシュ（サブメッシュ0＝草、1＝花）にまとめ、Prefabs/LabDecor.prefab にする。
+    /// 範囲を chunkSize 四方の区画に分け、区画ごとに1つのメッシュ（サブメッシュ0＝草、1＝花）と LOD Group を作る。
+    /// Prefabs/LabDecor.prefab の子「Chunk_x_z」が区画。メッシュは Art/Models/LabDecor/ に区画ごとに保存する。
     /// 置き直しは、設定値を変えてメニュー「PixelCity/草花を再配置」を1回実行する。
     ///
     /// 陰影：法線はすべて真上（地面と同じ）。下の芝生と同じ明るさになる。
     /// 影：受けるが、落とさない（LabDecorSpec.castShadows）。
+    /// 遠いとき：LOD Group（LOD0＝この区画、その下は Culled）。1unitが hideBelowPixelsPerUnit 画素より小さく映ると消える。
     /// </summary>
     public static class LabDecorBuilder
     {
@@ -18,8 +22,10 @@ namespace PixelCity.EditorTools
         public const int SubFlower = 1;
 
         const string SpecPath = PixelAssetUtil.ModelFolder + "/LabDecor_Spec.asset";
-        const string MeshPath = PixelAssetUtil.ModelFolder + "/LabDecor_Mesh.asset";
+        const string MeshFolder = PixelAssetUtil.ModelFolder + "/LabDecor";
+        const string OldMeshPath = PixelAssetUtil.ModelFolder + "/LabDecor_Mesh.asset";
         const string PrefabPath = PixelAssetUtil.PrefabFolder + "/LabDecor.prefab";
+        const string ChunkPrefix = "Chunk_";
 
         [MenuItem("PixelCity/草花を再配置")]
         public static void Regenerate()
@@ -40,35 +46,131 @@ namespace PixelCity.EditorTools
         {
             EnsureMaterials(spec);
 
-            var b = new PixelMeshBuilder(2);
+            // 株を区画ごとに分けて組み立てる
+            var chunks = new SortedDictionary<Vector2Int, PixelMeshBuilder>(new KeyOrder());
             var rnd = new System.Random(spec.seed * 7919);
-            int placed = 0, flowers = 0;
+            int placed = 0, flowers = 0, skipped = 0;
             foreach (var area in spec.areas)
             {
-                for (int i = 0; i < area.count; i++)
+                for (int i = 0; i < area.bundles; i++)
                 {
-                    Vector2 xz = Sample(area, rnd);
-                    float yaw = (float)rnd.NextDouble() * 180f; // 十字なので 0〜180° で全方向
-                    bool flower = rnd.NextDouble() < area.flowerRatio;
-                    if (Excluded(spec, xz)) continue;
-                    // 花の株は「花の板＋草の板」、草の株は「草の板2枚」
-                    AddCard(spec, b, xz, yaw, flower ? SubFlower : SubGrass, rnd);
-                    AddCard(spec, b, xz, yaw + 90f, SubGrass, rnd);
-                    placed++;
-                    if (flower) flowers++;
+                    Vector2 bundleCenter = Sample(area, rnd);
+                    int tufts = rnd.Next(area.tuftsPerBundle.x, Mathf.Max(area.tuftsPerBundle.x, area.tuftsPerBundle.y) + 1);
+                    for (int k = 0; k < tufts; k++)
+                    {
+                        // 束の中心のまわりに散らす（中心寄りに多く）
+                        float a = (float)rnd.NextDouble() * Mathf.PI * 2f;
+                        float r = area.bundleRadius * Mathf.Sqrt((float)rnd.NextDouble());
+                        Vector2 xz = bundleCenter + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                        float yaw = (float)rnd.NextDouble() * 180f; // 十字なので 0〜180° で全方向
+                        bool flower = rnd.NextDouble() < area.flowerRatio;
+                        if (Excluded(spec, xz)) { skipped++; continue; }
+
+                        var key = new Vector2Int(Mathf.FloorToInt(xz.x / spec.chunkSize), Mathf.FloorToInt(xz.y / spec.chunkSize));
+                        if (!chunks.TryGetValue(key, out var b)) chunks[key] = b = new PixelMeshBuilder(2);
+                        Vector3 origin = ChunkOrigin(spec, key);
+                        // 花の株は「花の板＋草の板」、草の株は「草の板2枚」
+                        AddCard(spec, b, xz, origin, yaw, flower ? SubFlower : SubGrass, rnd);
+                        AddCard(spec, b, xz, origin, yaw + 90f, SubGrass, rnd);
+                        placed++;
+                        if (flower) flowers++;
+                    }
                 }
             }
 
-            var mesh = PixelAssetUtil.SaveMesh(b, MeshPath);
-            var prefab = PixelAssetUtil.SavePrefab(PrefabPath, mesh, new[] { spec.grassMaterial, spec.flowerMaterial },
-                root =>
+            // 区画ごとのメッシュを保存する（使わなくなった区画のメッシュは消す）
+            if (!AssetDatabase.IsValidFolder(MeshFolder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, "LabDecor");
+            var meshes = new Dictionary<Vector2Int, Mesh>();
+            var keep = new HashSet<string>();
+            foreach (var pair in chunks)
+            {
+                string path = $"{MeshFolder}/LabDecor_{ChunkName(pair.Key)}.asset";
+                meshes[pair.Key] = PixelAssetUtil.SaveMesh(pair.Value, path);
+                keep.Add(path);
+            }
+            foreach (var guid in AssetDatabase.FindAssets("t:Mesh", new[] { MeshFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!keep.Contains(path)) AssetDatabase.DeleteAsset(path);
+            }
+
+            var prefab = SavePrefab(spec, meshes);
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(OldMeshPath) != null) AssetDatabase.DeleteAsset(OldMeshPath); // 区画に分ける前のメッシュ
+
+            Debug.Log($"[PixelCity] 草花：{placed}株（うち花 {flowers}株、置かない範囲で除いた株 {skipped}）、区画 {chunks.Count}");
+            return prefab;
+        }
+
+        /// <summary>ルート（描画なし）の下に、区画ごとの子（MeshFilter・MeshRenderer・LODGroup）を持つPrefabを作る。</summary>
+        static GameObject SavePrefab(LabDecorSpec spec, Dictionary<Vector2Int, Mesh> meshes)
+        {
+            bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null;
+            GameObject root = exists ? PrefabUtility.LoadPrefabContents(PrefabPath) : new GameObject("LabDecor");
+            try
+            {
+                // 区画に分ける前はルートに描画を持っていた。今はルートには持たない
+                var oldRenderer = root.GetComponent<MeshRenderer>();
+                if (oldRenderer != null) Object.DestroyImmediate(oldRenderer);
+                var oldFilter = root.GetComponent<MeshFilter>();
+                if (oldFilter != null) Object.DestroyImmediate(oldFilter);
+
+                // 使わなくなった区画を消す
+                var names = new HashSet<string>();
+                foreach (var key in meshes.Keys) names.Add(ChunkPrefix + ChunkName(key));
+                for (int i = root.transform.childCount - 1; i >= 0; i--)
                 {
-                    var renderer = root.GetComponent<MeshRenderer>();
+                    var child = root.transform.GetChild(i);
+                    if (child.name.StartsWith(ChunkPrefix) && !names.Contains(child.name)) Object.DestroyImmediate(child.gameObject);
+                }
+
+                float transition = spec.LodTransitionHeight(QualitySettings.lodBias);
+                foreach (var pair in meshes)
+                {
+                    string name = ChunkPrefix + ChunkName(pair.Key);
+                    var t = root.transform.Find(name);
+                    if (t == null)
+                    {
+                        t = new GameObject(name).transform;
+                        t.SetParent(root.transform, false);
+                    }
+                    t.localPosition = ChunkOrigin(spec, pair.Key);
+                    t.localRotation = Quaternion.identity;
+                    t.localScale = Vector3.one;
+
+                    var filter = t.GetComponent<MeshFilter>();
+                    if (filter == null) filter = t.gameObject.AddComponent<MeshFilter>();
+                    var renderer = t.GetComponent<MeshRenderer>();
+                    if (renderer == null) renderer = t.gameObject.AddComponent<MeshRenderer>();
+                    filter.sharedMesh = pair.Value;
+                    renderer.sharedMaterials = new[] { spec.grassMaterial, spec.flowerMaterial };
                     renderer.shadowCastingMode = spec.castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                     renderer.receiveShadows = true;
-                });
-            Debug.Log($"[PixelCity] 草花：{placed}株（うち花 {flowers}株）");
-            return prefab;
+
+                    var lod = t.GetComponent<LODGroup>();
+                    if (lod == null) lod = t.gameObject.AddComponent<LODGroup>();
+                    lod.fadeMode = spec.crossFade ? LODFadeMode.CrossFade : LODFadeMode.None;
+                    lod.animateCrossFading = spec.crossFade && spec.animateCrossFade; // OFF：映る大きさだけで決まる。ON：切り替わった瞬間から時間で消す
+                    lod.SetLODs(new[] { new LOD(transition, new Renderer[] { renderer }) { fadeTransitionWidth = spec.fadeTransitionWidth } });
+                    // 区画の中心（地面の少し上）を基準点にし、大きさはどの区画も同じにする
+                    lod.localReferencePoint = new Vector3(spec.chunkSize * 0.5f, 0.1f, spec.chunkSize * 0.5f);
+                    lod.size = spec.lodSize;
+                }
+                return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            }
+            finally
+            {
+                if (exists) PrefabUtility.UnloadPrefabContents(root);
+                else Object.DestroyImmediate(root);
+            }
+        }
+
+        static string ChunkName(Vector2Int key) => $"{key.x}_{key.y}";
+
+        static Vector3 ChunkOrigin(LabDecorSpec spec, Vector2Int key) => new Vector3(key.x * spec.chunkSize, 0f, key.y * spec.chunkSize);
+
+        class KeyOrder : IComparer<Vector2Int>
+        {
+            public int Compare(Vector2Int a, Vector2Int b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x);
         }
 
         static void EnsureMaterials(LabDecorSpec spec)
@@ -112,8 +214,8 @@ namespace PixelCity.EditorTools
             return false;
         }
 
-        /// <summary>縦向きの板1枚。下端が地面。UVは絵の種類（横に並んだ何枚目か）と左右の反転を選ぶ。</summary>
-        static void AddCard(LabDecorSpec spec, PixelMeshBuilder b, Vector2 xz, float yaw, int submesh, System.Random rnd)
+        /// <summary>縦向きの板1枚。下端が地面。頂点は区画の原点からの位置。UVは絵の種類と左右の反転を選ぶ。</summary>
+        static void AddCard(LabDecorSpec spec, PixelMeshBuilder b, Vector2 xz, Vector3 origin, float yaw, int submesh, System.Random rnd)
         {
             int variants = Mathf.Max(1, submesh == SubFlower ? spec.flowerVariants : spec.grassVariants);
             int variant = rnd.Next(variants);
@@ -123,7 +225,7 @@ namespace PixelCity.EditorTools
 
             Vector3 right = Quaternion.Euler(0f, yaw, 0f) * Vector3.right * (spec.cardWidth * 0.5f);
             Vector3 up = Vector3.up * spec.cardHeight;
-            var basePoint = new Vector3(xz.x, 0f, xz.y);
+            var basePoint = new Vector3(xz.x, 0f, xz.y) - origin;
             Vector3 p0 = basePoint - right, p1 = basePoint - right + up, p2 = basePoint + right + up, p3 = basePoint + right;
             Vector3 n = Vector3.up;
             b.AddQuad(submesh, p0, p1, p2, p3,
