@@ -87,6 +87,11 @@ namespace PixelCity.EditorTools
                 throw new NotSupportedException($"未対応の屋根の形です: {spec.roofShape}");
 
             var b = new PixelMeshBuilder(SubmeshCount);
+            // タイル素材（外壁・煙突のレンガ、屋根の瓦、縁材）は、テクスチャの画素数からUVの倍率を決め、1unit＝64ドットを保つ。
+            // 縦と横で画素数が違う画像（112×128 など）は、縦横で別の倍率になる。窓とドアは部品の大きさ＝画像の大きさなので倍率を付けない。
+            b.SetUvScale(SubWall, PixelAssetUtil.UvScaleFor(spec.wallMaterial));
+            b.SetUvScale(SubRoof, PixelAssetUtil.UvScaleFor(spec.roofMaterial));
+            b.SetUvScale(SubTrim, PixelAssetUtil.UvScaleFor(spec.trimMaterial));
             BuildFoundation(spec, b);
             foreach (WallSide side in Enum.GetValues(typeof(WallSide))) BuildWall(spec, side, b);
             BuildGableRoof(spec, b);

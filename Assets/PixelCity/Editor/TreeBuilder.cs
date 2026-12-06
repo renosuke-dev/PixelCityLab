@@ -56,6 +56,10 @@ namespace PixelCity.EditorTools
             EnsureMaterials(spec);
 
             var body = new PixelMeshBuilder(2);
+            // 幹・枝と房の芯は、テクスチャの画素数からUVの倍率を決め、1unit＝64ドットを保つ（93×93、110×110 など）。
+            // 葉の板は、絵1枚（cardPictureSize）をセル1つに当てるので倍率は付けない。
+            body.SetUvScale(SubBark, PixelAssetUtil.UvScaleFor(spec.barkMaterial));
+            body.SetUvScale(SubLeafCore, PixelAssetUtil.UvScaleFor(spec.leafMaterial));
             BuildTrunk(spec, body);
             foreach (var branch in spec.branches) BuildBranch(spec, branch, body);
             foreach (var cluster in spec.clusters) BuildCore(spec, cluster, body);

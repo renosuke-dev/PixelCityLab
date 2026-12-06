@@ -39,7 +39,7 @@ namespace PixelCity.EditorTools
             PixelAssetUtil.EnsureLitMaterial("M_Trim", "trim_01.png");
             PixelAssetUtil.EnsureLitMaterial("M_Window", "window_01.png");
             PixelAssetUtil.EnsureLitMaterial("M_Door", "door_01.png");
-            PixelAssetUtil.EnsureLitMaterial("M_Grass", "ground_grass_01.png");
+            PixelAssetUtil.EnsureLitMaterial("M_Grass", "ground_grass_01_soft.png");
             PixelAssetUtil.EnsureLitMaterial("M_Sidewalk", "ground_sidewalk_01.png");
             PixelAssetUtil.EnsureLitMaterial("M_Road", "ground_road_01.png");
             PixelAssetUtil.EnsureLitMaterial("M_TreeBark", "tree_bark_01.png");
