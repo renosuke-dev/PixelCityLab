@@ -18,7 +18,10 @@ namespace PixelCity.EditorTools
         const float RoadNear = -0.5f;  // 敷地側の縁石
         const float RoadFar = -2.5f;   // 向かい側の縁石
         const float BandFar = -3f;     // 向かい側の歩道の端
-        const float CurbHeight = 0.0625f; // 車道を歩道より下げる高さ
+        // 縁石（2026-12-06 見た目の改善2）：歩道の車道側の端に、上面（歩道と同じ高さ）と車道側の側面が見える石を置く。
+        // 高さ＝車道を歩道より下げる量 0.03125（2ドット、実寸12.5cm）。上面の幅 0.0625（4ドット、25cm）。絵は縁材の仮テクスチャ
+        const float CurbHeight = 0.03125f;
+        const float CurbWidth = 0.0625f;
 
         public const int GroundGrass = 0, GroundSidewalk = 1, GroundRoad = 2, GroundTrim = 3;
 
@@ -66,12 +69,15 @@ namespace PixelCity.EditorTools
             // 芝生（道路の両側）
             AddTop(b, GroundGrass, MinX, MaxX, BandNear, MaxZ, 0f);
             AddTop(b, GroundGrass, MinX, MaxX, MinZ, BandFar, 0f);
-            // 歩道
-            AddTop(b, GroundSidewalk, MinX, MaxX, RoadNear, BandNear, 0f);
-            AddTop(b, GroundSidewalk, MinX, MaxX, BandFar, RoadFar, 0f);
+            // 歩道（車道側の端は縁石の上面）
+            AddTop(b, GroundSidewalk, MinX, MaxX, RoadNear + CurbWidth, BandNear, 0f);
+            AddTop(b, GroundSidewalk, MinX, MaxX, BandFar, RoadFar - CurbWidth, 0f);
+            // 縁石の上面
+            AddTop(b, GroundTrim, MinX, MaxX, RoadNear, RoadNear + CurbWidth, 0f);
+            AddTop(b, GroundTrim, MinX, MaxX, RoadFar - CurbWidth, RoadFar, 0f);
             // 車道（縁石の高さだけ下げる）
             AddTop(b, GroundRoad, MinX, MaxX, RoadFar, RoadNear, -CurbHeight);
-            // 縁石の側面
+            // 縁石の車道側の側面
             b.AddRect(GroundTrim, new Vector3(MinX, -CurbHeight, RoadNear), Vector3.right * width, Vector3.up * CurbHeight,
                 new Vector2(MinX, -CurbHeight), Vector3.back);
             b.AddRect(GroundTrim, new Vector3(MaxX, -CurbHeight, RoadFar), Vector3.left * width, Vector3.up * CurbHeight,

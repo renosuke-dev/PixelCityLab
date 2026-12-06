@@ -227,10 +227,17 @@ namespace PixelCity.EditorTools
             }
             else
             {
-                // ドアの前の段（基礎の外側から始め、基礎の上面と重ならないようにする）
-                Vector3 a = w.Point(r.s0 - e, 0f) + w.normal * s.foundationOutset;
-                Vector3 c = w.Point(r.s1 + e, s.foundationHeight) + w.normal * (s.foundationOutset + s.doorStepDepth);
-                b.AddBox(SubTrim, Vector3.Min(a, c), Vector3.Max(a, c), exceptWallSide & ~BoxFaces.Bottom);
+                // ドアの前の段（基礎の外側から始め、基礎の上面と重ならないようにする）。
+                // 上の段ほど壁に近い。段の高さは基礎の高さを段の数で等分し、1段ごとに doorStepDepth だけ前へ出す
+                int steps = Mathf.Max(1, s.doorStepCount);
+                for (int k = 0; k < steps; k++)
+                {
+                    float top = s.foundationHeight * (steps - k) / steps;
+                    float near = s.foundationOutset + s.doorStepDepth * k;
+                    Vector3 a = w.Point(r.s0 - e, 0f) + w.normal * near;
+                    Vector3 c = w.Point(r.s1 + e, top) + w.normal * (near + s.doorStepDepth);
+                    b.AddBox(SubTrim, Vector3.Min(a, c), Vector3.Max(a, c), exceptWallSide & ~BoxFaces.Bottom);
+                }
             }
         }
 

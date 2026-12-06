@@ -80,11 +80,12 @@ namespace PixelCity.EditorTools
         [Tooltip("窓の幅と高さ。テクスチャ window_01 は 16×24 ドット")] public Vector2 windowSize = new Vector2(0.25f, 0.375f);
         [Tooltip("各階の床から窓の下端まで")] public float windowSillHeight = 0.1875f;
         [Tooltip("ドアの幅と高さ。テクスチャ door_01 は 16×32 ドット")] public Vector2 doorSize = new Vector2(0.25f, 0.5f);
-        [Tooltip("窓とドアが壁からへこむ深さ")] public float recessDepth = 0.0625f;
+        [Tooltip("窓とドアが壁からへこむ深さ。0.09375＝6ドット（2026-12-06：0.0625では窓の中に影が出なかったため深くした）")] public float recessDepth = 0.09375f;
         [Tooltip("窓台が壁から出る長さ")] public float sillProjection = 0.0625f;
         [Tooltip("窓台の厚み")] public float sillThickness = 0.0625f;
         [Tooltip("窓台が窓より左右にはみ出す長さ")] public float sillExtension = 0.03125f;
-        [Tooltip("ドアの前の段の奥行き")] public float doorStepDepth = 0.125f;
+        [Tooltip("ドアの前の段1段分の奥行き")] public float doorStepDepth = 0.125f;
+        [Tooltip("ドアの前の段の数。段の高さは基礎の高さを等分する（基礎0.125で2段なら1段0.0625＝4ドット）")] [Min(1)] public int doorStepCount = 2;
         public List<OpeningSpec> openings = DefaultOpenings();
 
         [Header("素材")]

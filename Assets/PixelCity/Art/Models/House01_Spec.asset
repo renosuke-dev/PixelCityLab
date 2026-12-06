@@ -31,11 +31,12 @@ MonoBehaviour:
   windowSize: {x: 0.25, y: 0.375}
   windowSillHeight: 0.1875
   doorSize: {x: 0.25, y: 0.5}
-  recessDepth: 0.0625
+  recessDepth: 0.09375
   sillProjection: 0.0625
   sillThickness: 0.0625
   sillExtension: 0.03125
   doorStepDepth: 0.125
+  doorStepCount: 2
   openings:
   - kind: 1
     wall: 0
