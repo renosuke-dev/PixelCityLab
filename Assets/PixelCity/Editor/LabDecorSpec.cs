@@ -36,6 +36,22 @@ namespace PixelCity.EditorTools
         [Tooltip("向きのばらつき（±度）。yaw が0以上のときだけ使う")] public float yawJitter;
         [Tooltip("使う絵の番号の範囲（最小, 最大）。最大が負なら全部（前の作り）")] public Vector2Int variantRange = new Vector2Int(0, -1);
         [Tooltip("十字（板2枚）にする。OFFなら板1枚")] public bool cross = true;
+
+        // ---- 2026-12-06 自然物の作り込み1で追加。既定値なら前と同じ置き方になる ----
+        [Tooltip("置く。OFFにすると、乱数は置いたときと同じだけ使い、何も置かない（後ろの範囲の置き方を変えずに、この範囲だけ外すため）")]
+        public bool place = true;
+        [Tooltip("絵の番号ごとの選ばれやすさ（0番から順）。空なら前の作り（variantRange と flowerRatio）。" +
+                 "指定すると、草の房の絵（grassMaterial）から重みで1つ選び、十字の2枚とも同じ絵にする（flowerRatio は使わない）")]
+        public List<float> variantWeights = new List<float>();
+    }
+
+    /// <summary>草の房の板の向け方。</summary>
+    public enum TuftFacing
+    {
+        /// <summary>板2枚を十字に組む（前の作り）。区画のメッシュに入れる。</summary>
+        Cross,
+        /// <summary>板1枚を、縦軸のまわりにだけカメラへ向ける（区画の子「Tufts」の PixelBillboards）。</summary>
+        VerticalBillboard,
     }
 
     public enum DecorKind
@@ -61,6 +77,9 @@ namespace PixelCity.EditorTools
         [Tooltip("草の絵の種類の数（テクスチャを横に等分した数）")] [Min(1)] public int grassVariants = 4;
         [Tooltip("花の絵の種類の数（テクスチャを横に等分した数）")] [Min(1)] public int flowerVariants = 4;
         [Tooltip("影を落とす（今回はOFF）")] public bool castShadows;
+        [Tooltip("草の房（kind＝Tuft）の板の向け方。Cross：十字（前の作り）。VerticalBillboard：縦軸のまわりにだけカメラを向く板1枚（2026-12-06 自然物の作り込み1で追加）")]
+        public TuftFacing tuftFacing = TuftFacing.Cross;
+        [Tooltip("VerticalBillboard のときの奥行きのふくらみ（PixelBillboards.depthBulge）")] [Range(0f, 1.5f)] public float tuftDepthBulge = 0.6f;
 
         [Header("配置")]
         [Tooltip("乱数の種")] public int seed = 1;
