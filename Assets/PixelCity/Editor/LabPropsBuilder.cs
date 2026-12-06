@@ -6,6 +6,7 @@ namespace PixelCity.EditorTools
     /// <summary>
     /// GraphicsLab（Phase 1の検証シーン）用の地面・歩道・道路を作る。樹木は TreeBuilder、草花は LabDecorBuilder で作る。
     /// 検証シーン専用で、汎用の道路の生成ツールにはしない。UVの規則は住宅と同じ（1unit＝64ドット）。
+    /// 64×64以外の画像（芝生の202×202など）は、画素数からUVの倍率を決めて1unit＝64ドットにそろえる。
     /// </summary>
     public static class LabPropsBuilder
     {
@@ -55,7 +56,11 @@ namespace PixelCity.EditorTools
 
         static void BuildGround()
         {
+            var materials = new[] { Mat("M_Grass"), Mat("M_Sidewalk"), Mat("M_Road"), Mat("M_Trim") };
             var b = new PixelMeshBuilder(4);
+            // テクスチャの画素数からUVの倍率を決め、1unit＝64ドットを保つ（64×64なら倍率1）。
+            // 画像の大きさを変えたときは、このメニューで地面を再生成する。
+            for (int i = 0; i < materials.Length; i++) b.SetUvScale(i, PixelAssetUtil.UvScaleFor(materials[i]));
             float width = MaxX - MinX;
 
             // 芝生（道路の両側）
@@ -73,8 +78,7 @@ namespace PixelCity.EditorTools
                 new Vector2(-MaxX, -CurbHeight), Vector3.forward);
 
             var mesh = PixelAssetUtil.SaveMesh(b, $"{PixelAssetUtil.ModelFolder}/LabGround_Mesh.asset");
-            PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/LabGround.prefab", mesh,
-                new[] { Mat("M_Grass"), Mat("M_Sidewalk"), Mat("M_Road"), Mat("M_Trim") });
+            PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/LabGround.prefab", mesh, materials);
         }
     }
 }

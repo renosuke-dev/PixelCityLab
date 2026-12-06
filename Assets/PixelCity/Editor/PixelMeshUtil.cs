@@ -25,6 +25,7 @@ namespace PixelCity.EditorTools
     /// <summary>
     /// メッシュを組み立てる補助。
     /// UVは「1unit＝テクスチャ1枚分（64ドット）」で付ける。マテリアルのTilingは(1,1)のまま使う前提。
+    /// 64×64以外のタイル素材を使う部品は、SetUvScale で倍率（PixelAssetUtil.UvScaleFor）を指定すると、1unit＝64ドットが保たれる。
     /// 面のUVは面の位置から求めるので、同じ平面上の面どうしは模様がつながる。
     /// </summary>
     public class PixelMeshBuilder
@@ -33,12 +34,24 @@ namespace PixelCity.EditorTools
         readonly List<Vector3> _normals = new List<Vector3>();
         readonly List<Vector2> _uvs = new List<Vector2>();
         readonly List<int>[] _triangles;
+        readonly Vector2[] _uvScales;
 
         public PixelMeshBuilder(int submeshCount)
         {
             _triangles = new List<int>[submeshCount];
-            for (int i = 0; i < submeshCount; i++) _triangles[i] = new List<int>();
+            _uvScales = new Vector2[submeshCount];
+            for (int i = 0; i < submeshCount; i++)
+            {
+                _triangles[i] = new List<int>();
+                _uvScales[i] = Vector2.one;
+            }
         }
+
+        /// <summary>
+        /// この部品（サブメッシュ）に、これから追加する面のUVの倍率を決める（既定は(1,1)）。
+        /// 例：202×202の画像なら 64÷202 にすると、1unitに64ドットが入る。
+        /// </summary>
+        public void SetUvScale(int submesh, Vector2 scale) => _uvScales[submesh] = scale;
 
         /// <summary>4点の面を追加する。p0→p1→p2→p3 は面の外周の順。normal の側を表にする。</summary>
         public void AddQuad(int submesh, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3,
@@ -46,8 +59,9 @@ namespace PixelCity.EditorTools
         {
             normal = normal.normalized;
             int i = _vertices.Count;
+            var s = _uvScales[submesh];
             _vertices.Add(p0); _vertices.Add(p1); _vertices.Add(p2); _vertices.Add(p3);
-            _uvs.Add(uv0); _uvs.Add(uv1); _uvs.Add(uv2); _uvs.Add(uv3);
+            _uvs.Add(uv0 * s); _uvs.Add(uv1 * s); _uvs.Add(uv2 * s); _uvs.Add(uv3 * s);
             for (int k = 0; k < 4; k++) _normals.Add(normal);
 
             var tris = _triangles[submesh];
@@ -98,8 +112,9 @@ namespace PixelCity.EditorTools
         {
             normal = normal.normalized;
             int i = _vertices.Count;
+            var s = _uvScales[submesh];
             _vertices.Add(p0); _vertices.Add(p1); _vertices.Add(p2);
-            _uvs.Add(uv0); _uvs.Add(uv1); _uvs.Add(uv2);
+            _uvs.Add(uv0 * s); _uvs.Add(uv1 * s); _uvs.Add(uv2 * s);
             for (int k = 0; k < 3; k++) _normals.Add(normal);
 
             var tris = _triangles[submesh];
@@ -186,6 +201,24 @@ namespace PixelCity.EditorTools
         public const string ModelFolder = "Assets/PixelCity/Art/Models";
         public const string MaterialFolder = "Assets/PixelCity/Materials";
         public const string PrefabFolder = "Assets/PixelCity/Prefabs";
+
+        /// <summary>1unit（1マス）あたりのドット数。</summary>
+        public const int DotsPerUnit = 64;
+
+        /// <summary>
+        /// マテリアルのテクスチャ（_BaseMap）の画素数から、1unit＝DotsPerUnit ドットになるUVの倍率を求める。
+        /// 64×64なら(1,1)、202×202なら(64/202, 64/202)。テクスチャが無いときは(1,1)。
+        /// </summary>
+        public static Vector2 UvScaleFor(Material material)
+        {
+            var texture = material != null ? material.GetTexture("_BaseMap") : null;
+            if (texture == null)
+            {
+                Debug.LogWarning($"[PixelCity] UVの倍率を決めるテクスチャがありません: {(material != null ? material.name : "(マテリアルなし)")}");
+                return Vector2.one;
+            }
+            return new Vector2((float)DotsPerUnit / texture.width, (float)DotsPerUnit / texture.height);
+        }
 
         /// <summary>メッシュアセットを作る。既にあれば中身だけ書き換える。</summary>
         public static Mesh SaveMesh(PixelMeshBuilder builder, string path)
