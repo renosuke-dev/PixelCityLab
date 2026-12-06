@@ -1,0 +1,190 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Debug = UnityEngine.Debug;
+
+namespace PixelCity.Dev
+{
+    /// <summary>
+    /// 基準の計測（2026-12-07 まとめ作業の塊C、提案書 3-3「性能の測り方」）。
+    /// 起動の引数に -pixelBench があるときだけ動く。エディタの再生や、引数なしの起動では何もしない。
+    ///
+    /// 測る動作：L2静止、L2回転（30秒で一周）、L2からL1へのズーム（30秒）、L1静止。条件：ボケあり（標準）、ボケなし。
+    /// 1回＝準備10秒のあと30秒。3回くり返す（回 → ボケ → 動作 の順に回し、時間による変化が条件の差に出にくいようにする）。
+    /// 結果は -benchOut のフォルダ（省略時は persistentDataPath）に bench_results.csv と bench_env.txt を書き、終了する。
+    /// 引数：-benchReps 回数、-benchPrep 秒、-benchMeasure 秒（試しに短く動かすとき用）。
+    /// </summary>
+    public class GraphicsBench : MonoBehaviour
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-pixelBench") < 0) return;
+            var go = new GameObject("GraphicsBench");
+            DontDestroyOnLoad(go);
+            go.AddComponent<GraphicsBench>();
+        }
+
+        static readonly string[] Actions = { "L2静止", "L2回転", "L2からL1へズーム", "L1静止" };
+
+        CameraRig _rig;
+        DepthOfField _dof;
+        string _action;
+        float _t, _measure;
+        bool _measuring;
+        readonly List<float> _frames = new List<float>();
+        int _fgFrames, _checkedFrames;
+        long _maxWorkingSet, _maxPrivate, _maxAllocated, _maxReserved;
+        float _nextMemSample;
+
+        IEnumerator Start()
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            Application.runInBackground = true;
+            Screen.SetResolution(1280, 720, FullScreenMode.Windowed);
+            while (!SplashScreen.isFinished) yield return null;
+            yield return new WaitForSecondsRealtime(2f);
+
+            int reps = ArgInt("-benchReps", 3);
+            float prep = ArgFloat("-benchPrep", 10f);
+            _measure = ArgFloat("-benchMeasure", 30f);
+            string outDir = ArgString("-benchOut", Application.persistentDataPath);
+            Directory.CreateDirectory(outDir);
+
+            _rig = FindFirstObjectByType<CameraRig>();
+            var follow = FindFirstObjectByType<DepthOfFieldFocusFollow>();
+            if (follow != null) follow.GetComponent<Volume>().profile.TryGet(out _dof);
+            WriteEnv(Path.Combine(outDir, "bench_env.txt"));
+
+            var csv = new StringBuilder();
+            csv.AppendLine("rep,dof,action,frames,seconds,avg_fps,p95_ms,p99_ms,max_ms,working_set_mb,private_mb,unity_allocated_mb,unity_reserved_mb,foreground_pct,screen");
+            for (int rep = 1; rep <= reps; rep++)
+                foreach (bool dofOn in new[] { true, false })
+                    foreach (var action in Actions)
+                    {
+                        if (_dof != null) _dof.active = dofOn;
+                        _action = action;
+                        _t = 0;
+                        _measuring = false;
+                        Pose(0f);
+                        yield return new WaitForSecondsRealtime(prep);
+
+                        _frames.Clear();
+                        _fgFrames = _checkedFrames = 0;
+                        _maxWorkingSet = _maxPrivate = _maxAllocated = _maxReserved = 0;
+                        _nextMemSample = 0;
+                        _t = 0;
+                        _measuring = true;
+                        var sw = Stopwatch.StartNew();
+                        while (_t < _measure) yield return null;
+                        _measuring = false;
+                        double seconds = sw.Elapsed.TotalSeconds;
+                        SampleMemory();
+
+                        var sorted = _frames.OrderBy(f => f).ToList();
+                        float P(double q) => sorted.Count == 0 ? 0 : sorted[Math.Min(sorted.Count - 1, (int)(sorted.Count * q))] * 1000f;
+                        double avgFps = _frames.Count / _frames.Sum();
+                        csv.AppendLine(string.Join(",", rep, dofOn ? "on" : "off", action, _frames.Count, seconds.ToString("0.00"),
+                            avgFps.ToString("0.0"), P(0.95).ToString("0.00"), P(0.99).ToString("0.00"), P(1.0).ToString("0.00"),
+                            Mb(_maxWorkingSet), Mb(_maxPrivate), Mb(_maxAllocated), Mb(_maxReserved),
+                            (_checkedFrames > 0 ? 100.0 * _fgFrames / _checkedFrames : -1).ToString("0"), Screen.width + "x" + Screen.height));
+                        File.WriteAllText(Path.Combine(outDir, "bench_results.csv"), csv.ToString(), new UTF8Encoding(true));
+                    }
+            File.WriteAllText(Path.Combine(outDir, "bench_done.txt"), DateTime.Now.ToString("s"));
+            Application.Quit();
+        }
+
+        void Update()
+        {
+            if (_rig == null || _action == null) return;
+            float dt = Time.unscaledDeltaTime;
+            if (_measuring)
+            {
+                _frames.Add(dt);
+                _t += dt;
+                if (Time.frameCount % 10 == 0)
+                {
+                    _checkedFrames++;
+                    if (IsForeground()) _fgFrames++;
+                }
+                if (_t >= _nextMemSample)
+                {
+                    SampleMemory();
+                    _nextMemSample = _t + 1f;
+                }
+            }
+            Pose(_measuring ? Mathf.Clamp01(_t / _measure) : 0f);
+        }
+
+        /// <summary>動作ごとのカメラの位置。u は計測の進み具合（0〜1）。</summary>
+        void Pose(float u)
+        {
+            _rig.ResetToHome();
+            float zoom = _action == "L1静止" ? 0f : _action == "L2からL1へズーム" ? 1f - u : 1f;
+            if (_action == "L2回転") _rig.yaw = _rig.homeYaw + 360f * u;
+            _rig.zoom = zoom;
+            _rig.ZoomTarget = zoom;
+            _rig.Apply();
+        }
+
+        void SampleMemory()
+        {
+            var p = Process.GetCurrentProcess();
+            p.Refresh();
+            _maxWorkingSet = Math.Max(_maxWorkingSet, p.WorkingSet64);
+            _maxPrivate = Math.Max(_maxPrivate, p.PrivateMemorySize64);
+            _maxAllocated = Math.Max(_maxAllocated, UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong());
+            _maxReserved = Math.Max(_maxReserved, UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong());
+        }
+
+        void WriteEnv(string path)
+        {
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            var sb = new StringBuilder();
+            sb.AppendLine("time=" + DateTime.Now.ToString("s"));
+            sb.AppendLine("unity=" + Application.unityVersion);
+            sb.AppendLine("screen=" + Screen.width + "x" + Screen.height + " mode=" + Screen.fullScreenMode);
+            sb.AppendLine("quality=" + QualitySettings.names[QualitySettings.GetQualityLevel()] + " vSync=" + QualitySettings.vSyncCount + " targetFrameRate=" + Application.targetFrameRate);
+            if (urp != null) sb.AppendLine("urp=" + urp.name + " renderScale=" + urp.renderScale + " msaa=" + urp.msaaSampleCount + " hdr=" + urp.supportsHDR);
+            sb.AppendLine("gpu=" + SystemInfo.graphicsDeviceName + " api=" + SystemInfo.graphicsDeviceType + " vram=" + SystemInfo.graphicsMemorySize + "MB");
+            sb.AppendLine("cpu=" + SystemInfo.processorType + " cores=" + SystemInfo.processorCount + " ram=" + SystemInfo.systemMemorySize + "MB");
+            sb.AppendLine("cameraRig=" + (_rig != null) + " dof=" + (_dof != null) + " wind=" + (FindFirstObjectByType<PixelWind>() != null));
+            sb.AppendLine("args=" + string.Join(" ", Environment.GetCommandLineArgs().Skip(1)));
+            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
+        }
+
+        static string Mb(long bytes) => (bytes / 1048576.0).ToString("0");
+
+        static string ArgString(string name, string fallback)
+        {
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, name);
+            return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback;
+        }
+
+        static int ArgInt(string name, int fallback) => int.TryParse(ArgString(name, null), out int v) ? v : fallback;
+        static float ArgFloat(string name, float fallback) =>
+            float.TryParse(ArgString(name, null), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : fallback;
+
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+
+        static bool IsForeground()
+        {
+            GetWindowThreadProcessId(GetForegroundWindow(), out uint pid);
+            return pid == (uint)Process.GetCurrentProcess().Id;
+        }
+#else
+        static bool IsForeground() => true;
+#endif
+    }
+}
