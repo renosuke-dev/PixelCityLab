@@ -19,11 +19,16 @@ namespace PixelCity.EditorTools
         const float RoadFar = -2.5f;   // 向かい側の縁石
         const float BandFar = -3f;     // 向かい側の歩道の端
         // 縁石（2026-12-06 見た目の改善2）：歩道の車道側の端に、上面（歩道と同じ高さ）と車道側の側面が見える石を置く。
-        // 高さ＝車道を歩道より下げる量 0.03125（2ドット、実寸12.5cm）。上面の幅 0.0625（4ドット、25cm）。絵は縁材の仮テクスチャ
+        // 高さ＝車道を歩道より下げる量 0.03125（2ドット、実寸12.5cm）。上面の幅 0.0625（4ドット、25cm）。絵は石積み（stone_block_01）
         const float CurbHeight = 0.03125f;
         const float CurbWidth = 0.0625f;
+        // 石積みの絵は、石1段が8ドット（横16ドット）で、各段の一番下の1行（下から数えて8で割った余りが0の行）が目地。
+        // 縁石は石1段より低いので、側面（2ドット）と上面（4ドット）を同じ段の、目地を含まない行に貼る：
+        // 側面＝その段の上から2行（6〜7行目）、上面＝2〜5行目。同じ段なので、縦の目地の位置は上面と側面でそろう。
+        const int CurbSideTopRow = 0;  // 側面の上端の行（UVのvをドットで数えた値）。側面は −2〜−1 行＝段の6〜7行目
+        const int CurbTopNearRow = -2; // 上面の車道側の端。上面は −6〜−3 行＝段の2〜5行目
 
-        public const int GroundGrass = 0, GroundSidewalk = 1, GroundRoad = 2, GroundTrim = 3;
+        public const int GroundGrass = 0, GroundSidewalk = 1, GroundRoad = 2, GroundCurb = 3;
 
         [MenuItem("PixelCity/検証用の地面を再生成")]
         public static void RegenerateAll()
@@ -45,6 +50,7 @@ namespace PixelCity.EditorTools
             PixelAssetUtil.EnsureLitMaterial("M_Grass", "ground_grass_01_calm.png");
             PixelAssetUtil.EnsureLitMaterial("M_Sidewalk", "ground_sidewalk_01.png");
             PixelAssetUtil.EnsureLitMaterial("M_Road", "ground_road_01.png");
+            PixelAssetUtil.EnsureLitMaterial("M_StoneBlock", "stone_block_01.png");
             PixelAssetUtil.EnsureLitMaterial("M_TreeBark", "tree_bark_01.png");
             PixelAssetUtil.EnsureLitMaterial("M_TreeLeaf", "tree_leaf_01.png");
         }
@@ -57,9 +63,24 @@ namespace PixelCity.EditorTools
                 new Vector2(x0, z0), Vector3.up);
         }
 
+        /// <summary>
+        /// 縁石の上面。zRoad が車道側の端、zWalk が歩道側の端。uSign＝+1 なら u＝x、−1 なら u＝−x（側面と同じ向き）。
+        /// v は車道側の端を CurbTopNearRow 行目とし、歩道側へ向かって行が減る（4ドットで −6 行まで）。
+        /// </summary>
+        static void AddCurbTop(PixelMeshBuilder b, float zRoad, float zWalk, float uSign)
+        {
+            float dot = 1f / PixelAssetUtil.DotsPerUnit;
+            float vRoad = CurbTopNearRow * dot;
+            float vWalk = vRoad - Mathf.Abs(zWalk - zRoad);
+            b.AddQuad(GroundCurb,
+                new Vector3(MinX, 0f, zRoad), new Vector3(MinX, 0f, zWalk), new Vector3(MaxX, 0f, zWalk), new Vector3(MaxX, 0f, zRoad),
+                new Vector2(uSign * MinX, vRoad), new Vector2(uSign * MinX, vWalk), new Vector2(uSign * MaxX, vWalk), new Vector2(uSign * MaxX, vRoad),
+                Vector3.up);
+        }
+
         static void BuildGround()
         {
-            var materials = new[] { Mat("M_Grass"), Mat("M_Sidewalk"), Mat("M_Road"), Mat("M_Trim") };
+            var materials = new[] { Mat("M_Grass"), Mat("M_Sidewalk"), Mat("M_Road"), Mat("M_StoneBlock") };
             var b = new PixelMeshBuilder(4);
             // テクスチャの画素数からUVの倍率を決め、1unit＝64ドットを保つ（64×64なら倍率1）。
             // 画像の大きさを変えたときは、このメニューで地面を再生成する。
@@ -72,16 +93,17 @@ namespace PixelCity.EditorTools
             // 歩道（車道側の端は縁石の上面）
             AddTop(b, GroundSidewalk, MinX, MaxX, RoadNear + CurbWidth, BandNear, 0f);
             AddTop(b, GroundSidewalk, MinX, MaxX, BandFar, RoadFar - CurbWidth, 0f);
-            // 縁石の上面
-            AddTop(b, GroundTrim, MinX, MaxX, RoadNear, RoadNear + CurbWidth, 0f);
-            AddTop(b, GroundTrim, MinX, MaxX, RoadFar - CurbWidth, RoadFar, 0f);
+            // 縁石の上面（UVは目地を含まない行に合わせる。向かい側は側面と同じく u＝−x にして縦の目地をそろえる）
+            AddCurbTop(b, RoadNear, RoadNear + CurbWidth, +1f);
+            AddCurbTop(b, RoadFar, RoadFar - CurbWidth, -1f);
             // 車道（縁石の高さだけ下げる）
             AddTop(b, GroundRoad, MinX, MaxX, RoadFar, RoadNear, -CurbHeight);
             // 縁石の車道側の側面
-            b.AddRect(GroundTrim, new Vector3(MinX, -CurbHeight, RoadNear), Vector3.right * width, Vector3.up * CurbHeight,
-                new Vector2(MinX, -CurbHeight), Vector3.back);
-            b.AddRect(GroundTrim, new Vector3(MaxX, -CurbHeight, RoadFar), Vector3.left * width, Vector3.up * CurbHeight,
-                new Vector2(-MaxX, -CurbHeight), Vector3.forward);
+            float side0 = CurbSideTopRow / (float)PixelAssetUtil.DotsPerUnit - CurbHeight;
+            b.AddRect(GroundCurb, new Vector3(MinX, -CurbHeight, RoadNear), Vector3.right * width, Vector3.up * CurbHeight,
+                new Vector2(MinX, side0), Vector3.back);
+            b.AddRect(GroundCurb, new Vector3(MaxX, -CurbHeight, RoadFar), Vector3.left * width, Vector3.up * CurbHeight,
+                new Vector2(-MaxX, side0), Vector3.forward);
 
             var mesh = PixelAssetUtil.SaveMesh(b, $"{PixelAssetUtil.ModelFolder}/LabGround_Mesh.asset");
             PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/LabGround.prefab", mesh, materials);

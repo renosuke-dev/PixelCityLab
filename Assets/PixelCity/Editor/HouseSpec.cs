@@ -91,9 +91,10 @@ namespace PixelCity.EditorTools
         [Header("素材")]
         public Material wallMaterial;
         public Material roofMaterial;
-        [Tooltip("基礎・軒裏・破風・窓台・開口部の内側など")] public Material trimMaterial;
+        [Tooltip("軒裏・破風・窓台・開口部の内側・煙突の笠石など")] public Material trimMaterial;
         public Material windowMaterial;
         public Material doorMaterial;
+        [Tooltip("基礎と玄関の踏み段（石積み）。空なら M_StoneBlock（stone_block_01.png）を用意して入れる")] public Material stoneMaterial;
 
         public float WallTop => foundationHeight + floors * floorHeight;
 

@@ -10,7 +10,7 @@ namespace PixelCity.EditorTools
     /// <summary>
     /// HouseSpec（設定値）から住宅の形を作る。Phase 1の住宅1軒分の作りで、汎用の建物エディターではない。
     /// 生成したメッシュは「（設定値の名前）_Mesh.asset」に上書きし、Prefabs/ のPrefabを更新する。
-    /// サブメッシュの順番：0 外壁、1 屋根、2 縁材、3 窓、4 ドア（Prefabのマテリアルもこの順）。
+    /// サブメッシュの順番：0 外壁、1 屋根、2 縁材、3 窓、4 ドア、5 石材（基礎と玄関の踏み段）。Prefabのマテリアルもこの順。
     /// </summary>
     public static class HouseBuilder
     {
@@ -19,7 +19,8 @@ namespace PixelCity.EditorTools
         public const int SubTrim = 2;
         public const int SubWindow = 3;
         public const int SubDoor = 4;
-        const int SubmeshCount = 5;
+        public const int SubStone = 5;
+        const int SubmeshCount = 6;
 
         /// <summary>壁1面の座標系。外から見て左下が origin、右向きが right。</summary>
         struct Wall
@@ -86,12 +87,19 @@ namespace PixelCity.EditorTools
             if (spec.roofShape != RoofShape.Gable)
                 throw new NotSupportedException($"未対応の屋根の形です: {spec.roofShape}");
 
+            if (spec.stoneMaterial == null)
+            {
+                spec.stoneMaterial = PixelAssetUtil.EnsureLitMaterial("M_StoneBlock", "stone_block_01.png");
+                EditorUtility.SetDirty(spec);
+            }
+
             var b = new PixelMeshBuilder(SubmeshCount);
             // タイル素材（外壁・煙突のレンガ、屋根の瓦、縁材）は、テクスチャの画素数からUVの倍率を決め、1unit＝64ドットを保つ。
             // 縦と横で画素数が違う画像（112×128 など）は、縦横で別の倍率になる。窓とドアは部品の大きさ＝画像の大きさなので倍率を付けない。
             b.SetUvScale(SubWall, PixelAssetUtil.UvScaleFor(spec.wallMaterial));
             b.SetUvScale(SubRoof, PixelAssetUtil.UvScaleFor(spec.roofMaterial));
             b.SetUvScale(SubTrim, PixelAssetUtil.UvScaleFor(spec.trimMaterial));
+            b.SetUvScale(SubStone, PixelAssetUtil.UvScaleFor(spec.stoneMaterial));
             BuildFoundation(spec, b);
             foreach (WallSide side in Enum.GetValues(typeof(WallSide))) BuildWall(spec, side, b);
             BuildGableRoof(spec, b);
@@ -101,7 +109,7 @@ namespace PixelCity.EditorTools
             string folder = Path.GetDirectoryName(specPath).Replace('\\', '/');
             string baseName = spec.name.EndsWith("_Spec") ? spec.name.Substring(0, spec.name.Length - 5) : spec.name;
             var mesh = PixelAssetUtil.SaveMesh(b, $"{folder}/{baseName}_Mesh.asset");
-            var materials = new[] { spec.wallMaterial, spec.roofMaterial, spec.trimMaterial, spec.windowMaterial, spec.doorMaterial };
+            var materials = new[] { spec.wallMaterial, spec.roofMaterial, spec.trimMaterial, spec.windowMaterial, spec.doorMaterial, spec.stoneMaterial };
             return PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{baseName}.prefab", mesh, materials);
         }
 
@@ -135,7 +143,7 @@ namespace PixelCity.EditorTools
             float o = s.foundationOutset;
             var min = new Vector3(-s.width * 0.5f - o, 0f, -s.depth * 0.5f - o);
             var max = new Vector3(s.width * 0.5f + o, s.foundationHeight, s.depth * 0.5f + o);
-            b.AddBox(SubTrim, min, max, BoxFaces.Sides | BoxFaces.Top);
+            b.AddBox(SubStone, min, max, BoxFaces.Sides | BoxFaces.Top);
         }
 
         static void BuildWall(HouseSpec s, WallSide side, PixelMeshBuilder b)
@@ -236,9 +244,28 @@ namespace PixelCity.EditorTools
                     float near = s.foundationOutset + s.doorStepDepth * k;
                     Vector3 a = w.Point(r.s0 - e, 0f) + w.normal * near;
                     Vector3 c = w.Point(r.s1 + e, top) + w.normal * (near + s.doorStepDepth);
-                    b.AddBox(SubTrim, Vector3.Min(a, c), Vector3.Max(a, c), exceptWallSide & ~BoxFaces.Bottom);
+                    b.AddBox(SubStone, Vector3.Min(a, c), Vector3.Max(a, c), exceptWallSide & ~BoxFaces.Bottom & ~BoxFaces.Top);
+                    AddTread(b, w, r.s0 - e, r.s1 + e, top, near, near + s.doorStepDepth);
                 }
             }
+        }
+
+        /// <summary>
+        /// 踏み面（段の上面）。石積みの絵は石1段が8ドットで、各段の一番下の行が目地。
+        /// 位置からUVを付けると、目地の線が踏み面の途中に半端に出るため、
+        /// 踏み面の奥（壁側）の端が目地の行になるように貼る（奥行き8ドットなら、石1段がちょうど踏み面に収まる）。
+        /// </summary>
+        static void AddTread(PixelMeshBuilder b, Wall w, float s0, float s1, float y, float nearWall, float farWall)
+        {
+            const float dot = 1f / PixelAssetUtil.DotsPerUnit;
+            float vBack = dot;                        // 奥の端の行＝0行目（目地）
+            float vFront = vBack - (farWall - nearWall);
+            Vector3 frontL = w.Point(s0, y) + w.normal * farWall, frontR = w.Point(s1, y) + w.normal * farWall;
+            Vector3 backL = w.Point(s0, y) + w.normal * nearWall, backR = w.Point(s1, y) + w.normal * nearWall;
+            b.AddQuad(SubStone, frontL, backL, backR, frontR,
+                new Vector2(w.uOffset + s0, vFront), new Vector2(w.uOffset + s0, vBack),
+                new Vector2(w.uOffset + s1, vBack), new Vector2(w.uOffset + s1, vFront),
+                Vector3.up);
         }
 
         static void BuildGableRoof(HouseSpec s, PixelMeshBuilder b)
