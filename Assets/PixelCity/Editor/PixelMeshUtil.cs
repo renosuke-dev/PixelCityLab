@@ -79,6 +79,20 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>
+        /// 平らな4点の面を追加する。法線は点から求め（p0→p1 と p0→p3 の外積）、hint の側を表にする。
+        /// 向きが斜めで、法線を手で求めにくい面（棟瓦の重なりの面など）に使う。
+        /// </summary>
+        public void AddQuadFacing(int submesh, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3,
+            Vector2 uv0, Vector2 uv1, Vector2 uv2, Vector2 uv3, Vector3 hint)
+        {
+            var n = Vector3.Cross(p1 - p0, p3 - p0);
+            if (n.sqrMagnitude < 1e-14f) n = Vector3.Cross(p2 - p1, p0 - p1);
+            n = n.normalized;
+            if (Vector3.Dot(n, hint) < 0f) n = -n;
+            AddQuad(submesh, p0, p1, p2, p3, uv0, uv1, uv2, uv3, n);
+        }
+
+        /// <summary>
         /// 4点の面を、頂点ごとの法線を指定して追加する。表裏は faceNormal の側を表にする
         /// （陰影に使う法線と、面の向きを別にしたいとき。葉の房を球のように光らせる場合など）。
         /// </summary>
@@ -269,7 +283,14 @@ namespace PixelCity.EditorTools
         /// 標準のURP Litマテリアルを用意する。無ければ作り、テクスチャを割り当てる。
         /// 既にあるマテリアルは変更しない（手で調整した値を壊さないため）。
         /// </summary>
-        public static Material EnsureLitMaterial(string materialName, string textureFileName)
+        public static Material EnsureLitMaterial(string materialName, string textureFileName) =>
+            EnsureLitMaterial(materialName, textureFileName, Color.white);
+
+        /// <summary>
+        /// 色（Base Color）を掛けた標準のURP Litマテリアルを用意する。無ければ作る。既にあるものは変更しない。
+        /// 今あるテクスチャを使い回して、別の色の部品（煙道の内側の暗い色、チムニーポットの素焼きの色など）を作るため。
+        /// </summary>
+        public static Material EnsureLitMaterial(string materialName, string textureFileName, Color baseColor)
         {
             string path = $"{MaterialFolder}/{materialName}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -281,7 +302,7 @@ namespace PixelCity.EditorTools
             if (texture == null) Debug.LogWarning($"[PixelCity] テクスチャが見つかりません: {TextureFolder}/{textureFileName}");
             material.SetTexture("_BaseMap", texture);
             material.SetTexture("_MainTex", texture);
-            material.SetColor("_BaseColor", Color.white);
+            material.SetColor("_BaseColor", baseColor);
             material.SetFloat("_Metallic", 0f);
             material.SetFloat("_Smoothness", 0.1f); // つやを抑える（ドット絵の色を光の反射で白く飛ばさないため）
             AssetDatabase.CreateAsset(material, path);

@@ -67,14 +67,39 @@ namespace PixelCity.EditorTools
         [Tooltip("外壁の上端から棟（屋根板の下面）までの高さ")] public float roofRise = 0.75f;
         [Tooltip("軒の出（水平距離）")] public float eaveOverhang = 0.1875f;
         [Tooltip("妻側で屋根が外壁より外へ出る長さ")] public float vergeOverhang = 0.1875f;
-        [Tooltip("屋根板の厚み（屋根面に垂直な方向）")] public float roofThickness = 0.0625f;
-        [Tooltip("棟の上にのせる部材の幅と高さ")] public float ridgeCapSize = 0.125f;
+        [Tooltip("屋根板（下地）の厚み（屋根面に垂直な方向）。この上に瓦の段をのせる")] public float roofThickness = 0.0625f;
+
+        // 2026-12-07 瓦の形（屋根の面を、瓦の絵の段ごとに少しずつ重なる段にする）
+        [Header("屋根の瓦")]
+        [Tooltip("瓦の段の間隔（屋根面に沿った長さ）。瓦の絵（roof_tile_02_hi）の1段16ドット＝0.125。絵の段の境目（隙間の行）と形の段の境目を合わせる")]
+        public float tileCourse = 0.125f;
+        [Tooltip("段の下の端の持ち上がり（屋根面に垂直）。大きいと、のこぎりの歯のように見える")] public float tileLift = 0.0234375f;
+        [Tooltip("段の上面の陰影を、屋根の面の向きへ寄せる割合（0＝段の本当の傾き、1＝屋根の面と同じ）。段の上面は屋根の面より少しゆるい傾きなので、0だと夕方の低い日差しで屋根全体が暗くなる")]
+        [Range(0f, 1f)] public float tileNormalToRoof = 1f;
+        [Tooltip("瓦の厚み（段の上の端での、下地からの高さ）")] public float tileThickness = 0.015625f;
+        [Tooltip("軒先と妻側で、瓦が下地（鼻隠し・破風）より外へ出る長さ")] public float tileOverhang = 0.015625f;
+        [Tooltip("棟瓦1枚の長さ（棟の長さを、この長さに近い同じ長さで等分する）")] public float ridgeTileLength = 0.125f;
+        [Tooltip("棟瓦の幅（棟から左右へ半分ずつ）")] public float ridgeTileWidth = 0.1875f;
+        [Tooltip("棟瓦の頂部の高さ（下地の棟の線から）")] public float ridgeTileHeight = 0.0625f;
+        [Tooltip("棟瓦どうしの重なりの段（1枚ごとの端の持ち上がり）")] public float ridgeTileLift = 0.015625f;
 
         [Header("煙突")]
         public bool chimney = true;
         [Tooltip("本体の中心からの位置（X, Z）。+Z は裏側")] public Vector2 chimneyPosition = new Vector2(0.5f, 0.375f);
         public float chimneySize = 0.25f;
-        [Tooltip("棟の上面から煙突の上端までの高さ（4ドット単位に切り上げる）")] public float chimneyAboveRidge = 0.25f;
+        [Tooltip("棟の上面から煙突の上端までの高さ（1/16unit単位に切り上げる）")] public float chimneyAboveRidge = 0.25f;
+        // 2026-12-07 煙道の穴と、チムニーポット
+        [Tooltip("笠石の上面にあける煙道の穴の大きさ（正方形）。0なら穴なし")] public float flueSize = 0.078125f;
+        [Tooltip("煙道の穴の深さ（笠石の上面から）")] public float flueDepth = 0.25f;
+        [Tooltip("煙道の穴の、煙突の中心からの位置（X, Z）")] public Vector2 fluePosition = new Vector2(-0.0625f, 0f);
+        [Tooltip("穴の内側の、上の帯（すすけたレンガ。flueMaterial）の深さ。その下は flueDeepMaterial")] public float flueRimDepth = 0.03125f;
+        [Tooltip("笠石の上にチムニーポット（煙の出口の筒）を1つ載せる")] public bool chimneyPot = true;
+        [Tooltip("チムニーポットの、煙突の中心からの位置（X, Z）")] public Vector2 potPosition = new Vector2(0.0625f, 0f);
+        [Tooltip("チムニーポットの半径（外側）")] public float potRadius = 0.046875f;
+        [Tooltip("チムニーポットの高さ（笠石の上面から口まで）")] public float potHeight = 0.09375f;
+        [Tooltip("チムニーポットの側面の数（多角形の筒）")] [Min(3)] public int potSides = 8;
+        [Tooltip("チムニーポットの筒の厚み")] public float potWall = 0.015625f;
+        [Tooltip("口の縁（太くなった帯）の、外への出と高さ")] public Vector2 potCollar = new Vector2(0.0078125f, 0.015625f);
 
         [Header("窓・ドア")]
         [Tooltip("窓の幅と高さ。テクスチャ window_02 は 32×48 ドット（1マス128ドット）")] public Vector2 windowSize = new Vector2(0.25f, 0.375f);
@@ -95,6 +120,9 @@ namespace PixelCity.EditorTools
         public Material windowMaterial;
         public Material doorMaterial;
         [Tooltip("基礎と玄関の踏み段（石積み）。空なら M_StoneBlock（stone_block_02_hi.png）を用意して入れる")] public Material stoneMaterial;
+        [Tooltip("煙道の穴の内側の上の帯。空なら M_ChimneyFlue（外壁のレンガの絵を暗くした色）を用意して入れる")] public Material flueMaterial;
+        [Tooltip("煙道の穴の奥と底、チムニーポットの内側。空なら M_ChimneyFlueDeep（さらに暗い色）を用意して入れる")] public Material flueDeepMaterial;
+        [Tooltip("チムニーポット。空なら M_ChimneyPot（縁材の絵を、くすんだ素焼きの茶色にした仮の色）を用意して入れる")] public Material potMaterial;
 
         public float WallTop => foundationHeight + floors * floorHeight;
 
