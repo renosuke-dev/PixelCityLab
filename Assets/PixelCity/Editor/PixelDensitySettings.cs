@@ -6,10 +6,11 @@ using UnityEngine;
 namespace PixelCity.EditorTools
 {
     /// <summary>
-    /// テクスチャごとの「1unit（1マス）あたりのドット数」。一覧にないテクスチャは defaultDotsPerUnit（64）。
+    /// テクスチャごとの「1unit（1マス）あたりのドット数」。一覧にないテクスチャは defaultDotsPerUnit（標準128）。
     /// PixelAssetUtil.UvScaleFor がこの値と画像の画素数からUVの倍率を決める（例：224×256 を128ドットで貼ると 1.75×2 unit で1枚）。
+    /// 一覧には、標準と違う密度で貼るテクスチャだけを書く（2026-12-07 時点：幹 tree_bark_01 の64ドット）。
     /// 値を変えたら、そのテクスチャを使う物を再生成する（メニュー「PixelCity > 住宅を再生成」など）。
-    /// 置き場所：Assets/PixelCity/Settings/PixelDensity_Settings.asset（無ければ全部64として扱う）。
+    /// 置き場所：Assets/PixelCity/Settings/PixelDensity_Settings.asset（無ければ全部 PixelAssetUtil.DotsPerUnit として扱う）。
     /// </summary>
     [CreateAssetMenu(menuName = "PixelCity/Pixel Density Settings", fileName = "PixelDensity_Settings")]
     public class PixelDensitySettings : ScriptableObject
@@ -34,7 +35,7 @@ namespace PixelCity.EditorTools
             return Mathf.Max(1, defaultDotsPerUnit);
         }
 
-        /// <summary>設定のアセットを読む。無ければ null（呼ぶ側は64として扱う）。</summary>
+        /// <summary>設定のアセットを読む。無ければ null（呼ぶ側は PixelAssetUtil.DotsPerUnit として扱う）。</summary>
         public static PixelDensitySettings Load() => AssetDatabase.LoadAssetAtPath<PixelDensitySettings>(AssetPath);
 
         /// <summary>テクスチャの指定を書き込む（無ければ足す）。設定のアセットが無ければ作る。</summary>

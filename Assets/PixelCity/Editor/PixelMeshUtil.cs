@@ -24,8 +24,8 @@ namespace PixelCity.EditorTools
 
     /// <summary>
     /// メッシュを組み立てる補助。
-    /// UVは「1unit＝テクスチャ1枚分（64ドット）」で付ける。マテリアルのTilingは(1,1)のまま使う前提。
-    /// 64×64以外のタイル素材を使う部品は、SetUvScale で倍率（PixelAssetUtil.UvScaleFor）を指定すると、1unit＝64ドットが保たれる。
+    /// UVは「1unit＝1.0」で付ける（倍率なしなら、1unitにテクスチャ1枚）。マテリアルのTilingは(1,1)のまま使う前提。
+    /// タイル素材を使う部品は、SetUvScale で倍率（PixelAssetUtil.UvScaleFor）を指定すると、1unit＝128ドット（標準）が保たれる。
     /// 面のUVは面の位置から求めるので、同じ平面上の面どうしは模様がつながる。
     /// </summary>
     public class PixelMeshBuilder
@@ -49,7 +49,7 @@ namespace PixelCity.EditorTools
 
         /// <summary>
         /// この部品（サブメッシュ）に、これから追加する面のUVの倍率を決める（既定は(1,1)）。
-        /// 例：202×202の画像なら 64÷202 にすると、1unitに64ドットが入る。
+        /// 例：256×256の画像なら 128÷256 にすると、1unitに128ドットが入る。
         /// </summary>
         public void SetUvScale(int submesh, Vector2 scale) => _uvScales[submesh] = scale;
 
@@ -202,13 +202,13 @@ namespace PixelCity.EditorTools
         public const string MaterialFolder = "Assets/PixelCity/Materials";
         public const string PrefabFolder = "Assets/PixelCity/Prefabs";
 
-        /// <summary>1unit（1マス）あたりのドット数。</summary>
-        public const int DotsPerUnit = 64;
+        /// <summary>1unit（1マス）あたりのドット数の標準（2026-12-07 Phase 1の締めで64→128。1mあたり32ドット）。</summary>
+        public const int DotsPerUnit = 128;
 
         /// <summary>
         /// マテリアルのテクスチャ（_BaseMap）の画素数から、1unitに指定のドット数が入るUVの倍率を求める。
-        /// ドット数は PixelDensitySettings のテクスチャごとの指定（既定は DotsPerUnit＝64）。
-        /// 64ドットなら、64×64は(1,1)、202×202は(64/202, 64/202)。テクスチャが無いときは(1,1)。
+        /// ドット数は PixelDensitySettings のテクスチャごとの指定（一覧にないものは設定の既定値＝128）。
+        /// 128ドットなら、128×128は(1,1)、256×256は(0.5, 0.5)。テクスチャが無いときは(1,1)。
         /// </summary>
         public static Vector2 UvScaleFor(Material material)
         {

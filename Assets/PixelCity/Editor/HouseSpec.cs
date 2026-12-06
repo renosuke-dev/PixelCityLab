@@ -49,7 +49,7 @@ namespace PixelCity.EditorTools
 
     /// <summary>
     /// 住宅1軒の設定値。HouseBuilder がこの値から形を作る。
-    /// 単位は unit（1unit＝1マス＝64ドット、実寸の目安は4m）。寸法は 1/16unit（4ドット）単位にそろえる。
+    /// 単位は unit（1unit＝1マス＝128ドット、実寸の目安は4m）。寸法は 1/32unit（4ドット）単位にそろえる。
     /// </summary>
     [CreateAssetMenu(menuName = "PixelCity/House Spec", fileName = "House_Spec")]
     public class HouseSpec : ScriptableObject
@@ -77,15 +77,15 @@ namespace PixelCity.EditorTools
         [Tooltip("棟の上面から煙突の上端までの高さ（4ドット単位に切り上げる）")] public float chimneyAboveRidge = 0.25f;
 
         [Header("窓・ドア")]
-        [Tooltip("窓の幅と高さ。テクスチャ window_01 は 16×24 ドット")] public Vector2 windowSize = new Vector2(0.25f, 0.375f);
+        [Tooltip("窓の幅と高さ。テクスチャ window_02 は 32×48 ドット（1マス128ドット）")] public Vector2 windowSize = new Vector2(0.25f, 0.375f);
         [Tooltip("各階の床から窓の下端まで")] public float windowSillHeight = 0.1875f;
-        [Tooltip("ドアの幅と高さ。テクスチャ door_01 は 16×32 ドット")] public Vector2 doorSize = new Vector2(0.25f, 0.5f);
-        [Tooltip("窓とドアが壁からへこむ深さ。0.09375＝6ドット（2026-12-06：0.0625では窓の中に影が出なかったため深くした）")] public float recessDepth = 0.09375f;
+        [Tooltip("ドアの幅と高さ。テクスチャ door_02 は 32×64 ドット（1マス128ドット）")] public Vector2 doorSize = new Vector2(0.25f, 0.5f);
+        [Tooltip("窓とドアが壁からへこむ深さ。0.09375＝12ドット（2026-12-06：0.0625では窓の中に影が出なかったため深くした）")] public float recessDepth = 0.09375f;
         [Tooltip("窓台が壁から出る長さ")] public float sillProjection = 0.0625f;
         [Tooltip("窓台の厚み")] public float sillThickness = 0.0625f;
         [Tooltip("窓台が窓より左右にはみ出す長さ")] public float sillExtension = 0.03125f;
         [Tooltip("ドアの前の段1段分の奥行き")] public float doorStepDepth = 0.125f;
-        [Tooltip("ドアの前の段の数。段の高さは基礎の高さを等分する（基礎0.125で2段なら1段0.0625＝4ドット）")] [Min(1)] public int doorStepCount = 2;
+        [Tooltip("ドアの前の段の数。段の高さは基礎の高さを等分する（基礎0.125で2段なら1段0.0625＝8ドット）")] [Min(1)] public int doorStepCount = 2;
         public List<OpeningSpec> openings = DefaultOpenings();
 
         [Header("素材")]
@@ -94,7 +94,7 @@ namespace PixelCity.EditorTools
         [Tooltip("軒裏・破風・窓台・開口部の内側・煙突の笠石など")] public Material trimMaterial;
         public Material windowMaterial;
         public Material doorMaterial;
-        [Tooltip("基礎と玄関の踏み段（石積み）。空なら M_StoneBlock（stone_block_01.png）を用意して入れる")] public Material stoneMaterial;
+        [Tooltip("基礎と玄関の踏み段（石積み）。空なら M_StoneBlock（stone_block_02_hi.png）を用意して入れる")] public Material stoneMaterial;
 
         public float WallTop => foundationHeight + floors * floorHeight;
 

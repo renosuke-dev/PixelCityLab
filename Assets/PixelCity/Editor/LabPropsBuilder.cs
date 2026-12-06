@@ -5,28 +5,30 @@ namespace PixelCity.EditorTools
 {
     /// <summary>
     /// GraphicsLab（Phase 1の検証シーン）用の地面・歩道・道路を作る。樹木は TreeBuilder、草花は LabDecorBuilder で作る。
-    /// 検証シーン専用で、汎用の道路の生成ツールにはしない。UVの規則は住宅と同じ（1unit＝64ドット）。
-    /// 64×64以外の画像（芝生の202×202など）は、画素数からUVの倍率を決めて1unit＝64ドットにそろえる。
+    /// 検証シーン専用で、汎用の道路の生成ツールにはしない。UVの規則は住宅と同じ（1unit＝128ドット）。
+    /// 画像の画素数からUVの倍率を決めて、1unit＝128ドット（PixelDensitySettings の値）にそろえる。
     /// </summary>
     public static class LabPropsBuilder
     {
         // 地面の範囲（unit、1マス＝1unit）。回転しても空が見えにくいよう広めにとる
         const float MinX = -18f, MaxX = 21f, MinZ = -18f, MaxZ = 21f;
 
-        // 道路の帯（Z方向）。手前から 歩道 0.5、車道 2、歩道 0.5 の合計3マス
-        const float BandNear = 0f;     // 敷地側の歩道の端（ここから +Z が敷地）
-        const float RoadNear = -0.5f;  // 敷地側の縁石
-        const float RoadFar = -2.5f;   // 向かい側の縁石
-        const float BandFar = -3f;     // 向かい側の歩道の端
+        // 道路の帯（Z方向）。手前から 歩道 0.5、縁石 0.0625、車道 2、縁石 0.0625、歩道 0.5
+        // （2026-12-07 Phase 1の締め：歩道の幅を、レンガ4段（16ドット×4＝0.5unit）がちょうど入る幅にした。縁石はその外側。
+        //   足りない幅は芝生の側を削った。車道の幅は変えていない）
+        const float BandNear = 0.0625f;  // 敷地側の歩道の芝生の側の端（ここから +Z が敷地の芝生）
+        const float RoadNear = -0.5f;    // 敷地側の縁石の車道の側の面
+        const float RoadFar = -2.5f;     // 向かい側の縁石の車道の側の面
+        const float BandFar = -3.0625f;  // 向かい側の歩道の芝生の側の端
         // 縁石（2026-12-06 見た目の改善2）：歩道の車道側の端に、上面（歩道と同じ高さ）と車道側の側面が見える石を置く。
-        // 高さ＝車道を歩道より下げる量 0.03125（2ドット、実寸12.5cm）。上面の幅 0.0625（4ドット、25cm）。絵は石積み（stone_block_01）
+        // 高さ＝車道を歩道より下げる量 0.03125（4ドット、実寸12.5cm）。上面の幅 0.0625（8ドット、25cm）。絵は石積み（stone_block_02_hi）
         const float CurbHeight = 0.03125f;
         const float CurbWidth = 0.0625f;
-        // 石積みの絵は、石1段が8ドット（横16ドット）で、各段の一番下の1行（下から数えて8で割った余りが0の行）が目地。
-        // 縁石は石1段より低いので、側面（2ドット）と上面（4ドット）を同じ段の、目地を含まない行に貼る：
-        // 側面＝その段の上から2行（6〜7行目）、上面＝2〜5行目。同じ段なので、縦の目地の位置は上面と側面でそろう。
-        const int CurbSideTopRow = 0;  // 側面の上端の行（UVのvをドットで数えた値）。側面は −2〜−1 行＝段の6〜7行目
-        const int CurbTopNearRow = -2; // 上面の車道側の端。上面は −6〜−3 行＝段の2〜5行目
+        // 石積みの絵は、石1段が16ドット（横32ドット）で、各段の一番下の1行（下から数えて16で割った余りが0の行）が目地。
+        // 縁石は石1段より低いので、側面（4ドット）と上面（8ドット）を同じ段の、目地を含まない行に貼る：
+        // 側面＝その段の上から4行（12〜15行目）、上面＝4〜11行目。同じ段なので、縦の目地の位置は上面と側面でそろう。
+        const int CurbSideTopRow = 0;  // 側面の上端の行（UVのvをドットで数えた値）。側面は −4〜−1 行＝段の12〜15行目
+        const int CurbTopNearRow = -4; // 上面の車道側の端。上面は −12〜−5 行＝段の4〜11行目
 
         public const int GroundGrass = 0, GroundSidewalk = 1, GroundRoad = 2, GroundCurb = 3;
 
@@ -85,7 +87,7 @@ namespace PixelCity.EditorTools
 
         /// <summary>
         /// 縁石の上面。zRoad が車道側の端、zWalk が歩道側の端。uSign＝+1 なら u＝x、−1 なら u＝−x（側面と同じ向き）。
-        /// v は車道側の端を CurbTopNearRow 行目とし、歩道側へ向かって行が減る（4ドットで −6 行まで）。
+        /// v は車道側の端を CurbTopNearRow 行目とし、歩道側へ向かって行が減る（8ドットで −12 行まで）。
         /// </summary>
         static void AddCurbTop(PixelMeshBuilder b, float zRoad, float zWalk, float uSign)
         {
@@ -100,9 +102,9 @@ namespace PixelCity.EditorTools
 
         /// <summary>
         /// 歩道の上面。zCurb が縁石の側の端、zGrass が芝生の側の端。
-        /// レンガは1段8ドットで、各段の縁石側の1行が目地（v を縁石の側から芝生の側へ増やすため）。
-        /// 縁石の側の端を段の境目（v＝0）にして、縁石の側から丸ごとの段を並べる。歩道の幅（28ドット）は8で割り切れないので、
-        /// 半分の高さ（4ドット）の段は芝生の側の端に来る。uSign＝−1 の向かい側は、絵を180°回した向き（u＝−x）。
+        /// レンガ（ground_sidewalk_02_hi）は1段16ドットで、各段の縁石側の1行が目地（v を縁石の側から芝生の側へ増やすため）。
+        /// 縁石の側の端を段の境目（v＝0）にして、縁石の側から丸ごとの段を並べる。歩道の幅は0.5unit（64ドット）で、
+        /// ちょうど4段が入る（芝生の側の端で半分に切れない）。uSign＝−1 の向かい側は、絵を180°回した向き（u＝−x）。
         /// </summary>
         static void AddSidewalk(PixelMeshBuilder b, float zCurb, float zGrass, float uSign)
         {
@@ -120,7 +122,7 @@ namespace PixelCity.EditorTools
         static void BuildGround(string name, Material[] materials)
         {
             var b = new PixelMeshBuilder(4);
-            // テクスチャの画素数からUVの倍率を決め、1unit＝64ドットを保つ（64×64なら倍率1）。
+            // テクスチャの画素数からUVの倍率を決め、1unit＝128ドット（標準）を保つ（128×128なら倍率1）。
             // 画像の大きさを変えたときは、このメニューで地面を再生成する。
             for (int i = 0; i < materials.Length; i++) b.SetUvScale(i, PixelAssetUtil.UvScaleFor(materials[i]));
             float width = MaxX - MinX;

@@ -89,12 +89,12 @@ namespace PixelCity.EditorTools
 
             if (spec.stoneMaterial == null)
             {
-                spec.stoneMaterial = PixelAssetUtil.EnsureLitMaterial("M_StoneBlock", "stone_block_01.png");
+                spec.stoneMaterial = PixelAssetUtil.EnsureLitMaterial("M_StoneBlock", "stone_block_02_hi.png");
                 EditorUtility.SetDirty(spec);
             }
 
             var b = new PixelMeshBuilder(SubmeshCount);
-            // タイル素材（外壁・煙突のレンガ、屋根の瓦、縁材）は、テクスチャの画素数からUVの倍率を決め、1unit＝64ドットを保つ。
+            // タイル素材（外壁・煙突のレンガ、屋根の瓦、縁材、石材）は、テクスチャの画素数からUVの倍率を決め、1unit＝128ドット（標準）を保つ。
             // 縦と横で画素数が違う画像（112×128 など）は、縦横で別の倍率になる。窓とドアは部品の大きさ＝画像の大きさなので倍率を付けない。
             b.SetUvScale(SubWall, PixelAssetUtil.UvScaleFor(spec.wallMaterial));
             b.SetUvScale(SubRoof, PixelAssetUtil.UvScaleFor(spec.roofMaterial));
@@ -251,9 +251,9 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>
-        /// 踏み面（段の上面）。石積みの絵は石1段が8ドットで、各段の一番下の行が目地。
+        /// 踏み面（段の上面）。石積みの絵（stone_block_02_hi）は石1段が16ドット（0.125unit）で、各段の一番下の行が目地。
         /// 位置からUVを付けると、目地の線が踏み面の途中に半端に出るため、
-        /// 踏み面の奥（壁側）の端が目地の行になるように貼る（奥行き8ドットなら、石1段がちょうど踏み面に収まる）。
+        /// 踏み面の奥（壁側）の端が目地の行になるように貼る（奥行き0.125unit＝16ドットなら、石1段がちょうど踏み面に収まる）。
         /// </summary>
         static void AddTread(PixelMeshBuilder b, Wall w, float s0, float s1, float y, float nearWall, float farWall)
         {
@@ -315,7 +315,7 @@ namespace PixelCity.EditorTools
                 }
             }
 
-            // 棟の上の部材。破風の面と重ならないよう、両端を1ドット外へ出す
+            // 棟の上の部材。破風の面と重ならないよう、両端を 1/64unit（1マス128ドットで2ドット）外へ出す
             float c = s.ridgeCapSize * 0.5f;
             const float px = 1f / 64f;
             b.AddBox(SubRoof, new Vector3(x0 - px, f.RidgeTop - c, -c), new Vector3(x1 + px, f.RidgeTop + c, c), BoxFaces.All & ~BoxFaces.Bottom);

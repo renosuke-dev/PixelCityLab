@@ -10,6 +10,7 @@ namespace PixelCity
     ///
     /// 操作：右ドラッグ または Q/E で回転、ホイールでズーム、中ドラッグ または WASD でパン、
     ///       1 で L1、2 で L2、R で基準の位置と向きに戻る。
+    ///       （V のボケのあり・なしは DepthOfFieldFocusFollow が受け持つ）
     /// 再生しなくても、コンポーネントのメニュー（︙）から固定アングルを当てられる。
     /// </summary>
     public class CameraRig : MonoBehaviour
