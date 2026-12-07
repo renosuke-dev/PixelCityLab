@@ -137,10 +137,10 @@ namespace PixelCity.Dev
 
         void SampleMemory()
         {
-            var p = Process.GetCurrentProcess();
-            p.Refresh();
-            _maxWorkingSet = Math.Max(_maxWorkingSet, p.WorkingSet64);
-            _maxPrivate = Math.Max(_maxPrivate, p.PrivateMemorySize64);
+            // Mono の Process.WorkingSet64 は 0 を返したので（2026-12-07 に確認）、Windows の関数で取る
+            var (workingSet, privateBytes) = ProcessMemory();
+            _maxWorkingSet = Math.Max(_maxWorkingSet, workingSet);
+            _maxPrivate = Math.Max(_maxPrivate, privateBytes);
             _maxAllocated = Math.Max(_maxAllocated, UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong());
             _maxReserved = Math.Max(_maxReserved, UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong());
         }
@@ -183,8 +183,29 @@ namespace PixelCity.Dev
             GetWindowThreadProcessId(GetForegroundWindow(), out uint pid);
             return pid == (uint)Process.GetCurrentProcess().Id;
         }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        struct ProcessMemoryCounters
+        {
+            public uint cb;
+            public uint PageFaultCount;
+            public UIntPtr PeakWorkingSetSize, WorkingSetSize, QuotaPeakPagedPoolUsage, QuotaPagedPoolUsage,
+                QuotaPeakNonPagedPoolUsage, QuotaNonPagedPoolUsage, PagefileUsage, PeakPagefileUsage;
+        }
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool K32GetProcessMemoryInfo(IntPtr process, ref ProcessMemoryCounters counters, uint size);
+
+        /// <summary>作業セット（実際にメモリに載っている量）と、確保済みの専用メモリ（PagefileUsage）。</summary>
+        static (long, long) ProcessMemory()
+        {
+            var c = new ProcessMemoryCounters { cb = (uint)System.Runtime.InteropServices.Marshal.SizeOf<ProcessMemoryCounters>() };
+            if (!K32GetProcessMemoryInfo(GetCurrentProcess(), ref c, c.cb)) return (0, 0);
+            return ((long)c.WorkingSetSize.ToUInt64(), (long)c.PagefileUsage.ToUInt64());
+        }
 #else
         static bool IsForeground() => true;
+        static (long, long) ProcessMemory() => (0, 0);
 #endif
     }
 }
