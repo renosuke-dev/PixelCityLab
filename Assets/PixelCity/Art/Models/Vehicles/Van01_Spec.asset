@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f40cbc57cd03f04ca9ab18997b9da9b, type: 3}
+  m_Name: Van01_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.VehicleSpec
+  kind: 1
+  size: {x: 0.4375, y: 0.5, z: 1.1875}
+  body: {x: 0.046875, y: 0.203125}
+  cabinBottom: {x: -0.59375, y: 0.40625}
+  cabinTop: {x: -0.5859375, y: 0.265625}
+  cabinHalfWidth: {x: 0.2109375, y: 0.203125}
+  wheel: {x: 0.078125, y: 0.046875, z: 0.75}
+  windowFrame: {x: 0.03125, y: 0.03125, z: 0.0234375}
+  sidePillars:
+  - 0.7
+  panelSides: 1
+  cargo: {x: 0, y: 0, z: 0}
+  bodyColor: {r: 0.89411765, g: 0.8862745, b: 0.84705883, a: 1}
+  stripeColor: {r: 0.2901961, g: 0.47843137, b: 0.3529412, a: 1}
+  stripe: 1
+  cabinColor: {r: 0, g: 0, b: 0, a: 0}
+  cargoColor: {r: 0.76862746, g: 0.7764706, b: 0.78431374, a: 1}
+  door: {x: 0, y: 0}

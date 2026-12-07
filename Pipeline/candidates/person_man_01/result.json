@@ -1,0 +1,26 @@
+{
+  "order": "person_man_01",
+  "title": "人物：大人の男性（会社員）。紺のジャケット",
+  "target": "person_man_01",
+  "type": "sprite",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "Codexの原案 person-man-codex-20261208",
+      "file": "A.png",
+      "normal": null,
+      "width": 256,
+      "height": 64,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

@@ -1379,6 +1379,11 @@ MonoBehaviour:
     width: 1.395
     height: 0.395
   - serializedVersion: 2
+    x: 16.64
+    y: 21.14
+    width: 0.9199996
+    height: 1.8700004
+  - serializedVersion: 2
     x: 0.141875
     y: 26.394999
     width: 3.21625

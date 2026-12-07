@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b238612ac55797d48a861d0b86d620db, type: 3}
+  m_Name: StandardTownVehicles_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.TownPlacementSpec
+  rootName: "\u8ECA"
+  placements:
+  - label: "\u4E57\u7528\u8ECA\u30FB\u767D\uFF08\u9053\u8DEF A \u3092\u5317\u3078\u3002A\xD7S
+      \u306E\u8D64\u4FE1\u53F7\u3067\u3001\u505C\u6B62\u7DDA\u306E\u624B\u524D\uFF09"
+    prefab: Car01_White
+    position: {x: 4.5625, y: 0, z: 2.67}
+    yaw: 0
+    scale: 1
+  - label: "\u4E57\u7528\u8ECA\u30FB\u8D64\uFF08\u9053\u8DEF A \u3092\u5357\u3078\u3002A\xD7S
+      \u306E\u8D64\u4FE1\u53F7\u3067\u3001\u505C\u6B62\u7DDA\u306E\u624B\u524D\uFF09"
+    prefab: Car01_Red
+    position: {x: 5.5625, y: 0, z: 7.5}
+    yaw: 180
+    scale: 1
+  - label: "\u4E57\u7528\u8ECA\u30FB\u9752\uFF08\u9053\u8DEF S \u3092\u897F\u3078\u3002\u30AB\u30D5\u30A7\u3068\u516C\u5712\u306E\u3042\u3044\u3060\uFF09"
+    prefab: Car01_Blue
+    position: {x: 11.2, y: 0, z: 4.5625}
+    yaw: -90
+    scale: 1
+  - label: "\u4E57\u7528\u8ECA\u30FB\u9280\uFF08\u9053\u8DEF N \u3092\u6771\u3078\uFF09"
+    prefab: Car01_Silver
+    position: {x: 9.5, y: 0, z: 25.0625}
+    yaw: 90
+    scale: 1
+  - label: "\u4E57\u7528\u8ECA\u30FB\u9280\uFF08S4 \u306E\u99D0\u8ECA\u5834\u30FB\u5317\u306E\u67A0\uFF09"
+    prefab: Car01_Silver
+    position: {x: 7.4, y: 0.03125, z: 13.22}
+    yaw: 90
+    scale: 1
+  - label: "\u4E57\u7528\u8ECA\u30FB\u8D64\uFF08S4 \u306E\u99D0\u8ECA\u5834\u30FB\u5357\u306E\u67A0\uFF09"
+    prefab: Car01_Red
+    position: {x: 7.4, y: 0.03125, z: 10.97}
+    yaw: 90
+    scale: 1
+  - label: "\u30C8\u30E9\u30C3\u30AF\uFF08\u5DE5\u5834 C4R3 \u306E\u642C\u5165\u306E\u7A7A\u304D\u5730\uFF09"
+    prefab: Truck01
+    position: {x: 27.5, y: 0, z: 12.85}
+    yaw: -90
+    scale: 1
+  - label: "\u30D0\u30F3\uFF08\u30D1\u30F3\u5C4B\u306E\u524D\u3002\u9053\u8DEF S
+      \u306E\u5317\u306E\u8ECA\u7DDA\u306E\u7AEF\u306B\u6B62\u3081\u308B\uFF09"
+    prefab: Van01
+    position: {x: 17.3, y: 0, z: 5.8225}
+    yaw: 90
+    scale: 1
+  - label: "\u30D0\u30B9\uFF08\u6771\u3078\u884C\u304F\u30D0\u30B9\u505C\uFF09"
+    prefab: Bus01
+    position: {x: 27.3, y: 0, z: 5.7325}
+    yaw: 90
+    scale: 1
+  - label: "\u4E57\u7528\u8ECA\u30FB\u767D\uFF08C3R2 \u306E\u30A2\u30D1\u30FC\u30C8\u306E\u6A2A\u306E\u99D0\u8ECA\u5834\uFF09"
+    prefab: Car01_White
+    position: {x: 17.1, y: 0, z: 21.9}
+    yaw: 0
+    scale: 1

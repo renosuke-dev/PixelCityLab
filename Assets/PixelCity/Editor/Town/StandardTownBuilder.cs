@@ -30,6 +30,8 @@ namespace PixelCity.EditorTools
         public static string PropsSpecPath(T L) => $"{M}/{L.Prefix}Props_Spec.asset";
         public static string NatureSpecPath(T L) => $"{M}/{L.Prefix}Nature_Spec.asset";
         public static string DecorSpecPath(T L) => $"{M}/{L.Prefix}Decor_Spec.asset";
+        public static string VehiclesSpecPath(T L) => $"{M}/{L.Prefix}Vehicles_Spec.asset";
+        public static string PeopleSpecPath(T L) => $"{M}/{L.Prefix}People_Spec.asset";
 
         [MenuItem("PixelCity/標準の街を作り直す")]
         public static void RebuildMenu() => RebuildMenuFor(Town);
@@ -52,8 +54,12 @@ namespace PixelCity.EditorTools
             var b = LoadOrCreate<TownPlacementSpec>(BuildingsSpecPath(L)); b.rootName = "建物"; b.placements = L.Buildings(); EditorUtility.SetDirty(b);
             var p = LoadOrCreate<TownPlacementSpec>(PropsSpecPath(L)); p.rootName = "設備"; p.placements = L.Props(); EditorUtility.SetDirty(p);
             var n = LoadOrCreate<TownNatureSpec>(NatureSpecPath(L)); n.placements = L.NaturePlacements(); n.patches = L.NaturePatches(); EditorUtility.SetDirty(n);
+            // 2026-12-08 塊C：車と人物（無い街では設定値を作らない）
+            int cars = 0, people = 0;
+            if (L.Vehicles().Count > 0) { var v = LoadOrCreate<TownPlacementSpec>(VehiclesSpecPath(L)); v.rootName = "車"; v.placements = L.Vehicles(); cars = v.placements.Count; EditorUtility.SetDirty(v); }
+            if (L.People().Count > 0) { var h = LoadOrCreate<TownPlacementSpec>(PeopleSpecPath(L)); h.rootName = "人物"; h.placements = L.People(); people = h.placements.Count; EditorUtility.SetDirty(h); }
             AssetDatabase.SaveAssets();
-            return $"{L.Title}：配置の設定値を入れ直した：建物 {b.placements.Count}、設備 {p.placements.Count}、自然物 {n.placements.Count}・草花のまとまり {n.patches.Count}";
+            return $"{L.Title}：配置の設定値を入れ直した：建物 {b.placements.Count}、設備 {p.placements.Count}、自然物 {n.placements.Count}・草花のまとまり {n.patches.Count}、車 {cars}、人物 {people}";
         }
 
         static TS LoadOrCreate<TS>(string path) where TS : ScriptableObject
@@ -118,7 +124,7 @@ namespace PixelCity.EditorTools
         {
             var scene = EditorSceneManager.GetActiveScene();
             var log = new List<string>();
-            foreach (var spec in new[] { AssetDatabase.LoadAssetAtPath<TownPlacementSpec>(BuildingsSpecPath(L)), AssetDatabase.LoadAssetAtPath<TownPlacementSpec>(PropsSpecPath(L)) })
+            foreach (var spec in new[] { BuildingsSpecPath(L), PropsSpecPath(L), VehiclesSpecPath(L), PeopleSpecPath(L) }.Select(AssetDatabase.LoadAssetAtPath<TownPlacementSpec>).Where(s => s != null))
             {
                 var root = NewRoot(scene, spec.rootName);
                 int n = spec.placements.Count(p => TownNatureBuilder.PlacePrefab(p, root.transform) != null);

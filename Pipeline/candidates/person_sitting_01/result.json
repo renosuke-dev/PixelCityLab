@@ -1,0 +1,28 @@
+{
+  "order": "person_sitting_01",
+  "title": "人物：座った姿（女性の前・右向き、男性の前・右向き）",
+  "target": "person_sitting_01",
+  "type": "sprite",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "Codexの原案 person-sitting-codex-20261208",
+      "file": "A.png",
+      "normal": null,
+      "width": 256,
+      "height": 64,
+      "pass": true,
+      "warnings": [
+        "左右の明るさの偏り：-0.10（部品ごとの最大。右へ行くほど暗いと＋）"
+      ],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

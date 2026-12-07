@@ -43,5 +43,35 @@
   "name": "terracotta",
   "file": "terracotta-codex-20261207.png",
   "kind": "tile"
+ },
+ {
+  "name": "person-man",
+  "file": "person-man-codex-20261208.png",
+  "kind": "sprite"
+ },
+ {
+  "name": "person-woman",
+  "file": "person-woman-codex-20261208.png",
+  "kind": "sprite"
+ },
+ {
+  "name": "person-elder",
+  "file": "person-elder-codex-20261208.png",
+  "kind": "sprite"
+ },
+ {
+  "name": "person-child",
+  "file": "person-child-codex-20261208.png",
+  "kind": "sprite"
+ },
+ {
+  "name": "person-worker",
+  "file": "person-worker-codex-20261208.png",
+  "kind": "sprite"
+ },
+ {
+  "name": "person-sitting",
+  "file": "person-sitting-codex-20261208.png",
+  "kind": "sprite"
  }
 ]

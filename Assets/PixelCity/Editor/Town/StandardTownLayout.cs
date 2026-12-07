@@ -190,6 +190,52 @@ namespace PixelCity.EditorTools
             return log;
         }
 
+        // ---- 車と人物（2026-12-08 まとめ作業 塊C。置くだけで、動かさない） ----
+        /// <summary>
+        /// 車10台。左側通行（東へ行く車は道路の北の車線、北へ行く車は西の車線）。信号機が赤の南北の道路では、停止線の手前で止まっている。
+        /// 大きな店（S4）の駐車場に2台（白い線の枠の中、建物へ頭を向ける。床の上4ドット）、工場の空き地にトラック、パン屋の前にバン（車線の端に寄せて止める）、
+        /// 東へ行くバス停にバス、住宅（C3R2 のアパート）の横の駐車場に1台。
+        /// </summary>
+        public override List<NaturePlacement> Vehicles()
+        {
+            float S = RoadZ[0], N = RoadZ[2], A = RoadX[0];
+            return new List<NaturePlacement>
+            {
+                P("乗用車・白（道路 A を北へ。A×S の赤信号で、停止線の手前）", "Car01_White", A - 0.5f, 2.67f, 0f),
+                P("乗用車・赤（道路 A を南へ。A×S の赤信号で、停止線の手前）", "Car01_Red", A + 0.5f, 7.5f, 180f),
+                P("乗用車・青（道路 S を西へ。カフェと公園のあいだ）", "Car01_Blue", 11.2f, S - 0.5f, -90f),
+                P("乗用車・銀（道路 N を東へ）", "Car01_Silver", 9.5f, N + 0.5f, 90f),
+                P("乗用車・銀（S4 の駐車場・北の枠）", "Car01_Silver", 7.4f, 13.22f, 90f, 1f, Terrace),
+                P("乗用車・赤（S4 の駐車場・南の枠）", "Car01_Red", 7.4f, 10.97f, 90f, 1f, Terrace),
+                P("トラック（工場 C4R3 の搬入の空き地）", "Truck01", 27.5f, 12.85f, -90f),
+                P("バン（パン屋の前。道路 S の北の車線の端に止める）", "Van01", 17.3f, S + 1f - 0.24f, 90f),
+                P("バス（東へ行くバス停）", "Bus01", 27.3f, S + 1f - 0.33f, 90f),
+                P("乗用車・白（C3R2 のアパートの横の駐車場）", "Car01_White", 17.1f, 21.9f, 0f),
+            };
+        }
+
+        /// <summary>
+        /// 人物10人（立った人8、座った人2）。向き（yaw）は体の向き：0＝北、90＝東、180＝南、−90＝西。
+        /// 歩道、横断歩道の前、公園、バス停、店の入口の前。座った人は、カフェのテラスの椅子と、公園のベンチ。
+        /// </summary>
+        public override List<NaturePlacement> People()
+        {
+            var c = CafeShift; float t = Terrace;
+            return new List<NaturePlacement>
+            {
+                P("年配の男性（西へ行くバス停で待つ）", "Person_Elder_A", 7.85f, 3.72f, 0f),
+                P("男性（カフェの角で、道路 S の横断歩道を渡る前）", "Person_Man_A", 6.38f, 6.78f, 180f),
+                P("女性（パン屋の入口の前）", "Person_Woman_A", 16.9f, 6.42f, 0f),
+                P("子ども（道路 S の北の歩道を東へ）", "Person_Child_A", 11.0f, 6.33f, 90f),
+                P("女性・色違い（公園の花壇のそば）", "Person_Woman_B", 8.95f, 2.45f, -90f),
+                P("作業着の人（東へ行くバス停で待つ）", "Person_Worker_A", 26.85f, 6.4f, 180f),
+                P("作業着の人・色違い（工場の空き地。トラックのそば）", "Person_Worker_B", 26.3f, 12.35f, 90f),
+                P("男性・色違い（道路 A の西の歩道を北へ）", "Person_Man_B", 3.76f, 9.5f, 0f),
+                P("座った女性（カフェのテラス、テーブル1の東の椅子。テーブルを向く）", "Person_SitWoman", 0.22f + 0.234f + c.x, 0.30f + c.z, -90f, 1f, t),
+                P("座った男性（公園のベンチ。小道を向く）", "Person_SitMan", 7.4f, 2.6f, 90f),
+            };
+        }
+
         // ---- 舗装 ----
         public override List<Pave> Paves()
         {
@@ -202,6 +248,8 @@ namespace PixelCity.EditorTools
             // 公園の小道（道路 S の歩道から南へ、途中で東へ折れる）
             list.Add(new Pave("公園の小道（南北）", PaveKind.Paving, 7.625f, 1.25f, 8.0f, 3.5f));
             list.Add(new Pave("公園の小道（東西）", PaveKind.Paving, 7.625f, 1.25f, 9.0f, 1.625f));
+            // 2026-12-08 塊C：C3R2 のアパートの横の駐車場（車1台。道路 N の歩道から）
+            list.Add(new Pave("駐車場（C3R2 のアパートの横）", PaveKind.Concrete, 16.65f, 21.15f, 17.55f, 23.0f));
             return list;
         }
 

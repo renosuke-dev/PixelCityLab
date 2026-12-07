@@ -1,0 +1,23 @@
+{
+  // 2026-12-08 まとめ作業 塊C（人物）。Codexの原案から整形する
+  "name": "person_sitting_01",
+  "description": "人物の板の絵。全体128ドット、64ドット角のマス4つ（前・後ろ・左向き・右向き。座った姿は 女性前・女性右・男性前・男性右）の下端に足をそろえる。背丈は約54ドット（1.7m）",
+  "source": "SourceArt/テクスチャ原案/person-sitting-codex-20261208.png",
+  "kind": "sprite",
+  "expect": {
+    "width": 256,
+    "height": 64
+  },
+  "parts": 4,
+  "cell": 64,
+  "steps": [
+    {
+      "op": "cutout",
+      "dots": 128,
+      "colors": 24,
+      "key": "wide",
+      "cell": 64,
+      "align": "bottom"
+    }
+  ]
+}

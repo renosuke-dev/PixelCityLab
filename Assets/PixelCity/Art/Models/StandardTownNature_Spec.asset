@@ -185,22 +185,22 @@ MonoBehaviour:
     scale: 0.9
   - label: "\u5EAD\u306E\u6728\uFF08C3R2\uFF09"
     prefab: Tree01
-    position: {x: 17.5, y: 0, z: 21}
+    position: {x: 16.75, y: 0, z: 20.75}
     yaw: 84
     scale: 0.9
   - label: "\u5EAD\u306E\u6728\uFF08C3R2\uFF09"
     prefab: BlossomTree01
-    position: {x: 17.75, y: 0, z: 22.5}
+    position: {x: 18, y: 0, z: 20.5}
     yaw: 151
     scale: 0.85
   - label: "\u5EAD\u306E\u6728\uFF08C3R2\uFF09"
     prefab: StreetTree01
-    position: {x: 16.25, y: 0, z: 20.75}
+    position: {x: 18, y: 0, z: 21.75}
     yaw: 218
     scale: 0.9
   - label: "\u5EAD\u306E\u6728\uFF08C3R2\uFF09"
     prefab: Conifer01
-    position: {x: 16.75, y: 0, z: 21.5}
+    position: {x: 18, y: 0, z: 22.75}
     yaw: 285
     scale: 0.9
   - label: "\u5EAD\u306E\u6728\uFF08C1R3\uFF09"

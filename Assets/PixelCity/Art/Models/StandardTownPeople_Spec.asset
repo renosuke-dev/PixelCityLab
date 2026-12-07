@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b238612ac55797d48a861d0b86d620db, type: 3}
+  m_Name: StandardTownPeople_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.TownPlacementSpec
+  rootName: "\u4EBA\u7269"
+  placements:
+  - label: "\u5E74\u914D\u306E\u7537\u6027\uFF08\u897F\u3078\u884C\u304F\u30D0\u30B9\u505C\u3067\u5F85\u3064\uFF09"
+    prefab: Person_Elder_A
+    position: {x: 7.85, y: 0, z: 3.72}
+    yaw: 0
+    scale: 1
+  - label: "\u7537\u6027\uFF08\u30AB\u30D5\u30A7\u306E\u89D2\u3067\u3001\u9053\u8DEF
+      S \u306E\u6A2A\u65AD\u6B69\u9053\u3092\u6E21\u308B\u524D\uFF09"
+    prefab: Person_Man_A
+    position: {x: 6.38, y: 0, z: 6.78}
+    yaw: 180
+    scale: 1
+  - label: "\u5973\u6027\uFF08\u30D1\u30F3\u5C4B\u306E\u5165\u53E3\u306E\u524D\uFF09"
+    prefab: Person_Woman_A
+    position: {x: 16.9, y: 0, z: 6.42}
+    yaw: 0
+    scale: 1
+  - label: "\u5B50\u3069\u3082\uFF08\u9053\u8DEF S \u306E\u5317\u306E\u6B69\u9053\u3092\u6771\u3078\uFF09"
+    prefab: Person_Child_A
+    position: {x: 11, y: 0, z: 6.33}
+    yaw: 90
+    scale: 1
+  - label: "\u5973\u6027\u30FB\u8272\u9055\u3044\uFF08\u516C\u5712\u306E\u82B1\u58C7\u306E\u305D\u3070\uFF09"
+    prefab: Person_Woman_B
+    position: {x: 8.95, y: 0, z: 2.45}
+    yaw: -90
+    scale: 1
+  - label: "\u4F5C\u696D\u7740\u306E\u4EBA\uFF08\u6771\u3078\u884C\u304F\u30D0\u30B9\u505C\u3067\u5F85\u3064\uFF09"
+    prefab: Person_Worker_A
+    position: {x: 26.85, y: 0, z: 6.4}
+    yaw: 180
+    scale: 1
+  - label: "\u4F5C\u696D\u7740\u306E\u4EBA\u30FB\u8272\u9055\u3044\uFF08\u5DE5\u5834\u306E\u7A7A\u304D\u5730\u3002\u30C8\u30E9\u30C3\u30AF\u306E\u305D\u3070\uFF09"
+    prefab: Person_Worker_B
+    position: {x: 26.3, y: 0, z: 12.35}
+    yaw: 90
+    scale: 1
+  - label: "\u7537\u6027\u30FB\u8272\u9055\u3044\uFF08\u9053\u8DEF A \u306E\u897F\u306E\u6B69\u9053\u3092\u5317\u3078\uFF09"
+    prefab: Person_Man_B
+    position: {x: 3.76, y: 0, z: 9.5}
+    yaw: 0
+    scale: 1
+  - label: "\u5EA7\u3063\u305F\u5973\u6027\uFF08\u30AB\u30D5\u30A7\u306E\u30C6\u30E9\u30B9\u3001\u30C6\u30FC\u30D6\u30EB1\u306E\u6771\u306E\u6905\u5B50\u3002\u30C6\u30FC\u30D6\u30EB\u3092\u5411\u304F\uFF09"
+    prefab: Person_SitWoman
+    position: {x: 8.0165, y: 0.03125, z: 6.8625}
+    yaw: -90
+    scale: 1
+  - label: "\u5EA7\u3063\u305F\u7537\u6027\uFF08\u516C\u5712\u306E\u30D9\u30F3\u30C1\u3002\u5C0F\u9053\u3092\u5411\u304F\uFF09"
+    prefab: Person_SitMan
+    position: {x: 7.4, y: 0, z: 2.6}
+    yaw: 90
+    scale: 1

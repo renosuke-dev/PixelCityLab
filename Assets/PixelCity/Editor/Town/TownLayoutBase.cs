@@ -60,6 +60,10 @@ namespace PixelCity.EditorTools
         public abstract List<NaturePlacement> Props();
         public abstract List<NaturePlacement> NaturePlacements();
         public abstract List<PlantPatch> NaturePatches();
+        /// <summary>止まった車（2026-12-08 まとめ作業 塊C）。シーンの子「車」の下に置く。</summary>
+        public virtual List<NaturePlacement> Vehicles() => new List<NaturePlacement>();
+        /// <summary>立った人物・座った人物（2026-12-08 まとめ作業 塊C）。シーンの子「人物」の下に置く。</summary>
+        public virtual List<NaturePlacement> People() => new List<NaturePlacement>();
 
         // ---- 共通の小さな道具 ----
         protected static NaturePlacement P(string label, string prefab, float x, float z, float yaw = 0f, float scale = 1f, float y = 0f) =>

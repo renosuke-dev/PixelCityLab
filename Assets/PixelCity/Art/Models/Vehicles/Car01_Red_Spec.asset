@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f40cbc57cd03f04ca9ab18997b9da9b, type: 3}
+  m_Name: Car01_Red_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.VehicleSpec
+  kind: 0
+  size: {x: 0.4375, y: 0.375, z: 1.125}
+  body: {x: 0.046875, y: 0.1875}
+  cabinBottom: {x: -0.34375, y: 0.21875}
+  cabinTop: {x: -0.25, y: 0.0625}
+  cabinHalfWidth: {x: 0.203125, y: 0.1796875}
+  wheel: {x: 0.078125, y: 0.046875, z: 0.6875}
+  windowFrame: {x: 0.015625, y: 0.0234375, z: 0.0234375}
+  sidePillars:
+  - 0.46
+  panelSides: 0
+  cargo: {x: 0, y: 0, z: 0}
+  bodyColor: {r: 0.6901961, g: 0.23529412, b: 0.20392157, a: 1}
+  stripeColor: {r: 0.2901961, g: 0.47843137, b: 0.3529412, a: 1}
+  stripe: 0
+  cabinColor: {r: 0, g: 0, b: 0, a: 0}
+  cargoColor: {r: 0.76862746, g: 0.7764706, b: 0.78431374, a: 1}
+  door: {x: 0, y: 0}

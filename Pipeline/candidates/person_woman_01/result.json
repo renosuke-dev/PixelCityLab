@@ -1,0 +1,28 @@
+{
+  "order": "person_woman_01",
+  "title": "人物：大人の女性。若草色のコート",
+  "target": "person_woman_01",
+  "type": "sprite",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "Codexの原案 person-woman-codex-20261208",
+      "file": "A.png",
+      "normal": null,
+      "width": 256,
+      "height": 64,
+      "pass": true,
+      "warnings": [
+        "左右の明るさの偏り：-0.16（部品ごとの最大。右へ行くほど暗いと＋）"
+      ],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}
