@@ -1,0 +1,53 @@
+{
+  // 注文書：外壁のレンガ1種（2026-12-07、Phase 2 塊A。構想メモ 5-2 の②）
+  // 書く項目：種類、ドット数、1個の大きさ、色の方向、守る決まり、候補の数、使う生成の道具
+  "id": "wall_brick_02",
+  "date": "2026-12-07",
+  "title": "外壁のレンガ（住宅01・カフェの外壁、煙突）",
+  // 種類：tile（繰り返すタイル）／sprite（切り抜きの部品）／part（窓・ドアなどの部品）
+  "type": "tile",
+  // 本番の素材の名前。SourceArt/テクスチャ整形済み/ と Assets/PixelCity/Art/Textures/ の同じ名前の画像を差し替える
+  "target": "wall_brick_02_hi",
+  // ドット数：1マス128ドット。224×256（1.75×2マス）。横14個、縦32段
+  "dots": { "width": 224, "height": 256, "perTile": 128 },
+  // 1個の大きさ（目地を含む）と、段ごとのずれ
+  "unit": { "w": 16, "h": 8, "shift": 8 },
+  // 色の方向（絵柄仕様 3-2 の基本色。昼の白い光の下の色）
+  "colors": {
+    "base": ["#9B3F2F", "#AB573C", "#A94933", "#843C2D"],
+    "mortar": "#3E2214",
+    "direction": "赤茶色。落ち着いた色で、鮮やかにしすぎない。レンガ1個ごとに色を変える"
+  },
+  // 守る決まり（絵柄仕様 2・3・4・9）
+  "rules": [
+    "太陽による明暗と落ち影を描かない。左右どちらかが明るい描き方をしない",
+    "上下の明暗はよい（レンガの上の縁を明るく、下の縁を暗く）",
+    "上下左右に並べても継ぎ目が見えない",
+    "1個は16×8ドット。端で半分に切れない（幅224は16の倍数、高さ256は8の倍数）",
+    "12〜24色ほど。ぼかしなし"
+  ],
+  "candidateCount": 1,
+  // 生成の道具：existing（既存の原案を入れる）／codex（Codexで新しく作る）／procedural（計算で描く）
+  // 今回は、Codexの接続の試し（2026-12-07）で作った原案を入れる。新しい生成はしない
+  "generator": "existing",
+  // ノーマルマップ：レンガの並びから作る（Phase 1 と同じ作り方）。本番のマテリアル M_WallBrick の強さは0.8
+  "normal": { "kind": "brick", "strength": 0.8 },
+  // 仮の取り込みと撮影：標準のシーンの複製で、住宅01の外壁に貼る。昼と夕方の光で撮る
+  "preview": {
+    "material": "M_WallBrick",
+    "scene": "Assets/PixelCity/Scenes/GraphicsLab.unity",
+    "object": "House01",
+    "region": "外壁",
+    "lights": ["昼", "夕方"]
+  },
+  "candidates": [
+    {
+      "id": "A",
+      "note": "候補A（Codexの原案 brick-wall-codex-20261207）",
+      "tool": "codex（既存の原案を入れる）",
+      "source": "SourceArt/テクスチャ原案/brick-wall-codex-20261207.png",
+      "prompt": "Docs/報告_20261207.md の「4. Codexへの依頼」2回目",
+      "recipe": "wall_brick_codex_try"
+    }
+  ]
+}

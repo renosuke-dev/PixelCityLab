@@ -7,6 +7,7 @@ namespace PixelPipeline;
 ///   pixelpipe run [レシピ名 ...]   … レシピを実行して Pipeline/runs/日時/ に出し、今の整形済みと比べ、検査し、結果.md を書く（省略で全部）
 ///   pixelpipe inspect 画像 レシピ名 … 1枚を検査する
 ///   pixelpipe estimate 画像 ...    … 原案の全体のドット数を推定する
+///   pixelpipe order 注文 / view 注文 / promote 注文 候補 [--root フォルダ] … 注文書から候補を作る・見え方を台帳へ・本番へ反映（2026-12-07）
 /// SourceArt/テクスチャ整形済み/ と Assets/ には書き込まない。
 /// </summary>
 public static class Program
@@ -39,6 +40,42 @@ public static class Program
                         Console.WriteLine($"{(c.IsGate ? "合否" : "警告")} {(c.Ok ? "○" : "×")} {c.Name}: {c.Value}");
                     return 0;
                 }
+                case "order":
+                    // order 注文の名前：候補を整形・検査し、Pipeline/candidates/注文/ に置く（Unity側の撮影の入力）
+                    return Order.Run(root, args[1]);
+                case "view":
+                    // view 注文：Unity上の見え方（撮影の数値）を台帳に書く
+                    return Order.RecordView(root, args[1]);
+                case "promote":
+                {
+                    // promote 注文 候補 [--root フォルダ]：選んだ候補を本番の素材へ反映する。--root で別のフォルダを根として扱う（複製の上で試す）
+                    string dataRoot = root;
+                    int k = Array.IndexOf(args, "--root");
+                    if (k >= 0 && k + 1 < args.Length) dataRoot = Path.GetFullPath(args[k + 1]);
+                    return Order.Promote(root, args[1], args[2], dataRoot);
+                }
+                case "normal":
+                {
+                    // normal 色の絵 出力 幅 高さ：レンガの並びの絵からノーマルマップを作る
+                    var color = Img.Load(args[1]);
+                    Normal.FromBrick(color, new Normal.Params { BrickW = int.Parse(args[3]), BrickH = int.Parse(args[4]) }).Save(args[2]);
+                    return 0;
+                }
+                case "normal-fit":
+                {
+                    // normal-fit 色の絵 今のノーマルマップ 幅 高さ：明るさを足す割合と G の向きを変えて、今のノーマルマップとの差を出す
+                    var color = Img.Load(args[1]); var reference = Img.Load(args[2]);
+                    int bw = int.Parse(args[3]), bh = int.Parse(args[4]);
+                    foreach (int gs in new[] { 1, -1 })
+                        foreach (double slope in new[] { 1.0, 2.0, 3.0 })
+                            foreach (double lw in new[] { 0.0, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.5 })
+                            {
+                                var n = Normal.FromBrick(color, new Normal.Params { BrickW = bw, BrickH = bh, Slope = slope, LumWeight = lw, GreenSign = gs });
+                                var (m, w8) = Normal.Diff(n, reference);
+                                Console.WriteLine($"G {gs:+0;-0} 倍率 {slope} 明るさ {lw}: 平均の差 {m:0.00}、±8以内 {w8 * 100:0.0}%");
+                            }
+                    return 0;
+                }
                 case "estimate":
                     foreach (var f in args.Skip(1))
                     {
@@ -58,7 +95,7 @@ public static class Program
 
     static int Usage()
     {
-        Console.WriteLine("pixelpipe run [レシピ名...] | inspect 画像 レシピ名 | estimate 画像...");
+        Console.WriteLine("pixelpipe run [レシピ名...] | inspect 画像 レシピ名 | estimate 画像... | order 注文 | promote 注文 候補 [--root フォルダ] | normal 色の絵 出力 幅 高さ | normal-fit 色の絵 今のノーマルマップ 幅 高さ");
         return 2;
     }
 

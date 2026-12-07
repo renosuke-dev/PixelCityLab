@@ -1,0 +1,95 @@
+{
+    "order": "wall_brick_02",
+    "title": "外壁のレンガ（住宅01・カフェの外壁、煙突）",
+    "target": "wall_brick_02_hi",
+    "region": "House01 の 外壁（マテリアル M_WallBrick）",
+    "camera": "L2（注視点 (1.25, 0.75, 1.00)、向き 30°）、1280×720",
+    "wind": "止まった状態（編集中は風の強さ0。どの撮影も同じ）",
+    "thresholds": "平均の明るさの差 10% 超、明暗の幅・細かな明暗が今の採用品の 0.75〜1.33 倍の外",
+    "lights": [
+        {
+            "light": "昼",
+            "mask": "昼_mask.png",
+            "cropX": 496,
+            "cropY": 288,
+            "cropW": 320,
+            "cropH": 180,
+            "shots": [
+                {
+                    "id": "current",
+                    "label": "今の採用品",
+                    "file": "昼_current.png",
+                    "stats": {
+                        "pixels": 51108,
+                        "mean": 43.12883758544922,
+                        "p10": 22.13520050048828,
+                        "p90": 73.79000091552735,
+                        "range": 51.65480041503906,
+                        "local": 8.013139724731446
+                    },
+                    "viewWarnings": [],
+                    "inspectWarnings": [],
+                    "pass": true
+                },
+                {
+                    "id": "A",
+                    "label": "候補A（Codexの原案 brick-wall-codex-20261207）",
+                    "file": "昼_A.png",
+                    "stats": {
+                        "pixels": 51108,
+                        "mean": 42.73729705810547,
+                        "p10": 19.92259979248047,
+                        "p90": 74.33319854736328,
+                        "range": 54.41059875488281,
+                        "local": 10.143861770629883
+                    },
+                    "viewWarnings": [],
+                    "inspectWarnings": [],
+                    "pass": true
+                }
+            ]
+        },
+        {
+            "light": "夕方",
+            "mask": "夕方_mask.png",
+            "cropX": 496,
+            "cropY": 288,
+            "cropW": 320,
+            "cropH": 180,
+            "shots": [
+                {
+                    "id": "current",
+                    "label": "今の採用品",
+                    "file": "夕方_current.png",
+                    "stats": {
+                        "pixels": 51107,
+                        "mean": 62.893768310546878,
+                        "p10": 32.24800109863281,
+                        "p90": 101.88259887695313,
+                        "range": 69.63459777832031,
+                        "local": 9.592679023742676
+                    },
+                    "viewWarnings": [],
+                    "inspectWarnings": [],
+                    "pass": true
+                },
+                {
+                    "id": "A",
+                    "label": "候補A（Codexの原案 brick-wall-codex-20261207）",
+                    "file": "夕方_A.png",
+                    "stats": {
+                        "pixels": 51107,
+                        "mean": 61.95602798461914,
+                        "p10": 29.338600158691408,
+                        "p90": 103.57540130615235,
+                        "range": 74.23680114746094,
+                        "local": 12.087624549865723
+                    },
+                    "viewWarnings": [],
+                    "inspectWarnings": [],
+                    "pass": true
+                }
+            ]
+        }
+    ]
+}

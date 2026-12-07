@@ -1,0 +1,43 @@
+{
+  "order": "wall_brick_02",
+  "title": "外壁のレンガ（住宅01・カフェの外壁、煙突）",
+  "target": "wall_brick_02_hi",
+  "type": "tile",
+  "normalStrength": 0.8,
+  "previewMaterial": "M_WallBrick",
+  "previewScene": "Assets/PixelCity/Scenes/GraphicsLab.unity",
+  "previewObject": "House01",
+  "previewRegion": "外壁",
+  "lights": [
+    "昼",
+    "夕方"
+  ],
+  "entries": [
+    {
+      "id": "current",
+      "label": "今の採用品",
+      "file": "current.png",
+      "normal": "current_n.png",
+      "width": 224,
+      "height": 256,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    },
+    {
+      "id": "A",
+      "label": "候補A（Codexの原案 brick-wall-codex-20261207）",
+      "file": "A.png",
+      "normal": "A_n.png",
+      "width": 224,
+      "height": 256,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": [
+        "組み直し：見つけた段 32、段ごとの個数 14,15、目地の色 (53,25,16)"
+      ]
+    }
+  ]
+}
