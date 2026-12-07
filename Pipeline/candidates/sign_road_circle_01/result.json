@@ -1,0 +1,26 @@
+{
+  "order": "sign_road_circle_01",
+  "title": "丸い道路標識（進入禁止）",
+  "target": "sign_road_circle_01",
+  "type": "part",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "計算で描いた版",
+      "file": "A.png",
+      "normal": null,
+      "width": 32,
+      "height": 32,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

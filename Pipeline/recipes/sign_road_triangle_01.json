@@ -1,0 +1,8 @@
+{
+  // E8 道路標識の三角（2026-12-07 建物と設備 塊E）。計算で描く。32×32。下向きの赤い三角に白い縁（文字なし）
+  "name": "sign_road_triangle_01",
+  "description": "三角の道路標識（一時停止の形）。32×32ドット",
+  "kind": "single",
+  "expect": { "width": 32, "height": 32 },
+  "steps": [ { "op": "roadSignTriangle", "size": 32 } ]
+}

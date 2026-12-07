@@ -1,0 +1,8 @@
+{
+  // E6 バス停の標識（2026-12-07 建物と設備 塊E）。計算で描く。32×32。紺の円に白いバスの形
+  "name": "sign_busstop_01",
+  "description": "バス停の標識。32×32ドット",
+  "kind": "single",
+  "expect": { "width": 32, "height": 32 },
+  "steps": [ { "op": "busStopSign", "size": 32 } ]
+}

@@ -22,6 +22,26 @@ MonoBehaviour:
   parasolDrop: {x: 0.0625, y: 0.03125}
   parasolSides: 8
   parasolBase: {x: 0.125, y: 0.03125, z: 0.125}
+  lampPost: 0.84375
+  lampGlass: {x: 0.09375, y: 0.125}
+  lampEmission: {r: 1.8, g: 1.15, b: 0.5, a: 1}
+  bench: {x: 0.375, y: 0.125, z: 0.125}
+  benchBack: 0.09375
+  fenceLengths:
+  - 0.75
+  - 1
+  - 2
+  fenceHeight: {x: 0.21875, y: 0.25}
+  fencePostSpacing: 0.5
+  postBox: {x: 0.046875, y: 0.28125}
+  vending: {x: 0.25, y: 0.4375, z: 0.1875}
+  busSign: {x: 0.625, y: 0.078125}
+  busShelter: {x: 0.5, y: 0.59375, z: 0.21875}
+  signalPole: {x: 1.125, y: 0.5625}
+  signalHead: {x: 0.3125, y: 0.109375, z: 0.0625}
+  roadSign: {x: 0.5, y: 0.1875}
+  hydrant: {x: 0.0390625, y: 0.1875}
+  bin: {x: 0.0546875, y: 0.21875}
   furnitureColor: {r: 0.18431373, g: 0.2901961, b: 0.22745098, a: 1}
   poleColor: {r: 0.22745098, g: 0.22745098, b: 0.23529412, a: 1}
   concreteColor: {r: 0.65882355, g: 0.6431373, b: 0.6117647, a: 1}

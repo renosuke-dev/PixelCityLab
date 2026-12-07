@@ -1,0 +1,8 @@
+{
+  // E8 道路標識の丸（2026-12-07 建物と設備 塊E）。計算で描く。32×32（直径1m）。赤い円に白い横の帯
+  "name": "sign_road_circle_01",
+  "description": "丸い道路標識（進入禁止）。32×32ドット",
+  "kind": "single",
+  "expect": { "width": 32, "height": 32 },
+  "steps": [ { "op": "roadSignCircle", "size": 32 } ]
+}

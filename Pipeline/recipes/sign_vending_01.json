@@ -1,0 +1,8 @@
+{
+  // E5 自動販売機の表の面（2026-12-07 建物と設備 塊E）。計算で描く。32×56。商品の見本は色の面だけ
+  "name": "sign_vending_01",
+  "description": "自動販売機の表の面（1m×1.8m）。32×56ドット",
+  "kind": "single",
+  "expect": { "width": 32, "height": 56 },
+  "steps": [ { "op": "vendingFront", "width": 32, "height": 56, "seed": 43 } ]
+}

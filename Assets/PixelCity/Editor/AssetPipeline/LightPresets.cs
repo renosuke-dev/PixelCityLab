@@ -24,6 +24,7 @@ namespace PixelCity.EditorTools
             public bool useTemperature;
             public Color color, sky, equator, ground;
             public AmbientMode ambientMode;
+            public Material lamp; public Color lampEmission; // 2026-12-07 建物と設備：街灯の灯具の発光（昼は消す）
         }
 
         public static Light FindSun()
@@ -36,6 +37,7 @@ namespace PixelCity.EditorTools
         {
             var sun = FindSun();
             if (sun == null) throw new InvalidOperationException("シーンに太陽（Directional Light）がありません");
+            var lampMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/PixelCity/Materials/" + StreetPropsBuilder.LampGlowMaterial + ".mat");
             return new Saved
             {
                 sun = sun,
@@ -48,6 +50,7 @@ namespace PixelCity.EditorTools
                 equator = RenderSettings.ambientEquatorColor,
                 ground = RenderSettings.ambientGroundColor,
                 ambientMode = RenderSettings.ambientMode,
+                lamp = lampMat, lampEmission = lampMat != null ? lampMat.GetColor("_EmissionColor") : Color.black,
             };
         }
 
@@ -63,6 +66,7 @@ namespace PixelCity.EditorTools
             RenderSettings.ambientSkyColor = s.sky;
             RenderSettings.ambientEquatorColor = s.equator;
             RenderSettings.ambientGroundColor = s.ground;
+            if (s.lamp != null) s.lamp.SetColor("_EmissionColor", s.lampEmission);
         }
 
         /// <summary>光を当てる。夕方は、保存されている値（saved）に戻す。</summary>
@@ -75,10 +79,12 @@ namespace PixelCity.EditorTools
                     Restore(saved);
                     return;
                 case Day:
+                    if (saved.lamp != null) saved.lamp.SetColor("_EmissionColor", Color.black); // 昼は街灯の発光を消す（夕方と夜は Restore・Set のあとも元の値のまま）
                     Set(sun, new Vector3(45f, 330f, 0f), 6500f, 0.9f,
                         new Color(0.55f, 0.58f, 0.62f), new Color(0.48f, 0.49f, 0.51f), new Color(0.30f, 0.29f, 0.26f));
                     return;
                 case Night:
+                    if (saved.lamp != null) saved.lamp.SetColor("_EmissionColor", saved.lampEmission);
                     Set(sun, new Vector3(45f, 330f, 0f), 10000f, 0.3f,
                         new Color(0.16f, 0.20f, 0.30f), new Color(0.10f, 0.12f, 0.18f), new Color(0.05f, 0.05f, 0.07f));
                     return;

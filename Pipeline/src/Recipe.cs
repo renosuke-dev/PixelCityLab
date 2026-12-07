@@ -174,6 +174,18 @@ public sealed class Recipe
                 case "slidingDoor":
                     img = Facade2.SlidingDoor(I(step, "width"), I(step, "height"), (ulong)I(step, "seed", 1));
                     break;
+                case "vendingFront":
+                    img = Facade2.VendingFront(I(step, "width"), I(step, "height"), (ulong)I(step, "seed", 1));
+                    break;
+                case "roadSignCircle":
+                    img = Facade2.RoadSignCircle(I(step, "size", 32));
+                    break;
+                case "roadSignTriangle":
+                    img = Facade2.RoadSignTriangle(I(step, "size", 32));
+                    break;
+                case "busStopSign":
+                    img = Facade2.BusStopSign(I(step, "size", 32));
+                    break;
                 case "modernDoor":
                     img = Facade2.ModernDoor(I(step, "width", 32), I(step, "height", 64), (ulong)I(step, "seed", 1));
                     break;

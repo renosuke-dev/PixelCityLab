@@ -515,6 +515,111 @@ public static class Facade2
         return img;
     }
 
+    // ---- 塊E：街の設備 ----
+
+    /// <summary>
+    /// 自動販売機の表の面（w×h）。上の約6割は商品の見本の棚（色の面だけ。3段×5列の小さな色の四角と、段ごとの値札の白い線）、
+    /// その下に、ボタンの列と、お金の入れ口の灰色の板、いちばん下に取り出し口（暗い横長の四角）。外周2ドットは本体の色（白）。
+    /// </summary>
+    public static Img VendingFront(int w, int h, ulong seed)
+    {
+        var rng = new Pcg(seed);
+        var img = new Img(w, h);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) Put(img, x, y, rng.Random() < 0.8 ? "#E6E6E2" : "#DCDCD8");
+        int shelfTop = 3, shelfBottom = (int)(h * 0.58);
+        for (int y = shelfTop; y < shelfBottom; y++) for (int x = 2; x < w - 2; x++) Put(img, x, y, "#2E3A48"); // 棚の奥（暗いガラス）
+        string[] goods = { "#C8443A", "#3C78B4", "#E0A93A", "#4E9A5C", "#E6E2D6", "#8A5A3A", "#D87A3A", "#6A4E9A" };
+        int rows = 3, cols = 5, rowH = (shelfBottom - shelfTop) / rows, colW = (w - 6) / cols;
+        for (int r = 0; r < rows; r++)
+        {
+            int y0 = shelfTop + r * rowH;
+            for (int c = 0; c < cols; c++)
+            {
+                string g = goods[rng.Integers(goods.Length)];
+                int x0 = 3 + c * colW + 1;
+                for (int y = y0 + 2; y < y0 + rowH - 3; y++) for (int x = x0; x < x0 + colW - 2; x++) Put(img, x, y, g);
+                for (int x = x0; x < x0 + colW - 2; x++) Put(img, x, y0 + 2, "#F2F2EE"); // ふた（上の行を明るく）
+            }
+            for (int x = 2; x < w - 2; x++) Put(img, x, y0 + rowH - 2, "#F2F2EE"); // 値札の白い線
+        }
+        // ボタンの列
+        int by = shelfBottom + 2;
+        for (int c = 0; c < cols; c++) { int x0 = 3 + c * colW + 2; for (int x = x0; x < x0 + 2; x++) { Put(img, x, by, "#5A5A5E"); Put(img, x, by + 1, "#5A5A5E"); } }
+        // お金の入れ口の板（右寄り）
+        for (int y = by + 4; y < by + 14 && y < h; y++) for (int x = w - 10; x < w - 3; x++) Put(img, x, y, "#9A9A9E");
+        for (int y = by + 6; y < by + 8 && y < h; y++) Put(img, w - 7, y, "#3A3A3E");
+        // 取り出し口
+        for (int y = h - 9; y < h - 3; y++) for (int x = 4; x < w - 4; x++) Put(img, x, y, y == h - 9 ? "#5A5A5E" : "#262628");
+        return img;
+    }
+
+    /// <summary>円の中かどうか（中心 c、半径 r。画素の中心で判定）。</summary>
+    static bool InCircle(int x, int y, double cx, double cy, double r) => (x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy) <= r * r;
+
+    /// <summary>
+    /// 丸い道路標識（size×size）：進入禁止（赤い円に、白い横の帯）。円の外は灰色（板の形に合わせて、円の外は使わない）。
+    /// 縁は細い白（1ドット）。上下の明暗は付けない（標識は平らな板）。
+    /// </summary>
+    public static Img RoadSignCircle(int size)
+    {
+        var img = new Img(size, size);
+        double c = size / 2.0, r = size / 2.0;
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                string col = "#8A8A88";
+                if (InCircle(x, y, c, c, r)) col = "#E8E6E0";
+                if (InCircle(x, y, c, c, r - 1.5)) col = "#C23A30";
+                if (Math.Abs(y + 0.5 - c) <= size * 0.11 && Math.Abs(x + 0.5 - c) <= size * 0.34) col = "#F0EEE8";
+                Put(img, x, y, col);
+            }
+        return img;
+    }
+
+    /// <summary>
+    /// 三角の道路標識（size×size）：一時停止（下向きの赤い三角に、白い縁。文字は入れない）。三角の板の形に UV を合わせて使う
+    /// （上の辺が画像の上の端、下の頂点が下の端の中央）。三角の外は灰色。
+    /// </summary>
+    public static Img RoadSignTriangle(int size)
+    {
+        var img = new Img(size, size);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                double fy = (y + 0.5) / size, fx = (x + 0.5) / size;
+                double half = 0.5 * (1 - fy); // 下へ行くほど幅が狭い
+                double d = half - Math.Abs(fx - 0.5); // 斜めの辺までの距離（横）
+                string col = "#8A8A88";
+                if (d >= 0) col = "#E8E6E0";
+                if (d >= 2.5 / size && fy >= 2.0 / size && fy <= 1 - 3.0 / size) col = "#C23A30";
+                Put(img, x, y, col);
+            }
+        return img;
+    }
+
+    /// <summary>
+    /// バス停の標識（size×size）：紺の円に白い縁、中に白いバスの形（角の丸い四角に、窓の列と車輪）。円の外は灰色。
+    /// </summary>
+    public static Img BusStopSign(int size)
+    {
+        var img = new Img(size, size);
+        double c = size / 2.0, r = size / 2.0;
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                string col = "#8A8A88";
+                if (InCircle(x, y, c, c, r)) col = "#E8E6E0";
+                if (InCircle(x, y, c, c, r - 1.5)) col = "#2F5590";
+                Put(img, x, y, col);
+            }
+        int bx0 = size * 5 / 20, bx1 = size * 15 / 20, by0 = size * 7 / 20, by1 = size * 13 / 20;
+        for (int y = by0; y < by1; y++) for (int x = bx0; x < bx1; x++)
+            if (!((y == by0 || y == by1 - 1) && (x == bx0 || x == bx1 - 1))) Put(img, x, y, "#F0EEE8");
+        for (int x = bx0 + 2; x < bx1 - 2; x += 3) for (int y = by0 + 2; y < by0 + 4; y++) { Put(img, x, y, "#2F5590"); Put(img, x + 1, y, "#2F5590"); }
+        foreach (int wx in new[] { bx0 + 2, bx1 - 4 }) for (int y = by1 - 1; y < by1 + 1 && y < size; y++) { Put(img, wx, y, "#2A2A2C"); Put(img, wx + 1, y, "#2A2A2C"); }
+        return img;
+    }
+
     // ---- 塗装・金属の下地（色はマテリアルの Base Color で付ける） ----
 
     /// <summary>

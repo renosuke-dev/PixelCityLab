@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PixelCity.EditorTools
@@ -28,6 +29,43 @@ namespace PixelCity.EditorTools
         [Tooltip("頂点から縁までの下がり（8ドット）と、縁から垂れる布（4ドット）")] public Vector2 parasolDrop = new Vector2(8 * Dot, 4 * Dot);
         [Range(6, 16)] public int parasolSides = 8;
         [Tooltip("おもりの台（16ドット角、高さ4ドット）")] public Vector3 parasolBase = new Vector3(16 * Dot, 4 * Dot, 16 * Dot);
+
+        [Header("E1 街灯（柱の上に灯具。高さ約4m＝128ドット）")]
+        [Tooltip("灯具の下端までの高さ（108ドット）")] public float lampPost = 108 * Dot;
+        [Tooltip("灯具のガラスの箱（幅・高さ。12×16ドット）")] public Vector2 lampGlass = new Vector2(12 * Dot, 16 * Dot);
+        [Tooltip("灯具の光って見える色（HDR。夜の光で光のにじみが出る強さ）")] [ColorUsage(false, true)] public Color lampEmission = new Color(1.8f, 1.15f, 0.5f); // 2026-12-07：暖かい色に見え、夜の画面で光って見える値（6.0・4.6・3.0 と 4.0・2.7・1.3 では色調整のあと白く飛んだ）
+
+        [Header("E2 ベンチ（木の座面、金属の脚）")]
+        [Tooltip("長さ（48ドット＝1.5m）、座面の高さ（16ドット）、奥行き（16ドット）")] public Vector3 bench = new Vector3(48 * Dot, 16 * Dot, 16 * Dot);
+        [Tooltip("背もたれの、座面からの高さ（12ドット）")] public float benchBack = 12 * Dot;
+
+        [Header("E3 木の柵（高さ約1m）")]
+        [Tooltip("作る長さの一覧（Prefab：Fence01_長さ×100）")] public List<float> fenceLengths = new List<float> { 0.75f, 1.0f, 2.0f };
+        [Tooltip("柵の高さ（板の上端。28ドット）と、柱の高さ（32ドット）")] public Vector2 fenceHeight = new Vector2(28 * Dot, 32 * Dot);
+        [Tooltip("柱の間隔（64ドット＝2m）")] public float fencePostSpacing = 64 * Dot;
+
+        [Header("E4 郵便ポスト（丸い、赤）")]
+        [Tooltip("半径（6ドット）、胴の高さ（36ドット）")] public Vector2 postBox = new Vector2(6 * Dot, 36 * Dot);
+
+        [Header("E5 自動販売機（1m×0.75m×1.8m）")]
+        public Vector3 vending = new Vector3(32 * Dot, 56 * Dot, 24 * Dot);
+
+        [Header("E6 バス停（標識の柱、小さな屋根、ベンチ）")]
+        [Tooltip("標識の柱の高さ（80ドット）と、丸い標識の半径（10ドット）")] public Vector2 busSign = new Vector2(80 * Dot, 10 * Dot);
+        [Tooltip("屋根の幅・高さ・奥行き（64×76×28ドット）")] public Vector3 busShelter = new Vector3(64 * Dot, 76 * Dot, 28 * Dot);
+
+        [Header("E7 信号機（交差点用。灯りは色の面）")]
+        [Tooltip("柱の高さ（144ドット）と、腕の長さ（72ドット）")] public Vector2 signalPole = new Vector2(144 * Dot, 72 * Dot);
+        [Tooltip("灯器の箱（幅・高さ・奥行き。40×14×8ドット）")] public Vector3 signalHead = new Vector3(40 * Dot, 14 * Dot, 8 * Dot);
+
+        [Header("E8 道路標識（丸と三角）")]
+        [Tooltip("柱の高さ（板の下端まで。64ドット）と、板の大きさ（24ドット）")] public Vector2 roadSign = new Vector2(64 * Dot, 24 * Dot);
+
+        [Header("E9 消火栓（赤）")]
+        [Tooltip("半径（5ドット）、高さ（24ドット）")] public Vector2 hydrant = new Vector2(5 * Dot, 24 * Dot);
+
+        [Header("E10 ゴミ箱")]
+        [Tooltip("半径（7ドット）、高さ（28ドット）")] public Vector2 bin = new Vector2(7 * Dot, 28 * Dot);
 
         [Header("色（塗装。マテリアルが無ければ作る）")]
         public Color furnitureColor = new Color32(0x2F, 0x4A, 0x3A, 0xFF);
