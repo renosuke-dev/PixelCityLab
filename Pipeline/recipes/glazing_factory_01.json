@@ -1,0 +1,8 @@
+{
+  // のこぎり屋根の明かり取り（2026-12-07 建物と設備 塊D）。計算で描く。32×48 を横に並べてつなげる帯の窓（左の列と上の行だけ枠）
+  "name": "glazing_factory_01",
+  "description": "のこぎり屋根の明かり取り（帯の窓のタイル）。32×48ドット",
+  "kind": "tile",
+  "expect": { "width": 32, "height": 48 },
+  "steps": [ { "op": "factoryWindow", "width": 32, "height": 48, "cols": 2, "rows": 2, "tile": true } ]
+}

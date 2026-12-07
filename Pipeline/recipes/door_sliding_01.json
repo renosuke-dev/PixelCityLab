@@ -1,0 +1,8 @@
+{
+  // 倉庫の大きな引き戸（2026-12-07 建物と設備 塊D）。計算で描く。128×112。縁の枠、縦の波の板、横の桟、筋かい、取っ手
+  "name": "door_sliding_01",
+  "description": "倉庫の大きな引き戸（4m×3.5m）。128×112ドット",
+  "kind": "single",
+  "expect": { "width": 128, "height": 112 },
+  "steps": [ { "op": "slidingDoor", "width": 128, "height": 112, "seed": 41 } ]
+}

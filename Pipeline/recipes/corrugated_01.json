@@ -1,0 +1,8 @@
+{
+  // 波板（2026-12-07 建物と設備 塊D）。計算で描く。128×128、縦の波8ドット（25cm）。向きのある明暗はノーマルマップ corrugated_01_n と光に任せる。色はマテリアルで付ける
+  "name": "corrugated_01",
+  "description": "波板（倉庫の壁と屋根、工場の屋根）。128×128ドット",
+  "kind": "tile",
+  "expect": { "width": 128, "height": 128 },
+  "steps": [ { "op": "corrugated", "size": 128, "period": 8, "seed": 31 } ]
+}

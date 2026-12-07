@@ -393,6 +393,128 @@ public static class Facade2
         return img;
     }
 
+    // ---- 塊D：工場 ----
+
+    /// <summary>
+    /// 波板（size×size のタイル）。縦の波（周期 period ドット）。色は明るい灰色（マテリアルの色を掛けて、壁と屋根で変える）。
+    /// 波の山と谷は左右対称の明暗（山の中央が少し明るく、谷の中央が少し暗い）にとどめ、向きのある明暗はノーマルマップ（CorrugatedNormal）と光に任せる。
+    /// ところどころに、板の継ぎ目（横の1ドットの線、64ドットごと）と、さびの点。
+    /// </summary>
+    public static Img Corrugated(int size, int period, ulong seed)
+    {
+        var rng = new Pcg(seed);
+        var img = new Img(size, size);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int ph = x % period;
+                double crest = Math.Cos(2 * Math.PI * (ph + 0.5) / period); // 1＝山、−1＝谷
+                int v = 0xC4 + (int)Math.Round(crest * 6) + rng.Integers(-4, 5);
+                if (y % 64 == 63) v -= 22; // 板の継ぎ目
+                img.Set(x, y, v, v + 2, v + 3);
+                if (rng.Random() < 0.004) img.Set(x, y, 0x9A, 0x86, 0x74); // さびの点
+            }
+        return img;
+    }
+
+    /// <summary>波板のノーマルマップ（縦の波、周期 period）。高さ＝cos の波。G は上が＋（Unity の既定）。列ごとに1色（色数は周期の数）。</summary>
+    public static Img CorrugatedNormal(int size, int period, double strength)
+    {
+        var img = new Img(size, size);
+        for (int x = 0; x < size; x++)
+        {
+            double ph = (x % period + 0.5) / period;
+            double dhdx = -Math.Sin(2 * Math.PI * ph) * strength; // 高さ cos の傾き
+            double nx = -dhdx, nz = 1.0, len = Math.Sqrt(nx * nx + nz * nz);
+            int r = (int)Math.Round((nx / len * 0.5 + 0.5) * 255), b = (int)Math.Round((nz / len * 0.5 + 0.5) * 255);
+            for (int y = 0; y < size; y++) img.Set(x, y, r, 128, b);
+        }
+        return img;
+    }
+
+    static readonly string[] FactoryGlass = { "#5D768F", "#576F87", "#4C657E", "#486079", "#445B72", "#3B5067", "#394D63", "#364A5F" };
+
+    /// <summary>
+    /// 工場の格子窓（w×h）。濃い鋼の枠（外枠2ドット、桟1ドット）で cols×rows 枚の小さなガラスに分ける。ガラスは上から下へ暗くなる。下の2行は水切り。
+    /// tile＝true なら、左の列と上の行だけに枠を描く（横に並べてつなげる帯の窓。のこぎり屋根の明かり取り）。
+    /// </summary>
+    public static Img FactoryWindow(int w, int h, int cols, int rows, bool tile)
+    {
+        const string frame = "#3E4448", frameTop = "#4E555A";
+        var img = new Img(w, h);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                string c = FactoryGlass[Math.Min(FactoryGlass.Length - 1, y * FactoryGlass.Length / h)];
+                Put(img, x, y, c);
+            }
+        int b = tile ? 1 : 2, bottom = tile ? 0 : 2;
+        int innerW = w - (tile ? b : 2 * b), innerH = h - b - bottom - (tile ? 0 : 0);
+        for (int i = 0; i <= cols; i++)
+        {
+            int x = (tile ? b : b) + i * innerW / cols - 1;
+            for (int y = 0; y < h; y++) { if (x >= 0 && x < w) Put(img, x, y, frame); }
+        }
+        for (int j = 0; j <= rows; j++)
+        {
+            int y = b + j * innerH / rows - 1;
+            for (int x = 0; x < w; x++) { if (y >= 0 && y < h) Put(img, x, y, frame); }
+        }
+        for (int x = 0; x < w; x++) { Put(img, x, 0, frameTop); if (!tile) { Put(img, x, 1, frame); Put(img, x, h - 2, "#9E9B94"); Put(img, x, h - 1, "#86837C"); } }
+        for (int y = 0; y < h; y++) { Put(img, 0, y, frame); if (!tile) { Put(img, 1, y, frame); Put(img, w - 1, y, frame); Put(img, w - 2, y, frame); } }
+        return img;
+    }
+
+    /// <summary>
+    /// 巻き上げのシャッター（w×h）。横の板（4ドットごとに暗い線）、両わきの溝（4ドット）、下の端の座板（6ドット）。明るい灰色の金属。
+    /// </summary>
+    public static Img Shutter(int w, int h, ulong seed)
+    {
+        var rng = new Pcg(seed);
+        var img = new Img(w, h);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int v = 0xA8 + rng.Integers(-5, 6);
+                if (y % 4 == 3) v = 0x80;
+                else if (y % 4 == 0) v += 8;
+                if (x < 4 || x >= w - 4) v = 0x76 + rng.Integers(-3, 4);
+                if (y >= h - 6) v = 0x70 + rng.Integers(-3, 4);
+                img.Set(x, y, v, v + 3, v + 5);
+            }
+        return img;
+    }
+
+    /// <summary>
+    /// 倉庫の引き戸（w×h）。縁の枠（4ドット）、縦の波の板、真ん中の横の桟（4ドット）、斜めの筋かい（2本）、取っ手。色は少し緑がかった灰色。
+    /// </summary>
+    public static Img SlidingDoor(int w, int h, ulong seed)
+    {
+        var rng = new Pcg(seed);
+        var img = new Img(w, h);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                double crest = Math.Cos(2 * Math.PI * ((x % 8) + 0.5) / 8);
+                int v = 0x84 + (int)Math.Round(crest * 5) + rng.Integers(-3, 4);
+                img.Set(x, y, v - 6, v + 4, v - 2);
+            }
+        void Bar(int x0, int y0, int x1, int y1) { for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) Put(img, x, y, "#5C6A62"); }
+        Bar(0, 0, w, 4); Bar(0, h - 4, w, h); Bar(0, 0, 4, h); Bar(w - 4, 0, w, h); Bar(0, h / 2 - 2, w, h / 2 + 2);
+        // 筋かい（上の半分と下の半分に1本ずつ）
+        for (int half = 0; half < 2; half++)
+        {
+            int y0 = half == 0 ? 4 : h / 2 + 2, y1 = half == 0 ? h / 2 - 2 : h - 4;
+            for (int x = 4; x < w - 4; x++)
+            {
+                int y = y0 + (x - 4) * (y1 - y0) / (w - 8);
+                for (int k = 0; k < 3; k++) if (y + k < y1) Put(img, x, y + k, "#56635B");
+            }
+        }
+        for (int y = h / 2 - 10; y < h / 2 + 10; y++) { Put(img, w - 12, y, "#C2C0B8"); Put(img, w - 11, y, "#9C9A93"); }
+        return img;
+    }
+
     // ---- 塗装・金属の下地（色はマテリアルの Base Color で付ける） ----
 
     /// <summary>

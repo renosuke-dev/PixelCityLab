@@ -1,0 +1,140 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f1f727594f793c4fafaf79271d1165b, type: 3}
+  m_Name: Factory01_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.FactorySpec
+  width: 5
+  depth: 3.5
+  wallHeight: 1.75
+  plinth: {x: 0.0625, y: 0.03125}
+  teeth: 4
+  toothHeight: 0.375
+  verge: 0.0625
+  eaveBand: {x: 0.0625, y: 0.03125}
+  highWindowSill: 1.25
+  recessDepth: 0.09375
+  openings:
+  - kind: 1
+    wall: 0
+    center: 1.25
+  - kind: 2
+    wall: 0
+    center: 2.25
+  - kind: 1
+    wall: 2
+    center: 3.75
+  - kind: 0
+    wall: 0
+    center: 0.5
+  - kind: 0
+    wall: 2
+    center: 0.5
+  - kind: 0
+    wall: 0
+    center: 1
+  - kind: 0
+    wall: 2
+    center: 1
+  - kind: 0
+    wall: 0
+    center: 1.5
+  - kind: 0
+    wall: 2
+    center: 1.5
+  - kind: 0
+    wall: 0
+    center: 2
+  - kind: 0
+    wall: 2
+    center: 2
+  - kind: 0
+    wall: 0
+    center: 2.5
+  - kind: 0
+    wall: 2
+    center: 2.5
+  - kind: 0
+    wall: 0
+    center: 3
+  - kind: 0
+    wall: 2
+    center: 3
+  - kind: 0
+    wall: 0
+    center: 3.5
+  - kind: 0
+    wall: 2
+    center: 3.5
+  - kind: 0
+    wall: 0
+    center: 4
+  - kind: 0
+    wall: 2
+    center: 4
+  - kind: 0
+    wall: 0
+    center: 4.5
+  - kind: 0
+    wall: 2
+    center: 4.5
+  - kind: 0
+    wall: 3
+    center: 0.5
+  - kind: 0
+    wall: 1
+    center: 0.5
+  - kind: 0
+    wall: 3
+    center: 1
+  - kind: 0
+    wall: 1
+    center: 1
+  - kind: 0
+    wall: 3
+    center: 1.5
+  - kind: 0
+    wall: 1
+    center: 1.5
+  - kind: 0
+    wall: 3
+    center: 2
+  - kind: 0
+    wall: 1
+    center: 2
+  - kind: 0
+    wall: 3
+    center: 2.5
+  - kind: 0
+    wall: 1
+    center: 2.5
+  - kind: 0
+    wall: 3
+    center: 3
+  - kind: 0
+    wall: 1
+    center: 3
+  chimneys:
+  - position: {x: 1, y: 2.25}
+    radius: {x: 0.1875, y: 0.140625}
+    height: 4.5
+  - position: {x: 1.875, y: 2.25}
+    radius: {x: 0.15625, y: 0.125}
+    height: 4
+  wallMaterial: {fileID: 2100000, guid: 103fbd6a609d84a46844f94fb3ba1120, type: 2}
+  roofMaterial: {fileID: 2100000, guid: ee0448672a332f94db8aea102be8bf6c, type: 2}
+  glazingMaterial: {fileID: 2100000, guid: 8871e2c3294fbcb40b8c0965ef161d49, type: 2}
+  windowMaterial: {fileID: 2100000, guid: 23e97b22e0612a9438da7b82ff10cfec, type: 2}
+  shutterMaterial: {fileID: 2100000, guid: 5dd2fd8d13d573949ac53370eed956fa, type: 2}
+  doorMaterial: {fileID: 2100000, guid: 437bb3cb72e07d54a9d5f99f157e0028, type: 2}
+  trimMaterial: {fileID: 2100000, guid: 985f827df88445443aa78704313d5a5f, type: 2}
+  concreteMaterial: {fileID: 2100000, guid: 07b9d95f44666944ea3c2cc231e53262, type: 2}
+  flueMaterial: {fileID: 2100000, guid: ab884d518b732fa4f9a12866c7bfb786, type: 2}

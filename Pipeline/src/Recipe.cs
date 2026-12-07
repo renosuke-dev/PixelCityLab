@@ -159,6 +159,21 @@ public sealed class Recipe
                 case "roadPaint":
                     img = Facade2.RoadPaint(I(step, "size", 128), (ulong)I(step, "seed", 1));
                     break;
+                case "corrugated":
+                    img = Facade2.Corrugated(I(step, "size", 128), I(step, "period", 8), (ulong)I(step, "seed", 1));
+                    break;
+                case "corrugatedNormal":
+                    img = Facade2.CorrugatedNormal(I(step, "size", 128), I(step, "period", 8), D(step, "strength", 1.2));
+                    break;
+                case "factoryWindow":
+                    img = Facade2.FactoryWindow(I(step, "width"), I(step, "height"), I(step, "cols", 3), I(step, "rows", 2), step.TryGetProperty("tile", out var tl) && tl.GetBoolean());
+                    break;
+                case "shutter":
+                    img = Facade2.Shutter(I(step, "width"), I(step, "height"), (ulong)I(step, "seed", 1));
+                    break;
+                case "slidingDoor":
+                    img = Facade2.SlidingDoor(I(step, "width"), I(step, "height"), (ulong)I(step, "seed", 1));
+                    break;
                 case "modernDoor":
                     img = Facade2.ModernDoor(I(step, "width", 32), I(step, "height", 64), (ulong)I(step, "seed", 1));
                     break;

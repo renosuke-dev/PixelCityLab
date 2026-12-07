@@ -1,0 +1,26 @@
+{
+  "order": "glazing_factory_01",
+  "title": "のこぎり屋根の明かり取り（帯の窓のタイル）",
+  "target": "glazing_factory_01",
+  "type": "tile",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "計算で描いた版",
+      "file": "A.png",
+      "normal": null,
+      "width": 32,
+      "height": 48,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

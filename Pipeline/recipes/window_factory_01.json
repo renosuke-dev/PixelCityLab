@@ -1,0 +1,8 @@
+{
+  // 工場の高い位置の格子窓（2026-12-07 建物と設備 塊D）。計算で描く。48×32。濃い鋼の枠で4×2枚の小さなガラス
+  "name": "window_factory_01",
+  "description": "工場の格子窓（1.5m×1m）。48×32ドット",
+  "kind": "single",
+  "expect": { "width": 48, "height": 32 },
+  "steps": [ { "op": "factoryWindow", "width": 48, "height": 32, "cols": 4, "rows": 2 } ]
+}

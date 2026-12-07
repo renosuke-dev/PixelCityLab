@@ -1,0 +1,26 @@
+{
+  "order": "door_sliding_01",
+  "title": "倉庫の大きな引き戸（4m×3.5m）",
+  "target": "door_sliding_01",
+  "type": "part",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "計算で描いた版",
+      "file": "A.png",
+      "normal": null,
+      "width": 128,
+      "height": 112,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

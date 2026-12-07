@@ -1,0 +1,8 @@
+{
+  // 工場の大きな搬入口（2026-12-07 建物と設備 塊D）。計算で描く。128×128。横の板4ドット、両わきの溝、下の座板
+  "name": "door_shutter_01",
+  "description": "工場の搬入口のシャッター（4m×4m）。128×128ドット",
+  "kind": "single",
+  "expect": { "width": 128, "height": 128 },
+  "steps": [ { "op": "shutter", "width": 128, "height": 128, "seed": 37 } ]
+}
