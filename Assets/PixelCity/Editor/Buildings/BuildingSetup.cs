@@ -76,17 +76,22 @@ namespace PixelCity.EditorTools
             spec.forecourtMaterial = PixelAssetUtil.EnsureLitMaterial("M_Paving", "paving_stone_01.png");
             // 2026-12-07 建物と設備の直し：屋上の、煙突に見えるレンガの箱と点検口をなくし、階段の出口の小屋（ドア付き）、手すり、客席（テーブルと椅子3組、パラソル1本）
             float roof = spec.WallTop;
-            spec.roofBoxes = new List<CafeRoofBox> { new CafeRoofBox { center = new Vector2(0.875f, 0.75f), size = new Vector3(0.5f, 0.6875f, 0.4375f), brick = true, door = true } };
+            // 2026-12-07 街への配置 A-2：階段の出口の小屋を、まっすぐの階段が中に収まる細長い形にした（本人「今の大きさでは上り下りできない」）。
+            // 平面 0.5×1.0（64×128ドット＝2m×4m。長い向きが Z）、高さ 0.6875（88ドット＝2.75m。屋根の面から）。屋根は平ら（縁材のふた）。
+            // 屋上の右の端に寄せ（x 0.625〜1.125、z 0.0〜1.0）、ドア（32×64ドット）は表（−Z。客席の側）の短い面。ドアの前（z 0 から −0.6）を空ける。
+            // 前：0.5×0.6875×0.4375、中心 (0.875, 0.75)
+            spec.roofBoxes = new List<CafeRoofBox> { new CafeRoofBox { center = new Vector2(0.875f, 0.5f), size = new Vector3(0.5f, 0.6875f, 1.0f), brick = true, door = true } };
             spec.roofRailing = true; spec.roofRailingHeight = 0.3125f;
+            // 客席：2組目（パラソル）は小屋のドアの前をよけて、左へ寄せた（前は x 0.2）
             spec.attachments = new List<CafeAttachment>
             {
                 new CafeAttachment { prefab = "CafeTableSet01", position = new Vector3(-0.6f, roof, -0.45f), yaw = 0f },
-                new CafeAttachment { prefab = "CafeTableSet01", position = new Vector3(0.2f, roof, -0.4f), yaw = 90f },
-                new CafeAttachment { prefab = "Parasol01", position = new Vector3(0.2f, roof, -0.4f), yaw = 15f },
+                new CafeAttachment { prefab = "CafeTableSet01", position = new Vector3(0.1f, roof, -0.4f), yaw = 90f },
+                new CafeAttachment { prefab = "Parasol01", position = new Vector3(0.1f, roof, -0.4f), yaw = 15f },
                 new CafeAttachment { prefab = "CafeTableSet01", position = new Vector3(-0.55f, roof, 0.45f), yaw = 0f },
             };
             EditorUtility.SetDirty(spec);
-            return "Cafe01_Spec：看板（屋根の縁の上、CAFE）、テラス、屋上の客席・手すり・階段の出口の小屋を入れた";
+            return "Cafe01_Spec：看板（屋根の縁の上、CAFE）、テラス、屋上の客席・手すり・階段の出口の小屋（2m×4m）を入れた";
         }
 
         static partial void EnsureHouses(bool force, List<string> log);

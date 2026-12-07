@@ -25,8 +25,8 @@ MonoBehaviour:
   corniceHeight: 0.0625
   corniceProjection: 0.03125
   roofBoxes:
-  - center: {x: 0.875, y: 0.75}
-    size: {x: 0.5, y: 0.6875, z: 0.4375}
+  - center: {x: 0.875, y: 0.5}
+    size: {x: 0.5, y: 0.6875, z: 1}
     brick: 1
     door: 1
   windowSize: {x: 0.25, y: 0.375}
@@ -156,10 +156,10 @@ MonoBehaviour:
     position: {x: -0.6, y: 1.5625, z: -0.45}
     yaw: 0
   - prefab: CafeTableSet01
-    position: {x: 0.2, y: 1.5625, z: -0.4}
+    position: {x: 0.1, y: 1.5625, z: -0.4}
     yaw: 90
   - prefab: Parasol01
-    position: {x: 0.2, y: 1.5625, z: -0.4}
+    position: {x: 0.1, y: 1.5625, z: -0.4}
     yaw: 15
   - prefab: CafeTableSet01
     position: {x: -0.55, y: 1.5625, z: 0.45}
