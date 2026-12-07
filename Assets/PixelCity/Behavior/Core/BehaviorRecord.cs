@@ -48,11 +48,15 @@ namespace PixelCity.Behavior
         /// <summary>移動中なのに位置が変わらなかった回数（E4：止まったまま動かない）。</summary>
         public int StuckSteps;
 
-        public BehaviorRecord(SimulationSettings settings, int days)
+        public BehaviorRecord(SimulationSettings settings, int days) : this(LabLayout.CreateSimulation(settings), days, null) { }
+
+        /// <summary>B-2（2026-12-08）：作ってあるシミュレーションを、step（null なら Sim.Step）で days 日分進めて記録する。街の車も一緒に進めるときに使う。</summary>
+        public BehaviorRecord(Simulation sim, int days, System.Action step)
         {
             Days = days;
-            Sim = LabLayout.CreateSimulation(settings);
+            Sim = sim;
             EndTime = GameTime.SecondsPerDay * days;
+            if (step == null) step = Sim.Step;
 
             var last = new Vec2[Sim.Residents.Count];
             var wasTraveling = new bool[Sim.Residents.Count];
@@ -63,7 +67,7 @@ namespace PixelCity.Behavior
                     last[i] = Sim.Residents[i].Position;
                     wasTraveling[i] = Sim.Residents[i].Traveling;
                 }
-                Sim.Step();
+                step();
                 for (int i = 0; i < last.Length; i++)
                 {
                     // 前の計算から移動中だったのに、位置が変わっていなければ「止まっている」

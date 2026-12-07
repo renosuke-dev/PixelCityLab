@@ -182,6 +182,12 @@ namespace PixelCity.Behavior
 
         public override Place TargetFor(Resident r, World w) => r.Home;
 
+        public override string Unavailable(DecisionContext c, Place target, out bool closedByHours)
+        {
+            closedByHours = false;
+            return c.R.Hunger < c.Sim.Settings.MinHungerToEat ? "おなかが空いていない" : null;
+        }
+
         public override void Score(DecisionContext c, Candidate cand)
         {
             cand.Add("空腹", 1.5 * c.H * c.H);
@@ -211,10 +217,12 @@ namespace PixelCity.Behavior
         /// <summary>食べ始めたら、満腹か閉店まで食べる（家で食べると同じ理由）。</summary>
         public override bool CanBeOutscored => false;
 
-        public override Place TargetFor(Resident r, World w) => w.Restaurant;
+        public override Place TargetFor(Resident r, World w) => r.Restaurant ?? w.Restaurant; // B-2：住民ごとの店（B-1 では null で、街の1軒）
 
         public override string Unavailable(DecisionContext c, Place target, out bool closedByHours)
         {
+            closedByHours = false;
+            if (c.R.Hunger < c.Sim.Settings.MinHungerToEat) return "おなかが空いていない"; // B-2（B-1 は 0 で効かない）
             closedByHours = true;
             int left = target.Hours != null ? target.Hours.MinutesUntilClose(c.Time) : int.MaxValue;
             if (left <= 0) return target.Name + "は閉店中（" + target.Hours + "）";

@@ -106,6 +106,8 @@ namespace PixelCity.Behavior
         public string Name;
         public Place Home;
         public Place Workplace;
+        /// <summary>外食に行く店（B-2。null なら World.Restaurant。B-1 では使わない）。</summary>
+        public Place Restaurant;
         public Personality Traits;
         public Rng Rng;
 

@@ -31,6 +31,9 @@ namespace PixelCity.Behavior
         public double Noise = 0.03;
         /// <summary>判断をすべて残すか（記録とテスト用。長く動かすときは false にして、各住民の最後の判断だけ持つ）。</summary>
         public bool KeepLog = true;
+        /// <summary>この空腹より小さいときは、食事（家で食べる・外食）を選べない（B-2：35。B-1 は 0 で、前と同じ）。20 では、外食好きの住民が少しの空腹で外食し、すぐ満腹になって元の行動へ戻った。
+        /// B-2 の街では、店で満腹になったあと、ほかの行動には歩く距離の分だけ点数が下がり、外食だけ下がらないので、満腹のまま外食を選び直し続けた（2026-12-08）。</summary>
+        public double MinHungerToEat = 0;
     }
 
     /// <summary>
