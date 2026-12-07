@@ -29,3 +29,73 @@ MonoBehaviour:
     position: {x: 1.8, y: 0.03125, z: 0.3}
     yaw: 15
     scale: 1
+  - label: "\u8857\u706F1\uFF08\u30AB\u30D5\u30A7\u306E\u6A2A\u306E\u6B69\u9053\uFF09"
+    prefab: StreetLamp01
+    position: {x: -1.38, y: 0, z: 0.9}
+    yaw: 0
+    scale: 1
+  - label: "\u8857\u706F2\uFF08\u4F4F\u5B8501\u306E\u524D\u306E\u6B69\u9053\uFF09"
+    prefab: StreetLamp01
+    position: {x: 2.55, y: 0, z: -0.38}
+    yaw: 0
+    scale: 1
+  - label: "\u4FE1\u53F7\u6A5F\uFF08\u5317\u6771\u306E\u89D2\uFF09"
+    prefab: TrafficSignal01
+    position: {x: -1.38, y: 0, z: -0.38}
+    yaw: 0
+    scale: 1
+  - label: "\u9053\u8DEF\u6A19\u8B58\uFF08\u4E38\uFF09"
+    prefab: RoadSignCircle01
+    position: {x: -1.38, y: 0, z: 2.3}
+    yaw: 0
+    scale: 1
+  - label: "\u9053\u8DEF\u6A19\u8B58\uFF08\u4E09\u89D2\uFF09"
+    prefab: RoadSignTriangle01
+    position: {x: 5.9, y: 0, z: -0.38}
+    yaw: 0
+    scale: 1
+  - label: "\u30D9\u30F3\u30C1\uFF08\u4F4F\u5B8501\u306E\u524D\u306E\u6B69\u9053\uFF09"
+    prefab: Bench01
+    position: {x: 4.25, y: 0, z: -0.06}
+    yaw: 0
+    scale: 1
+  - label: "\u30B4\u30DF\u7BB1\uFF08\u30D9\u30F3\u30C1\u306E\u6A2A\uFF09"
+    prefab: TrashBin01
+    position: {x: 4.62, y: 0, z: -0.06}
+    yaw: 0
+    scale: 1
+  - label: "\u90F5\u4FBF\u30DD\u30B9\u30C8\uFF08\u5317\u6771\u306E\u89D2\uFF09"
+    prefab: PostBox01
+    position: {x: -1.06, y: 0, z: -0.08}
+    yaw: 0
+    scale: 1
+  - label: "\u6D88\u706B\u6813\uFF08\u5317\u306E\u6B69\u9053\uFF09"
+    prefab: Hydrant01
+    position: {x: 1.95, y: 0, z: -0.38}
+    yaw: 0
+    scale: 1
+  - label: "\u67F5\uFF08\u4F4F\u5B8501\u306E\u8868\u30FB\u5DE6\uFF09"
+    prefab: Fence01_075
+    position: {x: 2.3, y: 0, z: 0.12}
+    yaw: 0
+    scale: 1
+  - label: "\u67F5\uFF08\u4F4F\u5B8501\u306E\u8868\u30FB\u53F31\uFF09"
+    prefab: Fence01_100
+    position: {x: 3.45, y: 0, z: 0.12}
+    yaw: 0
+    scale: 1
+  - label: "\u67F5\uFF08\u4F4F\u5B8501\u306E\u8868\u30FB\u53F32\uFF09"
+    prefab: Fence01_075
+    position: {x: 4.45, y: 0, z: 0.12}
+    yaw: 0
+    scale: 1
+  - label: "\u67F5\uFF08\u4F4F\u5B8501\u306E\u53F3\u306E\u5883\uFF09"
+    prefab: Fence01_200
+    position: {x: 5.2, y: 0, z: 0.12}
+    yaw: -90
+    scale: 1
+  - label: "\u9053\u8DEF\u306E\u7DDA"
+    prefab: TownRoadLines
+    position: {x: 0, y: 0, z: 0}
+    yaw: 0
+    scale: 1

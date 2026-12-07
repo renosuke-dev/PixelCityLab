@@ -45,6 +45,8 @@ namespace PixelCity.EditorTools
         {
             var log = new List<string>();
             TownGroundBuilder.Regenerate();
+            TownGroundBuilder.RegenerateRoadLines(); // 2026-12-07 建物と設備
+            BuildingSetup.BuildAll();                // 2026-12-07 建物と設備：新しい建物（配置と、芝生の短い草をよける範囲に使う）
             CafeBuilder.RegenerateAll();
             StreetPropsBuilder.BuildAll(); // 2026-12-07 建物と設備
             var decorSpec = EnsureDecorSpec();
@@ -172,7 +174,7 @@ namespace PixelCity.EditorTools
         static List<Rect> TownDecorExclusions()
         {
             var c = CafePosition; var h = HousePosition;
-            return new List<Rect>
+            var list = new List<Rect>
             {
                 // カフェ（基礎の外面。間口2.5、奥行き2.25、基礎の出4ドット）と、そのまわり2ドット。2026-12-07 からは表の前のテラス（x −0.9375〜2.0、z 0.0625〜）も
                 new Rect(c.x - 1.25f - 0.05f, c.z - 1.125f - 0.05f, 2.5f + 0.1f, 2.25f + 0.1f),
@@ -182,6 +184,22 @@ namespace PixelCity.EditorTools
                 // 住宅01の玄関の前（ドアの段から歩道まで）
                 new Rect(h.x - 0.95f, LawnN - 0.01f, 0.9f, h.z - 1.0f - LawnN),
             };
+            // 2026-12-07 建物と設備：新しい建物（TownBuildings_Spec）の床の範囲（Prefab のメッシュの範囲を向きに合わせて回し、まわり4ドット）。駐車場も含む
+            foreach (var p in TownPlacementBuilder.Buildings().placements)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{p.prefab}.prefab");
+                var mf = prefab != null ? prefab.GetComponent<MeshFilter>() : null;
+                if (mf == null || mf.sharedMesh == null) continue;
+                var bb = mf.sharedMesh.bounds; var rot = Quaternion.Euler(0f, p.yaw, 0f);
+                var min = Vector3.positiveInfinity; var max = Vector3.negativeInfinity;
+                foreach (var sx in new[] { -1f, 1f }) foreach (var sz in new[] { -1f, 1f })
+                {
+                    var corner = p.position + rot * (bb.center + Vector3.Scale(bb.extents, new Vector3(sx, 0f, sz))) * p.scale;
+                    min = Vector3.Min(min, corner); max = Vector3.Max(max, corner);
+                }
+                list.Add(new Rect(min.x - 0.03f, min.z - 0.03f, max.x - min.x + 0.06f, max.z - min.z + 0.06f));
+            }
+            return list;
         }
     }
 }

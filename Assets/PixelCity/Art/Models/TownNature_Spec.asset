@@ -53,9 +53,9 @@ MonoBehaviour:
     position: {x: -0.35, y: 0, z: 4.65}
     yaw: 30
     scale: 1
-  - label: "\u82B1\u306E\u54B2\u304F\u6728\uFF08\u5317\u897F\u306E\u533A\u753B\u306E\u89D2\uFF09"
+  - label: "\u82B1\u306E\u54B2\u304F\u6728\uFF08\u5317\u897F\u306E\u533A\u753B\uFF09"
     prefab: BlossomTree01
-    position: {x: -5.05, y: 0, z: 1.15}
+    position: {x: -6.5, y: 0, z: 0.9}
     yaw: 150
     scale: 0.9
   - label: "\u5EAD\u77F3\u30FB\u5CA9\uFF083\u500B\u7D44\uFF09"
@@ -214,7 +214,7 @@ MonoBehaviour:
     seed: 42
   - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u5317\u897F\u306E\u533A\u753B\uFF09"
     kind: 1
-    center: {x: -5.7, y: 2}
+    center: {x: -6.4, y: 2.4}
     box: {x: 0, y: 0}
     radius: 0.3
     yaw: 0

@@ -194,7 +194,7 @@ namespace PixelCity.EditorTools
             P("針葉樹2（北西の区画）", "Conifer01", -6.05f, 3.35f, 50f),
             P("針葉樹3（北西の区画の奥）", "Conifer01", -7.4f, 5.6f, 20f, 0.85f),
             P("花の咲く木（カフェの裏）", "BlossomTree01", -0.35f, 4.65f, 30f),
-            P("花の咲く木（北西の区画の角）", "BlossomTree01", -5.05f, 1.15f, 150f, 0.9f),
+            P("花の咲く木（北西の区画）", "BlossomTree01", -6.5f, 0.9f, 150f, 0.9f), // 2026-12-07 建物と設備：北西の角に S2 を置いたので、角から西へ移した（前は -5.05, 1.15）
             // 6 庭石・岩、9 切り株と倒木：住宅01の右の空いた区画（玄関の前と歩道沿いは空ける）
             P("庭石・岩（3個組）", "RockSet01", 6.95f, 1.05f, 20f),
             P("切り株", "Stump01", 7.9f, 1.4f, 0f),
@@ -229,7 +229,7 @@ namespace PixelCity.EditorTools
                 // 7 背の高い草：まとめて置き、何もない区間を長く取る
                 Patch("背の高い草（岩のまわり）", PlantCardKind.TallGrass, 6.65f, 1.45f, 0.28f, 7, 41, 0f, 1f, 0.6f, 0.8f, 1f),
                 Patch("背の高い草（倒木のそば）", PlantCardKind.TallGrass, 8.2f, 2.05f, 0.22f, 4, 42, 0f, 1f, 0f, 1f, 1f),
-                Patch("背の高い草（北西の区画）", PlantCardKind.TallGrass, -5.7f, 2.0f, 0.3f, 6, 43, 0f, 0.5f, 1f, 1f, 0.5f),
+                Patch("背の高い草（北西の区画）", PlantCardKind.TallGrass, -6.4f, 2.4f, 0.3f, 6, 43, 0f, 0.5f, 1f, 1f, 0.5f), // 2026-12-07 建物と設備：S2 を避けて移した（前は -5.7, 2.0）
             };
         }
     }

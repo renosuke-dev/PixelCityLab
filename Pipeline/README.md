@@ -149,3 +149,30 @@ Phase 1 の作り方（高さ＝目地0・面1、面の中にレンガ1個の平
 ### 画像を格子に並べる（`Pipeline/tools/compose_grid.ps1`）
 
 JSON（`title`、`cols`、`cropW`、`cropH`、`note`、`cells`＝[{`file`, `label`}]）を渡すと、各画像の中央を等倍で切り出して並べる。自然物の一覧と風のコマに使った。
+
+### 計算で描く建物と設備の絵（2026-12-07 追加。Phase 2 建物と設備。`src/Facade2.cs`）
+
+| op | 値 | 絵 |
+|---|---|---|
+| `signText` | `width`、`height`、`text`（英字の大文字と空白）、`cell`（3）、`inset`（2）、`palette`（green／navy／red／cream／white）、`seed` | 文字の入った看板。5×7のドットの文字を cell 倍 |
+| `paving` | `size`（128）、`seed` | テラスの敷石 |
+| `paintBase` | `size`（64）、`seed` | 塗装・金属の下地（色はマテリアルで付ける） |
+| `recolor` | `hue`（0〜1）、`sat`、`val` | 色違い（source の絵の色相をそろえ、彩度・明るさを掛ける。瓦の赤茶・緑灰） |
+| `render`・`woodSiding`（`board`）・`concrete`（`panel`） | `size`、`seed` | 白い塗り壁、板張り、コンクリート |
+| `modernWindow` | `width`、`height`、`panesX`、`panesY` | 細い濃い灰色の枠の窓（モダンな家、大きな店のガラスの面と入口） |
+| `modernDoor` | `width`、`height`、`seed` | モダンな家のドア |
+| `awningColored` | `size`、`stripe`、`palette`（green／navy）、`seed` | 日よけの縞の色違い |
+| `roadPaint` | `size`、`seed` | 道路の白い塗料 |
+| `corrugated`・`corrugatedNormal` | `size`、`period`（8）、`seed`／`strength` | 波板と、そのノーマルマップ |
+| `factoryWindow` | `width`、`height`、`cols`、`rows`、`tile` | 工場の格子窓（tile＝true は横につなげる帯の窓） |
+| `shutter`・`slidingDoor` | `width`、`height`、`seed` | シャッター、倉庫の引き戸 |
+| `vendingFront`・`roadSignCircle`・`roadSignTriangle`・`busStopSign` | 大きさ | 自動販売機の表、道路標識、バス停の標識 |
+
+### 台帳の手で書く欄（2026-12-07 追加）
+
+```
+.\Pipeline\pixelpipe.cmd set 注文 候補 列=値 [列=値 ...]   # 列がなければ右端に足す。行がなければ足す
+```
+
+- 2026-12-07 に「本人の選択の分数」「撮り直しを頼まずに選べたか」の列を足した（外壁のレンガの行）。
+- `tools/compose_grid.ps1` に `scale`（整数倍に拡大）と、セルごとの `offsetX`・`offsetY` を足した。

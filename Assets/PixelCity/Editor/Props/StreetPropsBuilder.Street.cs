@@ -7,7 +7,7 @@ namespace PixelCity.EditorTools
     /// <summary>
     /// 塊E：街の設備（2026-12-07 建物と設備）。原点はどれも、地面の上の置く位置。表（標識の面、自動販売機の表など）は −Z を向く。
     /// E1 街灯（StreetLamp01）、E2 ベンチ（Bench01）、E3 木の柵（Fence01_長さ）、E4 郵便ポスト（PostBox01）、E5 自動販売機（Vending01）、
-    /// E6 バス停（BusStop01）、E7 信号機（TrafficSignal01。腕は +X へ出る）、E8 道路標識（RoadSignCircle01・RoadSignTriangle01）、
+    /// E6 バス停（BusStop01）、E7 信号機（TrafficSignal01。腕は −X へ出る）、E8 道路標識（RoadSignCircle01・RoadSignTriangle01）、
     /// E9 消火栓（Hydrant01）、E10 ゴミ箱（TrashBin01）。
     /// 街灯の灯具は、光って見える素材（M_LampGlow。発光の色を光のにじみで見せる）にする。本物の光源は置かない。
     /// 撮影の光（LightPresets）では、昼は発光を消し、夕方と夜は付ける。
@@ -186,14 +186,14 @@ namespace PixelCity.EditorTools
             return b;
         }
 
-        // E7 信号機：台、柱、+X へ出る腕、灯器の箱（表は −Z）、左から青・黄・赤の丸い灯り（色の面）と、それぞれのひさし
+        // E7 信号機：台、柱、−X へ出る腕（歩道の角に立て、車道の上へ出す）、灯器の箱（表は −Z）、左から青・黄・赤の丸い灯り（色の面）と、それぞれのひさし
         static PixelMeshBuilder Signal(StreetPropsSpec s, PixelMeshBuilder b)
         {
             float H = s.signalPole.x, arm = s.signalPole.y; Vector3 hd = s.signalHead;
             PropMesh.Cylinder(b, 0, Vector3.zero, 5 * Dot, 4 * Dot, 6 * Dot, 8);
             PropMesh.Cylinder(b, 0, Vector3.up * 6 * Dot, 3 * Dot, 2.5f * Dot, H - 6 * Dot, 8);
-            PropMesh.Box(b, 0, new Vector3(arm * 0.5f, H - 6 * Dot, 0f), new Vector3(arm, 3 * Dot, 3 * Dot));
-            var c = new Vector3(arm - hd.x * 0.5f, H - 6 * Dot - hd.y * 0.5f - 2 * Dot, 0f);
+            PropMesh.Box(b, 0, new Vector3(-arm * 0.5f, H - 6 * Dot, 0f), new Vector3(arm, 3 * Dot, 3 * Dot));
+            var c = new Vector3(-(arm - hd.x * 0.5f), H - 6 * Dot - hd.y * 0.5f - 2 * Dot, 0f);
             PropMesh.Box(b, 0, c, hd);
             int[] subs = { 1, 2, 3 };
             for (int i = 0; i < 3; i++)

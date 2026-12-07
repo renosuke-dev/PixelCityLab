@@ -37,7 +37,7 @@ MonoBehaviour:
   vending: {x: 0.25, y: 0.4375, z: 0.1875}
   busSign: {x: 0.625, y: 0.078125}
   busShelter: {x: 0.5, y: 0.59375, z: 0.21875}
-  signalPole: {x: 1.125, y: 0.5625}
+  signalPole: {x: 1.125, y: 1.25}
   signalHead: {x: 0.3125, y: 0.109375, z: 0.0625}
   roadSign: {x: 0.5, y: 0.1875}
   hydrant: {x: 0.0390625, y: 0.1875}

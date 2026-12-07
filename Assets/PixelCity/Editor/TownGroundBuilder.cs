@@ -46,6 +46,60 @@ namespace PixelCity.EditorTools
             Debug.Log("[PixelCity] 交差点の地面を再生成しました");
         }
 
+        // ---- 道路の線（2026-12-07 建物と設備 塊F）----
+        // 車道の絵（ground_road_02_fine）は変えず、線だけの板（TownRoadLines）を車道の1ドット上に重ねる。素材は道路の白い塗料（road_paint_01）。
+        // 左側通行：X 方向の道路は、東へ行く車が北の車線（z −1.5〜−0.5）、西へ行く車が南の車線。Z 方向の道路は、北へ行く車が西の車線（x −3.5〜−2.5）。
+        // 横断歩道は、交差点の4つの口に、歩道の幅（0.5）に合わせて引く。縞は車の進む向きに長く、幅16ドット・すき間16ドット。
+        // 停止線は、横断歩道の手前（車の来る側）0.125 あけて、入ってくる車線だけに引く（幅8ドット）。中央の線は破線（長さ0.75・すき間0.75、幅4ドット）。
+        public const float LineWidth = 4f / 128f, StopWidth = 8f / 128f, Stripe = 16f / 128f, DashLen = 0.75f, DashGap = 0.75f;
+
+        [MenuItem("PixelCity/道路の線を再生成")]
+        public static void RegenerateRoadLines()
+        {
+            var paint = PixelAssetUtil.EnsureLitMaterial("M_RoadPaint", "road_paint_01.png");
+            var b = new PixelMeshBuilder(1);
+            b.SetUvScale(0, PixelAssetUtil.UvScaleFor(paint));
+            float y = -CurbHeight + 1f / PixelAssetUtil.DotsPerUnit;
+            float zc = (RoadZNear + RoadZFar) * 0.5f, xc = (RoadXEast + RoadXWest) * 0.5f;
+            // 横断歩道の位置（歩道の帯に合わせる）
+            float cwE0 = RoadXEast + CurbWidth, cwE1 = cwE0 + Walk;          // 東の口（X 方向の道路を渡る）
+            float cwW1 = RoadXWest - CurbWidth, cwW0 = cwW1 - Walk;          // 西の口
+            float cwN0 = RoadZNear + CurbWidth, cwN1 = cwN0 + Walk;          // 北の口（Z 方向の道路を渡る）
+            float cwS1 = RoadZFar - CurbWidth, cwS0 = cwS1 - Walk;           // 南の口
+            void Rect(float x0, float x1, float z0, float z1) => AddTop(b, 0, x0, x1, z0, z1, y);
+            // 横断歩道：X 方向の道路を渡る2本（縞は X に長い）、Z 方向の道路を渡る2本（縞は Z に長い）
+            for (float z = RoadZFar + Stripe * 0.5f; z + Stripe <= RoadZNear + 1e-4f; z += 2f * Stripe)
+            {
+                Rect(cwE0, cwE1, z, z + Stripe);
+                Rect(cwW0, cwW1, z, z + Stripe);
+            }
+            for (float x = RoadXWest + Stripe * 0.5f; x + Stripe <= RoadXEast + 1e-4f; x += 2f * Stripe)
+            {
+                Rect(x, x + Stripe, cwN0, cwN1);
+                Rect(x, x + Stripe, cwS0, cwS1);
+            }
+            // 停止線（入ってくる車線だけ）
+            Rect(cwW0 - 0.125f - StopWidth, cwW0 - 0.125f, zc, RoadZNear);   // 東へ行く車（北の車線）、西の口の手前
+            Rect(cwE1 + 0.125f, cwE1 + 0.125f + StopWidth, RoadZFar, zc);    // 西へ行く車（南の車線）、東の口の手前
+            Rect(RoadXWest, xc, cwS0 - 0.125f - StopWidth, cwS0 - 0.125f);   // 北へ行く車（西の車線）、南の口の手前
+            Rect(xc, RoadXEast, cwN1 + 0.125f, cwN1 + 0.125f + StopWidth);   // 南へ行く車（東の車線）、北の口の手前
+            // 中央の破線（停止線より外）
+            void DashX(float a, float c) { for (float x = a; x + DashLen <= c; x += DashLen + DashGap) Rect(x, x + DashLen, zc - LineWidth * 0.5f, zc + LineWidth * 0.5f); }
+            void DashZ(float a, float c) { for (float z = a; z + DashLen <= c; z += DashLen + DashGap) Rect(xc - LineWidth * 0.5f, xc + LineWidth * 0.5f, z, z + DashLen); }
+            DashX(cwE1 + 0.5f, MaxX); DashZ(cwN1 + 0.5f, MaxZ);
+            // 交差点の反対側（西・南）は、交差点から離れる向きに並べる
+            for (float x = cwW0 - 0.5f - DashLen; x >= MinX; x -= DashLen + DashGap) Rect(x, x + DashLen, zc - LineWidth * 0.5f, zc + LineWidth * 0.5f);
+            for (float z = cwS0 - 0.5f - DashLen; z >= MinZ; z -= DashLen + DashGap) Rect(xc - LineWidth * 0.5f, xc + LineWidth * 0.5f, z, z + DashLen);
+            var mesh = PixelAssetUtil.SaveMesh(b, $"{PixelAssetUtil.ModelFolder}/TownRoadLines_Mesh.asset");
+            PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/TownRoadLines.prefab", mesh, new[] { paint }, go =>
+            {
+                var r = go.GetComponent<MeshRenderer>();
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // 路面に貼った塗料なので影を落とさない
+            });
+            AssetDatabase.SaveAssets();
+            Debug.Log("[PixelCity] 道路の線を再生成しました");
+        }
+
         static void AddTop(PixelMeshBuilder b, int sub, float x0, float x1, float z0, float z1, float y)
         {
             if (x1 - x0 < 1e-5f || z1 - z0 < 1e-5f) return;

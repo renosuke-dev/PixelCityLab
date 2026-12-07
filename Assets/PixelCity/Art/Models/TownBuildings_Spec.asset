@@ -13,4 +13,24 @@ MonoBehaviour:
   m_Name: TownBuildings_Spec
   m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.TownPlacementSpec
   rootName: "\u5EFA\u7269"
-  placements: []
+  placements:
+  - label: "S4 \u5E73\u5C4B\u306E\u5927\u304D\u306A\u5E97\uFF08\u5357\u6771\u306E\u89D2\uFF09"
+    prefab: Shop04
+    position: {x: 1.3125, y: 0, z: -6.34375}
+    yaw: 180
+    scale: 1
+  - label: "H4 \u30E2\u30C0\u30F3\u306A\u5BB6\uFF08S4 \u306E\u6771\uFF09"
+    prefab: House04
+    position: {x: 4.9375, y: 0, z: -4.46875}
+    yaw: 180
+    scale: 1
+  - label: "S2 \u9593\u53E3\u306E\u72ED\u3044\u5546\u5E97\uFF08\u5317\u897F\u306E\u89D2\uFF09"
+    prefab: Shop02a
+    position: {x: -4.84375, y: 0, z: 1.09375}
+    yaw: 0
+    scale: 1
+  - label: "S3 3\u968E\u5EFA\u3066\u306E\u5E97\u8217\u30D3\u30EB\uFF08\u5357\u897F\u306E\u89D2\uFF09"
+    prefab: Shop03
+    position: {x: -5.21875, y: 0, z: -4.09375}
+    yaw: 180
+    scale: 1

@@ -1,12 +1,58 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace PixelCity.EditorTools
 {
-    /// <summary>塊F：交差点のまわりの設備と、新しい建物の初期値（塊Fで埋める）。</summary>
+    /// <summary>
+    /// 塊F：TownLab の交差点のまわりの設備と、新しい建物の初期値（2026-12-07 建物と設備）。街全体の配置は、次の指示で行う。
+    /// 歩道：X 方向の道路の北の歩道 z −0.4375〜0.0625、Z 方向の道路の東の歩道 x −1.4375〜−0.9375（縁石の側に寄せて置く）。
+    /// 区画の芝生の端：北 z 0.0625、南 z −3.0625、東 x −0.9375、西 x −4.0625。
+    /// </summary>
     public static partial class TownPlacementBuilder
     {
-        static List<NaturePlacement> DefaultStreetProps() => new List<NaturePlacement>();
+        static NaturePlacement G(string label, string prefab, float x, float z, float yaw = 0f) => P(label, prefab, x, 0f, z, yaw);
 
-        public static List<NaturePlacement> DefaultBuildings() => new List<NaturePlacement>();
+        static List<NaturePlacement> DefaultStreetProps() => new List<NaturePlacement>
+        {
+            // 街灯2本：Z 方向の道路の東の歩道（カフェの横）と、X 方向の道路の北の歩道（住宅01の前、玄関の道の左）
+            G("街灯1（カフェの横の歩道）", "StreetLamp01", -1.38f, 0.9f),
+            G("街灯2（住宅01の前の歩道）", "StreetLamp01", 2.55f, -0.38f),
+            // 信号機：北東の角。灯器は南（−Z）を向き、腕は Z 方向の道路の上へ（北へ行く車の、交差点の向こう側の信号）
+            G("信号機（北東の角）", "TrafficSignal01", -1.38f, -0.38f),
+            // 道路標識：丸（進入禁止）はカフェの横の歩道、三角（一時停止）は住宅01の右の歩道。板は南を向く
+            G("道路標識（丸）", "RoadSignCircle01", -1.38f, 2.3f),
+            G("道路標識（三角）", "RoadSignTriangle01", 5.9f, -0.38f),
+            // ベンチとゴミ箱：住宅01の前の歩道（芝生の側に寄せる。座る向きは道路）
+            G("ベンチ（住宅01の前の歩道）", "Bench01", 4.25f, -0.06f),
+            G("ゴミ箱（ベンチの横）", "TrashBin01", 4.62f, -0.06f),
+            // 郵便ポスト：北東の角の歩道（カフェのテラスの角）
+            G("郵便ポスト（北東の角）", "PostBox01", -1.06f, -0.08f),
+            // 消火栓：北の歩道の縁石の側（テラスと住宅01のあいだ）
+            G("消火栓（北の歩道）", "Hydrant01", 1.95f, -0.38f),
+            // 住宅01の敷地の柵：表（歩道との境、玄関の道 x 3.05〜3.45 はあける）と、右の境（生け垣の反対側）
+            G("柵（住宅01の表・左）", "Fence01_075", 2.30f, 0.12f),
+            G("柵（住宅01の表・右1）", "Fence01_100", 3.45f, 0.12f),
+            G("柵（住宅01の表・右2）", "Fence01_075", 4.45f, 0.12f),
+            G("柵（住宅01の右の境）", "Fence01_200", 5.20f, 0.12f, -90f),
+            // 道路の線（中央の破線、停止線、横断歩道）
+            G("道路の線", "TownRoadLines", 0f, 0f),
+        };
+
+        /// <summary>
+        /// 新しい建物（4棟）：道路をはさんだ向かい側（南東の区画）に平屋の大きな店 S4（駐車場が道路の側）とモダンな家 H4、
+        /// 交差点の北西の角に間口の狭い商店 S2（a）、南西の角に3階建ての店舗ビル S3。南の区画の建物は、表を北（X 方向の道路）へ向ける（向き180°）。
+        /// 向かい側には低い建物を置く（L2 のカメラは南西の上にあり、向かい側の3階建ては街角の手前をふさいだため。2026-12-07 に1回置いて確かめた）。
+        /// </summary>
+        public static List<NaturePlacement> DefaultBuildings() => new List<NaturePlacement>
+        {
+            // S4：間口4.0×奥行き3.0、駐車場1.75。南東の角（駐車場は北の X 方向の道路の側。左右は Z 方向の道路から0.25あける）
+            G("S4 平屋の大きな店（南東の角）", "Shop04", -0.9375f + 0.25f + 2.0f, -3.0625f - 1.75f - 1.5f - 0.03125f, 180f),
+            // H4：S4 の東。表に前庭0.5をあける
+            G("H4 モダンな家（S4 の東）", "House04", 4.9375f, -3.0625f - 0.5f - 0.875f - 0.03125f, 180f),
+            // S2a：間口1.5×奥行き2.0。北西の角（右の壁が Z 方向の道路の側、表は X 方向の道路の側）
+            G("S2 間口の狭い商店（北西の角）", "Shop02a", -4.0625f - 0.03125f - 0.75f, 0.0625f + 0.03125f + 1.0f),
+            // S3：間口2.25×奥行き2.0。南西の角（表は北、Z 方向の道路の側は左の壁）
+            G("S3 3階建ての店舗ビル（南西の角）", "Shop03", -4.0625f - 0.03125f - 1.125f, -3.0625f - 0.03125f - 1.0f, 180f),
+        };
     }
 }

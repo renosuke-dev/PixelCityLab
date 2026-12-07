@@ -55,7 +55,7 @@ namespace PixelCity.EditorTools
         [Tooltip("屋根の幅・高さ・奥行き（64×76×28ドット）")] public Vector3 busShelter = new Vector3(64 * Dot, 76 * Dot, 28 * Dot);
 
         [Header("E7 信号機（交差点用。灯りは色の面）")]
-        [Tooltip("柱の高さ（144ドット）と、腕の長さ（72ドット）")] public Vector2 signalPole = new Vector2(144 * Dot, 72 * Dot);
+        [Tooltip("柱の高さ（144ドット）と、腕の長さ（160ドット＝5m。腕は −X へ出る）")] public Vector2 signalPole = new Vector2(144 * Dot, 160 * Dot);
         [Tooltip("灯器の箱（幅・高さ・奥行き。40×14×8ドット）")] public Vector3 signalHead = new Vector3(40 * Dot, 14 * Dot, 8 * Dot);
 
         [Header("E8 道路標識（丸と三角）")]
