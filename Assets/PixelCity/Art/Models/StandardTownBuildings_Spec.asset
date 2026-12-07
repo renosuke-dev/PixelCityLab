@@ -14,72 +14,167 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.TownPlacementSpec
   rootName: "\u5EFA\u7269"
   placements:
-  - label: "H3 L\u5B57\u306E2\u968E\u5EFA\u3066\uFF08\u5317\u897F\u30FB\u7070\u9752\xD7\u677F\u5F35\u308A\uFF09"
+  - label: "H3 L\u5B57\u306E2\u968E\u5EFA\u3066\uFF08\u7070\u9752\xD7\u677F\u5F35\u308A\uFF09"
     prefab: House03
-    position: {x: 1.625, y: 0, z: 18.828125}
+    position: {x: 1.75, y: 0, z: 28.503124}
     yaw: 0
     scale: 1
-  - label: "H1 \u4F4F\u5B8501\u306E\u8272\u9055\u3044\uFF08\u5317\u30FB\u897F\uFF1A\u8D64\u8336\xD7\u767D\u3044\u5857\u308A\u58C1\uFF09"
+  - label: "H1 \u4F4F\u5B8501\uFF08\u8D64\u8336\xD7\u767D\u3044\u5857\u308A\u58C1\uFF09"
     prefab: House01_RedBrown_Render
-    position: {x: 7.65625, y: 0, z: 18.53125}
+    position: {x: 8.307291, y: 0, z: 27.70625}
     yaw: 0
     scale: 1
-  - label: "H1 \u4F4F\u5B8501\u306E\u8272\u9055\u3044\uFF08\u5317\u30FB\u6771\uFF1A\u7DD1\u7070\xD7\u677F\u5F35\u308A\uFF09"
+  - label: "H1 \u4F4F\u5B8501\uFF08\u7DD1\u7070\xD7\u677F\u5F35\u308A\uFF09"
     prefab: House01_GreenGray_Wood
-    position: {x: 10.84375, y: 0, z: 18.53125}
+    position: {x: 11.192708, y: 0, z: 27.70625}
     yaw: 0
     scale: 1
-  - label: "F2 \u5009\u5EAB\uFF08\u5317\u6771\u3002\u8868\u306F\u897F\u306E\u9053\u8DEF
-      B\uFF09"
+  - label: "S5 \u30A2\u30D1\u30FC\u30C8"
+    prefab: Apartment05
+    position: {x: 17.71875, y: 0, z: 27.5}
+    yaw: 0
+    scale: 1
+  - label: "H1 \u4F4F\u5B8501\uFF08\u7070\u9752\xD7\u767D\u3044\u5857\u308A\u58C1\uFF09"
+    prefab: House01_BlueGray_Render
+    position: {x: 20.640625, y: 0, z: 27.65625}
+    yaw: 0
+    scale: 1
+  - label: "F2 \u5009\u5EAB\uFF08\u8868\u306F\u897F\u306E\u9053\u8DEF C\uFF09"
     prefab: Warehouse02
-    position: {x: 17.6875, y: 0, z: 18.25}
+    position: {x: 27.52625, y: 0, z: 27.875}
     yaw: 90
     scale: 1
-  - label: "S2 \u9593\u53E3\u306E\u72ED\u3044\u5546\u5E97\uFF08\u82B1\u5C4B\u3002\u897F\u306E\u533A\u753B\u306E\u5357\u6771\u306E\u89D2\uFF09"
-    prefab: Shop02b
-    position: {x: 2.40625, y: 0, z: 7.53125}
+  - label: "H1 \u4F4F\u5B8501\uFF08\u8D64\u8336\xD7\u677F\u5F35\u308A\uFF09"
+    prefab: House01_RedBrown_Wood
+    position: {x: 1.75, y: 0, z: 18.58125}
     yaw: 0
     scale: 1
-  - label: "H1 \u4F4F\u5B8501\uFF08\u897F\u306E\u533A\u753B\u3002\u8868\u306F\u6771\u306E\u9053\u8DEF
-      A\uFF09"
-    prefab: House01
-    position: {x: 1.46875, y: 0, z: 11}
-    yaw: -90
+  - label: "H2 \u5E73\u5C4B\uFF08\u7DD1\u7070\xD7\u677F\u5F35\u308A\uFF09"
+    prefab: House02_GreenGray_Wood
+    position: {x: 1.7500001, y: 0, z: 21.54375}
+    yaw: 180
     scale: 1
-  - label: "S1 \u89D2\u306E\u30AB\u30D5\u30A7\uFF08\u4E2D\u5FC3\u306E\u533A\u753B\u306E\u5357\u897F\u306E\u89D2\uFF09"
+  - label: "H1 \u4F4F\u5B8501\uFF08\u898B\u672C\uFF1A\u7070\u9752\xD7\u30EC\u30F3\u30AC\uFF09"
+    prefab: House01
+    position: {x: 8.151041, y: 0, z: 18.58125}
+    yaw: 0
+    scale: 1
+  - label: "H4 \u30E2\u30C0\u30F3\u306A\u5BB6"
+    prefab: House04
+    position: {x: 11.083333, y: 0, z: 18.3625}
+    yaw: 0
+    scale: 1
+  - label: "H1 \u4F4F\u5B8501\uFF08\u7DD1\u7070\xD7\u30EC\u30F3\u30AC\uFF09"
+    prefab: House01_GreenGray_Brick
+    position: {x: 8.067708, y: 0, z: 21.41875}
+    yaw: 180
+    scale: 1
+  - label: "S5 \u30A2\u30D1\u30FC\u30C8"
+    prefab: Apartment05
+    position: {x: 11.072916, y: 0, z: 21.575}
+    yaw: 180
+    scale: 1
+  - label: "H1 \u4F4F\u5B8501\uFF08\u7DD1\u7070\xD7\u767D\u3044\u5857\u308A\u58C1\uFF09"
+    prefab: House01_GreenGray_Render
+    position: {x: 17.432291, y: 0, z: 18.58125}
+    yaw: 0
+    scale: 1
+  - label: "H2 \u5E73\u5C4B\uFF08\u8D64\u8336\xD7\u767D\u3044\u5857\u308A\u58C1\uFF09"
+    prefab: House02
+    position: {x: 20.317707, y: 0, z: 18.45625}
+    yaw: 0
+    scale: 1
+  - label: "S5 \u30A2\u30D1\u30FC\u30C8"
+    prefab: Apartment05
+    position: {x: 20.1875, y: 0, z: 21.625}
+    yaw: 180
+    scale: 1
+  - label: "F1 \u7159\u7A81\u306E\u3042\u308B\u30EC\u30F3\u30AC\u306E\u5DE5\u5834\uFF08\u8868\u306F\u897F\u306E\u9053\u8DEF
+      C\uFF09"
+    prefab: Factory01
+    position: {x: 27.21625, y: 0, z: 20}
+    yaw: 90
+    scale: 1
+  - label: "H1 \u4F4F\u5B8501\uFF08\u7070\u9752\xD7\u677F\u5F35\u308A\uFF09"
+    prefab: House01_BlueGray_Wood
+    position: {x: 1.75, y: 0, z: 8.20625}
+    yaw: 0
+    scale: 1
+  - label: "H3 L\u5B57\u306E\u8272\u9055\u3044\uFF08\u8D64\u8336\xD7\u30EC\u30F3\u30AC\uFF09"
+    prefab: House03_RedBrown_Brick
+    position: {x: 1.7499999, y: 0, z: 11.496875}
+    yaw: 180
+    scale: 1
+  - label: "S1 \u89D2\u306E\u30AB\u30D5\u30A7\uFF08\u4FE1\u53F7\u6A5F\u306E\u3042\u308B
+      A\xD7S \u306E\u5317\u6771\u306E\u89D2\uFF09"
     prefab: Cafe01
-    position: {x: 7.65625, y: 0, z: 7.78125}
+    position: {x: 7.90625, y: 0, z: 8.28125}
     yaw: 0
     scale: 1
   - label: "S3 3\u968E\u5EFA\u3066\u306E\u5E97\u8217\u30D3\u30EB\uFF08\u4E2D\u5FC3\u306E\u533A\u753B\u306E\u5357\u6771\u306E\u89D2\uFF09"
     prefab: Shop03
-    position: {x: 10.90625, y: 0, z: 7.65625}
+    position: {x: 11.40625, y: 0, z: 8.15625}
     yaw: 0
     scale: 1
   - label: "S4 \u5E73\u5C4B\u306E\u5927\u304D\u306A\u5E97\uFF08\u4E2D\u5FC3\u306E\u533A\u753B\u306E\u5317\u3002\u99D0\u8ECA\u5834\u306F\u897F\u306E\u9053\u8DEF
       A \u306E\u5074\uFF09"
     prefab: Shop04
-    position: {x: 9.625, y: 0, z: 11.28125}
+    position: {x: 10, y: 0, z: 11.78125}
     yaw: 90
     scale: 1
-  - label: "F1 \u7159\u7A81\u306E\u3042\u308B\u30EC\u30F3\u30AC\u306E\u5DE5\u5834\uFF08\u6771\u306E\u533A\u753B\u3002\u8868\u306F\u897F\u306E\u9053\u8DEF
-      B\u3001\u5317\u304C\u642C\u5165\u306E\u7A7A\u304D\u5730\uFF09"
+  - label: "S2 \u5546\u5E97\uFF08\u30D1\u30F3\u5C4B\uFF09"
+    prefab: Shop02a
+    position: {x: 16.94, y: 0, z: 7.975}
+    yaw: 0
+    scale: 1
+  - label: "S3 3\u968E\u5EFA\u3066\u306E\u5E97\u8217\u30D3\u30EB"
+    prefab: Shop03
+    position: {x: 19, y: 0, z: 7.88125}
+    yaw: 0
+    scale: 1
+  - label: "S2 \u5546\u5E97\uFF08\u82B1\u5C4B\uFF09"
+    prefab: Shop02b
+    position: {x: 21.06, y: 0, z: 8.19375}
+    yaw: 0
+    scale: 1
+  - label: "S2 \u5546\u5E97\uFF08\u82B1\u5C4B\uFF09"
+    prefab: Shop02b
+    position: {x: 17.0625, y: 0, z: 12.306251}
+    yaw: 180
+    scale: 1
+  - label: "S2 \u5546\u5E97\uFF08\u30D1\u30F3\u5C4B\uFF09"
+    prefab: Shop02a
+    position: {x: 19.0875, y: 0, z: 12.525}
+    yaw: 180
+    scale: 1
+  - label: "F1 \u7159\u7A81\u306E\u3042\u308B\u30EC\u30F3\u30AC\u306E\u5DE5\u5834\uFF08\u8868\u306F\u897F\u306E\u9053\u8DEF
+      C\u3002\u5317\u304C\u642C\u5165\u306E\u7A7A\u304D\u5730\uFF09"
     prefab: Factory01
-    position: {x: 17.4375, y: 0, z: 8.84375}
+    position: {x: 27.21625, y: 0, z: 9.247499}
     yaw: 90
     scale: 1
-  - label: "H2 \u5E73\u5C4B\uFF08\u5357\u897F\uFF1A\u8D64\u8336\xD7\u767D\u3044\u5857\u308A\u58C1\uFF09"
+  - label: "H2 \u5E73\u5C4B\uFF08\u8D64\u8336\xD7\u767D\u3044\u5857\u308A\u58C1\uFF09"
     prefab: House02
-    position: {x: 1.625, y: 0, z: 1.5}
+    position: {x: 1.7500001, y: 0, z: 2.0437498}
     yaw: 180
     scale: 1
-  - label: "S5 \u30A2\u30D1\u30FC\u30C8\uFF08\u5357\u306E\u533A\u753B\u306E\u6771\u3002\u897F\u306F\u516C\u5712\uFF09"
+  - label: "S5 \u30A2\u30D1\u30FC\u30C8\uFF08\u897F\u306F\u516C\u5712\uFF09"
     prefab: Apartment05
-    position: {x: 10.34375, y: 0, z: 1.4375}
+    position: {x: 11.0625, y: 0, z: 2.125}
     yaw: 180
     scale: 1
-  - label: "H4 \u30E2\u30C0\u30F3\u306A\u5BB6\uFF08\u5357\u6771\uFF09"
+  - label: "H4 \u30E2\u30C0\u30F3\u306A\u5BB6"
     prefab: House04
-    position: {x: 17.125, y: 0, z: 1.4375}
+    position: {x: 17.708334, y: 0, z: 2.1374998}
     yaw: 180
+    scale: 1
+  - label: "H1 \u4F4F\u5B8501\uFF08\u8D64\u8336\xD7\u30EC\u30F3\u30AC\uFF09"
+    prefab: House01_RedBrown_Brick
+    position: {x: 20.557293, y: 0, z: 1.9187498}
+    yaw: 180
+    scale: 1
+  - label: "F2 \u5009\u5EAB\uFF08\u8868\u306F\u897F\u306E\u9053\u8DEF C\uFF09"
+    prefab: Warehouse02
+    position: {x: 27.52625, y: 0, z: 1.75}
+    yaw: 90
     scale: 1

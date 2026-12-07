@@ -36,6 +36,8 @@ namespace PixelCity
         [Header("基準の位置と向き（R キーと固定アングルのメニューで戻る）")]
         public Vector3 homeFocus;
         public float homeYaw = 25f;
+        [Tooltip("L1 のときの注視点のずれ（基準の注視点からの差）。ズームに合わせて L2 では0になる。2026-12-08 まとめ作業：32棟の街で、L2 はカフェの角、L1 は街の中心を見るため。既定は0（GraphicsLab などは変わらない）")]
+        public Vector3 overviewFocusOffset;
 
         [Header("現在の状態")]
         [Tooltip("0＝L1、1＝L2")] [Range(0f, 1f)] public float zoom = 1f;
@@ -168,7 +170,8 @@ namespace PixelCity
             }
 
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
-            targetCamera.transform.SetPositionAndRotation(transform.position - rotation * Vector3.forward * distance, rotation);
+            Vector3 focus = transform.position + overviewFocusOffset * (1f - t);
+            targetCamera.transform.SetPositionAndRotation(focus - rotation * Vector3.forward * distance, rotation);
         }
 
         /// <summary>注視点と向きを基準に戻す。</summary>

@@ -15,288 +15,378 @@ MonoBehaviour:
   placements:
   - label: "\u9262\u690D\u30481\uFF08\u30AB\u30D5\u30A7\u306E\u5165\u53E3\u306E\u5DE6\uFF09"
     prefab: Pot01
-    position: {x: 6.5225, y: 0.03125, z: 6.5525}
+    position: {x: 6.7725, y: 0.03125, z: 7.0525}
     yaw: 0
     scale: 1
   - label: "\u9262\u690D\u30482\uFF08\u30AB\u30D5\u30A7\u306E\u5165\u53E3\u306E\u53F3\uFF09"
     prefab: Pot01
-    position: {x: 7.0425, y: 0.03125, z: 6.5625}
+    position: {x: 7.2925, y: 0.03125, z: 7.0625}
     yaw: 30
     scale: 0.85
   - label: "\u9262\u690D\u30483\uFF08\u30AB\u30D5\u30A7\u306E\u6A2A\u306E\u5E97\u306E\u7A93\u306E\u3042\u3044\u3060\uFF09"
     prefab: Pot01
-    position: {x: 6.2725, y: 0, z: 7.6875}
+    position: {x: 6.5225, y: 0, z: 8.1875}
     yaw: 10
     scale: 1.2
   - label: "\u82B1\u58C7\u306E\u67A0\uFF08\u30AB\u30D5\u30A7\u306E\u30C6\u30E9\u30B9\u306E\u6B69\u9053\u5074\u306E\u7AEF\uFF09"
     prefab: FlowerBed01
-    position: {x: 8.3125, y: 0.03125, z: 6.25}
+    position: {x: 8.5625, y: 0.03125, z: 6.75}
     yaw: 0
     scale: 1
   - label: "\u82B1\u58C7\u306E\u67A0\uFF08\u30AB\u30D5\u30A7\u306E\u6A2A\u306E\u5E97\u306E\u7A93\u306E\u4E0B\uFF09"
     prefab: FlowerBed01
-    position: {x: 6.28125, y: 0, z: 7.21875}
+    position: {x: 6.53125, y: 0, z: 7.71875}
     yaw: 90
     scale: 1
   - label: "\u9262\u690D\u30484\uFF08\u30AB\u30D5\u30A7\u3068 S3 \u306E\u3042\u3044\u3060\uFF09"
     prefab: Pot01
-    position: {x: 9.52, y: 0, z: 6.4}
+    position: {x: 9.77, y: 0, z: 6.9}
     yaw: 0
     scale: 1.2
-  - label: "\u8857\u8DEF\u6A39\u306E\u6728\uFF08H3 \u306E\u524D\u5EAD\uFF09"
-    prefab: StreetTree01
-    position: {x: 0.5, y: 0, z: 17.35}
-    yaw: 40
-    scale: 1
-  - label: "\u8857\u8DEF\u6A39\u306E\u6728\uFF08\u5317\u306E2\u8ED2\u306E\u3042\u3044\u3060\u306E\u524D\uFF09"
-    prefab: StreetTree01
-    position: {x: 9.25, y: 0, z: 16.95}
-    yaw: 120
-    scale: 1
-  - label: "\u82B1\u306E\u54B2\u304F\u6728\uFF08\u5317\u30FB\u6771\u306E\u5BB6\u306E\u524D\u306E\u89D2\uFF09"
-    prefab: BlossomTree01
-    position: {x: 12, y: 0, z: 16.92}
-    yaw: 200
-    scale: 0.85
-  - label: "\u6A39\u6728\uFF08\u82B1\u5C4B\u306E\u897F\u306E\u5EAD\uFF09"
-    prefab: Tree01
-    position: {x: 0.72, y: 0, z: 7.45}
-    yaw: 60
-    scale: 0.9
-  - label: "\u82B1\u306E\u54B2\u304F\u6728\uFF08\u82B1\u5C4B\u3068 H1 \u306E\u3042\u3044\u3060\uFF09"
-    prefab: BlossomTree01
-    position: {x: 1, y: 0, z: 9.3}
-    yaw: 10
-    scale: 1
-  - label: "\u6A39\u6728\uFF08H1 \u4F4F\u5B8501\u306E\u5317\u306E\u5EAD\uFF09"
-    prefab: Tree01
-    position: {x: 0.85, y: 0, z: 12.75}
-    yaw: 150
-    scale: 0.9
-  - label: "\u91DD\u8449\u6A39\uFF08H1 \u4F4F\u5B8501\u306E\u5317\u306E\u5EAD\uFF09"
-    prefab: Conifer01
-    position: {x: 2.45, y: 0, z: 12.85}
-    yaw: 30
-    scale: 0.8
-  - label: "\u6A39\u6728\uFF08H4 \u306E\u6771\u306E\u5EAD\uFF09"
-    prefab: Tree01
-    position: {x: 19.3, y: 0, z: 0.95}
-    yaw: 90
-    scale: 0.9
-  - label: "\u82B1\u306E\u54B2\u304F\u6728\uFF08H4 \u306E\u6771\u306E\u5EAD\u30FB\u524D\uFF09"
-    prefab: BlossomTree01
-    position: {x: 19.35, y: 0, z: 2.35}
-    yaw: 300
-    scale: 0.85
-  - label: "\u82B1\u306E\u54B2\u304F\u6728\uFF08\u516C\u5712\u30FB\u5317\u897F\uFF09"
-    prefab: BlossomTree01
-    position: {x: 6.85, y: 0, z: 2.55}
-    yaw: 70
-    scale: 1
-  - label: "\u82B1\u306E\u54B2\u304F\u6728\uFF08\u516C\u5712\u30FB\u5357\u6771\uFF09"
-    prefab: BlossomTree01
-    position: {x: 8.25, y: 0, z: 2.3}
-    yaw: 160
-    scale: 0.9
-  - label: "\u6A39\u6728\uFF08\u516C\u5712\u30FB\u5357\u897F\uFF09"
-    prefab: StreetTree01
-    position: {x: 6.8, y: 0, z: 0.45}
-    yaw: 250
-    scale: 1
-  - label: "\u8857\u8DEF\u6A39\u306E\u6728\uFF08S4 \u306E\u88CF\u30FB\u5357\uFF09"
-    prefab: StreetTree01
-    position: {x: 11.72, y: 0, z: 9.7}
-    yaw: 15
-    scale: 1
-  - label: "\u8857\u8DEF\u6A39\u306E\u6728\uFF08S4 \u306E\u88CF\u30FB\u5317\uFF09"
-    prefab: StreetTree01
-    position: {x: 11.72, y: 0, z: 12.8}
-    yaw: 200
-    scale: 1
-  - label: "\u8857\u8DEF\u6A39\u306E\u6728\uFF08\u5DE5\u5834\u306E\u7A7A\u304D\u5730\u306E\u5317\u897F\u306E\u89D2\uFF09"
-    prefab: StreetTree01
-    position: {x: 15.6, y: 0, z: 13.05}
-    yaw: 80
-    scale: 1
-  - label: "\u8857\u8DEF\u6A39\u306E\u6728\uFF08\u5DE5\u5834\u306E\u7A7A\u304D\u5730\u306E\u5317\u6771\u306E\u89D2\uFF09"
-    prefab: StreetTree01
-    position: {x: 19.6, y: 0, z: 13.05}
-    yaw: 330
-    scale: 1
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u897F1\uFF09"
-    prefab: Conifer01
-    position: {x: -1.2, y: 0, z: 1.6}
-    yaw: 0
-    scale: 1
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u897F2\uFF09"
-    prefab: Tree01
-    position: {x: -1.4, y: 0, z: 8.4}
-    yaw: 30
-    scale: 1
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u897F3\uFF09"
-    prefab: Conifer01
-    position: {x: -0.9, y: 0, z: 11.2}
-    yaw: 60
-    scale: 0.9
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u897F4\uFF09"
-    prefab: Tree01
-    position: {x: -1.3, y: 0, z: 18.6}
-    yaw: 120
-    scale: 1
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u53171\uFF09"
-    prefab: Tree01
-    position: {x: 1.6, y: 0, z: 21.3}
-    yaw: 200
-    scale: 1
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u53172\uFF09"
-    prefab: Conifer01
-    position: {x: 8.6, y: 0, z: 21}
-    yaw: 0
-    scale: 1
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u53173\uFF09"
-    prefab: Tree01
-    position: {x: 10.9, y: 0, z: 21.4}
-    yaw: 80
-    scale: 0.9
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u53174\uFF09"
-    prefab: Conifer01
-    position: {x: 18.4, y: 0, z: 21.1}
-    yaw: 40
-    scale: 1
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u67711\uFF09"
-    prefab: Tree01
-    position: {x: 21.3, y: 0, z: 1.9}
-    yaw: 10
-    scale: 1
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u67712\uFF09"
-    prefab: Conifer01
-    position: {x: 21, y: 0, z: 8.5}
-    yaw: 70
-    scale: 0.9
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u67713\uFF09"
-    prefab: Tree01
-    position: {x: 21.4, y: 0, z: 11.2}
-    yaw: 260
-    scale: 1
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u67714\uFF09"
-    prefab: Conifer01
-    position: {x: 21.1, y: 0, z: 18.7}
-    yaw: 20
-    scale: 1
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u53571\uFF09"
-    prefab: Tree01
-    position: {x: 9.6, y: 0, z: -1.4}
-    yaw: 160
-    scale: 1
-  - label: "\u8857\u306E\u5916\u306E\u6728\uFF08\u53572\uFF09"
-    prefab: Conifer01
-    position: {x: 17.8, y: 0, z: -1.1}
-    yaw: 90
-    scale: 1
-  - label: "\u751F\u3051\u57A3\uFF08\u5317\u306E2\u8ED2\u306E\u5883\uFF09"
-    prefab: Hedge01
-    position: {x: 9.25, y: 0, z: 18.45}
-    yaw: 90
-    scale: 1
-  - label: "\u751F\u3051\u57A3\uFF08\u5317\u30FB\u6771\u306E\u5BB6\u306E\u8868\uFF09"
-    prefab: Hedge01
-    position: {x: 11.3, y: 0, z: 16.6}
-    yaw: 0
-    scale: 0.75
-  - label: "\u751F\u3051\u57A3\uFF08\u5317\u30FB\u6771\u306E\u5BB6\u306E\u8868\u30FB\u5DE6\uFF09"
-    prefab: Hedge01
-    position: {x: 9.75, y: 0, z: 16.6}
-    yaw: 0
-    scale: 0.4
-  - label: "\u751F\u3051\u57A3\uFF08\u82B1\u5C4B\u3068 H1 \u306E\u5883\uFF09"
-    prefab: Hedge01
-    position: {x: 1.15, y: 0, z: 9}
-    yaw: 0
-    scale: 1
-  - label: "\u751F\u3051\u57A3\uFF08H4 \u306E\u8868\u30FB\u5DE6\uFF09"
-    prefab: Hedge01
-    position: {x: 16.6, y: 0, z: 2.92}
-    yaw: 0
-    scale: 1
-  - label: "\u751F\u3051\u57A3\uFF08H4 \u306E\u8868\u30FB\u53F3\uFF09"
-    prefab: Hedge01
-    position: {x: 19.08, y: 0, z: 2.92}
-    yaw: 0
-    scale: 0.8
-  - label: "\u751F\u3051\u57A3\uFF08\u30A2\u30D1\u30FC\u30C8\u306E\u8868\u30FB\u5DE6\uFF09"
-    prefab: Hedge01
-    position: {x: 9.4, y: 0, z: 2.85}
-    yaw: 0
-    scale: 0.5
-  - label: "\u751F\u3051\u57A3\uFF08\u30A2\u30D1\u30FC\u30C8\u306E\u8868\u30FB\u53F3\uFF09"
-    prefab: Hedge01
-    position: {x: 11.3, y: 0, z: 2.85}
-    yaw: 0
-    scale: 0.65
-  - label: "\u690D\u3048\u8FBC\u307F\uFF08H3 \u306E\u7384\u95A2\u306E\u5DE6\uFF09"
-    prefab: Shrub01
-    position: {x: 0.85, y: 0, z: 17.78}
-    yaw: 0
-    scale: 1
-  - label: "\u690D\u3048\u8FBC\u307F\uFF08H1 \u8D64\u8336\u306E\u7384\u95A2\u306E\u5DE6\uFF09"
-    prefab: Shrub01
-    position: {x: 6.7, y: 0, z: 17}
-    yaw: 0
-    scale: 0.9
-  - label: "\u690D\u3048\u8FBC\u307F\uFF08H1 \u4F4F\u5B8501\u306E\u7384\u95A2\u306E\u5357\uFF09"
-    prefab: Shrub01
-    position: {x: 2.95, y: 0, z: 9.95}
-    yaw: 90
-    scale: 0.9
-  - label: "\u690D\u3048\u8FBC\u307F\uFF08H2 \u306E\u5BB6\u306E\u89D2\u30FB\u53F3\uFF09"
-    prefab: Shrub01
-    position: {x: 2.95, y: 0, z: 2.75}
-    yaw: 0
-    scale: 0.85
-  - label: "\u690D\u3048\u8FBC\u307F\uFF08H4 \u306E\u7384\u95A2\u306E\u5DE6\uFF09"
-    prefab: Shrub01
-    position: {x: 17.55, y: 0, z: 2.6}
-    yaw: 0
-    scale: 0.8
-  - label: "\u5EAD\u77F3\u30FB\u5CA9\uFF08\u516C\u5712\uFF09"
-    prefab: RockSet01
-    position: {x: 8.15, y: 0, z: 1.65}
-    yaw: 40
-    scale: 1
-  - label: "\u82B1\u58C7\u306E\u67A0\uFF08\u516C\u5712\u306E\u5C0F\u9053\u306E\u308F\u304D\uFF09"
-    prefab: FlowerBed01
-    position: {x: 7, y: 0, z: 1.45}
-    yaw: 90
-    scale: 1
-  - label: "\u82B1\u58C7\u306E\u67A0\uFF08\u516C\u5712\u306E\u5165\u53E3\uFF09"
-    prefab: FlowerBed01
-    position: {x: 8.25, y: 0, z: 2.85}
-    yaw: 0
-    scale: 0.8
-  - label: "\u5207\u308A\u682A\uFF08\u516C\u5712\u306E\u5357\u306E\u7AEF\uFF09"
-    prefab: Stump01
-    position: {x: 7.95, y: 0, z: 0.3}
-    yaw: 0
-    scale: 1
   - label: "\u9262\u690D\u3048\uFF08S3 \u306E\u5165\u53E3\u306E\u53F3\uFF09"
     prefab: Pot01
-    position: {x: 10.5, y: 0, z: 6.45}
+    position: {x: 11.00025, y: 0, z: 6.95025}
     yaw: 20
     scale: 1.1
   - label: "\u9262\u690D\u3048\uFF08S4 \u306E\u5165\u53E3\u306E\u308F\u304D\u3002\u99D0\u8ECA\u5834\u306E\u5E8A\u306E\u4E0A\uFF09"
     prefab: Pot01
-    position: {x: 8.02, y: 0.03125, z: 10.6}
+    position: {x: 8.395, y: 0.03125, z: 11.10025}
     yaw: 0
     scale: 1.1
-  - label: "\u5CA9\uFF08\u5009\u5EAB\u306E\u533A\u753B\u306E\u7AEF\uFF09"
+  - label: "\u5EAD\u77F3\u30FB\u5CA9\uFF08\u516C\u5712\uFF09"
     prefab: RockSet01
-    position: {x: 15.5, y: 0, z: 19.75}
-    yaw: 200
+    position: {x: 8.4, y: 0, z: 2.15}
+    yaw: 40
+    scale: 1
+  - label: "\u82B1\u58C7\u306E\u67A0\uFF08\u516C\u5712\u306E\u5C0F\u9053\u306E\u308F\u304D\uFF09"
+    prefab: FlowerBed01
+    position: {x: 7.25, y: 0, z: 1.95}
+    yaw: 90
+    scale: 1
+  - label: "\u82B1\u58C7\u306E\u67A0\uFF08\u516C\u5712\u306E\u5165\u53E3\uFF09"
+    prefab: FlowerBed01
+    position: {x: 8.5, y: 0, z: 3.35}
+    yaw: 0
     scale: 0.8
+  - label: "\u5207\u308A\u682A\uFF08\u516C\u5712\u306E\u5357\u306E\u7AEF\uFF09"
+    prefab: Stump01
+    position: {x: 8.2, y: 0, z: 0.8}
+    yaw: 0
+    scale: 1
+  - label: "\u82B1\u306E\u54B2\u304F\u6728\uFF08\u516C\u5712\u30FB\u5317\u897F\uFF09"
+    prefab: BlossomTree01
+    position: {x: 7.1, y: 0, z: 3.05}
+    yaw: 70
+    scale: 1
+  - label: "\u82B1\u306E\u54B2\u304F\u6728\uFF08\u516C\u5712\u30FB\u5357\u6771\uFF09"
+    prefab: BlossomTree01
+    position: {x: 8.75, y: 0, z: 2.8}
+    yaw: 160
+    scale: 0.9
+  - label: "\u6A39\u6728\uFF08\u516C\u5712\u30FB\u5357\u897F\uFF09"
+    prefab: StreetTree01
+    position: {x: 7.05, y: 0, z: 0.95}
+    yaw: 250
+    scale: 1
+  - label: "\u6A39\u6728\uFF08\u516C\u5712\u30FB\u5357\uFF09"
+    prefab: Tree01
+    position: {x: 8.85, y: 0, z: 0.4}
+    yaw: 120
+    scale: 0.9
+  - label: "\u8857\u8DEF\u6A39\u306E\u6728\uFF08S4 \u306E\u88CF\u30FB\u5357\uFF09"
+    prefab: StreetTree01
+    position: {x: 12.47, y: 0, z: 10.2}
+    yaw: 15
+    scale: 1
+  - label: "\u8857\u8DEF\u6A39\u306E\u6728\uFF08S4 \u306E\u88CF\u30FB\u5317\uFF09"
+    prefab: StreetTree01
+    position: {x: 12.47, y: 0, z: 13.3}
+    yaw: 200
+    scale: 1
+  - label: "\u8857\u8DEF\u6A39\u306E\u6728\uFF08\u5E97\u306E\u533A\u753B\u306E\u88CF\u30FB\u897F\uFF09"
+    prefab: StreetTree01
+    position: {x: 16.45, y: 0, z: 10.35}
+    yaw: 60
+    scale: 1
+  - label: "\u82B1\u306E\u54B2\u304F\u6728\uFF08\u5E97\u306E\u533A\u753B\u306E\u5317\u306E\u5E83\u5834\uFF09"
+    prefab: BlossomTree01
+    position: {x: 20.95, y: 0, z: 12.2}
+    yaw: 110
+    scale: 0.85
+  - label: "\u8857\u8DEF\u6A39\u306E\u6728\uFF08\u5DE5\u5834\u306E\u7A7A\u304D\u5730\u306E\u5317\u897F\u306E\u89D2\uFF09"
+    prefab: StreetTree01
+    position: {x: 25.5, y: 0, z: 13.5}
+    yaw: 80
+    scale: 1
+  - label: "\u8857\u8DEF\u6A39\u306E\u6728\uFF08\u5DE5\u5834\u306E\u7A7A\u304D\u5730\u306E\u5317\u6771\u306E\u89D2\uFF09"
+    prefab: StreetTree01
+    position: {x: 29.5, y: 0, z: 13.5}
+    yaw: 330
+    scale: 1
+  - label: "\u5EAD\u306E\u6728\uFF08C2R1\uFF09"
+    prefab: Tree01
+    position: {x: 6.875, y: 0, z: 29.375}
+    yaw: 0
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C2R1\uFF09"
+    prefab: BlossomTree01
+    position: {x: 12.625, y: 0, z: 29.375}
+    yaw: 67
+    scale: 0.85
+  - label: "\u5EAD\u306E\u6728\uFF08C2R1\uFF09"
+    prefab: StreetTree01
+    position: {x: 9.625, y: 0, z: 29.375}
+    yaw: 134
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C2R1\uFF09"
+    prefab: Conifer01
+    position: {x: 7.875, y: 0, z: 29.375}
+    yaw: 201
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C3R1\uFF09"
+    prefab: Tree01
+    position: {x: 16.25, y: 0, z: 29.375}
+    yaw: 268
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C3R1\uFF09"
+    prefab: BlossomTree01
+    position: {x: 18, y: 0, z: 29.375}
+    yaw: 335
+    scale: 0.85
+  - label: "\u5EAD\u306E\u6728\uFF08C3R1\uFF09"
+    prefab: StreetTree01
+    position: {x: 19, y: 0, z: 29.375}
+    yaw: 42
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C3R1\uFF09"
+    prefab: Conifer01
+    position: {x: 20, y: 0, z: 29.375}
+    yaw: 109
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C2R2\uFF09"
+    prefab: Tree01
+    position: {x: 12.625, y: 0, z: 19.75}
+    yaw: 176
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C2R2\uFF09"
+    prefab: BlossomTree01
+    position: {x: 9.875, y: 0, z: 19.75}
+    yaw: 243
+    scale: 0.85
+  - label: "\u5EAD\u306E\u6728\uFF08C2R2\uFF09"
+    prefab: StreetTree01
+    position: {x: 10.875, y: 0, z: 19.75}
+    yaw: 310
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C3R2\uFF09"
+    prefab: Conifer01
+    position: {x: 16.25, y: 0, z: 22.25}
+    yaw: 17
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C3R2\uFF09"
+    prefab: Tree01
+    position: {x: 17.5, y: 0, z: 21}
+    yaw: 84
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C3R2\uFF09"
+    prefab: BlossomTree01
+    position: {x: 17.75, y: 0, z: 22.5}
+    yaw: 151
+    scale: 0.85
+  - label: "\u5EAD\u306E\u6728\uFF08C3R2\uFF09"
+    prefab: StreetTree01
+    position: {x: 16.25, y: 0, z: 20.75}
+    yaw: 218
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C3R2\uFF09"
+    prefab: Conifer01
+    position: {x: 16.75, y: 0, z: 21.5}
+    yaw: 285
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C1R3\uFF09"
+    prefab: Tree01
+    position: {x: 0.25, y: 0, z: 9.875}
+    yaw: 352
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C1R3\uFF09"
+    prefab: BlossomTree01
+    position: {x: 3.25, y: 0, z: 9.875}
+    yaw: 59
+    scale: 0.85
+  - label: "\u5EAD\u306E\u6728\uFF08C1R3\uFF09"
+    prefab: StreetTree01
+    position: {x: 1.25, y: 0, z: 9.875}
+    yaw: 126
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C1R4\uFF09"
+    prefab: Conifer01
+    position: {x: 0.25, y: 0, z: 0.25}
+    yaw: 193
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C1R4\uFF09"
+    prefab: Tree01
+    position: {x: 3.25, y: 0, z: 0.25}
+    yaw: 260
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C3R4\uFF09"
+    prefab: BlossomTree01
+    position: {x: 16.25, y: 0, z: 0.25}
+    yaw: 327
+    scale: 0.85
+  - label: "\u5EAD\u306E\u6728\uFF08C3R4\uFF09"
+    prefab: StreetTree01
+    position: {x: 18, y: 0, z: 0.25}
+    yaw: 34
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C3R4\uFF09"
+    prefab: Conifer01
+    position: {x: 19, y: 0, z: 0.25}
+    yaw: 101
+    scale: 0.9
+  - label: "\u5EAD\u306E\u6728\uFF08C3R4\uFF09"
+    prefab: Tree01
+    position: {x: 20, y: 0, z: 0.25}
+    yaw: 168
+    scale: 0.9
+  - label: "\u690D\u3048\u8FBC\u307F\uFF08H3 L\u5B57\u306E2\u968E\u5EFA\u3066 \u306E\u8868\u306E\u89D2\uFF09"
+    prefab: Shrub01
+    position: {x: 3.148125, y: 0, z: 26.285}
+    yaw: 0
+    scale: 0.8
+  - label: "\u690D\u3048\u8FBC\u307F\uFF08H1 \u4F4F\u5B8501 \u306E\u8868\u306E\u89D2\uFF09"
+    prefab: Shrub01
+    position: {x: 12.215833, y: 0, z: 26.285}
+    yaw: 0
+    scale: 0.8
+  - label: "\u690D\u3048\u8FBC\u307F\uFF08H1 \u4F4F\u5B8501 \u306E\u8868\u306E\u89D2\uFF09"
+    prefab: Shrub01
+    position: {x: 21.66375, y: 0, z: 26.235}
+    yaw: 0
+    scale: 0.8
+  - label: "\u690D\u3048\u8FBC\u307F\uFF08H2 \u5E73\u5C4B \u306E\u8868\u306E\u89D2\uFF09"
+    prefab: Shrub01
+    position: {x: 0.47687477, y: 0, z: 22.84}
+    yaw: 0
+    scale: 0.8
+  - label: "\u690D\u3048\u8FBC\u307F\uFF08H4 \u30E2\u30C0\u30F3\u306A\u5BB6 \u306E\u8868\u306E\u89D2\uFF09"
+    prefab: Shrub01
+    position: {x: 12.372083, y: 0, z: 17.16}
+    yaw: 0
+    scale: 0.8
+  - label: "\u690D\u3048\u8FBC\u307F\uFF08S5 \u30A2\u30D1\u30FC\u30C8 \u306E\u8868\u306E\u89D2\uFF09"
+    prefab: Shrub01
+    position: {x: 12.455416, y: 0, z: 22.84}
+    yaw: 0
+    scale: 0.8
+  - label: "\u690D\u3048\u8FBC\u307F\uFF08H2 \u5E73\u5C4B \u306E\u8868\u306E\u89D2\uFF09"
+    prefab: Shrub01
+    position: {x: 21.590832, y: 0, z: 17.16}
+    yaw: 0
+    scale: 0.8
+  - label: "\u690D\u3048\u8FBC\u307F\uFF08H1 \u4F4F\u5B8501 \u306E\u8868\u306E\u89D2\uFF09"
+    prefab: Shrub01
+    position: {x: 2.773125, y: 0, z: 6.7850003}
+    yaw: 0
+    scale: 0.8
+  - label: "\u690D\u3048\u8FBC\u307F\uFF08H2 \u5E73\u5C4B \u306E\u8868\u306E\u89D2\uFF09"
+    prefab: Shrub01
+    position: {x: 0.47687477, y: 0, z: 3.34}
+    yaw: 0
+    scale: 0.8
+  - label: "\u690D\u3048\u8FBC\u307F\uFF08H4 \u30E2\u30C0\u30F3\u306A\u5BB6 \u306E\u8868\u306E\u89D2\uFF09"
+    prefab: Shrub01
+    position: {x: 16.419584, y: 0, z: 3.34}
+    yaw: 0
+    scale: 0.8
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF081\uFF09"
+    prefab: Tree01
+    position: {x: 1.5, y: 0, z: -1.3}
+    yaw: 53
+    scale: 1
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF082\uFF09"
+    prefab: Conifer01
+    position: {x: 2.7, y: 0, z: 30.925}
+    yaw: 106
+    scale: 1
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF083\uFF09"
+    prefab: Tree01
+    position: {x: 8.7, y: 0, z: -1.3}
+    yaw: 159
+    scale: 0.9
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF084\uFF09"
+    prefab: Conifer01
+    position: {x: 9.9, y: 0, z: 30.925}
+    yaw: 212
+    scale: 1
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF085\uFF09"
+    prefab: Tree01
+    position: {x: 17.1, y: 0, z: 30.925}
+    yaw: 265
+    scale: 1
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF086\uFF09"
+    prefab: Conifer01
+    position: {x: 19.5, y: 0, z: -1.3}
+    yaw: 318
+    scale: 0.9
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF087\uFF09"
+    prefab: Tree01
+    position: {x: 20.7, y: 0, z: 30.925}
+    yaw: 11
+    scale: 1
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF088\uFF09"
+    prefab: Conifer01
+    position: {x: 26.7, y: 0, z: -1.3}
+    yaw: 64
+    scale: 1
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF089\uFF09"
+    prefab: Tree01
+    position: {x: 27.900002, y: 0, z: 30.925}
+    yaw: 117
+    scale: 0.9
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF0810\uFF09"
+    prefab: Conifer01
+    position: {x: -1.3, y: 0, z: 1.8}
+    yaw: 170
+    scale: 1
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF0811\uFF09"
+    prefab: Tree01
+    position: {x: -1.3, y: 0, z: 9}
+    yaw: 223
+    scale: 1
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF0812\uFF09"
+    prefab: Conifer01
+    position: {x: 31.175, y: 0, z: 10.2}
+    yaw: 276
+    scale: 0.9
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF0813\uFF09"
+    prefab: Tree01
+    position: {x: -1.3, y: 0, z: 12.6}
+    yaw: 329
+    scale: 1
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF0814\uFF09"
+    prefab: Conifer01
+    position: {x: -1.3, y: 0, z: 19.800001}
+    yaw: 22
+    scale: 1
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF0815\uFF09"
+    prefab: Tree01
+    position: {x: 31.175, y: 0, z: 21.000002}
+    yaw: 75
+    scale: 0.9
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF0816\uFF09"
+    prefab: Conifer01
+    position: {x: -1.3, y: 0, z: 27.000002}
+    yaw: 128
+    scale: 1
+  - label: "\u8857\u306E\u5916\u306E\u6728\uFF0817\uFF09"
+    prefab: Tree01
+    position: {x: 31.175, y: 0, z: 28.200003}
+    yaw: 181
+    scale: 1
   patches:
   - label: "\u82B1\u58C7\u306E\u82B1\uFF08\u30AB\u30D5\u30A7\u306E\u30C6\u30E9\u30B9\u306E\u7AEF\uFF09"
     kind: 3
-    center: {x: 8.3125, y: 6.25}
+    center: {x: 8.5625, y: 6.75}
     box: {x: 0.76, y: 0.09}
     radius: 0.2
     yaw: 0
@@ -312,7 +402,7 @@ MonoBehaviour:
     seed: 21
   - label: "\u82B1\u58C7\u306E\u82B1\uFF08\u30AB\u30D5\u30A7\u306E\u6A2A\uFF09"
     kind: 3
-    center: {x: 6.28125, y: 7.21875}
+    center: {x: 6.53125, y: 7.71875}
     box: {x: 0.09, y: 0.76}
     radius: 0.2
     yaw: 0
@@ -328,7 +418,7 @@ MonoBehaviour:
     seed: 22
   - label: "\u9262\u690D\u30481\u306E\u82B1"
     kind: 0
-    center: {x: 6.5225, y: 6.5525}
+    center: {x: 6.7725, y: 7.0525}
     box: {x: 0, y: 0}
     radius: 0.02
     yaw: 0
@@ -344,7 +434,7 @@ MonoBehaviour:
     seed: 31
   - label: "\u9262\u690D\u30482\u306E\u82B1"
     kind: 0
-    center: {x: 7.0425, y: 6.5625}
+    center: {x: 7.2925, y: 7.0625}
     box: {x: 0, y: 0}
     radius: 0.015
     yaw: 0
@@ -360,7 +450,7 @@ MonoBehaviour:
     seed: 32
   - label: "\u9262\u690D\u30483\u306E\u8349"
     kind: 2
-    center: {x: 6.2725, y: 7.6875}
+    center: {x: 6.5225, y: 8.1875}
     box: {x: 0, y: 0}
     radius: 0.01
     yaw: 0
@@ -372,7 +462,7 @@ MonoBehaviour:
     seed: 33
   - label: "\u9262\u690D\u30484\u306E\u82B1"
     kind: 0
-    center: {x: 9.52, y: 6.4}
+    center: {x: 9.77, y: 6.9}
     box: {x: 0, y: 0}
     radius: 0.02
     yaw: 0
@@ -388,7 +478,7 @@ MonoBehaviour:
     seed: 34
   - label: "\u9262\u690D\u3048\uFF08S3\uFF09\u306E\u82B1"
     kind: 0
-    center: {x: 10.5, y: 6.45}
+    center: {x: 11.00025, y: 6.95025}
     box: {x: 0, y: 0}
     radius: 0.02
     yaw: 0
@@ -404,7 +494,7 @@ MonoBehaviour:
     seed: 35
   - label: "\u9262\u690D\u3048\uFF08S4\uFF09\u306E\u8349"
     kind: 2
-    center: {x: 8.02, y: 10.6}
+    center: {x: 8.395, y: 11.10025}
     box: {x: 0, y: 0}
     radius: 0.01
     yaw: 0
@@ -416,7 +506,7 @@ MonoBehaviour:
     seed: 36
   - label: "\u82B1\u58C7\u306E\u82B1\uFF08\u516C\u5712\u306E\u5C0F\u9053\u306E\u308F\u304D\uFF09"
     kind: 3
-    center: {x: 7, y: 1.45}
+    center: {x: 7.25, y: 1.95}
     box: {x: 0.09, y: 0.76}
     radius: 0.2
     yaw: 0
@@ -432,7 +522,7 @@ MonoBehaviour:
     seed: 51
   - label: "\u82B1\u58C7\u306E\u82B1\uFF08\u516C\u5712\u306E\u5165\u53E3\uFF09"
     kind: 3
-    center: {x: 8.25, y: 2.85}
+    center: {x: 8.5, y: 3.35}
     box: {x: 0.6, y: 0.07}
     radius: 0.2
     yaw: 0
@@ -448,7 +538,7 @@ MonoBehaviour:
     seed: 52
   - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u516C\u5712\u306E\u5CA9\u306E\u307E\u308F\u308A\uFF09"
     kind: 1
-    center: {x: 8.3, y: 1.75}
+    center: {x: 8.55, y: 2.25}
     box: {x: 0, y: 0}
     radius: 0.25
     yaw: 0
@@ -464,7 +554,7 @@ MonoBehaviour:
     seed: 53
   - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u516C\u5712\u306E\u5357\u6771\u306E\u89D2\uFF09"
     kind: 1
-    center: {x: 8.45, y: 0.2}
+    center: {x: 9.5, y: 0.25}
     box: {x: 0, y: 0}
     radius: 0.18
     yaw: 0
@@ -478,121 +568,9 @@ MonoBehaviour:
     scaleRange: {x: 0.9, y: 1.1}
     even: 0
     seed: 54
-  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H3\uFF09"
-    kind: 0
-    center: {x: 0.85, y: 16.85}
-    box: {x: 0, y: 0}
-    radius: 0.18
-    yaw: 0
-    count: 7
-    variantWeights:
-    - 1
-    - 1
-    - 1
-    - 0
-    baseHeight: 0
-    scaleRange: {x: 0.9, y: 1.1}
-    even: 0
-    seed: 61
-  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H1 \u8D64\u8336\uFF09"
-    kind: 0
-    center: {x: 8, y: 16.85}
-    box: {x: 0, y: 0}
-    radius: 0.2
-    yaw: 0
-    count: 7
-    variantWeights:
-    - 0
-    - 1
-    - 1
-    - 1
-    baseHeight: 0
-    scaleRange: {x: 0.9, y: 1.1}
-    even: 0
-    seed: 62
-  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H1 \u4F4F\u5B8501\uFF09"
-    kind: 0
-    center: {x: 2.98, y: 11.4}
-    box: {x: 0, y: 0}
-    radius: 0.16
-    yaw: 0
-    count: 6
-    variantWeights:
-    - 1
-    - 0
-    - 1
-    - 1
-    baseHeight: 0
-    scaleRange: {x: 0.9, y: 1.1}
-    even: 0
-    seed: 63
-  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H2\uFF09"
-    kind: 0
-    center: {x: 0.6, y: 2.8}
-    box: {x: 0, y: 0}
-    radius: 0.14
-    yaw: 0
-    count: 5
-    variantWeights:
-    - 1
-    - 1
-    - 0
-    - 1
-    baseHeight: 0
-    scaleRange: {x: 0.9, y: 1.1}
-    even: 0
-    seed: 64
-  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H4\uFF09"
-    kind: 0
-    center: {x: 18.7, y: 2.65}
-    box: {x: 0, y: 0}
-    radius: 0.16
-    yaw: 0
-    count: 5
-    variantWeights:
-    - 0
-    - 1
-    - 1
-    - 0
-    baseHeight: 0
-    scaleRange: {x: 0.9, y: 1.1}
-    even: 0
-    seed: 65
-  - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u82B1\u5C4B\u306E\u897F\u306E\u5EAD\u306E\u9685\uFF09"
-    kind: 1
-    center: {x: 0.25, y: 6.45}
-    box: {x: 0, y: 0}
-    radius: 0.2
-    yaw: 0
-    count: 5
-    variantWeights:
-    - 0.5
-    - 1
-    - 1
-    - 0.5
-    baseHeight: 0
-    scaleRange: {x: 0.9, y: 1.1}
-    even: 0
-    seed: 71
-  - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08H4 \u306E\u6771\u306E\u5EAD\u306E\u9685\uFF09"
-    kind: 1
-    center: {x: 19.75, y: 0.3}
-    box: {x: 0, y: 0}
-    radius: 0.2
-    yaw: 0
-    count: 5
-    variantWeights:
-    - 1
-    - 0.5
-    - 1
-    - 1
-    baseHeight: 0
-    scaleRange: {x: 0.9, y: 1.1}
-    even: 0
-    seed: 72
   - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u8857\u306E\u5916\u30FB\u5357\uFF09"
     kind: 1
-    center: {x: 10.6, y: -0.9}
+    center: {x: 12.6, y: -0.9}
     box: {x: 0, y: 0}
     radius: 0.3
     yaw: 0
@@ -608,7 +586,7 @@ MonoBehaviour:
     seed: 73
   - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u8857\u306E\u5916\u30FB\u897F\uFF09"
     kind: 1
-    center: {x: -0.8, y: 9.7}
+    center: {x: -0.8, y: 12.2}
     box: {x: 0, y: 0}
     radius: 0.3
     yaw: 0
@@ -622,6 +600,342 @@ MonoBehaviour:
     scaleRange: {x: 0.9, y: 1.1}
     even: 0
     seed: 74
+  - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u5DE5\u5834\u306E\u5217\u306E\u6771\u306E\u5916\uFF09"
+    kind: 1
+    center: {x: 30.675, y: 15.4}
+    box: {x: 0, y: 0}
+    radius: 0.3
+    yaw: 0
+    count: 6
+    variantWeights:
+    - 1
+    - 1
+    - 0.5
+    - 0.5
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 75
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H3 L\u5B57\u306E2\u968E\u5EFA\u3066\u30FBC1R1\uFF09"
+    kind: 0
+    center: {x: 1, y: 26.325}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 1
+    - 1
+    - 0
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 61
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H1 \u4F4F\u5B8501\u30FBC2R1\uFF09"
+    kind: 0
+    center: {x: 7.432291, y: 26.325}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 0
+    - 1
+    - 1
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 62
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H1 \u4F4F\u5B8501\u30FBC2R1\uFF09"
+    kind: 0
+    center: {x: 10.317708, y: 26.325}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 0
+    - 1
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 63
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08S5 \u30A2\u30D1\u30FC\u30C8\u30FBC3R1\uFF09"
+    kind: 0
+    center: {x: 18.3125, y: 26.325}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 1
+    - 0
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 64
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H1 \u4F4F\u5B8501\u30FBC3R1\uFF09"
+    kind: 0
+    center: {x: 19.765625, y: 26.325}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 1
+    - 1
+    - 0
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 65
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H1 \u4F4F\u5B8501\u30FBC1R2\uFF09"
+    kind: 0
+    center: {x: 0.875, y: 17.2}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 0
+    - 1
+    - 1
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 66
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H2 \u5E73\u5C4B\u30FBC1R2\uFF09"
+    kind: 0
+    center: {x: 2.375, y: 22.8}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 0
+    - 1
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 67
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H1 \u4F4F\u5B8501\u30FBC2R2\uFF09"
+    kind: 0
+    center: {x: 7.276041, y: 17.2}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 1
+    - 0
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 68
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H4 \u30E2\u30C0\u30F3\u306A\u5BB6\u30FBC2R2\uFF09"
+    kind: 0
+    center: {x: 9.833333, y: 17.2}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 1
+    - 1
+    - 0
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 69
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H1 \u4F4F\u5B8501\u30FBC2R2\uFF09"
+    kind: 0
+    center: {x: 8.942708, y: 22.8}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 0
+    - 1
+    - 1
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 70
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08S5 \u30A2\u30D1\u30FC\u30C8\u30FBC2R2\uFF09"
+    kind: 0
+    center: {x: 10.479166, y: 22.8}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 0
+    - 1
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 71
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H1 \u4F4F\u5B8501\u30FBC3R2\uFF09"
+    kind: 0
+    center: {x: 16.557291, y: 17.2}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 1
+    - 0
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 72
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H2 \u5E73\u5C4B\u30FBC3R2\uFF09"
+    kind: 0
+    center: {x: 19.692707, y: 17.2}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 1
+    - 1
+    - 0
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 73
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08S5 \u30A2\u30D1\u30FC\u30C8\u30FBC3R2\uFF09"
+    kind: 0
+    center: {x: 19.59375, y: 22.8}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 0
+    - 1
+    - 1
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 74
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H1 \u4F4F\u5B8501\u30FBC1R3\uFF09"
+    kind: 0
+    center: {x: 0.875, y: 6.825}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 0
+    - 1
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 75
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H3 L\u5B57\u306E\u8272\u9055\u3044\u30FBC1R3\uFF09"
+    kind: 0
+    center: {x: 2.5, y: 13.675}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 1
+    - 0
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 76
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H2 \u5E73\u5C4B\u30FBC1R4\uFF09"
+    kind: 0
+    center: {x: 2.375, y: 3.3}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 1
+    - 1
+    - 0
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 77
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08S5 \u30A2\u30D1\u30FC\u30C8\u30FBC2R4\uFF09"
+    kind: 0
+    center: {x: 10.46875, y: 3.3}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 0
+    - 1
+    - 1
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 78
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H4 \u30E2\u30C0\u30F3\u306A\u5BB6\u30FBC3R4\uFF09"
+    kind: 0
+    center: {x: 18.958334, y: 3.3}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 0
+    - 1
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 79
+  - label: "\u524D\u5EAD\u306E\u82B1\uFF08H1 \u4F4F\u5B8501\u30FBC3R4\uFF09"
+    kind: 0
+    center: {x: 21.432293, y: 3.3}
+    box: {x: 0, y: 0}
+    radius: 0.14
+    yaw: 0
+    count: 5
+    variantWeights:
+    - 1
+    - 1
+    - 0
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    even: 0
+    seed: 80
   flowerMaterial: {fileID: 2100000, guid: 11c177019b607c94bb04a61c67918c95, type: 2}
   flowerLargeMaterial: {fileID: 2100000, guid: 7d888ff47ac418c438d6e4b662cec4ea, type: 2}
   tallGrassMaterial: {fileID: 2100000, guid: 63348d6d0224ad14b959fa84cb2bda85, type: 2}

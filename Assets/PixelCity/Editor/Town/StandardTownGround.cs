@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
-using L = PixelCity.EditorTools.StandardTownLayout;
+using T = PixelCity.EditorTools.TownLayoutBase;
 
 namespace PixelCity.EditorTools
 {
@@ -14,16 +14,17 @@ namespace PixelCity.EditorTools
     /// </summary>
     public static class StandardTownGround
     {
-        public const float MinX = -45f, MaxX = 65f, MinZ = -45f, MaxZ = 65f;
+        // 2026-12-08 まとめ作業 塊B：街ごとの配置（TownLayoutBase）を受け取るようにした（13棟の街と32棟の街の両方を作るため）
         const float CurbHeight = 0.03125f;
         const int CurbSideTopRow = 0, CurbTopNearRow = -4; // TownGroundBuilder と同じ
         const int Grass = 0, Sidewalk = 1, Road = 2, Curb = 3, Paving = 4, Concrete = 5;
-        public const string GroundPrefab = PixelAssetUtil.PrefabFolder + "/StandardTownGround.prefab";
-        public const string LinesPrefab = PixelAssetUtil.PrefabFolder + "/StandardTownRoadLines.prefab";
+        public static string GroundPrefab(TownLayoutBase L) => $"{PixelAssetUtil.PrefabFolder}/{L.Prefix}Ground.prefab";
+        public static string LinesPrefab(TownLayoutBase L) => $"{PixelAssetUtil.PrefabFolder}/{L.Prefix}RoadLines.prefab";
 
-        public static void Build()
+        public static void Build(TownLayoutBase L)
         {
             LabPropsBuilder.EnsureMaterials();
+            float MinX = L.GroundMin.x, MaxX = L.GroundMax.x, MinZ = L.GroundMin.y, MaxZ = L.GroundMax.y;
             Material Mat(string n) => AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{n}.mat");
             var materials = new[]
             {
@@ -34,22 +35,22 @@ namespace PixelCity.EditorTools
             for (int i = 0; i < materials.Length; i++) b.SetUvScale(i, PixelAssetUtil.UvScaleFor(materials[i]));
 
             // 縁石の面（車道の側）の座標：道路の中心 ±1
-            var xs = new List<float> { MinX }; foreach (var x in L.RoadX) { xs.Add(x - L.HalfLane); xs.Add(x + L.HalfLane); } xs.Add(MaxX);
-            var zs = new List<float> { MinZ }; foreach (var z in L.RoadZ) { zs.Add(z - L.HalfLane); zs.Add(z + L.HalfLane); } zs.Add(MaxZ);
+            var xs = new List<float> { MinX }; foreach (var x in L.RoadX) { xs.Add(x - T.HalfLane); xs.Add(x + T.HalfLane); } xs.Add(MaxX);
+            var zs = new List<float> { MinZ }; foreach (var z in L.RoadZ) { zs.Add(z - T.HalfLane); zs.Add(z + T.HalfLane); } zs.Add(MaxZ);
             // 車道：東西の道路は全長、南北の道路は東西の道路のあいだだけ（重ねない）
-            foreach (var z in L.RoadZ) AddTop(b, Road, MinX, MaxX, z - L.HalfLane, z + L.HalfLane, -CurbHeight);
+            foreach (var z in L.RoadZ) AddTop(b, Road, MinX, MaxX, z - T.HalfLane, z + T.HalfLane, -CurbHeight);
             foreach (var x in L.RoadX)
-                for (int j = 0; j + 1 < zs.Count; j += 2) AddTop(b, Road, x - L.HalfLane, x + L.HalfLane, zs[j], zs[j + 1], -CurbHeight);
+                for (int j = 0; j + 1 < zs.Count; j += 2) AddTop(b, Road, x - T.HalfLane, x + T.HalfLane, zs[j], zs[j + 1], -CurbHeight);
             // 升（3×3）
             for (int i = 0; i + 1 < xs.Count; i += 2)
                 for (int j = 0; j + 1 < zs.Count; j += 2)
                     BuildCell(b, xs[i], xs[i + 1], zs[j], zs[j + 1], j > 0, j + 2 < zs.Count, i > 0, i + 2 < xs.Count);
             // 舗装（地面の1ドット上）
             foreach (var p in L.Paves())
-                AddTop(b, p.kind == L.PaveKind.Paving ? Paving : Concrete, p.rect.xMin, p.rect.xMax, p.rect.yMin, p.rect.yMax, L.Dot);
+                AddTop(b, p.kind == T.PaveKind.Paving ? Paving : Concrete, p.rect.xMin, p.rect.xMax, p.rect.yMin, p.rect.yMax, T.Dot);
 
-            var mesh = PixelAssetUtil.SaveMesh(b, $"{PixelAssetUtil.ModelFolder}/StandardTownGround_Mesh.asset");
-            PixelAssetUtil.SavePrefab(GroundPrefab, mesh, materials);
+            var mesh = PixelAssetUtil.SaveMesh(b, $"{PixelAssetUtil.ModelFolder}/{L.Prefix}Ground_Mesh.asset");
+            PixelAssetUtil.SavePrefab(GroundPrefab(L), mesh, materials);
         }
 
         static void AddTop(PixelMeshBuilder b, int sub, float x0, float x1, float z0, float z1, float y)
@@ -64,7 +65,7 @@ namespace PixelCity.EditorTools
         /// </summary>
         static void BuildCell(PixelMeshBuilder b, float x0, float x1, float z0, float z1, bool roadS, bool roadN, bool roadW, bool roadE)
         {
-            float cw = L.Curb, side = L.Side, dot = L.Dot;
+            float cw = T.Curb, side = T.Side, dot = T.Dot;
             float vRoad = CurbTopNearRow * dot, vWalk = vRoad - cw, side0 = CurbSideTopRow * dot - CurbHeight;
             // 芝生
             AddTop(b, Grass, x0 + (roadW ? side : 0f), x1 - (roadE ? side : 0f), z0 + (roadS ? side : 0f), z1 - (roadN ? side : 0f), 0f);
@@ -77,7 +78,7 @@ namespace PixelCity.EditorTools
                 float a0 = x0 + (roadW ? cw : 0f), a1 = x1 - (roadE ? cw : 0f);
                 Vector3 W(float x, float d, float y = 0f) => new Vector3(x, y, zc + dir * d);
                 b.AddQuad(Sidewalk, W(a0, cw), W(a0, side), W(a1, side), W(a1, cw),
-                    new Vector2(us * a0, 0f), new Vector2(us * a0, L.Walk), new Vector2(us * a1, L.Walk), new Vector2(us * a1, 0f), Vector3.up);
+                    new Vector2(us * a0, 0f), new Vector2(us * a0, T.Walk), new Vector2(us * a1, T.Walk), new Vector2(us * a1, 0f), Vector3.up);
                 b.AddQuad(Curb, W(x0, 0f), W(x0, cw), W(x1, cw), W(x1, 0f),
                     new Vector2(us * x0, vRoad), new Vector2(us * x0, vWalk), new Vector2(us * x1, vWalk), new Vector2(us * x1, vRoad), Vector3.up);
                 b.AddQuad(Curb, W(x0, 0f, -CurbHeight), W(x0, 0f, 0f), W(x1, 0f, 0f), W(x1, 0f, -CurbHeight),
@@ -94,7 +95,7 @@ namespace PixelCity.EditorTools
                 float cz0 = z0 + (roadS ? cw : 0f), cz1 = z1 - (roadN ? cw : 0f);
                 Vector3 W(float d, float z, float y = 0f) => new Vector3(xc + dir * d, y, z);
                 b.AddQuad(Sidewalk, W(cw, wz0), W(side, wz0), W(side, wz1), W(cw, wz1),
-                    new Vector2(us * wz0, 0f), new Vector2(us * wz0, L.Walk), new Vector2(us * wz1, L.Walk), new Vector2(us * wz1, 0f), Vector3.up);
+                    new Vector2(us * wz0, 0f), new Vector2(us * wz0, T.Walk), new Vector2(us * wz1, T.Walk), new Vector2(us * wz1, 0f), Vector3.up);
                 b.AddQuad(Curb, W(0f, cz0), W(cw, cz0), W(cw, cz1), W(0f, cz1),
                     new Vector2(us * cz0, vRoad), new Vector2(us * cz0, vWalk), new Vector2(us * cz1, vWalk), new Vector2(us * cz1, vRoad), Vector3.up);
                 b.AddQuad(Curb, W(0f, z0, -CurbHeight), W(0f, z0, 0f), W(0f, z1, 0f), W(0f, z1, -CurbHeight),
@@ -104,26 +105,26 @@ namespace PixelCity.EditorTools
         }
 
         // ---- 道路の線 ----
-        public static void BuildRoadLines()
+        public static void BuildRoadLines(TownLayoutBase L)
         {
             var paint = PixelAssetUtil.EnsureLitMaterial("M_RoadPaint", "road_paint_01.png");
+            float MinX = L.GroundMin.x, MaxX = L.GroundMax.x, MinZ = L.GroundMin.y, MaxZ = L.GroundMax.y;
             var b = new PixelMeshBuilder(1);
             b.SetUvScale(0, PixelAssetUtil.UvScaleFor(paint));
-            float y = -CurbHeight + L.Dot;
+            float y = -CurbHeight + T.Dot;
             float stripe = TownGroundBuilder.Stripe, stop = TownGroundBuilder.StopWidth, line = TownGroundBuilder.LineWidth;
             float dash = TownGroundBuilder.DashLen, gap = TownGroundBuilder.DashGap;
             void Rect(float x0, float x1, float z0, float z1) => AddTop(b, 0, x0, x1, z0, z1, y);
-            var sig = L.SignalCrossing;
             foreach (var cx in L.RoadX)
                 foreach (var cz in L.RoadZ)
                 {
-                    float xE = cx + L.HalfLane, xW = cx - L.HalfLane, zN = cz + L.HalfLane, zS = cz - L.HalfLane;
-                    float cwE0 = xE + L.Curb, cwE1 = cwE0 + L.Walk, cwW1 = xW - L.Curb, cwW0 = cwW1 - L.Walk;
-                    float cwN0 = zN + L.Curb, cwN1 = cwN0 + L.Walk, cwS1 = zS - L.Curb, cwS0 = cwS1 - L.Walk;
+                    float xE = cx + T.HalfLane, xW = cx - T.HalfLane, zN = cz + T.HalfLane, zS = cz - T.HalfLane;
+                    float cwE0 = xE + T.Curb, cwE1 = cwE0 + T.Walk, cwW1 = xW - T.Curb, cwW0 = cwW1 - T.Walk;
+                    float cwN0 = zN + T.Curb, cwN1 = cwN0 + T.Walk, cwS1 = zS - T.Curb, cwS0 = cwS1 - T.Walk;
                     // 横断歩道（4つの口）
                     for (float z = zS + stripe * 0.5f; z + stripe <= zN + 1e-4f; z += 2f * stripe) { Rect(cwE0, cwE1, z, z + stripe); Rect(cwW0, cwW1, z, z + stripe); }
                     for (float x = xW + stripe * 0.5f; x + stripe <= xE + 1e-4f; x += 2f * stripe) { Rect(x, x + stripe, cwN0, cwN1); Rect(x, x + stripe, cwS0, cwS1); }
-                    bool signal = Mathf.Abs(cx - sig.x) < 0.01f && Mathf.Abs(cz - sig.y) < 0.01f;
+                    bool signal = L.IsSignal(cx, cz);
                     // 停止線。南北の道路（優先でない側）は、どの交差点でも引く
                     Rect(xW, cx, cwS0 - 0.125f - stop, cwS0 - 0.125f);   // 北へ行く車（西の車線）
                     Rect(cx, xE, cwN1 + 0.125f, cwN1 + 0.125f + stop);   // 南へ行く車（東の車線）
@@ -134,7 +135,7 @@ namespace PixelCity.EditorTools
                     }
                 }
             // 中央の破線：道路ごとに、交差点（中心から ±(1＋縁石＋歩道＋0.5)）の外の区間へ。区間の中で、破線の並びを中央にそろえる
-            float zone = L.HalfLane + L.Side + 0.5f;
+            float zone = T.HalfLane + T.Side + 0.5f;
             void Dashes(float from, float to, bool alongX, float c)
             {
                 float len = to - from; if (len < dash) return;
@@ -158,8 +159,8 @@ namespace PixelCity.EditorTools
                 foreach (var cz in L.RoadZ) { Dashes(prev, cz - zone, false, cx); prev = cz + zone; }
                 Dashes(prev, MaxZ, false, cx);
             }
-            var mesh = PixelAssetUtil.SaveMesh(b, $"{PixelAssetUtil.ModelFolder}/StandardTownRoadLines_Mesh.asset");
-            PixelAssetUtil.SavePrefab(LinesPrefab, mesh, new[] { paint }, go =>
+            var mesh = PixelAssetUtil.SaveMesh(b, $"{PixelAssetUtil.ModelFolder}/{L.Prefix}RoadLines_Mesh.asset");
+            PixelAssetUtil.SavePrefab(LinesPrefab(L), mesh, new[] { paint }, go =>
             {
                 go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             });

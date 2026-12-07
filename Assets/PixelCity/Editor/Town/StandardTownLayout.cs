@@ -1,114 +1,273 @@
 using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
 using UnityEngine;
 
 namespace PixelCity.EditorTools
 {
     /// <summary>
-    /// 標準の街（2026-12-07 Phase 2 街への配置。指示 Docs/指示_Phase2_街への配置_20261207.md）の配置の一覧。この街1つ分の値で、自動で街を作る仕組みではない。
-    /// 座標：マップは x・z とも 0〜20（1マス＝1unit＝4m。南西の角が原点、北が +Z）。地面と道路は外側（−45〜65）まで続く。
-    /// 道路：東西に2本（南 S：中心 z 4.5625、北 N：中心 z 14.9375）、南北に2本（西 A：中心 x 4.8125、東 B：中心 x 13.6875）。
-    ///   車道2.0（8m）、縁石0.0625、歩道0.5（2m）。道路の帯（歩道の外の端から外の端まで）は3.125。
-    /// 区画（歩道の外の端＝芝生の側の端）：列 C1 x 0〜3.25、C2 6.375〜12.125、C3 15.25〜20。行 R3（南）z 0〜3.0、R2 6.125〜13.375、R1（北）16.5〜20。
-    ///   区画の大きさは、建物の大きさから決めた（報告の「区画ごとの計算」）：東の列は工場 F1（西向き、奥行き4.56）が入る幅、中央の列はカフェと店舗ビルが並ぶ幅、中央の行は大きな店 S4 が入る奥行き。
-    /// 交差点：A×S（信号機あり。カフェの角）、A×N・B×S・B×N（信号機なし。東西の道路 S・N を優先にし、南北の道路 A・B の側に一時停止）。左側通行。
-    /// 建物の向き（yaw）：0＝表が南（−Z）、180＝表が北、90＝表が西、−90＝表が東。
+    /// 32棟の標準の街（2026-12-08 まとめ作業 塊B。指示 Docs/指示_Phase2_まとめ作業_本人不在_20261207.md）の配置。
+    /// 住宅20（H1 住宅01の色違い9通り、H2×3、H3×2、H4×2、S5 アパート×4）、商業8（S1 カフェ、S2 パン屋×2・花屋×2、S3×2、S4）、工場4（F1×2、F2×2）。
+    /// マップ 29.875×29.625（約120m×119m）。区画は4列×4行。道路は南北3本（A・B・C）、東西3本（S・M・N）。
+    /// 列 C1〜C4（西から）：C1 x 0〜3.5（住宅、1棟の幅）、C2 6.625〜12.875（中心：カフェの区画）、C3 16.0〜22.0（店の区画と住宅）、C4 25.125〜29.875（工場の列）。
+    /// 行 R1〜R4（北から）：R1 z 26.125〜29.625（片側の住宅）、R2 17.0〜23.0（両側の住宅）、R3 6.625〜13.875（商業の中心）、R4 0〜3.5（片側の住宅、公園）。
+    /// 区画の大きさは、建物の大きさから決めた（報告の「区画ごとの計算」）。
+    /// 信号機：A×S（カフェの角）と B×S（店の区画の角）。ほかの7つの交差点は、東西の道路を優先にし、南北の道路の側に一時停止。左側通行。
+    /// 住宅は、区画の辺ごとに建物の範囲（Prefab のメッシュ）から間を等しく分けて並べ、玄関から歩道への通路、表の柵か生け垣、家どうしの境、木を同じ規則で置く。
     /// </summary>
-    public static class StandardTownLayout
+    public class StandardTownLayout : TownLayoutBase
     {
-        public const float Curb = 0.0625f, Walk = 0.5f, Side = Curb + Walk, HalfLane = 1f, Dot = 1f / 128f;
-        /// <summary>南北の道路の中心の x（A＝西、B＝東）。</summary>
-        public static readonly float[] RoadX = { 4.8125f, 13.6875f };
-        /// <summary>東西の道路の中心の z（S＝南、N＝北）。</summary>
-        public static readonly float[] RoadZ = { 4.5625f, 14.9375f };
-        /// <summary>信号機のある交差点（A×S）。カフェは、この交差点の北東の角。</summary>
-        public static Vector2 SignalCrossing => new Vector2(RoadX[0], RoadZ[0]);
-        /// <summary>カフェの前のテラスの上面（4ドット）。テラスの上の物の高さ。</summary>
-        public const float Terrace = 0.03125f;
+        public override string Prefix => "StandardTown";
+        public override string ScenePath => "Assets/PixelCity/Scenes/StandardTown.unity";
+        public override string Title => "標準の街（32棟）";
+        public override float Width => 29.875f;
+        public override float Depth => 29.625f;
+        public override Vector2 GroundMin => new Vector2(-55f, -55f);
+        public override Vector2 GroundMax => new Vector2(85f, 85f);
+        public override float[] RoadX => new[] { 5.0625f, 14.4375f, 23.5625f };
+        public override float[] RoadZ => new[] { 5.0625f, 15.4375f, 24.5625f };
+        public override Vector2[] Signals => new[] { new Vector2(5.0625f, 5.0625f), new Vector2(14.4375f, 5.0625f) };
+        public override Vector3 CafePosition => new Vector3(7.90625f, 0f, 8.28125f);
+        public override float OverviewDistance => 108f;
+        /// <summary>L1 は街の中心（地面の高さ）を見る。</summary>
+        public override Vector3 OverviewFocusOffset => new Vector3(Width * 0.5f, 0f, Depth * 0.5f) - HomeFocus;
 
-        public static readonly Vector3 CafePosition = new Vector3(7.65625f, 0f, 7.78125f);
-        /// <summary>TownLab のカフェの位置から、この街のカフェの位置への移動（カフェのまわりの物を、TownLab と同じ並びで置くため）。</summary>
-        static readonly Vector3 CafeShift = CafePosition - new Vector3(0.34375f, 0f, 1.71875f);
+        // ---- 区画 ----
+        static readonly float[] X0 = { 0f, 6.625f, 16.0f, 25.125f }, X1 = { 3.5f, 12.875f, 22.0f, 29.875f };
+        static readonly float[] Z0 = { 26.125f, 17.0f, 6.625f, 0f }, Z1 = { 29.625f, 23.0f, 13.875f, 3.5f };
+        public static Rect Block(int c, int r) => Rect.MinMaxRect(X0[c], Z0[r], X1[c], Z1[r]);
+        static string BlockName(int c, int r) => $"C{c + 1}R{r + 1}";
 
-        /// <summary>L2 の基準：TownLab と同じく、交差点の南西の上から北東のカフェを見る（注視点はカフェの角の右、TownLab と同じ相対位置）。</summary>
-        public static Vector3 HomeFocus => new Vector3(1.75f, 0.75f, 1.0f) + CafeShift;
-        public const float HomeYaw = 30f;
-        /// <summary>L1 の基準：マップの中心。</summary>
-        public static readonly Vector3 OverviewFocus = new Vector3(10f, 0f, 10f);
-
-        // ---- 舗装（地面の1ドット上に重ねる板） ----
-        public enum PaveKind { Paving, Concrete }
-        public struct Pave { public string label; public PaveKind kind; public Rect rect; public Pave(string l, PaveKind k, float x0, float z0, float x1, float z1) { label = l; kind = k; rect = Rect.MinMaxRect(x0, z0, x1, z1); } }
-
-        public static List<Pave> Paves() => new List<Pave>
+        public override (string name, float x, float z)[] BlockLabels
         {
-            // 中心の区画（商業）は全面を敷石に（カフェのテラスと S4 の駐車場は、建物の側の床が4ドット上にのる）
-            new Pave("中心の区画（商業）の敷石", PaveKind.Paving, 6.375f, 6.125f, 12.125f, 13.375f),
-            // 東の列（工場と倉庫）は全面をコンクリートに（搬入の空き地）
-            new Pave("倉庫の区画のコンクリート", PaveKind.Concrete, 15.25f, 16.5f, 20f, 20f),
-            new Pave("工場の区画のコンクリート（北が搬入の空き地）", PaveKind.Concrete, 15.25f, 6.125f, 20f, 13.375f),
-            // 花屋の前（店の表から歩道まで）
-            new Pave("花屋の前の敷石", PaveKind.Paving, 1.5f, 6.125f, 3.25f, 6.55f),
-            // 住宅の玄関から歩道までの通路（幅0.25＝1m）
-            new Pave("通路：H3（北西）", PaveKind.Paving, 1.125f, 16.5f, 1.375f, 17.95f),
-            new Pave("通路：H1 赤茶（北・西）", PaveKind.Paving, 7.03125f, 16.5f, 7.28125f, 17.28f),
-            new Pave("通路：H1 緑灰（北・東）", PaveKind.Paving, 10.21875f, 16.5f, 10.46875f, 17.28f),
-            new Pave("通路：H1 住宅01（西）", PaveKind.Paving, 2.72f, 10.375f, 3.25f, 10.625f),
-            new Pave("通路：H2（南西）", PaveKind.Paving, 1.75f, 2.62f, 2.0f, 3.0f),
-            new Pave("通路：S5 アパート", PaveKind.Paving, 10.0f, 2.52f, 10.5f, 3.0f),
-            new Pave("通路：H4 モダンな家", PaveKind.Paving, 17.875f, 2.3f, 18.125f, 3.0f),
-            // 公園の小道（道路 S の歩道から南へ、途中で東へ折れてアパートの前へ）
-            new Pave("公園の小道（南北）", PaveKind.Paving, 7.375f, 0.75f, 7.75f, 3.0f),
-            new Pave("公園の小道（東西）", PaveKind.Paving, 7.375f, 0.75f, 8.5f, 1.125f),
-        };
-
-        static NaturePlacement P(string label, string prefab, float x, float z, float yaw = 0f, float scale = 1f, float y = 0f) =>
-            new NaturePlacement { label = label, prefab = prefab, position = new Vector3(x, y, z), yaw = yaw, scale = scale };
-
-        // ---- 建物 ----
-        /// <summary>
-        /// 建物13棟（住宅7：H1×3、H2、H3、H4、S5／商業4：カフェ、S2、S3、S4／工場2：F1、F2）。区画ごとの計算は報告に書いた。
-        /// 住宅の色違いは、同じ形で同じ色の家が隣どうしにならないように選んだ。
-        /// </summary>
-        public static List<NaturePlacement> Buildings() => new List<NaturePlacement>
-        {
-            // R1（北の行）
-            P("H3 L字の2階建て（北西・灰青×板張り）", "House03", 1.625f, 18.828125f, 0f),
-            P("H1 住宅01の色違い（北・西：赤茶×白い塗り壁）", "House01_RedBrown_Render", 7.65625f, 18.53125f, 0f),
-            P("H1 住宅01の色違い（北・東：緑灰×板張り）", "House01_GreenGray_Wood", 10.84375f, 18.53125f, 0f),
-            P("F2 倉庫（北東。表は西の道路 B）", "Warehouse02", 17.6875f, 18.25f, 90f),
-            // R2（中央の行）
-            P("S2 間口の狭い商店（花屋。西の区画の南東の角）", "Shop02b", 2.40625f, 7.53125f, 0f),
-            P("H1 住宅01（西の区画。表は東の道路 A）", "House01", 1.46875f, 11.0f, -90f),
-            P("S1 角のカフェ（中心の区画の南西の角）", "Cafe01", CafePosition.x, CafePosition.z, 0f),
-            P("S3 3階建ての店舗ビル（中心の区画の南東の角）", "Shop03", 10.90625f, 7.65625f, 0f),
-            P("S4 平屋の大きな店（中心の区画の北。駐車場は西の道路 A の側）", "Shop04", 9.625f, 11.28125f, 90f),
-            P("F1 煙突のあるレンガの工場（東の区画。表は西の道路 B、北が搬入の空き地）", "Factory01", 17.4375f, 8.84375f, 90f),
-            // R3（南の行）
-            P("H2 平屋（南西：赤茶×白い塗り壁）", "House02", 1.625f, 1.5f, 180f),
-            P("S5 アパート（南の区画の東。西は公園）", "Apartment05", 10.34375f, 1.4375f, 180f),
-            P("H4 モダンな家（南東）", "House04", 17.125f, 1.4375f, 180f),
-        };
-
-        // ---- 設備 ----
-        const float SN = 5.6825f, SS = 3.4425f, NN = 16.0575f, NS = 13.8175f;   // 歩道の、縁石から0.12の所（道路 S の北・南、道路 N の北・南）
-        const float AE = 5.9325f, AW = 3.6925f, BE = 14.8075f, BW = 12.5675f;   // 同じく（道路 A の東・西、道路 B の東・西）
-
-        static void Fence(List<NaturePlacement> list, string label, float x0, float z0, float x1, float z1)
-        {
-            // 柵（長さ2.0・1.0・0.75）を、端から順に並べる。余りが0.75より短いときは、最後の1枚を端に合わせて重ねる
-            bool alongX = Mathf.Abs(x1 - x0) >= Mathf.Abs(z1 - z0);
-            float len = alongX ? x1 - x0 : z1 - z0, t = 0f; int n = 0;
-            while (len - t > 0.05f)
+            get
             {
-                float rest = len - t, piece = rest >= 2f ? 2f : rest >= 1f ? 1f : 0.75f;
-                if (rest < 0.75f) t = len - 0.75f;
-                string prefab = piece == 2f ? "Fence01_200" : piece == 1f ? "Fence01_100" : "Fence01_075";
-                list.Add(alongX ? P($"{label}{++n}", prefab, x0 + t, z0, 0f) : P($"{label}{++n}", prefab, x0, z0 + t, -90f));
-                t += piece;
+                string[,] kind =
+                {
+                    { "住宅", "住宅", "住宅", "工場（倉庫）" },
+                    { "住宅", "住宅", "住宅", "工場" },
+                    { "住宅", "商業（中心）", "商業", "工場" },
+                    { "住宅", "公園とアパート", "住宅", "工場（倉庫）" },
+                };
+                var list = new List<(string, float, float)>();
+                for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) { var b = Block(c, r); list.Add(($"{BlockName(c, r)} {kind[r, c]}", b.center.x, b.yMax - 0.35f)); }
+                return list.ToArray();
             }
         }
 
-        public static List<NaturePlacement> Props()
+        // ---- 建物の並べ方 ----
+        public class Lot
+        {
+            public string label, prefab; public float yaw; public Vector3 pos; public Rect fp; public Rect block; public char face;
+            public bool house; public float door, pathWidth; public Rect path; public float lotStart, lotEnd; public int index;
+            public NaturePlacement Placement => new NaturePlacement { label = label, prefab = prefab, position = pos, yaw = yaw, scale = 1f };
+        }
+
+        /// <summary>玄関の中心（建物の表の面に沿った、Prefab の原点からのずれ。表から見て右が +）と、通路の幅。前回の標準の街の通路の位置から求めた。</summary>
+        static (float door, float width) Door(string prefab)
+        {
+            if (prefab.StartsWith("House01")) return (-0.5f, 0.25f);
+            if (prefab.StartsWith("House02")) return (-0.25f, 0.25f);
+            if (prefab.StartsWith("House03")) return (-0.375f, 0.25f);
+            if (prefab.StartsWith("House04")) return (-0.875f, 0.25f);
+            if (prefab.StartsWith("Apartment05")) return (0.09375f, 0.5f);
+            return (0f, 0f);
+        }
+
+        static Rect LocalFp(string prefab, float yaw)
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{prefab}.prefab");
+            if (go == null) throw new System.Exception("Prefab がありません: " + prefab);
+            return StandardTownBuilder.LocalFootprint(go, yaw);
+        }
+
+        /// <summary>
+        /// 区画 (c, r) の南の辺（face 'S'：表が南、yaw 0）か北の辺（'N'：表が北、yaw 180）に、建物を西から順に並べる。
+        /// align：'s' 間を等しく分ける（住宅）、'p' 詰めて中央に（店。すき間0.06）、'w' 詰めて西に寄せる、'e' 東に寄せる。setback：区画の端（歩道の外の端）から建物の表まで。
+        /// </summary>
+        static void Row(List<Lot> lots, int c, int r, char face, char align, float setback, params (string label, string prefab)[] items)
+        {
+            var b = Block(c, r);
+            float yaw = face == 'S' ? 0f : 180f;
+            var fps = items.Select(i => LocalFp(i.prefab, yaw)).ToList();
+            float total = fps.Sum(f => f.width), L = b.width, x;
+            float gap = align == 's' ? (L - total) / (items.Length + 1) : align == 'p' ? 0.06f : 0.4f;
+            if (align == 's') x = b.xMin + gap;
+            else if (align == 'p') x = b.xMin + (L - total - gap * (items.Length - 1)) * 0.5f;
+            else if (align == 'w') x = b.xMin + 0.25f;
+            else x = b.xMax - 0.25f - total - gap * (items.Length - 1);
+            var row = new List<Lot>();
+            for (int i = 0; i < items.Length; i++)
+            {
+                var f = fps[i];
+                float px = x - f.xMin, pz = face == 'S' ? b.yMin + setback - f.yMin : b.yMax - setback - f.yMax;
+                var (d, pw) = Door(items[i].prefab);
+                var lot = new Lot
+                {
+                    label = items[i].label, prefab = items[i].prefab, yaw = yaw, pos = new Vector3(px, 0f, pz), block = b, face = face,
+                    fp = Rect.MinMaxRect(px + f.xMin, pz + f.yMin, px + f.xMax, pz + f.yMax), house = pw > 0f, pathWidth = pw, index = lots.Count,
+                };
+                lot.door = face == 'S' ? px + d : px - d;
+                if (lot.house)
+                    lot.path = face == 'S' ? Rect.MinMaxRect(lot.door - pw * 0.5f, b.yMin, lot.door + pw * 0.5f, lot.fp.yMin + 0.06f)
+                                           : Rect.MinMaxRect(lot.door - pw * 0.5f, lot.fp.yMax - 0.06f, lot.door + pw * 0.5f, b.yMax);
+                row.Add(lot); lots.Add(lot);
+                x += f.width + gap;
+            }
+            // 敷地の左右の境：となりの建物とのあいだの中点。端の建物は、区画の端（寄せた並びでは、建物の外0.35）
+            for (int i = 0; i < row.Count; i++)
+            {
+                row[i].lotStart = i > 0 ? (row[i - 1].fp.xMax + row[i].fp.xMin) * 0.5f : align == 'e' ? row[i].fp.xMin - 0.35f : b.xMin;
+                row[i].lotEnd = i + 1 < row.Count ? (row[i].fp.xMax + row[i + 1].fp.xMin) * 0.5f : align == 'w' ? row[i].fp.xMax + 0.35f : b.xMax;
+            }
+        }
+
+        /// <summary>1棟を、区画の中の指定の位置へ。fx・fz：区画の中で、建物の範囲をどこに置くか（0＝西・南の端、1＝東・北の端、0.5＝中央）。inset：端からの距離。</summary>
+        static void Place(List<Lot> lots, int c, int r, string label, string prefab, float yaw, float fx, float fz, float inset)
+        {
+            var b = Block(c, r); var f = LocalFp(prefab, yaw);
+            float x = Mathf.Lerp(b.xMin + inset, b.xMax - inset - f.width, fx) - f.xMin;
+            float z = Mathf.Lerp(b.yMin + inset, b.yMax - inset - f.height, fz) - f.yMin;
+            lots.Add(new Lot { label = label, prefab = prefab, yaw = yaw, pos = new Vector3(x, 0f, z), block = b, fp = Rect.MinMaxRect(x + f.xMin, z + f.yMin, x + f.xMax, z + f.yMax), index = lots.Count });
+        }
+
+        static void At(List<Lot> lots, int c, int r, string label, string prefab, float yaw, float x, float z)
+        {
+            var f = LocalFp(prefab, yaw);
+            lots.Add(new Lot { label = label, prefab = prefab, yaw = yaw, pos = new Vector3(x, 0f, z), block = Block(c, r), fp = Rect.MinMaxRect(x + f.xMin, z + f.yMin, x + f.xMax, z + f.yMax), index = lots.Count });
+        }
+
+        /// <summary>建物32棟の置き方。住宅の色違いは、同じ形で同じ色の家が隣どうしにならないように選んだ。</summary>
+        public List<Lot> Lots()
+        {
+            var lots = new List<Lot>();
+            const float house = 0.3f, apt = 0.25f, shop = 0.1f;
+            // R1（北の端。表は南の道路 N）
+            Row(lots, 0, 0, 'S', 's', house, ("H3 L字の2階建て（灰青×板張り）", "House03"));
+            Row(lots, 1, 0, 'S', 's', house, ("H1 住宅01（赤茶×白い塗り壁）", "House01_RedBrown_Render"), ("H1 住宅01（緑灰×板張り）", "House01_GreenGray_Wood"));
+            Row(lots, 2, 0, 'S', 's', apt, ("S5 アパート", "Apartment05"), ("H1 住宅01（灰青×白い塗り壁）", "House01_BlueGray_Render"));
+            Place(lots, 3, 0, "F2 倉庫（表は西の道路 C）", "Warehouse02", 90f, 0f, 0.5f, 0.12f);
+            // R2（両側。南の列は道路 M へ、北の列は道路 N へ表を向ける）
+            Row(lots, 0, 1, 'S', 's', house, ("H1 住宅01（赤茶×板張り）", "House01_RedBrown_Wood"));
+            Row(lots, 0, 1, 'N', 's', house, ("H2 平屋（緑灰×板張り）", "House02_GreenGray_Wood"));
+            Row(lots, 1, 1, 'S', 's', house, ("H1 住宅01（見本：灰青×レンガ）", "House01"), ("H4 モダンな家", "House04"));
+            Row(lots, 1, 1, 'N', 's', house, ("H1 住宅01（緑灰×レンガ）", "House01_GreenGray_Brick"), ("S5 アパート", "Apartment05"));
+            Row(lots, 2, 1, 'S', 's', house, ("H1 住宅01（緑灰×白い塗り壁）", "House01_GreenGray_Render"), ("H2 平屋（赤茶×白い塗り壁）", "House02"));
+            Row(lots, 2, 1, 'N', 'e', apt, ("S5 アパート", "Apartment05"));
+            Place(lots, 3, 1, "F1 煙突のあるレンガの工場（表は西の道路 C）", "Factory01", 90f, 0f, 0.5f, 0.06f);
+            // R3（商業の中心。C1 は両側の住宅）
+            Row(lots, 0, 2, 'S', 's', house, ("H1 住宅01（灰青×板張り）", "House01_BlueGray_Wood"));
+            Row(lots, 0, 2, 'N', 's', house, ("H3 L字の色違い（赤茶×レンガ）", "House03_RedBrown_Brick"));
+            At(lots, 1, 2, "S1 角のカフェ（信号機のある A×S の北東の角）", "Cafe01", 0f, CafePosition.x, CafePosition.z);
+            At(lots, 1, 2, "S3 3階建ての店舗ビル（中心の区画の南東の角）", "Shop03", 0f, 11.40625f, 8.15625f);
+            At(lots, 1, 2, "S4 平屋の大きな店（中心の区画の北。駐車場は西の道路 A の側）", "Shop04", 90f, 10.0f, 11.78125f);
+            Row(lots, 2, 2, 'S', 'p', shop, ("S2 商店（パン屋）", "Shop02a"), ("S3 3階建ての店舗ビル", "Shop03"), ("S2 商店（花屋）", "Shop02b"));
+            Row(lots, 2, 2, 'N', 'w', shop, ("S2 商店（花屋）", "Shop02b"), ("S2 商店（パン屋）", "Shop02a"));
+            Place(lots, 3, 2, "F1 煙突のあるレンガの工場（表は西の道路 C。北が搬入の空き地）", "Factory01", 90f, 0f, 0f, 0.06f);
+            // R4（南の端。表は北の道路 S）
+            Row(lots, 0, 3, 'N', 's', house, ("H2 平屋（赤茶×白い塗り壁）", "House02"));
+            Row(lots, 1, 3, 'N', 'e', apt, ("S5 アパート（西は公園）", "Apartment05"));
+            Row(lots, 2, 3, 'N', 's', house, ("H4 モダンな家", "House04"), ("H1 住宅01（赤茶×レンガ）", "House01_RedBrown_Brick"));
+            Place(lots, 3, 3, "F2 倉庫（表は西の道路 C）", "Warehouse02", 90f, 0f, 0.5f, 0.12f);
+            return lots;
+        }
+
+        public override List<NaturePlacement> Buildings() => Lots().Select(l => l.Placement).ToList();
+
+        /// <summary>配置の点検：建物どうしの重なり、区画からのはみ出し（4ドットまで許す）。空なら問題なし。</summary>
+        public List<string> Check()
+        {
+            var lots = Lots(); var log = new List<string>();
+            for (int i = 0; i < lots.Count; i++)
+            {
+                var a = lots[i];
+                var b = a.block;
+                if (a.fp.xMin < b.xMin - 0.04f || a.fp.xMax > b.xMax + 0.04f || a.fp.yMin < b.yMin - 0.04f || a.fp.yMax > b.yMax + 0.04f)
+                    log.Add($"はみ出し：{a.label} 範囲 ({a.fp.xMin:F2},{a.fp.yMin:F2})-({a.fp.xMax:F2},{a.fp.yMax:F2}) 区画 ({b.xMin},{b.yMin})-({b.xMax},{b.yMax})");
+                for (int j = i + 1; j < lots.Count; j++)
+                    if (a.fp.Overlaps(lots[j].fp)) log.Add($"重なり：{a.label} と {lots[j].label}");
+            }
+            return log;
+        }
+
+        // ---- 舗装 ----
+        public override List<Pave> Paves()
+        {
+            var list = new List<Pave>();
+            foreach (var (c, r, label) in new[] { (1, 2, "中心の区画（カフェ・S3・S4）の敷石"), (2, 2, "店の区画の敷石") })
+            { var b = Block(c, r); list.Add(new Pave(label, PaveKind.Paving, b.xMin, b.yMin, b.xMax, b.yMax)); }
+            for (int r = 0; r < 4; r++) { var b = Block(3, r); list.Add(new Pave($"工場の列のコンクリート（{BlockName(3, r)}）", PaveKind.Concrete, b.xMin, b.yMin, b.xMax, b.yMax)); }
+            foreach (var l in Lots().Where(l => l.house))
+                list.Add(new Pave($"通路：{l.label}", PaveKind.Paving, l.path.xMin, l.path.yMin, l.path.xMax, l.path.yMax));
+            // 公園の小道（道路 S の歩道から南へ、途中で東へ折れる）
+            list.Add(new Pave("公園の小道（南北）", PaveKind.Paving, 7.625f, 1.25f, 8.0f, 3.5f));
+            list.Add(new Pave("公園の小道（東西）", PaveKind.Paving, 7.625f, 1.25f, 9.0f, 1.625f));
+            return list;
+        }
+
+        // ---- 柵・生け垣（住宅の敷地） ----
+        static void Hedge(List<NaturePlacement> list, string label, float x0, float z0, float x1, float z1)
+        {
+            bool alongX = Mathf.Abs(x1 - x0) >= Mathf.Abs(z1 - z0);
+            float len = alongX ? x1 - x0 : z1 - z0;
+            if (len < 0.3f) return;
+            int n = Mathf.CeilToInt(len / 2.25f - 0.15f); n = Mathf.Max(1, n);
+            float scale = len / (n * 2.25f);
+            if (scale < 0.35f) { Fence(list, label, x0, z0, x1, z1); return; }
+            scale = Mathf.Min(scale, 1f);
+            for (int k = 0; k < n; k++)
+            {
+                float t = (k + 0.5f) * len / n;
+                list.Add(alongX ? P($"{label}{k + 1}", "Hedge01", x0 + t, z0, 0f, scale) : P($"{label}{k + 1}", "Hedge01", x0, z0 + t, 90f, scale));
+            }
+        }
+
+        /// <summary>住宅の表の柵か生け垣（玄関の通路はあける。敷地ごとに交互）、となりの家との境、両側の区画の背中合わせの境。</summary>
+        public List<NaturePlacement> Boundaries()
+        {
+            var list = new List<NaturePlacement>();
+            var lots = Lots();
+            var houses = lots.Where(l => l.house).ToList();
+            int k = 0;
+            foreach (var l in houses)
+            {
+                bool hedge = (k++ % 2) == 1;
+                float zf = l.face == 'S' ? l.block.yMin + 0.06f : l.block.yMax - 0.06f;
+                float a0 = l.lotStart + 0.05f, a1 = l.path.xMin - 0.04f, b0 = l.path.xMax + 0.04f, b1 = l.lotEnd - 0.05f;
+                string name = l.label.Split('（')[0];
+                if (hedge) { float zh = zf + (l.face == 'S' ? 0.06f : -0.06f); Hedge(list, $"生け垣（{name} の表・左）", a0, zh, a1, zh); Hedge(list, $"生け垣（{name} の表・右）", b0, zh, b1, zh); }
+                else { Fence(list, $"柵（{name} の表・左）", a0, zf, a1, zf); Fence(list, $"柵（{name} の表・右）", b0, zf, b1, zf); }
+            }
+            // となりの家との境（同じ辺のとなり。あいだが0.2以上のとき。表の線から、片側の区画は奥の端まで、両側の区画は中ほどまで）
+            foreach (var g in houses.GroupBy(l => (l.block, l.face)))
+            {
+                var row = g.OrderBy(l => l.fp.xMin).ToList();
+                bool both = lots.Any(o => o.block == row[0].block && o.face != row[0].face && o.face != '\0');
+                for (int i = 0; i + 1 < row.Count; i++)
+                {
+                    if (row[i + 1].fp.xMin - row[i].fp.xMax < 0.2f) continue;
+                    float x = row[i].lotEnd;
+                    float zf = row[i].face == 'S' ? row[i].block.yMin + 0.1f : row[i].block.yMax - 0.1f;
+                    float zb = both ? row[i].block.center.y : (row[i].face == 'S' ? row[i].block.yMax - 0.06f : row[i].block.yMin + 0.06f);
+                    float z0 = Mathf.Min(zf, zb), z1 = Mathf.Max(zf, zb);
+                    if ((i % 2) == 0) Hedge(list, $"生け垣（{row[i].label.Split('（')[0]} と となりの境）", x, z0, x, z1);
+                    else Fence(list, $"柵（{row[i].label.Split('（')[0]} と となりの境）", x, z0, x, z1);
+                }
+            }
+            // 両側に住宅の並ぶ区画の、背中合わせの境（区画の中ほど。生け垣）
+            foreach (var g in houses.GroupBy(l => l.block))
+            {
+                if (!g.Any(l => l.face == 'S') || !g.Any(l => l.face == 'N')) continue;
+                var b = g.Key; float zm = b.center.y;
+                Hedge(list, $"生け垣（{BlockName(System.Array.IndexOf(X0, b.xMin), System.Array.IndexOf(Z0, b.yMin))} の背中合わせの境）", b.xMin + 0.1f, zm, b.xMax - 0.1f, zm);
+            }
+            return list;
+        }
+
+        // ---- 設備 ----
+        const float SideOff = 1.12f; // 道路の中心から、歩道の縁石の側の設備の位置まで
+
+        public override List<NaturePlacement> Props()
         {
             float t = Terrace; var c = CafeShift;
             var list = new List<NaturePlacement>
@@ -118,87 +277,167 @@ namespace PixelCity.EditorTools
                 P("テーブルと椅子1（カフェの店の窓の前）", "CafeTableSet01", 0.22f + c.x, 0.30f + c.z, 0f, 1f, t),
                 P("テーブルと椅子2（テラスの右の端）", "CafeTableSet01", 1.80f + c.x, 0.30f + c.z, 90f, 1f, t),
                 P("パラソル（テーブル2）", "Parasol01", 1.80f + c.x, 0.30f + c.z, 15f, 1f, t),
-                // 信号機：カフェの角の交差点（A×S）だけ。TownLab と同じ置き方（交差点を渡った先の、来る車から見て左の角）。東西を青、南北を赤
-                P("信号機（東へ行く車用。北東の角、青）", "TrafficSignal01_Green", AE + 0.02f, SN + 0.02f, 90f),
-                P("信号機（西へ行く車用。南西の角、青）", "TrafficSignal01_Green", AW - 0.02f, SS - 0.02f, -90f),
-                P("信号機（北へ行く車用。北西の角、赤）", "TrafficSignal01_Red", AW - 0.02f, SN + 0.02f, 0f),
-                P("信号機（南へ行く車用。南東の角、赤）", "TrafficSignal01_Red", AE + 0.02f, SS - 0.02f, 180f),
             };
-            // 一時停止（三角）：信号機のない3つの交差点。優先でない南北の道路 A・B の側に、停止線の手前、道路の左側。板は来る車へ
-            foreach (var (name, cx, cz) in new[] { ("A×N", RoadX[0], RoadZ[1]), ("B×S", RoadX[1], RoadZ[0]), ("B×N", RoadX[1], RoadZ[1]) })
-            {
-                list.Add(P($"一時停止（{name}、北へ行く車用。西の歩道）", "RoadSignTriangle01", cx - 1.14f, cz - 1.85f, 0f));
-                list.Add(P($"一時停止（{name}、南へ行く車用。東の歩道）", "RoadSignTriangle01", cx + 1.14f, cz + 1.85f, 180f));
-            }
+            // 信号機（交差点を渡った先の、来る車から見て左の角。東西を青、南北を赤）と、一時停止（優先でない南北の道路の側、停止線の手前、道路の左側）
+            foreach (var cx in RoadX)
+                foreach (var cz in RoadZ)
+                {
+                    string n = $"{RoadName(cx, true)}×{RoadName(cz, false)}";
+                    if (IsSignal(cx, cz))
+                    {
+                        list.Add(P($"信号機（{n}、東へ行く車用。北東の角、青）", "TrafficSignal01_Green", cx + SideOff + 0.02f, cz + SideOff + 0.02f, 90f));
+                        list.Add(P($"信号機（{n}、西へ行く車用。南西の角、青）", "TrafficSignal01_Green", cx - SideOff - 0.02f, cz - SideOff - 0.02f, -90f));
+                        list.Add(P($"信号機（{n}、北へ行く車用。北西の角、赤）", "TrafficSignal01_Red", cx - SideOff - 0.02f, cz + SideOff + 0.02f, 0f));
+                        list.Add(P($"信号機（{n}、南へ行く車用。南東の角、赤）", "TrafficSignal01_Red", cx + SideOff + 0.02f, cz - SideOff - 0.02f, 180f));
+                    }
+                    else
+                    {
+                        list.Add(P($"一時停止（{n}、北へ行く車用。西の歩道）", "RoadSignTriangle01", cx - 1.14f, cz - 1.85f, 0f));
+                        list.Add(P($"一時停止（{n}、南へ行く車用。東の歩道）", "RoadSignTriangle01", cx + 1.14f, cz + 1.85f, 180f));
+                    }
+                }
+            float S = RoadZ[0], Mz = RoadZ[1], N = RoadZ[2], A = RoadX[0], B = RoadX[1], C = RoadX[2];
             list.AddRange(new[]
             {
-                // 最高速度40：街に入る4本の道の左側。板は入ってくる車へ
-                P("最高速度40（道路 S、西から入る車用。北の歩道）", "RoadSignCircle01", 0.6f, SN, 90f),
-                P("最高速度40（道路 A、南から入る車用。西の歩道）", "RoadSignCircle01", AW, 0.6f, 0f),
-                P("最高速度40（道路 N、東から入る車用。南の歩道）", "RoadSignCircle01", 19.4f, NS, -90f),
-                P("最高速度40（道路 B、北から入る車用。東の歩道）", "RoadSignCircle01", BE, 19.4f, 180f),
-                // 街灯：歩道の縁石の側。道路ごとに片側か両側へ、おおよそ4〜6マスおき。交差点・玄関の通路・バス停をよけて少しずらす
-                P("街灯（カフェの横。道路 A の東）", "StreetLamp01", AE, 6.96f),
-                P("街灯（カフェと S3 のあいだ。道路 S の北）", "StreetLamp01", 9.86f, SN),
-                P("街灯（工場の前。道路 S の北）", "StreetLamp01", 16.6f, SN),
-                P("街灯（H2 の前。道路 S の南）", "StreetLamp01", 1.2f, SS),
-                P("街灯（公園の前。道路 S の南）", "StreetLamp01", 9.1f, SS),
-                P("街灯（H4 の前。道路 S の南）", "StreetLamp01", 19.1f, SS),
-                P("街灯（S4 の駐車場の前。道路 A の東）", "StreetLamp01", AE, 11.3f),
-                P("街灯（H1 の前。道路 A の西）", "StreetLamp01", AW, 12.35f),
-                P("街灯（H2 の横。道路 A の西）", "StreetLamp01", AW, 1.6f),
-                P("街灯（H3 の横。道路 A の西）", "StreetLamp01", AW, 18.6f),
-                P("街灯（S4 の裏。道路 B の西）", "StreetLamp01", BW, 10.5f),
-                P("街灯（工場の前。道路 B の東）", "StreetLamp01", BE, 9.6f),
-                P("街灯（H4 の横。道路 B の東）", "StreetLamp01", BE, 1.5f),
-                P("街灯（倉庫の前。道路 B の東）", "StreetLamp01", BE, 17.6f),
-                P("街灯（H1 赤茶の前。道路 N の北）", "StreetLamp01", 8.75f, NN),
-                P("街灯（H3 の前。道路 N の北）", "StreetLamp01", 2.2f, NN),
-                P("街灯（S4 の北。道路 N の南）", "StreetLamp01", 11.0f, NS),
-                P("街灯（搬入の空き地の前。道路 N の南）", "StreetLamp01", 17.9f, NS),
-                P("街灯（公園の小道のそば）", "StreetLamp01", 7.88f, 2.15f),
+                // 最高速度40：街に入る道の左側。板は入ってくる車へ
+                P("最高速度40（道路 S、西から入る車用。北の歩道）", "RoadSignCircle01", 0.6f, S + SideOff, 90f),
+                P("最高速度40（道路 N、東から入る車用。南の歩道）", "RoadSignCircle01", Width - 0.6f, N - SideOff, -90f),
+                P("最高速度40（道路 M、東から入る車用。南の歩道）", "RoadSignCircle01", Width - 0.6f, Mz - SideOff, -90f),
+                P("最高速度40（道路 A、南から入る車用。西の歩道）", "RoadSignCircle01", A - SideOff, 0.6f, 0f),
+                P("最高速度40（道路 B、北から入る車用。東の歩道）", "RoadSignCircle01", B + SideOff, Depth - 0.6f, 180f),
+                P("最高速度40（道路 C、南から入る車用。西の歩道）", "RoadSignCircle01", C - SideOff, 0.6f, 0f),
                 // バス停：東へ行くバス（道路 S の北の歩道、工場の前）と、西へ行くバス（道路 S の南の歩道、公園の前）。向かい合わせにせず、ずらす
-                P("バス停（東へ行くバス。工場の前）", "BusStop01", 18.3f, 6.125f - 0.21f, 0f),
-                P("バス停（西へ行くバス。公園の前）", "BusStop01", 6.85f, 3.0f + 0.21f, 180f),
-                // 自動販売機：店の横（カフェ、S3、花屋）。表は道路へ
+                P("バス停（東へ行くバス。工場の前）", "BusStop01", 27.6f, S + 1.5625f - 0.21f, 0f),
+                P("バス停（西へ行くバス。公園の前）", "BusStop01", 7.1f, S - 1.5625f + 0.21f, 180f),
+                P("ゴミ箱（工場の前のバス停）", "TrashBin01", 28.2f, S + 1.5625f - 0.12f),
+                // 自動販売機：カフェの横（TownLab と同じ）、店の区画の北の広場、公園の入口
                 P("自動販売機（カフェの横）", "Vending01", -1.04f + c.x, 2.6f + c.z, 90f),
-                P("自動販売機（S3 の横）", "Vending01", 12.235f, 7.35f, -90f),
-                P("自動販売機（花屋の横）", "Vending01", 3.36f, 8.35f, -90f),
+                P("ゴミ箱（カフェの自動販売機の横）", "TrashBin01", -1.04f + c.x, 2.95f + c.z),
+                P("自動販売機（店の区画の北の広場）", "Vending01", 21.6f, 13.45f, -90f),
+                P("ゴミ箱（店の区画の北の広場）", "TrashBin01", 21.6f, 13.05f),
+                P("ベンチ（店の区画の北の広場）", "Bench01", 20.2f, 13.55f, 180f),
                 // 郵便ポスト：カフェの角（TownLab と同じ）と、北の住宅の前
                 P("郵便ポスト（カフェの角）", "PostBox01", -1.06f + c.x, -0.08f + c.z),
-                P("郵便ポスト（北の住宅の前）", "PostBox01", 9.3f, 16.38f),
-                // ベンチとゴミ箱：公園（小道に向けて）と、S3 の前
-                P("ベンチ（公園。小道の西）", "Bench01", 7.12f, 2.1f, -90f),
-                P("ベンチ（公園。小道の南）", "Bench01", 8.2f, 0.62f, 180f),
-                P("ゴミ箱（公園のベンチの横）", "TrashBin01", 7.12f, 2.5f),
-                P("ゴミ箱（S3 の自動販売機の横）", "TrashBin01", 12.235f, 7.7f),
-                P("ゴミ箱（カフェの自動販売機の横）", "TrashBin01", -1.04f + c.x, 2.95f + c.z),
-                P("ゴミ箱（工場の前のバス停）", "TrashBin01", 18.85f, 5.95f),
+                P("郵便ポスト（R2 の住宅の前。道路 M の北）", "PostBox01", 9.6f, Mz + SideOff),
+                // 公園：ベンチ（小道に向けて）とゴミ箱
+                P("ベンチ（公園。小道の西）", "Bench01", 7.37f, 2.6f, -90f),
+                P("ベンチ（公園。小道の南）", "Bench01", 8.45f, 1.12f, 180f),
+                P("ゴミ箱（公園のベンチの横）", "TrashBin01", 7.37f, 3.0f),
+                P("街灯（公園の小道のそば）", "StreetLamp01", 8.13f, 2.65f),
                 // 消火栓：歩道の縁石の側
-                P("消火栓（カフェと S3 のあいだ）", "Hydrant01", 9.26f, SN),
-                P("消火栓（工場の搬入の空き地の前）", "Hydrant01", BE, 12.4f),
-                P("消火栓（H3 の横）", "Hydrant01", AW, 17.4f),
+                P("消火栓（カフェと S3 のあいだ）", "Hydrant01", 10.2f, S + SideOff),
+                P("消火栓（店の区画の前）", "Hydrant01", 19.0f, S + SideOff),
+                P("消火栓（工場の搬入の空き地の前）", "Hydrant01", C + SideOff, 12.4f),
+                P("消火栓（R2 の住宅の前。道路 N の南）", "Hydrant01", 9.4f, N - SideOff),
+                P("消火栓（C1 の住宅の横。道路 A の西）", "Hydrant01", A - SideOff, 19.9f),
+                P("消火栓（R4 の住宅の前。道路 S の南）", "Hydrant01", 20.0f, S - SideOff),
             });
-            // 住宅の敷地の柵（玄関から歩道への通路はあける）
-            Fence(list, "柵（H3 の表・左）", 0.05f, 16.56f, 1.05f, 16.56f);
-            Fence(list, "柵（H3 の表・右）", 1.45f, 16.56f, 3.2f, 16.56f);
-            Fence(list, "柵（H1 赤茶の表・左）", 6.43f, 16.56f, 6.98f, 16.56f);
-            Fence(list, "柵（H1 赤茶の表・右）", 7.33f, 16.56f, 9.2f, 16.56f);
-            Fence(list, "柵（H1 住宅01の表・南）", 3.19f, 9.05f, 3.19f, 10.32f);
-            Fence(list, "柵（H1 住宅01の表・北）", 3.19f, 10.68f, 3.19f, 13.32f);
-            Fence(list, "柵（H1 住宅01の北の境）", 0.05f, 13.32f, 3.05f, 13.32f);
-            Fence(list, "柵（H2 の表・左）", 0.05f, 2.94f, 1.7f, 2.94f);
-            Fence(list, "柵（H2 の表・右）", 2.05f, 2.94f, 3.19f, 2.94f);
-            Fence(list, "柵（H2 の東の境）", 3.19f, 0.05f, 3.19f, 2.85f);
-            Fence(list, "柵（H4 の西の境）", 15.31f, 0.05f, 15.31f, 2.85f);
+            list.AddRange(Lamps(list));
+            list.AddRange(Boundaries());
             return list;
         }
 
-        // ---- 自然物（樹木・生け垣・植え込み・岩・鉢・花壇の枠。草と花の板のまとまり） ----
-        public static List<NaturePlacement> NaturePlacements()
+        string RoadName(float v, bool x)
+        {
+            var arr = x ? RoadX : RoadZ; int i = System.Array.IndexOf(arr, v);
+            return x ? new[] { "A", "B", "C" }[i] : new[] { "S", "M", "N" }[i];
+        }
+
+        /// <summary>
+        /// 街灯：道路ごとに、歩道の縁石の側へ、片側ずつ互い違いに、6マスおき（片側から見ると）。交差点（中心から2.0）、玄関の通路・バス停・ほかの設備（0.45）をよける
+        /// （よけたら前後に0.4ずつずらして試す）。マップの中だけ。
+        /// </summary>
+        List<NaturePlacement> Lamps(List<NaturePlacement> others)
+        {
+            var list = new List<NaturePlacement>();
+            var paths = Lots().Where(l => l.house).Select(l => l.path).ToList();
+            var avoid = others.Where(o => o.prefab != "StandardTownRoadLines" && o.prefab != "CafeTableSet01" && o.prefab != "Parasol01").Select(o => new Vector2(o.position.x, o.position.z)).ToList();
+            bool Free(float x, float z)
+            {
+                foreach (var cx in RoadX) foreach (var cz in RoadZ) if (Mathf.Abs(x - cx) < 2.0f && Mathf.Abs(z - cz) < 2.0f) return false;
+                foreach (var p in paths) { var e = new Rect(p.x - 0.3f, p.y - 0.3f, p.width + 0.6f, p.height + 0.6f); if (e.Contains(new Vector2(x, z))) return false; }
+                foreach (var o in avoid) if ((o - new Vector2(x, z)).sqrMagnitude < 0.45f * 0.45f) return false;
+                return x > 0.2f && x < Width - 0.2f && z > 0.2f && z < Depth - 0.2f;
+            }
+            void Line(string road, bool alongX, float c, float from, float to)
+            {
+                int i = 0;
+                for (float s = from; s <= to; s += 3.0f, i++)
+                {
+                    float side = (i % 2 == 0) ? 1f : -1f;
+                    foreach (float d in new[] { 0f, 0.4f, -0.4f, 0.8f, -0.8f })
+                    {
+                        float x = alongX ? s + d : c + side * SideOff, z = alongX ? c + side * SideOff : s + d;
+                        if (!Free(x, z)) continue;
+                        string sideName = alongX ? (side > 0 ? "北" : "南") : (side > 0 ? "東" : "西");
+                        list.Add(P($"街灯（道路 {road} の{sideName}）", "StreetLamp01", x, z));
+                        avoid.Add(new Vector2(x, z));
+                        break;
+                    }
+                }
+            }
+            foreach (var cz in RoadZ) Line(RoadName(cz, false), true, cz, 1.25f, Width - 0.5f);
+            foreach (var cx in RoadX) Line(RoadName(cx, true), false, cx, 1.25f, Depth - 0.5f);
+            return list;
+        }
+
+        // ---- 自然物 ----
+        /// <summary>
+        /// 木を置ける点を、区画の中から選ぶ：建物の範囲から0.4、区画の端から0.25、通路・舗装から0.25、柵の線から0.12 離れた点（0.25 おきの格子）のうち、
+        /// 建物と、選んだ木から、いちばん遠い点を順に選ぶ（乱数は使わない）。
+        /// </summary>
+        List<Vector2> TreeSpots(Rect block, int count, List<Rect> buildings, List<Rect> paves, List<NaturePlacement> fences, List<Vector2> taken)
+        {
+            var cand = new List<Vector2>();
+            for (float x = block.xMin + 0.25f; x <= block.xMax - 0.25f + 1e-4f; x += 0.25f)
+                for (float z = block.yMin + 0.25f; z <= block.yMax - 0.25f + 1e-4f; z += 0.25f)
+                {
+                    var p = new Vector2(x, z);
+                    if (buildings.Any(r => Dist(r, p) < 0.4f)) continue;
+                    if (paves.Any(r => Dist(r, p) < 0.25f)) continue;
+                    if (fences.Any(f => FenceDist(f, p) < 0.12f)) continue;
+                    cand.Add(p);
+                }
+            var chosen = new List<Vector2>();
+            for (int k = 0; k < count && cand.Count > 0; k++)
+            {
+                Vector2 best = cand[0]; float bestD = -1f;
+                foreach (var p in cand)
+                {
+                    float d = buildings.Count > 0 ? buildings.Min(r => Dist(r, p)) : 99f;
+                    foreach (var q in chosen.Concat(taken)) d = Mathf.Min(d, (q - p).magnitude * 0.6f);
+                    d = Mathf.Min(d, 2.5f);
+                    if (d > bestD + 1e-4f) { bestD = d; best = p; }
+                }
+                chosen.Add(best);
+                cand.RemoveAll(p => (p - best).magnitude < 0.9f);
+            }
+            return chosen;
+        }
+
+        static float Dist(Rect r, Vector2 p)
+        {
+            float dx = Mathf.Max(r.xMin - p.x, 0f, p.x - r.xMax), dz = Mathf.Max(r.yMin - p.y, 0f, p.y - r.yMax);
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        /// <summary>柵か生け垣の1つの部品からの距離（柵は原点から +X へ長さ分、生け垣は中心から ±2.25×倍率/2）。</summary>
+        static float FenceDist(NaturePlacement f, Vector2 p)
+        {
+            float len = f.prefab == "Fence01_200" ? 2f : f.prefab == "Fence01_100" ? 1f : f.prefab == "Fence01_075" ? 0.75f : 2.25f * f.scale;
+            var dir = Quaternion.Euler(0f, f.yaw, 0f) * Vector3.right;
+            var a = new Vector2(f.position.x, f.position.z); var d = new Vector2(dir.x, dir.z);
+            if (f.prefab == "Hedge01") a -= d * len * 0.5f;
+            float t = Mathf.Clamp(Vector2.Dot(p - a, d), 0f, len);
+            return (a + d * t - p).magnitude;
+        }
+
+        public override List<NaturePlacement> NaturePlacements()
         {
             var c = CafeShift; float t = Terrace;
-            return new List<NaturePlacement>
+            var lots = Lots();
+            var s3 = lots.First(l => l.prefab == "Shop03").pos; var s4 = lots.First(l => l.prefab == "Shop04").pos;
+            var list = new List<NaturePlacement>
             {
                 // カフェのまわり（TownLab と同じ並び）
                 P("鉢植え1（カフェの入口の左）", "Pot01", -0.79f + c.x, 0.49f + c.z, 0f, 1.0f, t),
@@ -206,79 +445,70 @@ namespace PixelCity.EditorTools
                 P("鉢植え3（カフェの横の店の窓のあいだ）", "Pot01", -1.04f + c.x, 1.625f + c.z, 10f, 1.2f),
                 P("花壇の枠（カフェのテラスの歩道側の端）", "FlowerBed01", 1.0f + c.x, 0.1875f + c.z, 0f, 1f, t),
                 P("花壇の枠（カフェの横の店の窓の下）", "FlowerBed01", -1.03125f + c.x, 1.15625f + c.z, 90f),
-                P("鉢植え4（カフェと S3 のあいだ）", "Pot01", 9.52f, 6.4f, 0f, 1.2f),
-                // ---- 樹木（街の中） ----
-                // 庭の木
-                P("街路樹の木（H3 の前庭）", "StreetTree01", 0.5f, 17.35f, 40f),
-                P("街路樹の木（北の2軒のあいだの前）", "StreetTree01", 9.25f, 16.95f, 120f),
-                P("花の咲く木（北・東の家の前の角）", "BlossomTree01", 12.0f, 16.92f, 200f, 0.85f),
-                P("樹木（花屋の西の庭）", "Tree01", 0.72f, 7.45f, 60f, 0.9f),
-                P("花の咲く木（花屋と H1 のあいだ）", "BlossomTree01", 1.0f, 9.3f, 10f),
-                P("樹木（H1 住宅01の北の庭）", "Tree01", 0.85f, 12.75f, 150f, 0.9f),
-                P("針葉樹（H1 住宅01の北の庭）", "Conifer01", 2.45f, 12.85f, 30f, 0.8f),
-                P("樹木（H4 の東の庭）", "Tree01", 19.3f, 0.95f, 90f, 0.9f),
-                P("花の咲く木（H4 の東の庭・前）", "BlossomTree01", 19.35f, 2.35f, 300f, 0.85f),
-                // 公園の木
-                P("花の咲く木（公園・北西）", "BlossomTree01", 6.85f, 2.55f, 70f),
-                P("花の咲く木（公園・南東）", "BlossomTree01", 8.25f, 2.3f, 160f, 0.9f),
-                P("樹木（公園・南西）", "StreetTree01", 6.8f, 0.45f, 250f),
-                // 中心の区画（S4 の裏の通路）と、工場の空き地の端
-                P("街路樹の木（S4 の裏・南）", "StreetTree01", 11.72f, 9.7f, 15f),
-                P("街路樹の木（S4 の裏・北）", "StreetTree01", 11.72f, 12.8f, 200f),
-                P("街路樹の木（工場の空き地の北西の角）", "StreetTree01", 15.6f, 13.05f, 80f),
-                P("街路樹の木（工場の空き地の北東の角）", "StreetTree01", 19.6f, 13.05f, 330f),
-                // ---- 樹木（街の外の芝生。マップの外、道路の帯をよける。L1 の縁取り） ----
-                P("街の外の木（西1）", "Conifer01", -1.2f, 1.6f, 0f),
-                P("街の外の木（西2）", "Tree01", -1.4f, 8.4f, 30f),
-                P("街の外の木（西3）", "Conifer01", -0.9f, 11.2f, 60f, 0.9f),
-                P("街の外の木（西4）", "Tree01", -1.3f, 18.6f, 120f),
-                P("街の外の木（北1）", "Tree01", 1.6f, 21.3f, 200f),
-                P("街の外の木（北2）", "Conifer01", 8.6f, 21.0f, 0f),
-                P("街の外の木（北3）", "Tree01", 10.9f, 21.4f, 80f, 0.9f),
-                P("街の外の木（北4）", "Conifer01", 18.4f, 21.1f, 40f),
-                P("街の外の木（東1）", "Tree01", 21.3f, 1.9f, 10f),
-                P("街の外の木（東2）", "Conifer01", 21.0f, 8.5f, 70f, 0.9f),
-                P("街の外の木（東3）", "Tree01", 21.4f, 11.2f, 260f),
-                P("街の外の木（東4）", "Conifer01", 21.1f, 18.7f, 20f),
-                P("街の外の木（南1）", "Tree01", 9.6f, -1.4f, 160f),
-                P("街の外の木（南2）", "Conifer01", 17.8f, -1.1f, 90f),
-                // ---- 生け垣（敷地の境目） ----
-                P("生け垣（北の2軒の境）", "Hedge01", 9.25f, 18.45f, 90f),
-                P("生け垣（北・東の家の表）", "Hedge01", 11.3f, 16.6f, 0f, 0.75f),
-                P("生け垣（北・東の家の表・左）", "Hedge01", 9.75f, 16.6f, 0f, 0.4f),
-                P("生け垣（花屋と H1 の境）", "Hedge01", 1.15f, 9.0f, 0f),
-                P("生け垣（H4 の表・左）", "Hedge01", 16.6f, 2.92f, 0f),
-                P("生け垣（H4 の表・右）", "Hedge01", 19.08f, 2.92f, 0f, 0.8f),
-                P("生け垣（アパートの表・左）", "Hedge01", 9.4f, 2.85f, 0f, 0.5f),
-                P("生け垣（アパートの表・右）", "Hedge01", 11.3f, 2.85f, 0f, 0.65f),
-                // ---- 植え込み（玄関のわき、家の角） ----
-                P("植え込み（H3 の玄関の左）", "Shrub01", 0.85f, 17.78f, 0f),
-                P("植え込み（H1 赤茶の玄関の左）", "Shrub01", 6.7f, 17.0f, 0f, 0.9f),
-                P("植え込み（H1 住宅01の玄関の南）", "Shrub01", 2.95f, 9.95f, 90f, 0.9f),
-                P("植え込み（H2 の家の角・右）", "Shrub01", 2.95f, 2.75f, 0f, 0.85f),
-                P("植え込み（H4 の玄関の左）", "Shrub01", 17.55f, 2.6f, 0f, 0.8f),
-                // ---- 公園：岩、花壇、切り株 ----
-                P("庭石・岩（公園）", "RockSet01", 8.15f, 1.65f, 40f),
-                P("花壇の枠（公園の小道のわき）", "FlowerBed01", 7.0f, 1.45f, 90f),
-                P("花壇の枠（公園の入口）", "FlowerBed01", 8.25f, 2.85f, 0f, 0.8f),
-                P("切り株（公園の南の端）", "Stump01", 7.95f, 0.3f, 0f),
-                // ---- 店の前 ----
-                P("鉢植え（S3 の入口の右）", "Pot01", 10.5f, 6.45f, 20f, 1.1f),
-                P("鉢植え（S4 の入口のわき。駐車場の床の上）", "Pot01", 8.02f, 10.6f, 0f, 1.1f, Terrace),
-                P("岩（倉庫の区画の端）", "RockSet01", 15.5f, 19.75f, 200f, 0.8f),
+                P("鉢植え4（カフェと S3 のあいだ）", "Pot01", 2.2075f + c.x, 0.3375f + c.z, 0f, 1.2f),
+                P("鉢植え（S3 の入口の右）", "Pot01", s3.x - 0.406f, s3.z - 1.206f, 20f, 1.1f),
+                P("鉢植え（S4 の入口のわき。駐車場の床の上）", "Pot01", s4.x - 1.605f, s4.z - 0.681f, 0f, 1.1f, Terrace),
+                // 公園：岩、花壇、切り株、木
+                P("庭石・岩（公園）", "RockSet01", 8.4f, 2.15f, 40f),
+                P("花壇の枠（公園の小道のわき）", "FlowerBed01", 7.25f, 1.95f, 90f),
+                P("花壇の枠（公園の入口）", "FlowerBed01", 8.5f, 3.35f, 0f, 0.8f),
+                P("切り株（公園の南の端）", "Stump01", 8.2f, 0.8f, 0f),
+                P("花の咲く木（公園・北西）", "BlossomTree01", 7.1f, 3.05f, 70f),
+                P("花の咲く木（公園・南東）", "BlossomTree01", 8.75f, 2.8f, 160f, 0.9f),
+                P("樹木（公園・南西）", "StreetTree01", 7.05f, 0.95f, 250f),
+                P("樹木（公園・南）", "Tree01", 8.85f, 0.4f, 120f, 0.9f),
+                // 商業の区画の裏、工場の空き地の端
+                P("街路樹の木（S4 の裏・南）", "StreetTree01", 12.47f, 10.2f, 15f),
+                P("街路樹の木（S4 の裏・北）", "StreetTree01", 12.47f, 13.3f, 200f),
+                P("街路樹の木（店の区画の裏・西）", "StreetTree01", 16.45f, 10.35f, 60f),
+                P("花の咲く木（店の区画の北の広場）", "BlossomTree01", 20.95f, 12.2f, 110f, 0.85f),
+                P("街路樹の木（工場の空き地の北西の角）", "StreetTree01", 25.5f, 13.5f, 80f),
+                P("街路樹の木（工場の空き地の北東の角）", "StreetTree01", 29.5f, 13.5f, 330f),
             };
+            // 住宅の区画の木（区画ごとの本数。置ける点を選ぶ）
+            var buildings = lots.Select(l => l.fp).ToList();
+            var paves = Paves().Select(p => p.rect).ToList();
+            var fences = Boundaries();
+            var taken = list.Select(p => new Vector2(p.position.x, p.position.z)).ToList();
+            string[] kinds = { "Tree01", "BlossomTree01", "StreetTree01", "Conifer01" };
+            int n = 0;
+            foreach (var (bc, br, count) in new[] { (0, 0, 2), (1, 0, 4), (2, 0, 4), (0, 1, 2), (1, 1, 4), (2, 1, 5), (0, 2, 3), (0, 3, 2), (2, 3, 4) })
+                foreach (var p in TreeSpots(Block(bc, br), count, buildings, paves, fences, taken))
+                {
+                    string kind = kinds[n % kinds.Length];
+                    list.Add(P($"庭の木（{BlockName(bc, br)}）", kind, p.x, p.y, (n * 67) % 360, kind == "BlossomTree01" ? 0.85f : 0.9f));
+                    taken.Add(p); n++;
+                }
+            // 植え込み：住宅の表の角（玄関から遠い側）
+            int h = 0;
+            foreach (var l in lots.Where(l => l.house))
+            {
+                if ((h++ % 2) == 1) continue;
+                bool left = l.door > l.fp.center.x;
+                float x = left ? l.fp.xMin + 0.18f : l.fp.xMax - 0.18f;
+                float z = l.face == 'S' ? l.fp.yMin - 0.14f : l.fp.yMax + 0.14f;
+                list.Add(P($"植え込み（{l.label.Split('（')[0]} の表の角）", "Shrub01", x, z, 0f, 0.8f));
+            }
+            // 街の外の木（マップの外の芝生。道路の帯をよける。L1 の縁取り）
+            int o = 0;
+            void Outside(float x, float z)
+            {
+                foreach (var rx in RoadX) if (Mathf.Abs(x - rx) < 2.3f) return;
+                foreach (var rz in RoadZ) if (Mathf.Abs(z - rz) < 2.3f) return;
+                list.Add(P($"街の外の木（{++o}）", o % 2 == 0 ? "Conifer01" : "Tree01", x, z, (o * 53) % 360, o % 3 == 0 ? 0.9f : 1f));
+            }
+            for (float x = 1.5f; x < Width; x += 3.6f) { Outside(x, -1.3f); Outside(x + 1.2f, Depth + 1.3f); }
+            for (float z = 1.8f; z < Depth; z += 3.6f) { Outside(-1.3f, z); Outside(Width + 1.3f, z + 1.2f); }
+            return list;
         }
 
-        static PlantPatch Pt(string label, PlantCardKind kind, float x, float z, float radius, int count, int seed, float baseHeight, params float[] weights) =>
-            new PlantPatch { label = label, kind = kind, center = new Vector2(x, z), radius = radius, count = count, seed = seed, baseHeight = baseHeight, variantWeights = new List<float>(weights) };
-        static PlantPatch Bed(string label, float x, float z, float yaw, Vector2 box, int count, int seed, float baseHeight, params float[] weights) =>
-            new PlantPatch { label = label, kind = PlantCardKind.FlowerLarge, center = new Vector2(x, z), box = box, yaw = yaw, count = count, seed = seed, even = true, baseHeight = baseHeight, variantWeights = new List<float>(weights) };
-
-        public static List<PlantPatch> NaturePatches()
+        public override List<PlantPatch> NaturePatches()
         {
             const float pot = 0.125f - 0.015625f, bed = 0.09375f - 1f / 128f;
             var c = CafeShift; float t = Terrace;
-            return new List<PlantPatch>
+            var lots = Lots();
+            var s3 = lots.First(l => l.prefab == "Shop03").pos; var s4 = lots.First(l => l.prefab == "Shop04").pos;
+            var list = new List<PlantPatch>
             {
                 // カフェのまわり（TownLab と同じ並び）
                 Bed("花壇の花（カフェのテラスの端）", 1.0f + c.x, 0.1875f + c.z, 0f, new Vector2(0.76f, 0.09f), 13, 21, t + bed, 1f, 1f, 1f, 0f),
@@ -286,26 +516,31 @@ namespace PixelCity.EditorTools
                 Pt("鉢植え1の花", PlantCardKind.Flower, -0.79f + c.x, 0.49f + c.z, 0.02f, 2, 31, t + pot * 1.0f, 1f, 0f, 0f, 0f),
                 Pt("鉢植え2の花", PlantCardKind.Flower, -0.27f + c.x, 0.50f + c.z, 0.015f, 2, 32, t + pot * 0.85f, 0f, 1f, 0f, 0f),
                 Pt("鉢植え3の草", PlantCardKind.GrassTuft, -1.04f + c.x, 1.625f + c.z, 0.01f, 1, 33, pot * 1.2f),
-                Pt("鉢植え4の花", PlantCardKind.Flower, 9.52f, 6.4f, 0.02f, 2, 34, pot * 1.2f, 0f, 0f, 1f, 1f),
-                Pt("鉢植え（S3）の花", PlantCardKind.Flower, 10.5f, 6.45f, 0.02f, 2, 35, pot * 1.1f, 1f, 1f, 0f, 0f),
-                Pt("鉢植え（S4）の草", PlantCardKind.GrassTuft, 8.02f, 10.6f, 0.01f, 1, 36, Terrace + pot * 1.1f),
+                Pt("鉢植え4の花", PlantCardKind.Flower, 2.2075f + c.x, 0.3375f + c.z, 0.02f, 2, 34, pot * 1.2f, 0f, 0f, 1f, 1f),
+                Pt("鉢植え（S3）の花", PlantCardKind.Flower, s3.x - 0.406f, s3.z - 1.206f, 0.02f, 2, 35, pot * 1.1f, 1f, 1f, 0f, 0f),
+                Pt("鉢植え（S4）の草", PlantCardKind.GrassTuft, s4.x - 1.605f, s4.z - 0.681f, 0.01f, 1, 36, Terrace + pot * 1.1f),
                 // 公園の花壇の花と、背の高い草
-                Bed("花壇の花（公園の小道のわき）", 7.0f, 1.45f, 0f, new Vector2(0.09f, 0.76f), 12, 51, bed, 1f, 1f, 0.5f, 0.5f),
-                Bed("花壇の花（公園の入口）", 8.25f, 2.85f, 0f, new Vector2(0.6f, 0.07f), 9, 52, bed * 0.8f, 0.5f, 1f, 1f, 0f),
-                Pt("背の高い草（公園の岩のまわり）", PlantCardKind.TallGrass, 8.3f, 1.75f, 0.25f, 6, 53, 0f, 1f, 0.6f, 0.8f, 1f),
-                Pt("背の高い草（公園の南東の角）", PlantCardKind.TallGrass, 8.45f, 0.2f, 0.18f, 4, 54, 0f, 1f, 0f, 1f, 1f),
-                // 住宅の前庭の花（玄関の通路のわき。通路はふさがない）
-                Pt("前庭の花（H3）", PlantCardKind.Flower, 0.85f, 16.85f, 0.18f, 7, 61, 0f, 1f, 1f, 1f, 0f),
-                Pt("前庭の花（H1 赤茶）", PlantCardKind.Flower, 8.0f, 16.85f, 0.2f, 7, 62, 0f, 0f, 1f, 1f, 1f),
-                Pt("前庭の花（H1 住宅01）", PlantCardKind.Flower, 2.98f, 11.4f, 0.16f, 6, 63, 0f, 1f, 0f, 1f, 1f),
-                Pt("前庭の花（H2）", PlantCardKind.Flower, 0.6f, 2.8f, 0.14f, 5, 64, 0f, 1f, 1f, 0f, 1f),
-                Pt("前庭の花（H4）", PlantCardKind.Flower, 18.7f, 2.65f, 0.16f, 5, 65, 0f, 0f, 1f, 1f, 0f),
-                // 背の高い草：まとめて置き、何もない区間を長く取る（庭の隅、街の外）
-                Pt("背の高い草（花屋の西の庭の隅）", PlantCardKind.TallGrass, 0.25f, 6.45f, 0.2f, 5, 71, 0f, 0.5f, 1f, 1f, 0.5f),
-                Pt("背の高い草（H4 の東の庭の隅）", PlantCardKind.TallGrass, 19.75f, 0.3f, 0.2f, 5, 72, 0f, 1f, 0.5f, 1f, 1f),
-                Pt("背の高い草（街の外・南）", PlantCardKind.TallGrass, 10.6f, -0.9f, 0.3f, 7, 73, 0f, 1f, 0.6f, 0.8f, 1f),
-                Pt("背の高い草（街の外・西）", PlantCardKind.TallGrass, -0.8f, 9.7f, 0.3f, 6, 74, 0f, 0.5f, 1f, 1f, 0.5f),
+                Bed("花壇の花（公園の小道のわき）", 7.25f, 1.95f, 0f, new Vector2(0.09f, 0.76f), 12, 51, bed, 1f, 1f, 0.5f, 0.5f),
+                Bed("花壇の花（公園の入口）", 8.5f, 3.35f, 0f, new Vector2(0.6f, 0.07f), 9, 52, bed * 0.8f, 0.5f, 1f, 1f, 0f),
+                Pt("背の高い草（公園の岩のまわり）", PlantCardKind.TallGrass, 8.55f, 2.25f, 0.25f, 6, 53, 0f, 1f, 0.6f, 0.8f, 1f),
+                Pt("背の高い草（公園の南東の角）", PlantCardKind.TallGrass, 9.5f, 0.25f, 0.18f, 4, 54, 0f, 1f, 0f, 1f, 1f),
+                // 背の高い草：まとめて置き、何もない区間を長く取る（街の外）
+                Pt("背の高い草（街の外・南）", PlantCardKind.TallGrass, 12.6f, -0.9f, 0.3f, 7, 73, 0f, 1f, 0.6f, 0.8f, 1f),
+                Pt("背の高い草（街の外・西）", PlantCardKind.TallGrass, -0.8f, 12.2f, 0.3f, 6, 74, 0f, 0.5f, 1f, 1f, 0.5f),
+                Pt("背の高い草（工場の列の東の外）", PlantCardKind.TallGrass, Width + 0.8f, 15.4f, 0.3f, 6, 75, 0f, 1f, 1f, 0.5f, 0.5f),
             };
+            // 住宅の前庭の花（玄関の通路と植え込みの反対の側。通路はふさがない）
+            int k = 0;
+            foreach (var l in lots.Where(l => l.house))
+            {
+                bool right = l.door > l.fp.center.x; // 玄関が右寄りなら、花は右（通路と表の角のあいだ）
+                float x = right ? Mathf.Min(l.path.xMax + 0.25f, l.lotEnd - 0.2f) : Mathf.Max(l.path.xMin - 0.25f, l.lotStart + 0.2f);
+                float z = l.face == 'S' ? l.block.yMin + 0.2f : l.block.yMax - 0.2f;
+                var w = new[] { new[] { 1f, 1f, 1f, 0f }, new[] { 0f, 1f, 1f, 1f }, new[] { 1f, 0f, 1f, 1f }, new[] { 1f, 1f, 0f, 1f } }[k % 4];
+                list.Add(Pt($"前庭の花（{l.label.Split('（')[0]}・{BlockName(System.Array.IndexOf(X0, l.block.xMin), System.Array.IndexOf(Z0, l.block.yMin))}）", PlantCardKind.Flower, x, z, 0.14f, 5, 61 + k, 0f, w));
+                k++;
+            }
+            return list;
         }
     }
 }

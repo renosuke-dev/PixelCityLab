@@ -3,58 +3,73 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using L = PixelCity.EditorTools.StandardTownLayout;
+using T = PixelCity.EditorTools.TownLayoutBase;
 
 namespace PixelCity.EditorTools
 {
     /// <summary>
-    /// 標準の街のシーン（Scenes/StandardTown.unity。2026-12-07 街への配置）を作る。TownLab は変えない。
+    /// 標準の街のシーンを作る（2026-12-07 街への配置。2026-12-08 まとめ作業 塊B で、街ごとの配置 TownLayoutBase を受け取るようにした）。
+    /// - 32棟の標準の街：StandardTownLayout → Scenes/StandardTown.unity（メニュー「PixelCity > 標準の街を作り直す」）
+    /// - 前回の13棟の街：StandardTown13Layout → Scenes/StandardTown13.unity（メニュー「PixelCity > 13棟の街（前回の標準の街）を作り直す」。重さを比べるために残した）
     /// TownLab と同じく、標準のシーン GraphicsLab の複製から始める（光、画面効果、カメラ、風は同じ設定）。GraphicsLab の庭の物（地面、草花、樹木、植え込み、住宅01）は外す。
-    /// 配置は設定値（Art/Models の StandardTownBuildings_Spec・StandardTownProps_Spec：TownPlacementSpec、StandardTownNature_Spec：TownNatureSpec）から置く。
-    /// 設定値が無ければ、StandardTownLayout の値から作る。StandardTownLayout を変えたら、メニュー「標準の街の配置を、コードの値で入れ直す」で入れ直す。
-    /// 芝生の短い草（StandardTownDecor_Spec。草花の配置の仕組み）は、GraphicsLab の LabDecor_Spec と同じ板・密度で、置く範囲だけをこの街に合わせる（種は固定）。
+    /// 配置は設定値（Art/Models の（頭）Buildings_Spec・（頭）Props_Spec：TownPlacementSpec、（頭）Nature_Spec：TownNatureSpec）から置く。
+    /// 設定値が無ければ、配置のクラスの値から作る。配置のクラスを変えたら、メニュー「…の配置を、コードの値で入れ直す」で入れ直す。
+    /// 芝生の短い草（（頭）Decor_Spec。草花の配置の仕組み）は、GraphicsLab の LabDecor_Spec と同じ板・密度で、置く範囲だけをこの街に合わせる（種は固定）。
     /// </summary>
     public static class StandardTownBuilder
     {
-        public const string ScenePath = "Assets/PixelCity/Scenes/StandardTown.unity";
         const string SourceScene = "Assets/PixelCity/Scenes/GraphicsLab.unity";
         const string M = PixelAssetUtil.ModelFolder;
-        public const string BuildingsSpecPath = M + "/StandardTownBuildings_Spec.asset", PropsSpecPath = M + "/StandardTownProps_Spec.asset";
-        public const string NatureSpecPath = M + "/StandardTownNature_Spec.asset", DecorSpecPath = M + "/StandardTownDecor_Spec.asset";
-        /// <summary>L1 の距離。L1 の注視点は L2 と同じ（カフェの角）なので、街全体が入るように TownLab（60）より遠くする。</summary>
-        public const float OverviewDistance = 68f;
         static readonly string[] RemoveRoots = { "LabGround", "LabDecor", "Tree01", "植え込み", "House01" };
 
+        public static readonly StandardTownLayout Town = new StandardTownLayout();
+        public static readonly StandardTown13Layout Town13 = new StandardTown13Layout();
+        public static string ScenePath => Town.ScenePath;
+
+        public static string BuildingsSpecPath(T L) => $"{M}/{L.Prefix}Buildings_Spec.asset";
+        public static string PropsSpecPath(T L) => $"{M}/{L.Prefix}Props_Spec.asset";
+        public static string NatureSpecPath(T L) => $"{M}/{L.Prefix}Nature_Spec.asset";
+        public static string DecorSpecPath(T L) => $"{M}/{L.Prefix}Decor_Spec.asset";
+
         [MenuItem("PixelCity/標準の街を作り直す")]
-        public static void RebuildMenu()
+        public static void RebuildMenu() => RebuildMenuFor(Town);
+        [MenuItem("PixelCity/13棟の街（前回の標準の街）を作り直す")]
+        public static void Rebuild13Menu() => RebuildMenuFor(Town13);
+
+        static void RebuildMenuFor(T L)
         {
-            if (!EditorUtility.DisplayDialog("標準の街を作り直す", ScenePath + " を、GraphicsLab の複製から作り直します（手で加えた変更は消えます）。建物・設備・自然物の形も作り直します。", "作り直す", "やめる")) return;
-            Debug.Log("[PixelCity] " + Rebuild(true));
+            if (!EditorUtility.DisplayDialog(L.Title + "を作り直す", L.ScenePath + " を、GraphicsLab の複製から作り直します（手で加えた変更は消えます）。建物・設備・自然物の形も作り直します。", "作り直す", "やめる")) return;
+            Debug.Log("[PixelCity] " + Rebuild(L, true));
         }
 
         [MenuItem("PixelCity/標準の街の配置を、コードの値で入れ直す")]
-        public static void ResetMenu() => Debug.Log("[PixelCity] " + ResetSpecs());
+        public static void ResetMenu() => Debug.Log("[PixelCity] " + ResetSpecs(Town));
+        [MenuItem("PixelCity/13棟の街の配置を、コードの値で入れ直す")]
+        public static void Reset13Menu() => Debug.Log("[PixelCity] " + ResetSpecs(Town13));
 
-        public static string ResetSpecs()
+        public static string ResetSpecs(T L)
         {
-            var b = LoadOrCreate<TownPlacementSpec>(BuildingsSpecPath); b.rootName = "建物"; b.placements = L.Buildings(); EditorUtility.SetDirty(b);
-            var p = LoadOrCreate<TownPlacementSpec>(PropsSpecPath); p.rootName = "設備"; p.placements = L.Props(); EditorUtility.SetDirty(p);
-            var n = LoadOrCreate<TownNatureSpec>(NatureSpecPath); n.placements = L.NaturePlacements(); n.patches = L.NaturePatches(); EditorUtility.SetDirty(n);
+            var b = LoadOrCreate<TownPlacementSpec>(BuildingsSpecPath(L)); b.rootName = "建物"; b.placements = L.Buildings(); EditorUtility.SetDirty(b);
+            var p = LoadOrCreate<TownPlacementSpec>(PropsSpecPath(L)); p.rootName = "設備"; p.placements = L.Props(); EditorUtility.SetDirty(p);
+            var n = LoadOrCreate<TownNatureSpec>(NatureSpecPath(L)); n.placements = L.NaturePlacements(); n.patches = L.NaturePatches(); EditorUtility.SetDirty(n);
             AssetDatabase.SaveAssets();
-            return $"配置の設定値を入れ直した：建物 {b.placements.Count}、設備 {p.placements.Count}、自然物 {n.placements.Count}・草花のまとまり {n.patches.Count}";
+            return $"{L.Title}：配置の設定値を入れ直した：建物 {b.placements.Count}、設備 {p.placements.Count}、自然物 {n.placements.Count}・草花のまとまり {n.patches.Count}";
         }
 
-        static T LoadOrCreate<T>(string path) where T : ScriptableObject
+        static TS LoadOrCreate<TS>(string path) where TS : ScriptableObject
         {
-            var a = AssetDatabase.LoadAssetAtPath<T>(path);
+            var a = AssetDatabase.LoadAssetAtPath<TS>(path);
             if (a != null) return a;
-            a = ScriptableObject.CreateInstance<T>();
+            a = ScriptableObject.CreateInstance<TS>();
             AssetDatabase.CreateAsset(a, path);
             return a;
         }
 
+        /// <summary>32棟の標準の街を作り直す（前の名前のまま残した入口）。</summary>
+        public static string Rebuild(bool rebuildAssets) => Rebuild(Town, rebuildAssets);
+
         /// <summary>シーンを作り直す。rebuildAssets：建物・設備・自然物の形も作り直す（TownLab の作り直しと同じ一式）。</summary>
-        public static string Rebuild(bool rebuildAssets)
+        public static string Rebuild(T L, bool rebuildAssets)
         {
             var log = new List<string>();
             if (rebuildAssets)
@@ -63,30 +78,31 @@ namespace PixelCity.EditorTools
                 StreetPropsBuilder.BuildAll();
                 log.Add(TownNatureBuilder.BuildAssets().Split('\n').Length + " 個の自然物の形を作り直した");
             }
-            if (AssetDatabase.LoadAssetAtPath<TownPlacementSpec>(BuildingsSpecPath) == null) log.Add(ResetSpecs());
-            StandardTownGround.Build();
-            StandardTownGround.BuildRoadLines();
-            var decor = EnsureDecorSpec();
+            if (AssetDatabase.LoadAssetAtPath<TownPlacementSpec>(BuildingsSpecPath(L)) == null) log.Add(ResetSpecs(L));
+            StandardTownGround.Build(L);
+            StandardTownGround.BuildRoadLines(L);
+            var decor = EnsureDecorSpec(L);
             LabDecorBuilder.Build(decor);
             AssetDatabase.SaveAssets();
 
-            TownLabBuilder.CopySceneKeepGuid(SourceScene, ScenePath);
-            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            TownLabBuilder.CopySceneKeepGuid(SourceScene, L.ScenePath);
+            var scene = EditorSceneManager.OpenScene(L.ScenePath, OpenSceneMode.Single);
             foreach (var go in scene.GetRootGameObjects())
                 if (RemoveRoots.Contains(go.name)) { log.Add("外した：" + go.name); Object.DestroyImmediate(go); }
-            Place(StandardTownGround.GroundPrefab);
-            Place($"{PixelAssetUtil.PrefabFolder}/StandardTownDecor.prefab");
-            log.Add(PlaceInOpenScene());
+            Place(StandardTownGround.GroundPrefab(L));
+            Place($"{PixelAssetUtil.PrefabFolder}/{L.Prefix}Decor.prefab");
+            log.Add(PlaceInOpenScene(L));
 
             var rig = Object.FindFirstObjectByType<CameraRig>();
             rig.homeFocus = L.HomeFocus;
             rig.homeYaw = L.HomeYaw;
-            rig.overview.distance = OverviewDistance;
+            rig.overview.distance = L.OverviewDistance;
+            rig.overviewFocusOffset = L.OverviewFocusOffset;
             rig.ApplyStreet();
             EditorUtility.SetDirty(rig);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            log.Add("保存：" + ScenePath);
+            log.Add("保存：" + L.ScenePath);
             return string.Join("\n", log);
         }
 
@@ -98,17 +114,17 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>開いているシーンの子「建物」「設備」「自然物」を作り直す。</summary>
-        public static string PlaceInOpenScene()
+        public static string PlaceInOpenScene(T L)
         {
             var scene = EditorSceneManager.GetActiveScene();
             var log = new List<string>();
-            foreach (var spec in new[] { AssetDatabase.LoadAssetAtPath<TownPlacementSpec>(BuildingsSpecPath), AssetDatabase.LoadAssetAtPath<TownPlacementSpec>(PropsSpecPath) })
+            foreach (var spec in new[] { AssetDatabase.LoadAssetAtPath<TownPlacementSpec>(BuildingsSpecPath(L)), AssetDatabase.LoadAssetAtPath<TownPlacementSpec>(PropsSpecPath(L)) })
             {
                 var root = NewRoot(scene, spec.rootName);
                 int n = spec.placements.Count(p => TownNatureBuilder.PlacePrefab(p, root.transform) != null);
                 log.Add($"{spec.rootName}：Prefab {n}個");
             }
-            var nature = AssetDatabase.LoadAssetAtPath<TownNatureSpec>(NatureSpecPath);
+            var nature = AssetDatabase.LoadAssetAtPath<TownNatureSpec>(NatureSpecPath(L));
             TownNatureBuilder.EnsureMaterials(nature);
             var nroot = NewRoot(scene, TownNatureBuilder.RootName);
             int prefabs = nature.placements.Count(p => TownNatureBuilder.PlacePrefab(p, nroot.transform) != null), cards = 0;
@@ -127,20 +143,21 @@ namespace PixelCity.EditorTools
 
         // ---- 芝生の短い草 ----
         /// <summary>短い草を敷く範囲：マップと、そのまわり2マス（L2 で見える所。L1 では草は出さない）。</summary>
-        const float DecorMin = -2f, DecorMax = 22f;
+        const float DecorMargin = 2f;
 
-        public static LabDecorSpec EnsureDecorSpec()
+        public static LabDecorSpec EnsureDecorSpec(T L)
         {
             var lab = AssetDatabase.LoadAssetAtPath<LabDecorSpec>(M + "/LabDecor_Spec.asset");
-            var spec = AssetDatabase.LoadAssetAtPath<LabDecorSpec>(DecorSpecPath);
+            string path = DecorSpecPath(L);
+            var spec = AssetDatabase.LoadAssetAtPath<LabDecorSpec>(path);
             bool isNew = spec == null;
             if (isNew) spec = ScriptableObject.CreateInstance<LabDecorSpec>();
             EditorUtility.CopySerialized(lab, spec);
-            spec.name = "StandardTownDecor_Spec";
-            spec.seed = 3;
-            spec.areas = DecorAreas();
-            spec.exclusions = DecorExclusions();
-            if (isNew) AssetDatabase.CreateAsset(spec, DecorSpecPath);
+            spec.name = L.Prefix + "Decor_Spec";
+            spec.seed = L.DecorSeed;
+            spec.areas = DecorAreas(L);
+            spec.exclusions = DecorExclusions(L);
+            if (isNew) AssetDatabase.CreateAsset(spec, path);
             else EditorUtility.SetDirty(spec);
             return spec;
         }
@@ -160,11 +177,11 @@ namespace PixelCity.EditorTools
         };
 
         /// <summary>升ごとの芝生（短い草1マス40本）と、歩道との境目（1unitあたり30本）。TownLab と同じ密度。</summary>
-        static List<DecorArea> DecorAreas()
+        static List<DecorArea> DecorAreas(T L)
         {
             var list = new List<DecorArea>();
-            var xs = new List<float> { DecorMin }; foreach (var x in L.RoadX) { xs.Add(x - L.HalfLane - L.Side); xs.Add(x + L.HalfLane + L.Side); } xs.Add(DecorMax);
-            var zs = new List<float> { DecorMin }; foreach (var z in L.RoadZ) { zs.Add(z - L.HalfLane - L.Side); zs.Add(z + L.HalfLane + L.Side); } zs.Add(DecorMax);
+            var xs = new List<float> { -DecorMargin }; foreach (var x in L.RoadX) { xs.Add(x - T.HalfLane - T.Side); xs.Add(x + T.HalfLane + T.Side); } xs.Add(L.Width + DecorMargin);
+            var zs = new List<float> { -DecorMargin }; foreach (var z in L.RoadZ) { zs.Add(z - T.HalfLane - T.Side); zs.Add(z + T.HalfLane + T.Side); } zs.Add(L.Depth + DecorMargin);
             for (int i = 0; i + 1 < xs.Count; i += 2)
                 for (int j = 0; j + 1 < zs.Count; j += 2)
                 {
@@ -180,7 +197,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>短い草を置かない範囲：舗装、建物（Prefab のメッシュの範囲を向きに合わせて回し、まわり4ドット）。</summary>
-        static List<Rect> DecorExclusions()
+        static List<Rect> DecorExclusions(T L)
         {
             var list = new List<Rect>();
             foreach (var p in L.Paves()) list.Add(new Rect(p.rect.x - 0.01f, p.rect.y - 0.01f, p.rect.width + 0.02f, p.rect.height + 0.02f));
@@ -192,8 +209,15 @@ namespace PixelCity.EditorTools
         public static Rect Footprint(NaturePlacement p, float margin)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{p.prefab}.prefab");
+            var r = LocalFootprint(prefab, p.yaw, p.scale);
+            return Rect.MinMaxRect(p.position.x + r.xMin - margin, p.position.z + r.yMin - margin, p.position.x + r.xMax + margin, p.position.z + r.yMax + margin);
+        }
+
+        /// <summary>Prefab を原点に、向き yaw・倍率 scale で置いたときの、上から見た範囲（x、z）。</summary>
+        public static Rect LocalFootprint(GameObject prefab, float yaw, float scale = 1f)
+        {
             var min = Vector3.positiveInfinity; var max = Vector3.negativeInfinity;
-            var rot = Quaternion.Euler(0f, p.yaw, 0f);
+            var rot = Quaternion.Euler(0f, yaw, 0f);
             foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (mf.sharedMesh == null) continue;
@@ -201,11 +225,11 @@ namespace PixelCity.EditorTools
                 foreach (var sx in new[] { -1f, 1f }) foreach (var sz in new[] { -1f, 1f })
                 {
                     var local = m.MultiplyPoint(bb.center + Vector3.Scale(bb.extents, new Vector3(sx, 0f, sz)));
-                    var w = p.position + rot * local * p.scale;
+                    var w = rot * local * scale;
                     min = Vector3.Min(min, w); max = Vector3.Max(max, w);
                 }
             }
-            return Rect.MinMaxRect(min.x - margin, min.z - margin, max.x + margin, max.z + margin);
+            return Rect.MinMaxRect(min.x, min.z, max.x, max.z);
         }
     }
 }
