@@ -98,6 +98,7 @@ namespace PixelCity.EditorTools
             Place(StandardTownGround.GroundPrefab(L));
             Place($"{PixelAssetUtil.PrefabFolder}/{L.Prefix}Decor.prefab");
             log.Add(PlaceInOpenScene(L));
+            if (L.HasEffects) log.Add(TownEffectsBuilder.BuildAll(L));
 
             var rig = Object.FindFirstObjectByType<CameraRig>();
             rig.homeFocus = L.HomeFocus;

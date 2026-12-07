@@ -25,7 +25,11 @@ namespace PixelCity.EditorTools
             public Color color, sky, equator, ground;
             public AmbientMode ambientMode;
             public Material lamp; public Color lampEmission; // 2026-12-07 建物と設備：街灯の灯具の発光（昼は消す）
+            public GameObject windowLights; public bool windowLightsActive; // 2026-12-08 まとめ作業 塊D：夜の窓の明かり（夜だけ表示）
         }
+
+        /// <summary>開いているシーンの「窓の明かり」（表示していなくても探す）。</summary>
+        public static GameObject WindowLights() => UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(g => g.name == TownEffectsBuilder.WindowRoot);
 
         public static Light FindSun()
         {
@@ -51,6 +55,7 @@ namespace PixelCity.EditorTools
                 ground = RenderSettings.ambientGroundColor,
                 ambientMode = RenderSettings.ambientMode,
                 lamp = lampMat, lampEmission = lampMat != null ? lampMat.GetColor("_EmissionColor") : Color.black,
+                windowLights = WindowLights(), windowLightsActive = WindowLights() != null && WindowLights().activeSelf,
             };
         }
 
@@ -67,6 +72,7 @@ namespace PixelCity.EditorTools
             RenderSettings.ambientEquatorColor = s.equator;
             RenderSettings.ambientGroundColor = s.ground;
             if (s.lamp != null) s.lamp.SetColor("_EmissionColor", s.lampEmission);
+            if (s.windowLights != null) s.windowLights.SetActive(s.windowLightsActive);
         }
 
         /// <summary>光を当てる。夕方は、保存されている値（saved）に戻す。</summary>
@@ -80,11 +86,13 @@ namespace PixelCity.EditorTools
                     return;
                 case Day:
                     if (saved.lamp != null) saved.lamp.SetColor("_EmissionColor", Color.black); // 昼は街灯の発光を消す（夕方と夜は Restore・Set のあとも元の値のまま）
+                    if (saved.windowLights != null) saved.windowLights.SetActive(false);
                     Set(sun, new Vector3(45f, 330f, 0f), 6500f, 0.9f,
                         new Color(0.55f, 0.58f, 0.62f), new Color(0.48f, 0.49f, 0.51f), new Color(0.30f, 0.29f, 0.26f));
                     return;
                 case Night:
                     if (saved.lamp != null) saved.lamp.SetColor("_EmissionColor", saved.lampEmission);
+                    if (saved.windowLights != null) saved.windowLights.SetActive(true); // 夜は窓の明かりを表示
                     Set(sun, new Vector3(45f, 330f, 0f), 10000f, 0.3f,
                         new Color(0.16f, 0.20f, 0.30f), new Color(0.10f, 0.12f, 0.18f), new Color(0.05f, 0.05f, 0.07f));
                     return;

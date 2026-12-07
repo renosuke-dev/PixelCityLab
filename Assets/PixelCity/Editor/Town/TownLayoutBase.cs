@@ -45,6 +45,8 @@ namespace PixelCity.EditorTools
         public abstract float OverviewDistance { get; }
         /// <summary>L1 のときの注視点のずれ（CameraRig.overviewFocusOffset）。0 なら L1 も L2 と同じ注視点。</summary>
         public virtual Vector3 OverviewFocusOffset => Vector3.zero;
+        /// <summary>夜の窓の明かりと、煙突の煙を作るか（2026-12-08 塊D。32棟の街だけ）。</summary>
+        public virtual bool HasEffects => false;
         /// <summary>芝生の短い草の種。</summary>
         public virtual int DecorSeed => 3;
 
