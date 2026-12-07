@@ -105,7 +105,18 @@ namespace PixelCity.EditorTools
         [Tooltip("ドアの前の段の数。段の高さは基礎の高さを等分する（基礎0.125で2段なら1段0.0625＝8ドット）")] [Min(1)] public int doorStepCount = 2;
         public List<OpeningSpec> openings = DefaultOpenings();
 
+        // 2026-12-07 Phase 2 建物と設備：L字の家（H3）。本体の表の壁から、前へ翼を出す。翼の棟は本体の棟と直角（Z方向）。
+        // 翼の屋根は本体と同じ勾配で、本体の棟まで延ばす（本体の屋根より低い所は本体の屋根の下に隠れ、交わる線が谷になる）
+        [Header("L字の翼（OFF なら、ふつうの長方形の家）")]
+        public bool wing;
+        [Tooltip("翼の中心の X（本体の中心から）")] public float wingCenterX = 0.6875f;
+        [Tooltip("翼の幅（X方向。翼の先の妻面の幅）")] public float wingWidth = 1.25f;
+        [Tooltip("翼が本体の表の壁から前へ出る長さ")] public float wingLength = 1.0f;
+        [Tooltip("翼の窓とドア。壁の名前は、Front＝翼の先の妻面（道路の側）、Left＝翼の左の面（−X）、Right＝翼の右の面（+X）。Back は使わない。位置は外から見て左から")]
+        public List<OpeningSpec> wingOpenings = new List<OpeningSpec>();
+
         [Header("素材")]
+        [Tooltip("煙突の本体（2026-12-07 建物と設備）。空なら外壁と同じ。外壁が塗り壁・板張りの家では、レンガを入れる")] public Material chimneyMaterial;
         public Material wallMaterial;
         public Material roofMaterial;
         [Tooltip("軒裏・破風・窓台・開口部の内側・煙突の笠石など")] public Material trimMaterial;

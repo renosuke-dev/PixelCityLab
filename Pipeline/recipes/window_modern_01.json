@@ -1,0 +1,8 @@
+{
+  // モダンな家の大きな窓（2026-12-07 建物と設備 塊B）。計算で描く。64×64（2m角）。細い濃い灰色の枠、ガラスは window_02 と同じ色の並び
+  "name": "window_modern_01",
+  "description": "モダンな家の大きな窓（2m×2m、2枚）。64×64ドット",
+  "kind": "single",
+  "expect": { "width": 64, "height": 64 },
+  "steps": [ { "op": "modernWindow", "width": 64, "height": 64, "panesX": 2, "panesY": 1 } ]
+}

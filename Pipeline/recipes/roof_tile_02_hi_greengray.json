@@ -1,0 +1,10 @@
+{
+  // 2026-12-07 建物と設備 塊B（住宅の色違い）。今の瓦の絵（roof_tile_02_hi、本人が採用した整形済み）から計算で作る：色相を 0.27 にそろえ、彩度 0.55 倍、明るさ 1.1 倍（1回目の 0.85・1.12 は緑が強すぎたので下げた）。瓦の段・すき間・色むらは元のまま
+  "name": "roof_tile_02_hi_greengray",
+  "description": "屋根の瓦（緑がかった灰色）。1枚16×16ドット、横16枚、16段（roof_tile_02_hi と同じ並び）",
+  "source": "SourceArt/テクスチャ整形済み/roof_tile_02_hi.png",
+  "kind": "tile",
+  "expect": { "width": 256, "height": 256 },
+  "pattern": { "brickW": 16, "brickH": 16, "shift": 8 },
+  "steps": [ { "op": "recolor", "hue": 0.27, "sat": 0.55, "val": 1.1 } ]
+}

@@ -1,0 +1,8 @@
+{
+  // モダンな家の横長の窓（2026-12-07 建物と設備 塊B）。計算で描く。96×24
+  "name": "window_modern_02",
+  "description": "モダンな家の横長の窓（3m×0.75m、3枚）。96×24ドット",
+  "kind": "single",
+  "expect": { "width": 96, "height": 24 },
+  "steps": [ { "op": "modernWindow", "width": 96, "height": 24, "panesX": 3, "panesY": 1 } ]
+}

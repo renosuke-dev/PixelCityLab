@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b53721e5f658984eb2d13e4b8a2a9ef, type: 3}
+  m_Name: House04_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.ModernHouseSpec
+  boxes:
+  - bottomCenter: {x: 0, y: 0, z: 0}
+    size: {x: 2.5, y: 0.8125, z: 1.75}
+    wood: 0
+    slabRoof: 0
+    openings:
+    - kind: 3
+      wall: 0
+      center: 0.5
+    - kind: 0
+      wall: 0
+      center: 1.375
+    - kind: 0
+      wall: 0
+      center: 2
+    - kind: 2
+      wall: 3
+      center: 0.875
+    - kind: 0
+      wall: 1
+      center: 0.875
+    - kind: 2
+      wall: 2
+      center: 0.5
+    - kind: 1
+      wall: 2
+      center: 1.5
+  - bottomCenter: {x: 0.3125, y: 0.8125, z: 0.0625}
+    size: {x: 1.75, y: 0.75, z: 1.5}
+    wood: 1
+    slabRoof: 1
+    openings:
+    - kind: 0
+      wall: 0
+      center: 0.5
+    - kind: 1
+      wall: 0
+      center: 1.25
+    - kind: 2
+      wall: 3
+      center: 0.75
+    - kind: 1
+      wall: 1
+      center: 0.75
+    - kind: 2
+      wall: 2
+      center: 0.5
+    - kind: 2
+      wall: 2
+      center: 1.25
+  canopies:
+  - box: 0
+    wall: 0
+    center: 0.5
+    size: {x: 0.5, y: 0.1875, z: 0.03125}
+    height: 0.5625
+  plinth: {x: 0.0625, y: 0.03125}
+  recessDepth: 0.09375
+  parapet: {x: 0.0625, y: 0.03125}
+  coping: {x: 0.03125, y: 0.03125}
+  slab: {x: 0.0625, y: 0.09375}
+  doorStepDepth: 0.125
+  renderMaterial: {fileID: 2100000, guid: 1bebd8ec6545b844ead515d47a9cb755, type: 2}
+  woodMaterial: {fileID: 2100000, guid: 591691cb6828c974f9ef3c76812787ac, type: 2}
+  trimMaterial: {fileID: 2100000, guid: 985f827df88445443aa78704313d5a5f, type: 2}
+  roofMaterial: {fileID: 2100000, guid: 870f9fc561a6d244da0a565fab391603, type: 2}
+  concreteMaterial: {fileID: 2100000, guid: 07b9d95f44666944ea3c2cc231e53262, type: 2}
+  largeWindowMaterial: {fileID: 2100000, guid: 0e0b455e0e71c514cbbd7fd6e0d415ef, type: 2}
+  stripWindowMaterial: {fileID: 2100000, guid: 01a30dc9a923b304794f4d1c70022445, type: 2}
+  windowMaterial: {fileID: 2100000, guid: c23736ad8cd1e6240b571d0be531b1e7, type: 2}
+  doorMaterial: {fileID: 2100000, guid: 621122b240794694daa39d8bb6840d08, type: 2}
+  canopyMaterial: {fileID: 2100000, guid: 5d560610b6183a641b96d47179859ddf, type: 2}

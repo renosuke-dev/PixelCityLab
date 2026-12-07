@@ -1,0 +1,26 @@
+{
+  "order": "window_modern_01",
+  "title": "モダンな家の大きな窓（2m×2m、2枚）",
+  "target": "window_modern_01",
+  "type": "part",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "計算で描いた版",
+      "file": "A.png",
+      "normal": null,
+      "width": 64,
+      "height": 64,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

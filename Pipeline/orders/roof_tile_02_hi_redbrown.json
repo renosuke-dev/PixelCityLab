@@ -1,0 +1,14 @@
+{
+  // 注文書（2026-12-07、Phase 2 建物と設備 塊B）。新しい素材（差し替える相手はない）。今の瓦の絵から計算で作る（画像の生成は使わない）
+  "id": "roof_tile_02_hi_redbrown",
+  "date": "2026-12-07",
+  "title": "屋根の瓦（赤茶色）",
+  "type": "tile",
+  "target": "roof_tile_02_hi_redbrown",
+  "dots": { "width": 256, "height": 256, "perTile": 128 },
+  "colors": { "direction": "絵柄仕様 3-2 の基本色と並べて浮かない色。昼の白い光の下の色。鮮やかにしすぎない" },
+  "rules": ["光と影を描かない（上下の明暗だけ）", "今の瓦の絵（roof_tile_02_hi）から計算で作る。並びは変えない", "ノーマルマップは今の瓦の物（roof_tile_02_hi_n）を使う"],
+  "candidateCount": 1,
+  "generator": "procedural",
+  "candidates": [ { "id": "A", "note": "今の瓦の絵から計算で作った色違い", "tool": "計算（Pipeline/src/Facade2.cs の Recolor）", "prompt": "Pipeline/recipes/roof_tile_02_hi_redbrown.json", "recipe": "roof_tile_02_hi_redbrown" } ]
+}

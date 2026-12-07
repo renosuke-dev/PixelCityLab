@@ -23,6 +23,7 @@ namespace PixelCity.EditorTools
         {
             var log = new List<string> { ApplyCafe01() };
             EnsureHouses(force, log);
+            EnsureModern(force, log);
             EnsureShops(force, log);
             EnsureFactories(force, log);
             AssetDatabase.SaveAssets();
@@ -78,6 +79,7 @@ namespace PixelCity.EditorTools
         }
 
         static partial void EnsureHouses(bool force, List<string> log);
+        static partial void EnsureModern(bool force, List<string> log);
         static partial void EnsureShops(bool force, List<string> log);
         static partial void EnsureFactories(bool force, List<string> log);
     }

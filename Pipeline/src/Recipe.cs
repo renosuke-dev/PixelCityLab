@@ -138,6 +138,24 @@ public sealed class Recipe
                 case "paintBase":
                     img = Facade2.PaintBase(I(step, "size", 64), (ulong)I(step, "seed", 1));
                     break;
+                case "recolor":
+                    img = Facade2.Recolor(img, D(step, "hue", 0), D(step, "sat", 1), D(step, "val", 1));
+                    break;
+                case "render":
+                    img = Facade2.Render(I(step, "size", 128), (ulong)I(step, "seed", 1));
+                    break;
+                case "woodSiding":
+                    img = Facade2.WoodSiding(I(step, "size", 128), I(step, "board", 8), (ulong)I(step, "seed", 1));
+                    break;
+                case "concrete":
+                    img = Facade2.Concrete(I(step, "size", 128), I(step, "panel", 0), (ulong)I(step, "seed", 1));
+                    break;
+                case "modernWindow":
+                    img = Facade2.ModernWindow(I(step, "width"), I(step, "height"), I(step, "panesX", 1), I(step, "panesY", 1));
+                    break;
+                case "modernDoor":
+                    img = Facade2.ModernDoor(I(step, "width", 32), I(step, "height", 64), (ulong)I(step, "seed", 1));
+                    break;
                 default:
                     throw new InvalidDataException($"{Name}：知らない処理 \"{op}\"");
             }

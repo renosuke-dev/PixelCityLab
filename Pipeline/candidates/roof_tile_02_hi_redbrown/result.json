@@ -1,0 +1,26 @@
+{
+  "order": "roof_tile_02_hi_redbrown",
+  "title": "屋根の瓦（赤茶色）",
+  "target": "roof_tile_02_hi_redbrown",
+  "type": "tile",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "今の瓦の絵から計算で作った色違い",
+      "file": "A.png",
+      "normal": null,
+      "width": 256,
+      "height": 256,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

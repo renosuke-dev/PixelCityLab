@@ -179,6 +179,174 @@ public static class Facade2
         return img;
     }
 
+    // ---- 塊B：住宅の色違いと、モダンな家 ----
+
+    /// <summary>
+    /// 色違い（今の絵から計算で作る）：画素ごとに色相を hue（0〜1）にそろえ、彩度を sat 倍、明るさを val 倍にする。
+    /// 明暗の並び（瓦の段、すき間、色むら）は元の絵のまま残る。屋根の瓦の赤茶・緑がかった灰色に使う。
+    /// </summary>
+    public static Img Recolor(Img src, double hue, double sat, double val)
+    {
+        var o = src.Clone();
+        for (int p = 0; p < src.W * src.H; p++)
+        {
+            int i = p * 4;
+            if (src.P[i + 3] == 0) continue;
+            var (_, s, v) = Hsv.FromRgb(src.P[i] / 255.0, src.P[i + 1] / 255.0, src.P[i + 2] / 255.0);
+            var (r, g, b) = Hsv.ToRgb(hue, Math.Min(1, s * sat), Math.Min(1, v * val));
+            o.P[i] = Img.Clamp(r * 255); o.P[i + 1] = Img.Clamp(g * 255); o.P[i + 2] = Img.Clamp(b * 255);
+        }
+        return o;
+    }
+
+    /// <summary>
+    /// 白い塗り壁（size×size のタイル）。わずかに黄みのある白に、1ドットのまだらと、2〜4ドットの小さな色むら（こて跡）。
+    /// 真っ白にしない（光のにじみで白く飛ばないように、明るさは約0.88まで）。上下・左右の明暗は描かない。
+    /// </summary>
+    public static Img Render(int size, ulong seed)
+    {
+        var rng = new Pcg(seed);
+        string[] cols = { "#E2DDD1", "#DCD7CA", "#E7E2D7", "#D5CFC1", "#EBE7DD" };
+        double[] w = { 0.55, 0.18, 0.15, 0.07, 0.05 };
+        var img = new Img(size, size);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++) Put(img, x, y, Pick(rng, cols, w));
+        // こて跡：少し暗い・明るい小さな斑（2〜4ドット）
+        for (int k = 0; k < size * size / 90; k++)
+        {
+            int cx = rng.Integers(size), cy = rng.Integers(size), bw = 2 + rng.Integers(3), bh = 1 + rng.Integers(2);
+            string c = rng.Random() < 0.6 ? "#D8D2C5" : "#E9E5DB";
+            for (int yy = 0; yy < bh; yy++) for (int xx = 0; xx < bw; xx++) PutWrap(img, cx + xx, cy + yy, c);
+        }
+        return img;
+    }
+
+    /// <summary>
+    /// 板張り（横の板。size×size のタイル）。板の高さ board ドット（8＝25cm）。板の下の行は重なりの暗い線、上の行は少し明るい（上下の明暗）。
+    /// 板ごとに地の色を変え、横の木目（細い線）と、ところどころの継ぎ目（縦の1ドット）を描く。木の色は茶色（自然な木の色を少し落ち着かせた色）。
+    /// </summary>
+    public static Img WoodSiding(int size, int board, ulong seed)
+    {
+        var rng = new Pcg(seed);
+        string[][] tones =
+        {
+            new[] { "#93694A", "#8A6144", "#9C7152", "#7F583D" },
+            new[] { "#8C6346", "#835B40", "#956B4D", "#795339" },
+            new[] { "#9A7050", "#90674A", "#A3795A", "#865E42" },
+            new[] { "#875F43", "#7E583E", "#906849", "#744F37" },
+        };
+        double[] w = { 0.55, 0.2, 0.15, 0.1 };
+        var img = new Img(size, size);
+        for (int row = 0; row < size / board; row++)
+        {
+            var pal = tones[rng.Integers(tones.Length)];
+            int joint = rng.Integers(size); // この板の継ぎ目の位置
+            int grainY = 1 + rng.Integers(board - 3);
+            for (int yy = 0; yy < board; yy++)
+                for (int x = 0; x < size; x++)
+                {
+                    int y = row * board + yy;
+                    string c = Pick(rng, pal, w);
+                    if (yy == grainY && rng.Random() < 0.7) c = pal[3];
+                    if (yy == 0) c = pal[2];                 // 上の行：少し明るい
+                    if (yy == board - 1) c = "#4E3627";       // 下の行：重なりの暗い線
+                    if (x == joint && yy < board - 1) c = "#5E4230"; // 継ぎ目
+                    Put(img, x, y, c);
+                }
+        }
+        return img;
+    }
+
+    /// <summary>
+    /// コンクリート（size×size のタイル）。灰色の細かなまだらと、うすい色むら。panel＞0 なら、その間隔で型枠の目地（1ドットの線）と、
+    /// 目地で区切った板ごとの小さな丸い穴（セパ穴、2ドット）を入れる。
+    /// </summary>
+    public static Img Concrete(int size, int panel, ulong seed)
+    {
+        var rng = new Pcg(seed);
+        string[] cols = { "#A9A59D", "#A3A097", "#AFABA3", "#9D998F", "#B5B1A9", "#97938A" };
+        double[] w = { 0.42, 0.2, 0.16, 0.1, 0.07, 0.05 };
+        var img = new Img(size, size);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++) Put(img, x, y, Pick(rng, cols, w));
+        for (int k = 0; k < size * size / 70; k++)
+        {
+            int cx = rng.Integers(size), cy = rng.Integers(size), bw = 2 + rng.Integers(4), bh = 1 + rng.Integers(3);
+            string c = rng.Random() < 0.5 ? "#9F9B92" : "#B0ACA4";
+            for (int yy = 0; yy < bh; yy++) for (int xx = 0; xx < bw; xx++) PutWrap(img, cx + xx, cy + yy, c);
+        }
+        if (panel > 0)
+        {
+            for (int y = 0; y < size; y += panel) for (int x = 0; x < size; x++) Put(img, x, y, "#8E8A82");
+            for (int x = 0; x < size; x += panel * 2) for (int y = 0; y < size; y++) Put(img, x, y, "#8E8A82");
+            for (int py = 0; py < size; py += panel)
+                for (int px = 0; px < size; px += panel / 2)
+                {
+                    int hx = px + panel / 4, hy = py + panel / 2;
+                    PutWrap(img, hx, hy, "#7E7A72"); PutWrap(img, hx + 1, hy, "#7E7A72");
+                }
+        }
+        return img;
+    }
+
+    /// <summary>
+    /// モダンな窓（w×h）。細い濃い灰色の枠（外枠2ドット、上の行は少し明るい）と、panesX×panesY 枚のガラス。
+    /// ガラスの色は今の窓 window_02 と同じ並び（上から下へ暗くなる。左の列と上の行は枠の陰）。下の端は2行の水切り（明るい灰色）。
+    /// </summary>
+    public static Img ModernWindow(int w, int h, int panesX, int panesY)
+    {
+        const string frame = "#4A4A4D", frameTop = "#5E5E62", frameShade = "#3C3C3F", sill1 = "#B9B6AE", sill2 = "#9E9B94";
+        var img = new Img(w, h);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) Put(img, x, y, frame);
+        for (int x = 0; x < w; x++) { Put(img, x, 0, frameTop); Put(img, x, h - 2, sill1); Put(img, x, h - 1, sill2); }
+        string[] glass = { "#5D768F", "#5A738B", "#576F87", "#546B82", "#4C657E", "#4A627B", "#486079", "#465E75", "#445B72",
+                           "#3B5067", "#3A4E65", "#394D63", "#374B61", "#364A5F", "#35485D" };
+        int innerW = w - 4 - (panesX - 1) * 2, innerH = h - 2 - 2 - (panesY - 1) * 2; // 外枠2、下の水切り2（その上の枠は外枠と兼ねる）
+        int gy = 2;
+        for (int py = 0; py < panesY; py++)
+        {
+            int ph = innerH / panesY + (py < innerH % panesY ? 1 : 0);
+            int gx = 2;
+            for (int px = 0; px < panesX; px++)
+            {
+                int pw = innerW / panesX + (px < innerW % panesX ? 1 : 0);
+                for (int y = gy; y < gy + ph; y++)
+                {
+                    string c = glass[Math.Min(glass.Length - 1, (y - 2) * glass.Length / Math.Max(1, h - 4))];
+                    for (int x = gx; x < gx + pw; x++) Put(img, x, y, c);
+                    Put(img, gx, y, "#3F5061");
+                }
+                for (int x = gx + 1; x < gx + pw; x++) Put(img, x, gy, "#4B6074");
+                if (px < panesX - 1) for (int y = gy; y < gy + ph; y++) Put(img, gx + pw + 1, y, frameShade);
+                gx += pw + 2;
+            }
+            gy += ph + 2;
+        }
+        return img;
+    }
+
+    /// <summary>
+    /// モダンなドア（w×h）。濃い茶色の縦の板張りの1枚戸（板4ドットごとの細い線）、細い濃い灰色の枠（2ドット）、縦長の取っ手（金属色、2×12ドット）、
+    /// 取っ手の側に細いガラスのすき間（2ドット幅）。
+    /// </summary>
+    public static Img ModernDoor(int w, int h, ulong seed)
+    {
+        var rng = new Pcg(seed);
+        var img = new Img(w, h);
+        string[] wood = { "#5E3E2A", "#583A27", "#64432E", "#523524" };
+        double[] ww = { 0.6, 0.2, 0.12, 0.08 };
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) Put(img, x, y, Pick(rng, wood, ww));
+        for (int x = 4; x < w - 2; x += 4) for (int y = 2; y < h; y++) Put(img, x, y, "#47301F");
+        for (int y = 0; y < h; y++) { Put(img, 0, y, "#4A4A4D"); Put(img, 1, y, "#4A4A4D"); Put(img, w - 1, y, "#3C3C3F"); Put(img, w - 2, y, "#4A4A4D"); }
+        for (int x = 0; x < w; x++) { Put(img, x, 0, "#5E5E62"); Put(img, x, 1, "#4A4A4D"); }
+        // ガラスのすき間（右寄り）と取っ手
+        int gx = w - 7;
+        for (int y = 6; y < h - 6; y++) { Put(img, gx, y, "#4C657E"); Put(img, gx + 1, y, "#3B5067"); }
+        for (int y = h / 2 - 6; y < h / 2 + 6; y++) { Put(img, gx - 3, y, "#C9C6BE"); Put(img, gx - 2, y, "#9E9B94"); }
+        return img;
+    }
+
     // ---- 塗装・金属の下地（色はマテリアルの Base Color で付ける） ----
 
     /// <summary>

@@ -1,0 +1,8 @@
+{
+  // モダンな家のドア（2026-12-07 建物と設備 塊B）。計算で描く。32×64（住宅のドア door_02 と同じ大きさ）。濃い茶色の縦の板張り、縦長の取っ手
+  "name": "door_modern_01",
+  "description": "モダンな家のドア（1m×2m）。32×64ドット",
+  "kind": "single",
+  "expect": { "width": 32, "height": 64 },
+  "steps": [ { "op": "modernDoor", "width": 32, "height": 64, "seed": 23 } ]
+}

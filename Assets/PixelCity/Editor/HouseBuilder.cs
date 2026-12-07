@@ -24,6 +24,7 @@ namespace PixelCity.EditorTools
         public const int SubFlue = 6;
         public const int SubFlueDeep = 7;
         const int SubmeshCount = 8;
+        public const int SubChimney = 8; // 2026-12-07 建物と設備：煙突の素材を外壁と別にするときだけ使う
 
         const float Dot = 1f / PixelAssetUtil.DotsPerUnit;
 
@@ -87,7 +88,13 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>設定値1つ分の住宅を作り、Prefabを返す。</summary>
-        public static GameObject Build(HouseSpec spec)
+        public static GameObject Build(HouseSpec spec) => Build(spec, null, null);
+
+        /// <summary>
+        /// 設定値から住宅を作る。baseName・folder を渡すと、その名前でメッシュ（folder/baseName_Mesh.asset）と Prefab（Prefabs/baseName.prefab）を保存する
+        /// （2026-12-07 建物と設備：色違いを、アセットにしない一時的な設定値から作るため）。省略すると、設定値のアセットの名前と場所を使う。
+        /// </summary>
+        public static GameObject Build(HouseSpec spec, string baseName, string folder)
         {
             if (spec.roofShape != RoofShape.Gable)
                 throw new NotSupportedException($"未対応の屋根の形です: {spec.roofShape}");
@@ -109,7 +116,9 @@ namespace PixelCity.EditorTools
                 EditorUtility.SetDirty(spec);
             }
 
-            var b = new PixelMeshBuilder(SubmeshCount);
+            // 2026-12-07 建物と設備：煙突の素材を外壁と別にするときだけ、9番目のサブメッシュ（煙突の本体）を足す（住宅01は8つのまま）
+            var b = new PixelMeshBuilder(spec.chimneyMaterial != null ? SubmeshCount + 1 : SubmeshCount);
+            if (spec.chimneyMaterial != null) b.SetUvScale(SubChimney, PixelAssetUtil.UvScaleFor(spec.chimneyMaterial));
             // タイル素材（外壁・煙突のレンガ、屋根の瓦、縁材、石材）は、テクスチャの画素数からUVの倍率を決め、1unit＝128ドット（標準）を保つ。
             // 縦と横で画素数が違う画像（112×128 など）は、縦横で別の倍率になる。窓とドアは部品の大きさ＝画像の大きさなので倍率を付けない。
             b.SetUvScale(SubWall, PixelAssetUtil.UvScaleFor(spec.wallMaterial));
@@ -122,13 +131,15 @@ namespace PixelCity.EditorTools
             foreach (WallSide side in Enum.GetValues(typeof(WallSide))) BuildWall(spec, side, b);
             BuildGableRoof(spec, b);
             if (spec.chimney) BuildChimney(spec, b);
+            if (spec.wing) BuildWing(spec, b);
 
             string specPath = AssetDatabase.GetAssetPath(spec);
-            string folder = Path.GetDirectoryName(specPath).Replace('\\', '/');
-            string baseName = spec.name.EndsWith("_Spec") ? spec.name.Substring(0, spec.name.Length - 5) : spec.name;
+            folder ??= Path.GetDirectoryName(specPath).Replace('\\', '/');
+            baseName ??= spec.name.EndsWith("_Spec") ? spec.name.Substring(0, spec.name.Length - 5) : spec.name;
             var mesh = PixelAssetUtil.SaveMesh(b, $"{folder}/{baseName}_Mesh.asset");
             var materials = new[] { spec.wallMaterial, spec.roofMaterial, spec.trimMaterial, spec.windowMaterial, spec.doorMaterial, spec.stoneMaterial,
                 spec.flueMaterial, spec.flueDeepMaterial };
+            if (spec.chimneyMaterial != null) materials = materials.Append(spec.chimneyMaterial).ToArray();
             return PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{baseName}.prefab", mesh, materials);
         }
 
@@ -157,10 +168,52 @@ namespace PixelCity.EditorTools
             return new WallRect { s0 = o.center - size.x * 0.5f, s1 = o.center + size.x * 0.5f, y0 = y0, y1 = y0 + size.y };
         }
 
-        static void BuildFoundation(HouseSpec s, PixelMeshBuilder b)
+        /// <summary>
+        /// L字の翼（2026-12-07 建物と設備、H3）。翼は、棟が X 方向の「ふつうの家」を作る処理を、90°回して本体の表の前に置いて作る。
+        /// 翼の自分の向き（回す前）：X＝翼の長さの向き（+X が翼の先＝道路の側、−X が本体の側）、Z＝翼の幅の向き。
+        /// 回すと、+X → −Z（前）、−Z → −X（左）、+Z → +X（右）。そのため、翼の窓とドアの壁は Front→Right、Left→Front、Right→Back に読み替える。
+        /// - 外壁と基礎：本体の表の壁の面から、翼の先まで。本体の側の妻面（回す前の Left）は作らない（本体の中に入る）。
+        ///   基礎は、本体の基礎の外面から始める（本体の基礎の上面と重ねて、模様がちらつかないように）。
+        /// - 屋根：本体と同じ勾配で、翼の先（軒の出の分だけ外）から本体の棟まで。本体の屋根より低い部分は本体の屋根の下に隠れ、交わる線が谷になる。
+        /// </summary>
+        static void BuildWing(HouseSpec s, PixelMeshBuilder b)
+        {
+            float pitch = s.roofRise / (s.depth * 0.5f);
+            float L = s.wingLength, verge = s.vergeOverhang, o = s.foundationOutset;
+            var rot = Quaternion.Euler(0f, 90f, 0f);
+            Vector3 origin = new Vector3(s.wingCenterX, 0f, -s.depth * 0.5f - L * 0.5f);
+
+            var walls = UnityEngine.Object.Instantiate(s);
+            walls.wing = false; walls.chimney = false;
+            walls.width = L; walls.depth = s.wingWidth;
+            walls.roofRise = pitch * s.wingWidth * 0.5f;
+            walls.openings = s.wingOpenings.Select(op => new OpeningSpec(op.kind,
+                op.wall == WallSide.Front ? WallSide.Right : op.wall == WallSide.Left ? WallSide.Front : WallSide.Back, op.floor, op.center)).ToList();
+
+            var roof = UnityEngine.Object.Instantiate(walls);
+            roof.width = L + s.depth * 0.5f - verge; // 翼の先の軒の出から、本体の棟まで
+            float roofShift = (verge - s.depth * 0.5f) * 0.5f;
+            try
+            {
+                b.SetTransform(Matrix4x4.TRS(origin, rot, Vector3.one));
+                BuildFoundation(walls, b, o * 2f);
+                foreach (var side in new[] { WallSide.Front, WallSide.Right, WallSide.Back }) BuildWall(walls, side, b);
+                b.SetTransform(Matrix4x4.TRS(origin, rot, Vector3.one) * Matrix4x4.Translate(new Vector3(roofShift, 0f, 0f)));
+                BuildGableRoof(roof, b);
+            }
+            finally
+            {
+                b.SetTransform(null);
+                UnityEngine.Object.DestroyImmediate(walls);
+                UnityEngine.Object.DestroyImmediate(roof);
+            }
+        }
+
+        /// <summary>基礎。trimMinX＞0 なら、−X の端をその長さだけ内へ縮める（L字の翼で、本体の基礎と重ねないため）。</summary>
+        static void BuildFoundation(HouseSpec s, PixelMeshBuilder b, float trimMinX = 0f)
         {
             float o = s.foundationOutset;
-            var min = new Vector3(-s.width * 0.5f - o, 0f, -s.depth * 0.5f - o);
+            var min = new Vector3(-s.width * 0.5f - o + trimMinX, 0f, -s.depth * 0.5f - o);
             var max = new Vector3(s.width * 0.5f + o, s.foundationHeight, s.depth * 0.5f + o);
             b.AddBox(SubStone, min, max, BoxFaces.Sides | BoxFaces.Top);
         }
@@ -477,7 +530,7 @@ namespace PixelCity.EditorTools
             Vector2 c = s.chimneyPosition;
 
             // 下端は屋根の中（外壁の上端）から始める
-            b.AddBox(SubWall, new Vector3(c.x - half, s.WallTop, c.y - half), new Vector3(c.x + half, topY, c.y + half), BoxFaces.Sides);
+            b.AddBox(s.chimneyMaterial != null ? SubChimney : SubWall, new Vector3(c.x - half, s.WallTop, c.y - half), new Vector3(c.x + half, topY, c.y + half), BoxFaces.Sides);
             // 笠石。上面は、煙道の穴をあけて別に作る
             const float lip = 0.03125f;
             const float capHeight = 0.0625f;

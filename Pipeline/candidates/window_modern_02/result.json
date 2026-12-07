@@ -1,0 +1,26 @@
+{
+  "order": "window_modern_02",
+  "title": "モダンな家の横長の窓（3m×0.75m、3枚）",
+  "target": "window_modern_02",
+  "type": "part",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "計算で描いた版",
+      "file": "A.png",
+      "normal": null,
+      "width": 96,
+      "height": 24,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}
