@@ -1,0 +1,14 @@
+{
+  // 注文書（2026-12-07、Phase 2 塊C）。1マス128ドットの樹皮。既存の原案を入れる（生成は使わない）
+  "id": "tree_bark_02",
+  "date": "2026-12-07",
+  "title": "幹の樹皮（1マス128ドット）",
+  "type": "tile",
+  "target": "tree_bark_02",
+  "dots": { "width": 128, "height": 128, "perTile": 128 },
+  "colors": { "direction": "tree_bark_01 と同じ色の調整（絵柄仕様 3-2 の幹の色）" },
+  "rules": ["光と影を描かない", "継ぎ目が見えない"],
+  "candidateCount": 1,
+  "generator": "existing",
+  "candidates": [ { "id": "A", "note": "既存の原案 bark-gen-20261206 を1マス128ドットで整形", "tool": "既存の原案を入れる", "source": "SourceArt/テクスチャ原案/bark-gen-20261206.png", "prompt": "（なし。ChatGPTの画面で作った既存の原案）", "recipe": "tree_bark_02" } ]
+}

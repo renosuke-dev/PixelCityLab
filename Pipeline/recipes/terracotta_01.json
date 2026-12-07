@@ -1,0 +1,24 @@
+{
+  // 2026-12-07 Phase 2 塊C（新しい自然物）。Codexの原案から整形する
+  "name": "terracotta_01",
+  "description": "素焼きの鉢。64ドット（0.5マス＝2m）",
+  "source": "SourceArt/テクスチャ原案/terracotta-codex-20261207.png",
+  "kind": "tile",
+  "expect": {
+    "width": 64,
+    "height": 64
+  },
+  "steps": [
+    {
+      "op": "fit",
+      "dots": 64,
+      "colors": 16,
+      "key": "none"
+    },
+    {
+      "op": "adjust",
+      "sat": 0.85,
+      "val": 0.97
+    }
+  ]
+}

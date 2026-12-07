@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e80da026c6df1845961b57ea2ace8d2, type: 3}
+  m_Name: Hedge01_Hedge
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.HedgeSpec
+  length: 2.25
+  spacing: 0.28
+  segmentRadii: {x: 0.22, y: 0.09, z: 0.12}
+  centerHeight: 0.13
+  clumpsPerSegment: 4
+  seed: 11

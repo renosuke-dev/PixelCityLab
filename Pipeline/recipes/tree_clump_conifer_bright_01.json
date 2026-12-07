@@ -1,0 +1,28 @@
+{
+  // 2026-12-07 Phase 2 塊C（新しい自然物）。Codexの原案から整形する
+  "name": "tree_clump_conifer_bright_01",
+  "description": "針葉樹の房（明るい）。全体を104ドットとして読み取り、4つに分けて48ドット角のマスの中央に置く",
+  "source": "SourceArt/テクスチャ原案/conifer-clump-bright-codex-20261207.png",
+  "kind": "sprite",
+  "expect": {
+    "width": 192,
+    "height": 48
+  },
+  "parts": 4,
+  "cell": 48,
+  "steps": [
+    {
+      "op": "cutout",
+      "dots": 104,
+      "colors": 20,
+      "key": "wide",
+      "cell": 48,
+      "align": "center"
+    },
+    {
+      "op": "adjust",
+      "sat": 0.9,
+      "val": 1
+    }
+  ]
+}

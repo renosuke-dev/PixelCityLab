@@ -1,0 +1,28 @@
+{
+  // 2026-12-07 Phase 2 塊C（新しい自然物）。Codexの原案から整形する
+  "name": "grass_tuft_tall_01",
+  "description": "背の高い草。全体128ドット（株の高さ約54ドット＝約1.7m）。64ドット角のマスの下端",
+  "source": "SourceArt/テクスチャ原案/tall-grass-codex-20261207.png",
+  "kind": "sprite",
+  "expect": {
+    "width": 256,
+    "height": 64
+  },
+  "parts": 4,
+  "cell": 64,
+  "steps": [
+    {
+      "op": "cutout",
+      "dots": 128,
+      "colors": 24,
+      "key": "wide",
+      "cell": 64,
+      "align": "bottom"
+    },
+    {
+      "op": "adjust",
+      "sat": 0.9,
+      "val": 1
+    }
+  ]
+}

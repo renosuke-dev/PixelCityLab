@@ -22,7 +22,7 @@ namespace PixelCity.EditorTools
         public const float CardAlphaCutoff = 0.5f;
 
         static readonly string[] PartPrefixes = { "window_", "door_", "sign_" };
-        static readonly string[] CardPrefixes = { "tree_leafcard_", "grass_tuft_", "flower_", "grass_short_", "tree_clump_" };
+        static readonly string[] CardPrefixes = { "tree_leafcard_", "grass_tuft_", "flower_", "grass_short_", "tree_clump_", "ivy_" }; // 2026-12-07 ツタ（ivy_）を足した
 
         public static bool IsCardTexture(string fileName)
         {

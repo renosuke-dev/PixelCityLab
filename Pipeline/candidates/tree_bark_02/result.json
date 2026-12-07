@@ -1,0 +1,26 @@
+{
+  "order": "tree_bark_02",
+  "title": "幹の樹皮（1マス128ドット）",
+  "target": "tree_bark_02",
+  "type": "tile",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "既存の原案 bark-gen-20261206 を1マス128ドットで整形",
+      "file": "A.png",
+      "normal": null,
+      "width": 128,
+      "height": 128,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

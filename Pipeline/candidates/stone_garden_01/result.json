@@ -1,0 +1,26 @@
+{
+  "order": "stone_garden_01",
+  "title": "庭石・岩の表面",
+  "target": "stone_garden_01",
+  "type": "tile",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "Codexの原案 garden-stone-codex-20261207",
+      "file": "A.png",
+      "normal": null,
+      "width": 128,
+      "height": 128,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

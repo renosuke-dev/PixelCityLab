@@ -1,0 +1,193 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f94d30bb272b6f54ea1050f3202c9582, type: 3}
+  m_Name: BlossomTree01_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.TreeSpec
+  trunkSides: 6
+  trunk:
+  - height: 0
+    radius: 0.14212
+    offset: {x: 0, y: 0}
+  - height: 0.0272
+    radius: 0.104720004
+    offset: {x: 0, y: 0}
+  - height: 0.068
+    radius: 0.08602001
+    offset: {x: 0, y: 0}
+  - height: 0.20400001
+    radius: 0.07480001
+    offset: {x: 0.0068, y: 0}
+  - height: 0.34
+    radius: 0.06358001
+    offset: {x: 0.0136, y: -0.0068}
+  - height: 0.51
+    radius: 0.04488
+    offset: {x: 0.0068, y: 0}
+  - height: 0.68
+    radius: 0.02992
+    offset: {x: 0.0068, y: 0}
+  branches:
+  - startHeight: 0.306
+    tip: {x: -0.374, y: 0.578, z: 0.034}
+    baseRadius: 0.052360002
+    tipRadius: 0.018700002
+  - startHeight: 0.32639998
+    tip: {x: 0.3536, y: 0.62560004, z: -0.0272}
+    baseRadius: 0.052360002
+    tipRadius: 0.018700002
+  - startHeight: 0.34
+    tip: {x: 0.040799998, y: 0.646, z: -0.2856}
+    baseRadius: 0.04114
+    tipRadius: 0.01496
+  - startHeight: 0.34
+    tip: {x: -0.034, y: 0.612, z: 0.2856}
+    baseRadius: 0.04114
+    tipRadius: 0.01496
+  - startHeight: 0.2856
+    tip: {x: 0.2584, y: 0.5304, z: -0.20400001}
+    baseRadius: 0.033660002
+    tipRadius: 0.01122
+  - startHeight: 0.442
+    tip: {x: -0.1496, y: 0.81600004, z: -0.0952}
+    baseRadius: 0.033660002
+    tipRadius: 0.01122
+  - startHeight: 0.040799998
+    tip: {x: 0.047519177, y: -0.0272, z: 0.17734398}
+    baseRadius: 0.04862
+    tipRadius: 0.01496
+  - startHeight: 0.040799998
+    tip: {x: 0.18290135, y: -0.0272, z: 0.016001808}
+    baseRadius: 0.04862
+    tipRadius: 0.01496
+  - startHeight: 0.040799998
+    tip: {x: 0.06279492, y: -0.0272, z: -0.17252757}
+    baseRadius: 0.04862
+    tipRadius: 0.01496
+  - startHeight: 0.040799998
+    tip: {x: -0.14064579, y: -0.0272, z: -0.11801579}
+    baseRadius: 0.04862
+    tipRadius: 0.01496
+  - startHeight: 0.040799998
+    tip: {x: -0.15900227, y: -0.0272, z: 0.09179998}
+    baseRadius: 0.04862
+    tipRadius: 0.01496
+  coreSegments: 8
+  coreRings: 6
+  coreUvMapping: 0
+  clusters:
+  - center: {x: -0.31280002, y: 0.544, z: 0.040799998}
+    radii: {x: 0.20400001, y: 0.15640001, z: 0.1972}
+    yaw: 15
+    cardCount: -1
+    extraCards:
+    - {x: 250, y: -45}
+    - {x: 300, y: -45}
+  - center: {x: 0.2992, y: 0.5984, z: -0.0272}
+    radii: {x: 0.1904, y: 0.15640001, z: 0.18360001}
+    yaw: -20
+    cardCount: -1
+    extraCards:
+    - {x: 80, y: -45}
+    - {x: 130, y: -45}
+  - center: {x: 0.040799998, y: 0.646, z: -0.23120001}
+    radii: {x: 0.20400001, y: 0.16319999, z: 0.16319999}
+    yaw: 5
+    cardCount: -1
+    extraCards: []
+  - center: {x: -0.040799998, y: 0.5712, z: 0.24480002}
+    radii: {x: 0.2176, y: 0.16319999, z: 0.18360001}
+    yaw: 30
+    cardCount: -1
+    extraCards:
+    - {x: 330, y: -45}
+    - {x: 30, y: -45}
+  - center: {x: 0.2856, y: 0.46240002, z: -0.2176}
+    radii: {x: 0.12240001, y: 0.102000006, z: 0.115600005}
+    yaw: 40
+    cardCount: -1
+    extraCards:
+    - {x: 140, y: -45}
+  - center: {x: 0, y: 0.7208, z: 0}
+    radii: {x: 0.272, y: 0.20400001, z: 0.2584}
+    yaw: 0
+    cardCount: 8
+    extraCards: []
+  - center: {x: -0.16319999, y: 0.8024, z: -0.0952}
+    radii: {x: 0.1768, y: 0.15640001, z: 0.17}
+    yaw: -10
+    cardCount: -1
+    extraCards: []
+  - center: {x: 0.1496, y: 0.8432, z: 0.068}
+    radii: {x: 0.17, y: 0.1496, z: 0.16319999}
+    yaw: 25
+    cardCount: -1
+    extraCards: []
+  - center: {x: 0, y: 0.93840003, z: -0.0136}
+    radii: {x: 0.1496, y: 0.1292, z: 0.1428}
+    yaw: 0
+    cardCount: -1
+    extraCards: []
+  crownNormalBlend: 0.3
+  crownCenter: {x: 0, y: 0, z: 0}
+  crownRadii: {x: 0, y: 0, z: 0}
+  leafCards: 0
+  cardsPerCluster: 6
+  cardOrientation: 0
+  cardPictureSize: 0.5
+  cardSize: 0.5
+  cardFoliageRadius: 0.47
+  cardProtrusion: 0.0625
+  cardProtrusionJitter: 0.02
+  cardElevationRange: {x: -25, y: 70}
+  cardFacingMinElevation: -90
+  cardVariants: 4
+  leafCardsCastShadows: 1
+  seed: 4
+  leafCardShadeMaterials: []
+  shadeByLow: 1
+  shadeByInner: 1
+  clumpBillboards: 1
+  clumpLayout: 0
+  clumpOuterCount: 38
+  clumpOuterShell: 0.85
+  clumpInnerCount: 9
+  clumpInnerShell: 0.45
+  clumpTopWidth: 0.8
+  clumpJitter: 0.08
+  clumpOpenBottom: -0.65
+  clumpCrownScale: {x: 1.06, y: 1.19, z: 1.07}
+  clumpCrownOffset: {x: 0, y: 0.1, z: 0}
+  clumpSize: 0.375
+  clumpSizeJitter: 0.1
+  clumpsPerCore: 4
+  clumpShell: 0.65
+  clumpAtCoreCenter: 1
+  clumpVariants: 4
+  clumpDarkBelow: -0.25
+  clumpDarkInside: 0.55
+  clumpNormalUpBias: 0
+  clumpDepthBulge: 0.6
+  clumpsCastShadows: 0
+  clumpsReceiveShadows: 1
+  shadowCoreScale: 1
+  clumpBrightMaterial: {fileID: 2100000, guid: ba97737222b41c342ab6570b0406b2c2, type: 2}
+  clumpDarkMaterial: {fileID: 2100000, guid: 751d6bbcf6b79a940a7d4ecbe25cc451, type: 2}
+  clumpWindSwayDots: 1.8
+  clumpWindGroupDots: 1.2
+  clumpGroups: 4
+  clumpGroupDelay: 0.25
+  clumpWindDots: 0.3
+  clumpWindFrequency: 0.5
+  coresFollowGroups: 1
+  barkMaterial: {fileID: 2100000, guid: 40d68ab7704372a419bea838569bcf03, type: 2}
+  leafMaterial: {fileID: 2100000, guid: ca672a7973d1527468ba20f0e5185c27, type: 2}
+  leafCardMaterial: {fileID: 0}

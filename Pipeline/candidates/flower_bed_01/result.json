@@ -1,0 +1,26 @@
+{
+  "order": "flower_bed_01",
+  "title": "花壇の花の株（赤・黄・白・薄紫）",
+  "target": "flower_bed_01",
+  "type": "sprite",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "Codexの原案 flower-bed-codex-20261207",
+      "file": "A.png",
+      "normal": null,
+      "width": 96,
+      "height": 24,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

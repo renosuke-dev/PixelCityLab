@@ -1,0 +1,13 @@
+{
+  // 2026-12-07 Phase 2 塊C。幹の樹皮を1マス128ドットで（既存の原案 bark-gen-20261206 から整形し直す。生成は使わない）。
+  // 色の調整は tree_bark_01 と同じ値。128×128（1マス）。切り株と倒木など、新しい自然物にだけ使う（Tree01 は tree_bark_01 のまま）
+  "name": "tree_bark_02",
+  "description": "幹の樹皮。128ドット（1マス128ドット）",
+  "source": "SourceArt/テクスチャ原案/bark-gen-20261206.png",
+  "kind": "tile",
+  "expect": { "width": 128, "height": 128 },
+  "steps": [
+    { "op": "fit", "dots": 128, "colors": 14, "key": "none" },
+    { "op": "adjust", "sat": 0.6, "val": 0.8, "hueTo": [120, 80, 50], "mix": 0.6 }
+  ]
+}

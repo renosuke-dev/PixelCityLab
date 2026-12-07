@@ -1,0 +1,47 @@
+[
+ {
+  "name": "conifer-clump-bright",
+  "file": "conifer-clump-bright-codex-20261207.png",
+  "kind": "sprite"
+ },
+ {
+  "name": "conifer-clump-dark",
+  "file": "conifer-clump-dark-codex-20261207.png",
+  "kind": "sprite"
+ },
+ {
+  "name": "flower-bed",
+  "file": "flower-bed-codex-20261207.png",
+  "kind": "sprite"
+ },
+ {
+  "name": "ivy-patch",
+  "file": "ivy-patch-codex-20261207.png",
+  "kind": "sprite"
+ },
+ {
+  "name": "garden-stone",
+  "file": "garden-stone-codex-20261207.png",
+  "kind": "tile"
+ },
+ {
+  "name": "tall-grass",
+  "file": "tall-grass-codex-20261207.png",
+  "kind": "sprite"
+ },
+ {
+  "name": "blossom-clump",
+  "file": "blossom-clump-codex-20261207.png",
+  "kind": "sprite"
+ },
+ {
+  "name": "tree-rings",
+  "file": "tree-rings-codex-20261207.png",
+  "kind": "sprite"
+ },
+ {
+  "name": "terracotta",
+  "file": "terracotta-codex-20261207.png",
+  "kind": "tile"
+ }
+]

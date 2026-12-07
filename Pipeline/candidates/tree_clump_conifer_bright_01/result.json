@@ -1,0 +1,26 @@
+{
+  "order": "tree_clump_conifer_bright_01",
+  "title": "針葉樹の葉の房（明るい）",
+  "target": "tree_clump_conifer_bright_01",
+  "type": "sprite",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "Codexの原案 conifer-clump-bright-codex-20261207",
+      "file": "A.png",
+      "normal": null,
+      "width": 192,
+      "height": 48,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

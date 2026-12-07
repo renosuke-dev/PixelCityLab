@@ -1,0 +1,23 @@
+{
+  // 2026-12-07 Phase 2 塊C（新しい自然物）。Codexの原案から整形する
+  "name": "tree_rings_01",
+  "description": "年輪。全体48ドット（断面の直径約19ドット＝約60cm）。20ドット角のマスの中央",
+  "source": "SourceArt/テクスチャ原案/tree-rings-codex-20261207.png",
+  "kind": "sprite",
+  "expect": {
+    "width": 80,
+    "height": 20
+  },
+  "parts": 4,
+  "cell": 20,
+  "steps": [
+    {
+      "op": "cutout",
+      "dots": 48,
+      "colors": 16,
+      "key": "wide",
+      "cell": 20,
+      "align": "center"
+    }
+  ]
+}

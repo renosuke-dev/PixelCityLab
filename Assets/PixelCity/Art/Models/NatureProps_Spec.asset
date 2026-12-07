@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3bc5c02efc0ba21448c297c8510f754a, type: 3}
+  m_Name: NatureProps_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.NaturePropsSpec
+  rocks:
+  - size: {x: 0.3, y: 0.17, z: 0.24}
+    offset: {x: 0, y: 0}
+    yaw: 10
+    seed: 3
+  - size: {x: 0.2, y: 0.12, z: 0.17}
+    offset: {x: 0.27, y: -0.12}
+    yaw: 70
+    seed: 7
+  - size: {x: 0.1, y: 0.07, z: 0.09}
+    offset: {x: -0.2, y: -0.16}
+    yaw: 35
+    seed: 12
+  rockRoughness: 0.18
+  rockSink: 0.15
+  stumpRadius: 0.075
+  stumpFlare: 0.03125
+  stumpHeight: 0.1
+  logRadius: 0.0625
+  logLength: 0.75
+  barkSides: 10
+  ringRadiusInCell: 0.47
+  potBottomRadius: 0.05
+  potTopRadius: 0.0625
+  potHeight: 0.125
+  potRimHeight: 0.03125
+  potRimOut: 0.0078125
+  potSoilDepth: 0.015625
+  potSides: 12
+  ivyCard: 0.4375
+  ivy:
+  - position: {x: 0.12, y: 0.34}
+    variant: 2
+    mirror: 0
+    offsetDots: 2
+  - position: {x: 0.36, y: 0.3}
+    variant: 0
+    mirror: 1
+    offsetDots: 3
+  - position: {x: 0.2, y: 0.56}
+    variant: 3
+    mirror: 0
+    offsetDots: 4
+  - position: {x: 0.4, y: 0.62}
+    variant: 2
+    mirror: 1
+    offsetDots: 2
+  - position: {x: 0.27, y: 0.74}
+    variant: 1
+    mirror: 0
+    offsetDots: 3
+  bedSize: {x: 0.625, y: 0.0625, z: 0.125}
+  bedRim: 0.03125
+  stoneMaterial: {fileID: 2100000, guid: 9eb69e402e52a2e4ab63c4ac8aaa5335, type: 2}
+  barkMaterial: {fileID: 2100000, guid: 40d68ab7704372a419bea838569bcf03, type: 2}
+  ringsMaterial: {fileID: 2100000, guid: 00bea163d0360b341b0d33e0f0bc1c55, type: 2}
+  potMaterial: {fileID: 2100000, guid: 09d3a544b6501104bbcf5fbad2e3a3f5, type: 2}
+  soilMaterial: {fileID: 2100000, guid: a97e41e9d2b7cff409f4f030641d86a8, type: 2}
+  ivyMaterial: {fileID: 2100000, guid: ca40ce7e2b4cbb44fa568df7351476cd, type: 2}
+  bedRimMaterial: {fileID: 2100000, guid: fb99f79068008c9439e366046bdec7a8, type: 2}

@@ -1,0 +1,33 @@
+{
+  // 注文書（2026-12-07、Phase 2 塊C 新しい自然物）。新しい素材（差し替える相手はない）。原案はCodex
+  "id": "tree_clump_blossom_01",
+  "date": "2026-12-07",
+  "title": "花の咲く木の房",
+  "type": "sprite",
+  "target": "tree_clump_blossom_01",
+  "dots": {
+    "width": 192,
+    "height": 48,
+    "perTile": 128
+  },
+  "colors": {
+    "direction": "絵柄仕様 3-2 の基本色と並べて浮かない色。昼の白い光の下の色。花の色は鮮やかにしすぎない"
+  },
+  "rules": [
+    "光と影を描かない（上下の明暗だけ）",
+    "切り抜きは背景をマゼンタにし、1枚に4つ並べる（房・草・花）",
+    "寸法は4ドットの倍数"
+  ],
+  "candidateCount": 1,
+  "generator": "codex",
+  "candidates": [
+    {
+      "id": "A",
+      "note": "Codexの原案 blossom-clump-codex-20261207",
+      "tool": "codex",
+      "source": "SourceArt/テクスチャ原案/blossom-clump-codex-20261207.png",
+      "prompt": "Pipeline/orders/prompts/blossom-clump.txt",
+      "recipe": "tree_clump_blossom_01"
+    }
+  ]
+}

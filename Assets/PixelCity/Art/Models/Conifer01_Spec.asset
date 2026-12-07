@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f94d30bb272b6f54ea1050f3202c9582, type: 3}
+  m_Name: Conifer01_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.TreeSpec
+  trunkSides: 6
+  trunk:
+  - height: 0
+    radius: 0.08
+    offset: {x: 0, y: 0}
+  - height: 0.06
+    radius: 0.06
+    offset: {x: 0, y: 0}
+  - height: 0.6
+    radius: 0.05
+    offset: {x: 0, y: 0}
+  - height: 1.2
+    radius: 0.038
+    offset: {x: 0, y: 0}
+  - height: 1.8
+    radius: 0.024
+    offset: {x: 0, y: 0}
+  - height: 2.15
+    radius: 0.012
+    offset: {x: 0, y: 0}
+  branches: []
+  coreSegments: 8
+  coreRings: 6
+  coreUvMapping: 0
+  clusters:
+  - center: {x: 0, y: 0.55, z: 0}
+    radii: {x: 0.55, y: 0.3, z: 0.55}
+    yaw: 0
+    cardCount: -1
+    extraCards: []
+  - center: {x: 0, y: 0.95, z: 0}
+    radii: {x: 0.45, y: 0.3, z: 0.45}
+    yaw: 20
+    cardCount: -1
+    extraCards: []
+  - center: {x: 0, y: 1.35, z: 0}
+    radii: {x: 0.33, y: 0.28, z: 0.33}
+    yaw: 40
+    cardCount: -1
+    extraCards: []
+  - center: {x: 0, y: 1.7, z: 0}
+    radii: {x: 0.22, y: 0.25, z: 0.22}
+    yaw: 60
+    cardCount: -1
+    extraCards: []
+  - center: {x: 0, y: 2, z: 0}
+    radii: {x: 0.12, y: 0.2, z: 0.12}
+    yaw: 80
+    cardCount: -1
+    extraCards: []
+  crownNormalBlend: 0.3
+  crownCenter: {x: 0, y: 0, z: 0}
+  crownRadii: {x: 0, y: 0, z: 0}
+  leafCards: 0
+  cardsPerCluster: 6
+  cardOrientation: 0
+  cardPictureSize: 0.5
+  cardSize: 0.5
+  cardFoliageRadius: 0.47
+  cardProtrusion: 0.0625
+  cardProtrusionJitter: 0.02
+  cardElevationRange: {x: -25, y: 70}
+  cardFacingMinElevation: -90
+  cardVariants: 4
+  leafCardsCastShadows: 1
+  seed: 5
+  leafCardShadeMaterials: []
+  shadeByLow: 1
+  shadeByInner: 1
+  clumpBillboards: 1
+  clumpLayout: 0
+  clumpOuterCount: 64
+  clumpOuterShell: 0.85
+  clumpInnerCount: 16
+  clumpInnerShell: 0.45
+  clumpTopWidth: 0.15
+  clumpJitter: 0.08
+  clumpOpenBottom: -1
+  clumpCrownScale: {x: 1, y: 1, z: 1}
+  clumpCrownOffset: {x: 0, y: 0, z: 0}
+  clumpSize: 0.375
+  clumpSizeJitter: 0.1
+  clumpsPerCore: 4
+  clumpShell: 0.65
+  clumpAtCoreCenter: 1
+  clumpVariants: 4
+  clumpDarkBelow: -0.35
+  clumpDarkInside: 0.5
+  clumpNormalUpBias: 0
+  clumpDepthBulge: 0.6
+  clumpsCastShadows: 0
+  clumpsReceiveShadows: 1
+  shadowCoreScale: 1
+  clumpBrightMaterial: {fileID: 2100000, guid: ddb8927b327fad94ebe1ff5ab2470edd, type: 2}
+  clumpDarkMaterial: {fileID: 2100000, guid: 9880a75a836639e4bb1259ce2d3e22ff, type: 2}
+  clumpWindSwayDots: 2
+  clumpWindGroupDots: 1.2
+  clumpGroups: 4
+  clumpGroupDelay: 0.25
+  clumpWindDots: 0.3
+  clumpWindFrequency: 0.5
+  coresFollowGroups: 1
+  barkMaterial: {fileID: 2100000, guid: 40d68ab7704372a419bea838569bcf03, type: 2}
+  leafMaterial: {fileID: 2100000, guid: ca672a7973d1527468ba20f0e5185c27, type: 2}
+  leafCardMaterial: {fileID: 0}

@@ -136,3 +136,16 @@ powershell -ExecutionPolicy Bypass -File Pipeline/tools/compare.ps1 -Order wall_
 ### ノーマルマップ（`pixelpipe normal 色の絵 出力 幅 高さ`）
 
 Phase 1 の作り方（高さ＝目地0・面1、面の中にレンガ1個の平均との明るさの差を足す、中央差分、傾きの倍率2.0、端はつなげる）。当時のスクリプトは残っていなかったので、`pixelpipe normal-fit` で今の `wall_brick_02_hi_n.png` と比べて値を決めました（明るさを足す割合1.0で、画素の97.5%が各色±8以内、平均の差0.81）。G は画像の上が＋（Unity の既定）。瓦（のこぎり形の高さ）は作っていません。
+
+### 計算で描く建物の部品（2026-12-07 追加。Phase 2 塊B）
+
+| op | 値 | 絵 |
+| --- | --- | --- |
+| `shopWindow` | `width`、`height`、`panes`（3）、`transom`（14） | 店の窓（window_02 の構成と色） |
+| `awning` | `size`（128）、`stripe`（8）、`seed` | 日よけの縞 |
+| `flatRoof` | `size`（128）、`sheet`（32）、`seed` | 陸屋根の防水シート |
+| `signBoard` | `width`、`height`、`inset`（2）、`seed` | 看板の板（文字なし） |
+
+### 画像を格子に並べる（`Pipeline/tools/compose_grid.ps1`）
+
+JSON（`title`、`cols`、`cropW`、`cropH`、`note`、`cells`＝[{`file`, `label`}]）を渡すと、各画像の中央を等倍で切り出して並べる。自然物の一覧と風のコマに使った。

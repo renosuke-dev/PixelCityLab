@@ -1,0 +1,226 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14b4cf2f153ef054aa8320d8c7a1d62e, type: 3}
+  m_Name: TownNature_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.TownNatureSpec
+  placements:
+  - label: "\u8857\u8DEF\u6A391\uFF08\u4F4F\u5B8501\u306E\u524D\u306E\u6B69\u9053\u6CBF\u3044\uFF09"
+    prefab: StreetTree01
+    position: {x: 5.35, y: 0, z: 0.34}
+    yaw: 15
+    scale: 1
+  - label: "\u8857\u8DEF\u6A392\uFF08\u540C\u3058\u4E26\u3073\u3001\u9593\u9694\u3092\u5909\u3048\u308B\uFF09"
+    prefab: StreetTree01
+    position: {x: 8.05, y: 0, z: 0.3}
+    yaw: 140
+    scale: 1
+  - label: "\u8857\u8DEF\u6A393\uFF08\u6A2A\u306E\u9053\u8DEF\u6CBF\u3044\uFF09"
+    prefab: StreetTree01
+    position: {x: -0.7, y: 0, z: 3.45}
+    yaw: 75
+    scale: 1
+  - label: "\u751F\u3051\u57A3\uFF08\u4F4F\u5B8501\u306E\u6577\u5730\u306E\u5883\u76EE\uFF09"
+    prefab: Hedge01
+    position: {x: 2.17, y: 0, z: 1.48}
+    yaw: 90
+    scale: 1
+  - label: "\u91DD\u8449\u6A391\uFF08\u4F4F\u5B8501\u306E\u53F3\u306E\u5965\uFF09"
+    prefab: Conifer01
+    position: {x: 7.65, y: 0, z: 3.95}
+    yaw: 0
+    scale: 1
+  - label: "\u91DD\u8449\u6A392\uFF08\u5317\u897F\u306E\u533A\u753B\uFF09"
+    prefab: Conifer01
+    position: {x: -6.05, y: 0, z: 3.35}
+    yaw: 50
+    scale: 1
+  - label: "\u91DD\u8449\u6A393\uFF08\u5317\u897F\u306E\u533A\u753B\u306E\u5965\uFF09"
+    prefab: Conifer01
+    position: {x: -7.4, y: 0, z: 5.6}
+    yaw: 20
+    scale: 0.85
+  - label: "\u82B1\u306E\u54B2\u304F\u6728\uFF08\u30AB\u30D5\u30A7\u306E\u88CF\uFF09"
+    prefab: BlossomTree01
+    position: {x: -0.35, y: 0, z: 4.65}
+    yaw: 30
+    scale: 1
+  - label: "\u82B1\u306E\u54B2\u304F\u6728\uFF08\u5317\u897F\u306E\u533A\u753B\u306E\u89D2\uFF09"
+    prefab: BlossomTree01
+    position: {x: -5.05, y: 0, z: 1.15}
+    yaw: 150
+    scale: 0.9
+  - label: "\u5EAD\u77F3\u30FB\u5CA9\uFF083\u500B\u7D44\uFF09"
+    prefab: RockSet01
+    position: {x: 6.95, y: 0, z: 1.05}
+    yaw: 20
+    scale: 1
+  - label: "\u5207\u308A\u682A"
+    prefab: Stump01
+    position: {x: 7.9, y: 0, z: 1.4}
+    yaw: 0
+    scale: 1
+  - label: "\u5012\u6728"
+    prefab: Log01
+    position: {x: 7.35, y: 0, z: 2.1}
+    yaw: 25
+    scale: 1
+  - label: "\u9262\u690D\u30481\uFF08\u5165\u53E3\u306E\u5DE6\uFF09"
+    prefab: Pot01
+    position: {x: -0.8, y: 0, z: -0.07}
+    yaw: 0
+    scale: 1
+  - label: "\u9262\u690D\u30482\uFF08\u5165\u53E3\u306E\u53F3\uFF09"
+    prefab: Pot01
+    position: {x: -0.25, y: 0, z: -0.08}
+    yaw: 30
+    scale: 0.85
+  - label: "\u9262\u690D\u30483\uFF08\u6A2A\u306E\u5E97\u306E\u7A93\u306E\u524D\uFF09"
+    prefab: Pot01
+    position: {x: -1.04, y: 0, z: 1.98}
+    yaw: 10
+    scale: 1.2
+  - label: "\u82B1\u58C7\u306E\u67A0\uFF08\u8868\u306E\u5E97\u306E\u7A93\u306E\u4E0B\uFF09"
+    prefab: FlowerBed01
+    position: {x: 1.094, y: 0, z: 0}
+    yaw: 0
+    scale: 1
+  - label: "\u82B1\u58C7\u306E\u67A0\uFF08\u6A2A\u306E\u5E97\u306E\u7A93\u306E\u4E0B\uFF09"
+    prefab: FlowerBed01
+    position: {x: -1, y: 0, z: 0.656}
+    yaw: 90
+    scale: 1
+  - label: "\u30C4\u30BF\uFF08\u4F4F\u5B8501\u306E\u8868\u306E\u58C1\uFF09"
+    prefab: Ivy01
+    position: {x: 3.45, y: 0, z: 0.5}
+    yaw: 0
+    scale: 1
+  patches:
+  - label: "\u82B1\u58C7\u306E\u82B1\uFF08\u8868\uFF09"
+    kind: 0
+    center: {x: 1.094, y: 0}
+    box: {x: 0.52, y: 0.05}
+    radius: 0.2
+    yaw: 0
+    count: 9
+    variantWeights:
+    - 1
+    - 1
+    - 1
+    - 0
+    baseHeight: 0.0546875
+    scaleRange: {x: 0.9, y: 1.1}
+    seed: 21
+  - label: "\u82B1\u58C7\u306E\u82B1\uFF08\u6A2A\uFF09"
+    kind: 0
+    center: {x: -1, y: 0.656}
+    box: {x: 0.05, y: 0.52}
+    radius: 0.2
+    yaw: 0
+    count: 8
+    variantWeights:
+    - 0
+    - 0.5
+    - 1
+    - 1
+    baseHeight: 0.0546875
+    scaleRange: {x: 0.9, y: 1.1}
+    seed: 22
+  - label: "\u9262\u690D\u30481\u306E\u82B1"
+    kind: 0
+    center: {x: -0.8, y: -0.07}
+    box: {x: 0, y: 0}
+    radius: 0.02
+    yaw: 0
+    count: 2
+    variantWeights:
+    - 1
+    - 0
+    - 0
+    - 0
+    baseHeight: 0.109375
+    scaleRange: {x: 0.9, y: 1.1}
+    seed: 31
+  - label: "\u9262\u690D\u30482\u306E\u82B1"
+    kind: 0
+    center: {x: -0.25, y: -0.08}
+    box: {x: 0, y: 0}
+    radius: 0.015
+    yaw: 0
+    count: 2
+    variantWeights:
+    - 0
+    - 1
+    - 0
+    - 0
+    baseHeight: 0.092968754
+    scaleRange: {x: 0.9, y: 1.1}
+    seed: 32
+  - label: "\u9262\u690D\u30483\u306E\u8349"
+    kind: 2
+    center: {x: -1.04, y: 1.98}
+    box: {x: 0, y: 0}
+    radius: 0.01
+    yaw: 0
+    count: 1
+    variantWeights: []
+    baseHeight: 0.13125001
+    scaleRange: {x: 0.9, y: 1.1}
+    seed: 33
+  - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u5CA9\u306E\u307E\u308F\u308A\uFF09"
+    kind: 1
+    center: {x: 6.65, y: 1.45}
+    box: {x: 0, y: 0}
+    radius: 0.28
+    yaw: 0
+    count: 7
+    variantWeights:
+    - 1
+    - 0.6
+    - 0.8
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    seed: 41
+  - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u5012\u6728\u306E\u305D\u3070\uFF09"
+    kind: 1
+    center: {x: 8.2, y: 2.05}
+    box: {x: 0, y: 0}
+    radius: 0.22
+    yaw: 0
+    count: 4
+    variantWeights:
+    - 1
+    - 0
+    - 1
+    - 1
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    seed: 42
+  - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u5317\u897F\u306E\u533A\u753B\uFF09"
+    kind: 1
+    center: {x: -5.7, y: 2}
+    box: {x: 0, y: 0}
+    radius: 0.3
+    yaw: 0
+    count: 6
+    variantWeights:
+    - 0.5
+    - 1
+    - 1
+    - 0.5
+    baseHeight: 0
+    scaleRange: {x: 0.9, y: 1.1}
+    seed: 43
+  flowerMaterial: {fileID: 2100000, guid: 11c177019b607c94bb04a61c67918c95, type: 2}
+  tallGrassMaterial: {fileID: 2100000, guid: 63348d6d0224ad14b959fa84cb2bda85, type: 2}
+  grassTuftMaterial: {fileID: 2100000, guid: d1caabb58f2f1cc419e0d03f7694dc26, type: 2}
+  hideBelowPixelsPerUnit: 56

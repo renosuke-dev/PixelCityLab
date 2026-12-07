@@ -1,0 +1,28 @@
+{
+  // 2026-12-07 Phase 2 塊C（新しい自然物）。Codexの原案から整形する
+  "name": "ivy_patch_01",
+  "description": "ツタ。全体120ドット（1つ約50ドット＝約1.6m）。56ドット角のマスの中央",
+  "source": "SourceArt/テクスチャ原案/ivy-patch-codex-20261207.png",
+  "kind": "sprite",
+  "expect": {
+    "width": 224,
+    "height": 56
+  },
+  "parts": 4,
+  "cell": 56,
+  "steps": [
+    {
+      "op": "cutout",
+      "dots": 120,
+      "colors": 20,
+      "key": "wide",
+      "cell": 56,
+      "align": "center"
+    },
+    {
+      "op": "adjust",
+      "sat": 0.9,
+      "val": 1
+    }
+  ]
+}
