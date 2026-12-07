@@ -20,8 +20,11 @@ namespace PixelCity.EditorTools
         const string SourceScene = "Assets/PixelCity/Scenes/GraphicsLab.unity";
         const string DecorSpecPath = PixelAssetUtil.ModelFolder + "/TownDecor_Spec.asset";
 
-        /// <summary>カフェの中心。外壁の表（−Z）が歩道の端（z＝0.0625）から基礎の出（4ドット）だけ奥、横（−X）も同じ。</summary>
-        public static readonly Vector3 CafePosition = new Vector3(0.34375f, 0f, 1.21875f);
+        /// <summary>
+        /// カフェの中心。横（−X）は外壁が歩道の端（x＝−0.9375）から基礎の出（4ドット）だけ奥。
+        /// 表（−Z）は 2026-12-07 建物と設備で、道路から0.5（64ドット＝2m）離した（外壁の面 z＝0.59375）。あいだはカフェの前の床（敷石のテラス、CafeSpec の forecourts）。
+        /// </summary>
+        public static readonly Vector3 CafePosition = new Vector3(0.34375f, 0f, 1.71875f);
         /// <summary>住宅01の中心。GraphicsLab と同じ奥行きの位置（z＝1.5）で、カフェの右に約1マスあけた区画。</summary>
         public static readonly Vector3 HousePosition = new Vector3(3.75f, 0f, 1.5f);
         /// <summary>L2 の基準の注視点と向き（カフェと住宅01が両方入る街角）。</summary>
@@ -43,12 +46,12 @@ namespace PixelCity.EditorTools
             var log = new List<string>();
             TownGroundBuilder.Regenerate();
             CafeBuilder.RegenerateAll();
+            StreetPropsBuilder.BuildAll(); // 2026-12-07 建物と設備
             var decorSpec = EnsureDecorSpec();
             LabDecorBuilder.Build(decorSpec);
             AssetDatabase.SaveAssets();
 
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null) AssetDatabase.DeleteAsset(ScenePath);
-            AssetDatabase.CopyAsset(SourceScene, ScenePath);
+            CopySceneKeepGuid(SourceScene, ScenePath); // 2026-12-07 建物と設備：作り直してもシーンの GUID が変わらないように、中身だけを写す
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             foreach (var go in scene.GetRootGameObjects())
                 if (RemoveRoots.Contains(go.name)) { log.Add("外した：" + go.name); Object.DestroyImmediate(go); }
@@ -66,10 +69,24 @@ namespace PixelCity.EditorTools
             EditorUtility.SetDirty(rig);
 
             if (TownNatureBuilder.HasSpecs()) log.Add(TownNatureBuilder.PlaceInOpenScene());
+            log.Add(TownPlacementBuilder.PlaceInOpenScene()); // 2026-12-07 建物と設備：設備と新しい建物
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             log.Add("保存：" + ScenePath);
             return string.Join("\n", log);
+        }
+
+        /// <summary>
+        /// シーンの複製（2026-12-07 建物と設備）。写し先が既にあれば、ファイルの中身だけを上書きする（.meta と GUID は変えない）。
+        /// それまでは消してから複製していたので、作り直すたびにシーンの GUID が変わっていた。
+        /// </summary>
+        public static void CopySceneKeepGuid(string from, string to)
+        {
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(to) == null) { AssetDatabase.CopyAsset(from, to); return; }
+            // 写し先を開いていると、外から書き換えたときに確かめの画面が出ることがあるので、空のシーンに替えておく
+            if (EditorSceneManager.GetActiveScene().path == to) EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            System.IO.File.Copy(from, to, true);
+            AssetDatabase.ImportAsset(to, ImportAssetOptions.ForceUpdate);
         }
 
         static GameObject Place(string prefabPath, Vector3 position, UnityEngine.SceneManagement.Scene scene)
@@ -157,8 +174,9 @@ namespace PixelCity.EditorTools
             var c = CafePosition; var h = HousePosition;
             return new List<Rect>
             {
-                // カフェ（基礎の外面。間口2.5、奥行き2.25、基礎の出4ドット）と、そのまわり2ドット
+                // カフェ（基礎の外面。間口2.5、奥行き2.25、基礎の出4ドット）と、そのまわり2ドット。2026-12-07 からは表の前のテラス（x −0.9375〜2.0、z 0.0625〜）も
                 new Rect(c.x - 1.25f - 0.05f, c.z - 1.125f - 0.05f, 2.5f + 0.1f, 2.25f + 0.1f),
+                new Rect(-0.9375f - 0.05f, LawnN - 0.01f, 2.0f + 0.9375f + 0.1f, (c.z - 1.125f) - LawnN + 0.02f),
                 // 住宅01の中
                 new Rect(h.x - 1.08f, h.z - 1.08f, 2.16f, 2.16f),
                 // 住宅01の玄関の前（ドアの段から歩道まで）

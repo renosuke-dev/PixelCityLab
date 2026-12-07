@@ -71,7 +71,8 @@ namespace PixelCity.EditorTools
         };
 
         [Header("花壇の枠（石積みの縁と土の面）")]
-        public Vector3 bedSize = new Vector3(0.625f, 0.0625f, 0.125f);
+        [Tooltip("長さ・高さ・奥行き。2026-12-07 建物と設備で約1.4倍に（0.625×0.0625×0.125 → 0.875×0.09375×0.1875＝112×12×24ドット。1マス128ドットは保つ）")]
+        public Vector3 bedSize = new Vector3(0.875f, 0.09375f, 0.1875f);
         [Tooltip("縁の厚み（4ドット）")] public float bedRim = 0.03125f;
 
         [Header("素材（空なら用意して入れる）")]

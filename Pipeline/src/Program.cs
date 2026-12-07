@@ -76,6 +76,23 @@ public static class Program
                             }
                     return 0;
                 }
+                case "set":
+                {
+                    // set 注文 候補 列=値 [列=値 ...]：台帳の手で書く欄を書く（2026-12-07 追加）。列がなければ右端に足す。行がなければ足す
+                    var ledger = Ledger.Load(root);
+                    var row = ledger.Find(args[1], args[2]) ?? ledger.Add(args[1], args[2]);
+                    foreach (var kv in args.Skip(3))
+                    {
+                        int eq = kv.IndexOf('=');
+                        if (eq <= 0) throw new ArgumentException("列=値 の形で書いてください：" + kv);
+                        string col = kv.Substring(0, eq), val = kv.Substring(eq + 1);
+                        ledger.EnsureColumn(col);
+                        row[col] = val;
+                        Console.WriteLine($"{args[1]} {args[2]}：{col} ＝ {val}");
+                    }
+                    ledger.Save(root);
+                    return 0;
+                }
                 case "estimate":
                     foreach (var f in args.Skip(1))
                     {

@@ -14,7 +14,7 @@ namespace PixelCity.EditorTools
     /// </summary>
     public static class TownLabShots
     {
-        public static readonly Vector3 CafeCloseFocus = new Vector3(0.15f, 0.5f, 0.55f);
+        public static readonly Vector3 CafeCloseFocus = new Vector3(0.3f, 0.45f, 0.8f); // 2026-12-07 建物と設備：カフェを0.5奥へ下げ、前にテラスを足したので、注視点を奥へ
 
         public static string L2(string pathPrefix, params string[] lights)
         {

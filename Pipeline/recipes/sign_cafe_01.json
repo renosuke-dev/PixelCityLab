@@ -1,0 +1,8 @@
+{
+  // 角のカフェの看板（2026-12-07 建物と設備 塊A）。計算で描く。160×40（1.25×0.31マス＝5m×1.25m）。文字は5×7のドットの文字を4倍（1文字20×28ドット＝約0.9m）
+  "name": "sign_cafe_01",
+  "description": "角のカフェの看板（文字 CAFE）。160×40ドット",
+  "kind": "single",
+  "expect": { "width": 160, "height": 40 },
+  "steps": [ { "op": "signText", "width": 160, "height": 40, "text": "CAFE", "cell": 4, "inset": 2, "palette": "green", "seed": 3 } ]
+}

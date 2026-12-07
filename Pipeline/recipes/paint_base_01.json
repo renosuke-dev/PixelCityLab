@@ -1,0 +1,8 @@
+{
+  // 塗装・金属の下地（2026-12-07 建物と設備）。計算で描く。64×64、明るい灰色に1ドットのまだら。色はマテリアルの Base Color で付ける
+  "name": "paint_base_01",
+  "description": "塗装・金属の下地（色はマテリアルで付ける）。64×64ドット",
+  "kind": "tile",
+  "expect": { "width": 64, "height": 64 },
+  "steps": [ { "op": "paintBase", "size": 64, "seed": 5 } ]
+}

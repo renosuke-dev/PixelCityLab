@@ -75,27 +75,27 @@ MonoBehaviour:
     scale: 1
   - label: "\u9262\u690D\u30481\uFF08\u5165\u53E3\u306E\u5DE6\uFF09"
     prefab: Pot01
-    position: {x: -0.8, y: 0, z: -0.07}
+    position: {x: -0.79, y: 0.03125, z: 0.49}
     yaw: 0
     scale: 1
   - label: "\u9262\u690D\u30482\uFF08\u5165\u53E3\u306E\u53F3\uFF09"
     prefab: Pot01
-    position: {x: -0.25, y: 0, z: -0.08}
+    position: {x: -0.27, y: 0.03125, z: 0.5}
     yaw: 30
     scale: 0.85
-  - label: "\u9262\u690D\u30483\uFF08\u6A2A\u306E\u5E97\u306E\u7A93\u306E\u524D\uFF09"
+  - label: "\u9262\u690D\u30483\uFF08\u6A2A\u306E\u5E97\u306E\u7A93\u306E\u3042\u3044\u3060\uFF09"
     prefab: Pot01
-    position: {x: -1.04, y: 0, z: 1.98}
+    position: {x: -1.04, y: 0, z: 1.625}
     yaw: 10
     scale: 1.2
-  - label: "\u82B1\u58C7\u306E\u67A0\uFF08\u8868\u306E\u5E97\u306E\u7A93\u306E\u4E0B\uFF09"
+  - label: "\u82B1\u58C7\u306E\u67A0\uFF08\u30C6\u30E9\u30B9\u306E\u6B69\u9053\u5074\u306E\u7AEF\uFF09"
     prefab: FlowerBed01
-    position: {x: 1.094, y: 0, z: 0}
+    position: {x: 1, y: 0.03125, z: 0.1875}
     yaw: 0
     scale: 1
   - label: "\u82B1\u58C7\u306E\u67A0\uFF08\u6A2A\u306E\u5E97\u306E\u7A93\u306E\u4E0B\uFF09"
     prefab: FlowerBed01
-    position: {x: -1, y: 0, z: 0.656}
+    position: {x: -1.03125, y: 0, z: 1.15625}
     yaw: 90
     scale: 1
   - label: "\u30C4\u30BF\uFF08\u4F4F\u5B8501\u306E\u8868\u306E\u58C1\uFF09"
@@ -104,39 +104,41 @@ MonoBehaviour:
     yaw: 0
     scale: 1
   patches:
-  - label: "\u82B1\u58C7\u306E\u82B1\uFF08\u8868\uFF09"
-    kind: 0
-    center: {x: 1.094, y: 0}
-    box: {x: 0.52, y: 0.05}
+  - label: "\u82B1\u58C7\u306E\u82B1\uFF08\u30C6\u30E9\u30B9\u306E\u7AEF\uFF09"
+    kind: 3
+    center: {x: 1, y: 0.1875}
+    box: {x: 0.76, y: 0.09}
     radius: 0.2
     yaw: 0
-    count: 9
+    count: 13
     variantWeights:
     - 1
     - 1
     - 1
     - 0
-    baseHeight: 0.0546875
+    baseHeight: 0.1171875
     scaleRange: {x: 0.9, y: 1.1}
+    even: 1
     seed: 21
   - label: "\u82B1\u58C7\u306E\u82B1\uFF08\u6A2A\uFF09"
-    kind: 0
-    center: {x: -1, y: 0.656}
-    box: {x: 0.05, y: 0.52}
+    kind: 3
+    center: {x: -1.03125, y: 1.15625}
+    box: {x: 0.09, y: 0.76}
     radius: 0.2
     yaw: 0
-    count: 8
+    count: 12
     variantWeights:
     - 0
     - 0.5
     - 1
     - 1
-    baseHeight: 0.0546875
+    baseHeight: 0.0859375
     scaleRange: {x: 0.9, y: 1.1}
+    even: 1
     seed: 22
   - label: "\u9262\u690D\u30481\u306E\u82B1"
     kind: 0
-    center: {x: -0.8, y: -0.07}
+    center: {x: -0.79, y: 0.49}
     box: {x: 0, y: 0}
     radius: 0.02
     yaw: 0
@@ -146,12 +148,13 @@ MonoBehaviour:
     - 0
     - 0
     - 0
-    baseHeight: 0.109375
+    baseHeight: 0.140625
     scaleRange: {x: 0.9, y: 1.1}
+    even: 0
     seed: 31
   - label: "\u9262\u690D\u30482\u306E\u82B1"
     kind: 0
-    center: {x: -0.25, y: -0.08}
+    center: {x: -0.27, y: 0.5}
     box: {x: 0, y: 0}
     radius: 0.015
     yaw: 0
@@ -161,12 +164,13 @@ MonoBehaviour:
     - 1
     - 0
     - 0
-    baseHeight: 0.092968754
+    baseHeight: 0.124218754
     scaleRange: {x: 0.9, y: 1.1}
+    even: 0
     seed: 32
   - label: "\u9262\u690D\u30483\u306E\u8349"
     kind: 2
-    center: {x: -1.04, y: 1.98}
+    center: {x: -1.04, y: 1.625}
     box: {x: 0, y: 0}
     radius: 0.01
     yaw: 0
@@ -174,6 +178,7 @@ MonoBehaviour:
     variantWeights: []
     baseHeight: 0.13125001
     scaleRange: {x: 0.9, y: 1.1}
+    even: 0
     seed: 33
   - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u5CA9\u306E\u307E\u308F\u308A\uFF09"
     kind: 1
@@ -189,6 +194,7 @@ MonoBehaviour:
     - 1
     baseHeight: 0
     scaleRange: {x: 0.9, y: 1.1}
+    even: 0
     seed: 41
   - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u5012\u6728\u306E\u305D\u3070\uFF09"
     kind: 1
@@ -204,6 +210,7 @@ MonoBehaviour:
     - 1
     baseHeight: 0
     scaleRange: {x: 0.9, y: 1.1}
+    even: 0
     seed: 42
   - label: "\u80CC\u306E\u9AD8\u3044\u8349\uFF08\u5317\u897F\u306E\u533A\u753B\uFF09"
     kind: 1
@@ -219,8 +226,10 @@ MonoBehaviour:
     - 0.5
     baseHeight: 0
     scaleRange: {x: 0.9, y: 1.1}
+    even: 0
     seed: 43
   flowerMaterial: {fileID: 2100000, guid: 11c177019b607c94bb04a61c67918c95, type: 2}
+  flowerLargeMaterial: {fileID: 2100000, guid: 7d888ff47ac418c438d6e4b662cec4ea, type: 2}
   tallGrassMaterial: {fileID: 2100000, guid: 63348d6d0224ad14b959fa84cb2bda85, type: 2}
   grassTuftMaterial: {fileID: 2100000, guid: d1caabb58f2f1cc419e0d03f7694dc26, type: 2}
   hideBelowPixelsPerUnit: 56

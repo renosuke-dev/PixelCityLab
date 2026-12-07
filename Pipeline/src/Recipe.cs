@@ -128,6 +128,16 @@ public sealed class Recipe
                 case "road":
                     img = Procedural.Road(I(step, "size", 512), (ulong)I(step, "seed"));
                     break;
+                // 2026-12-07 Phase 2 建物と設備（Facade2.cs）
+                case "signText":
+                    img = Facade2.SignText(I(step, "width"), I(step, "height"), S(step, "text"), I(step, "cell", 3), I(step, "inset", 2), S(step, "palette") ?? "green", (ulong)I(step, "seed", 1));
+                    break;
+                case "paving":
+                    img = Facade2.Paving(I(step, "size", 128), (ulong)I(step, "seed", 1));
+                    break;
+                case "paintBase":
+                    img = Facade2.PaintBase(I(step, "size", 64), (ulong)I(step, "seed", 1));
+                    break;
                 default:
                     throw new InvalidDataException($"{Name}：知らない処理 \"{op}\"");
             }

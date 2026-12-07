@@ -1,0 +1,33 @@
+{
+  // 注文書（2026-12-07、Phase 2 建物と設備 塊A）。花壇を1.4倍にするため、flower_bed_01 の保存済みの原案を大きめのドット数で整形し直す（生成は使わない）
+  "id": "flower_bed_02",
+  "date": "2026-12-07",
+  "title": "花壇の花の株（大きめ。赤・黄・白・薄紫）",
+  "type": "sprite",
+  "target": "flower_bed_02",
+  "dots": {
+    "width": 112,
+    "height": 28,
+    "perTile": 128
+  },
+  "colors": {
+    "direction": "絵柄仕様 3-2 の基本色と並べて浮かない色。昼の白い光の下の色。花の色は鮮やかにしすぎない"
+  },
+  "rules": [
+    "光と影を描かない（上下の明暗だけ）",
+    "切り抜きは背景をマゼンタにし、1枚に4つ並べる（房・草・花）",
+    "寸法は4ドットの倍数"
+  ],
+  "candidateCount": 1,
+  "generator": "existing",
+  "candidates": [
+    {
+      "id": "A",
+      "note": "flower_bed_01 と同じ原案（保存済み）を、大きめのドット数で整形し直した",
+      "tool": "既存の原案を整形し直す",
+      "source": "SourceArt/テクスチャ原案/flower-bed-codex-20261207.png",
+      "prompt": "Pipeline/orders/prompts/flower-bed.txt",
+      "recipe": "flower_bed_02"
+    }
+  ]
+}

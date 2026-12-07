@@ -1484,12 +1484,12 @@ MonoBehaviour:
   facing: 1
   pivot: 1
   cards:
-  - position: {x: 0.524004, y: 0, z: 0.6067221}
+  - position: {x: 0.5521245, y: 0, z: 0.5727825}
     size: {x: 0.4375, y: 0.4375}
-    uvRect: {x: 0, y: 0, z: 0.25, w: 1}
+    uvRect: {x: 0.5, y: 0, z: 0.25, w: 1}
     normal: {x: 0, y: 1, z: 0}
     material: 0
-    phase: 0.52398205
+    phase: 0.51368356
     group: 0
     sway: 0
   materials:
@@ -1513,7 +1513,7 @@ MonoBehaviour:
   followerGroups: 
   followerSway: []
   localBounds:
-    m_Center: {x: 0.524004, y: 0.21875, z: 0.6067221}
+    m_Center: {x: 0.5521245, y: 0.21875, z: 0.5727825}
     m_Extent: {x: 0.26875, y: 0.26875, z: 0.26875}
 --- !u!1 &978882677655354366
 GameObject:
@@ -13604,36 +13604,28 @@ MonoBehaviour:
   facing: 1
   pivot: 1
   cards:
-  - position: {x: 0.8810339, y: 0, z: 0.33430624}
+  - position: {x: 0.87318563, y: 0, z: 0.3708252}
     size: {x: 0.4375, y: 0.4375}
-    uvRect: {x: 0.5, y: 0, z: 0.75, w: 1}
+    uvRect: {x: 0.75, y: 0, z: 0.5, w: 1}
     normal: {x: 0, y: 1, z: 0}
     material: 0
-    phase: 0.009909391
+    phase: 0.029282093
     group: 0
     sway: 0
-  - position: {x: 0.9138975, y: 0, z: 0.2724899}
+  - position: {x: 0.92509604, y: 0, z: 0.39093474}
     size: {x: 0.4375, y: 0.4375}
-    uvRect: {x: 0.5, y: 0, z: 0.75, w: 1}
+    uvRect: {x: 0.5, y: 0, z: 0.25, w: 1}
     normal: {x: 0, y: 1, z: 0}
     material: 0
-    phase: 0.98436093
+    phase: 0.06075573
     group: 0
     sway: 0
-  - position: {x: 0.8956585, y: 0, z: 0.38613272}
+  - position: {x: 0.88181114, y: 0, z: 0.3970545}
     size: {x: 0.4375, y: 0.4375}
-    uvRect: {x: 0.75, y: 0, z: 1, w: 1}
+    uvRect: {x: 0.25, y: 0, z: 0, w: 1}
     normal: {x: 0, y: 1, z: 0}
     material: 0
-    phase: 0.046934605
-    group: 0
-    sway: 0
-  - position: {x: 0.9144068, y: 0, z: 0.40599328}
-    size: {x: 0.4375, y: 0.4375}
-    uvRect: {x: 1, y: 0, z: 0.75, w: 1}
-    normal: {x: 0, y: 1, z: 0}
-    material: 0
-    phase: 0.065986395
+    phase: 0.04847336
     group: 0
     sway: 0
   materials:
@@ -13657,8 +13649,8 @@ MonoBehaviour:
   followerGroups: 
   followerSway: []
   localBounds:
-    m_Center: {x: 0.89772034, y: 0.21875, z: 0.3392416}
-    m_Extent: {x: 0.28543645, y: 0.26875, z: 0.3355017}
+    m_Center: {x: 0.89914083, y: 0.21875, z: 0.38393986}
+    m_Extent: {x: 0.2947052, y: 0.26875, z: 0.28186464}
 --- !u!1 &6779648518217195764
 GameObject:
   m_ObjectHideFlags: 0

@@ -12,6 +12,8 @@ namespace PixelCity.EditorTools
         TallGrass,
         /// <summary>今の草の房（grass_tuft_02）。板0.4375（56ドット）。</summary>
         GrassTuft,
+        /// <summary>花壇の花の株・大きめ（flower_bed_02。色の並びは Flower と同じ）。板0.21875（28ドット）。2026-12-07 建物と設備：花壇を大きくしたときに使う</summary>
+        FlowerLarge,
     }
 
     /// <summary>Prefab 1つの配置。</summary>
@@ -39,6 +41,7 @@ namespace PixelCity.EditorTools
         [Tooltip("絵の番号ごとの選ばれやすさ（0番から）。空なら同じ割合")] public List<float> variantWeights = new List<float>();
         [Tooltip("根元の高さ（鉢や花壇の土の面）")] public float baseHeight;
         public Vector2 scaleRange = new Vector2(0.9f, 1.1f);
+        [Tooltip("ON：長方形の長い向きに、ほぼ等間隔に並べる（間隔の0.3倍まで前後にずらす）。花壇の株に使う（2026-12-07 建物と設備）。OFF：範囲の中にばらばらに置く")] public bool even;
         public int seed = 1;
     }
 
@@ -55,6 +58,7 @@ namespace PixelCity.EditorTools
 
         [Header("板の素材（空なら用意して入れる）")]
         public Material flowerMaterial;
+        [Tooltip("花壇の花（大きめ。flower_bed_02）")] public Material flowerLargeMaterial;
         public Material tallGrassMaterial;
         public Material grassTuftMaterial;
         [Tooltip("1unitが画面の何画素より小さく映ったら、草と花の板を描かない（L1 では出さない。草花の配置と同じ56）")] public float hideBelowPixelsPerUnit = 56f;

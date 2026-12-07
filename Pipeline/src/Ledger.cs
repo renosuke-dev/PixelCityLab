@@ -51,6 +51,12 @@ public sealed class Ledger
 
     public IReadOnlyList<Dictionary<string, string>> Rows => _rows;
 
+    /// <summary>列がなければ、右端に足す（2026-12-07 Phase 2 建物と設備：本人の選択の分数などを足すため）。</summary>
+    public void EnsureColumn(string name)
+    {
+        if (!_header.Contains(name)) _header.Add(name);
+    }
+
     public void Save(string root)
     {
         var sb = new StringBuilder();

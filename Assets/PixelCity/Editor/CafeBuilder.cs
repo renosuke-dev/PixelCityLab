@@ -18,7 +18,9 @@ namespace PixelCity.EditorTools
     public static class CafeBuilder
     {
         public const int SubWall = 0, SubRoof = 1, SubTrim = 2, SubWindow = 3, SubDoor = 4, SubStone = 5, SubShop = 6, SubAwning = 7, SubSign = 8;
-        const int SubmeshCount = 9;
+        // 2026-12-07 建物と設備：前の床（テラス・駐車場）、駐車場の線、ベランダの手すりの壁。使わない部品（面のないサブメッシュ）は保存の前に外す
+        public const int SubForecourt = 9, SubLine = 10, SubBalcony = 11;
+        const int SubmeshCount = 12;
         const string DefaultSpecPath = PixelAssetUtil.ModelFolder + "/Cafe01_Spec.asset";
 
         struct Wall
@@ -68,6 +70,9 @@ namespace PixelCity.EditorTools
             s.shopWindowMaterial = M(s.shopWindowMaterial, "M_ShopWindow", "window_shop_01.png");
             s.awningMaterial = M(s.awningMaterial, "M_Awning", "awning_stripe_01.png");
             s.signMaterial = M(s.signMaterial, "M_SignBoard", "sign_board_01.png");
+            if (s.forecourts.Count > 0) s.forecourtMaterial = M(s.forecourtMaterial, "M_Paving", "paving_stone_01.png");
+            if (s.forecourts.Any(f => f.lines.Count > 0)) s.lineMaterial = M(s.lineMaterial, "M_RoadPaint", "road_paint_01.png");
+            if (s.balconies.Count > 0 && s.balconyMaterial == null) { s.balconyMaterial = s.wallMaterial; changed = true; }
             if (changed) EditorUtility.SetDirty(s);
         }
 
@@ -87,13 +92,18 @@ namespace PixelCity.EditorTools
             BuildRoof(spec, b);
             foreach (var a in spec.awnings) BuildAwning(spec, a, b);
             foreach (var sg in spec.signs) BuildSign(spec, sg, b);
+            if (spec.forecourtMaterial != null) b.SetUvScale(SubForecourt, PixelAssetUtil.UvScaleFor(spec.forecourtMaterial));
+            if (spec.lineMaterial != null) b.SetUvScale(SubLine, PixelAssetUtil.UvScaleFor(spec.lineMaterial));
+            if (spec.balconyMaterial != null) b.SetUvScale(SubBalcony, PixelAssetUtil.UvScaleFor(spec.balconyMaterial));
+            foreach (var fc in spec.forecourts) BuildForecourt(spec, fc, b);
+            foreach (var bc in spec.balconies) BuildBalcony(spec, bc, b);
 
             string specPath = AssetDatabase.GetAssetPath(spec);
             string folder = Path.GetDirectoryName(specPath).Replace('\\', '/');
             string baseName = spec.name.EndsWith("_Spec") ? spec.name.Substring(0, spec.name.Length - 5) : spec.name;
+            var materials = b.KeepUsed(new[] { spec.wallMaterial, spec.roofMaterial, spec.trimMaterial, spec.windowMaterial, spec.doorMaterial, spec.stoneMaterial,
+                spec.shopWindowMaterial, spec.awningMaterial, spec.signMaterial, spec.forecourtMaterial, spec.lineMaterial, spec.balconyMaterial });
             var mesh = PixelAssetUtil.SaveMesh(b, $"{folder}/{baseName}_Mesh.asset");
-            var materials = new[] { spec.wallMaterial, spec.roofMaterial, spec.trimMaterial, spec.windowMaterial, spec.doorMaterial, spec.stoneMaterial,
-                spec.shopWindowMaterial, spec.awningMaterial, spec.signMaterial };
             return PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{baseName}.prefab", mesh, materials);
         }
 
@@ -267,6 +277,7 @@ namespace PixelCity.EditorTools
         /// <summary>看板の板：壁から signProjection だけ出た箱。前の面に看板の絵（UV 0〜1）、ほかの面は縁材。</summary>
         static void BuildSign(CafeSpec s, CafeSign sg, PixelMeshBuilder b)
         {
+            if (sg.onParapet) { BuildParapetSign(s, sg, b); return; }
             var w = GetWall(s, sg.wall);
             float s0 = sg.center - sg.size.x * 0.5f, s1 = sg.center + sg.size.x * 0.5f;
             float y0 = sg.bottom, y1 = sg.bottom + sg.size.y;
@@ -277,6 +288,69 @@ namespace PixelCity.EditorTools
             Vector3 a = w.Point(s0, y0), c = w.Point(s1, y1) + n;
             var faces = BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal) & ~PixelMeshBuilder.FaceFor(w.normal);
             b.AddBox(SubTrim, Vector3.Min(a, c), Vector3.Max(a, c), faces);
+        }
+
+        /// <summary>
+        /// 屋根の縁の上に立てる看板（2026-12-07 建物と設備）。下端は笠木の上面、表の面は外壁の面と同じ位置、厚みは立ち上がりの壁と同じ。
+        /// 表の面に看板の絵（UV 0〜1）、ほかの面（裏、上、両端）は縁材。
+        /// </summary>
+        static void BuildParapetSign(CafeSpec s, CafeSign sg, PixelMeshBuilder b)
+        {
+            var w = GetWall(s, sg.wall);
+            float s0 = sg.center - sg.size.x * 0.5f, s1 = sg.center + sg.size.x * 0.5f;
+            float y0 = s.WallTop + s.parapetHeight + s.copingThickness, y1 = y0 + sg.size.y;
+            Vector3 p0 = w.Point(s0, y0);
+            b.AddQuad(SubSign, p0, p0 + Vector3.up * sg.size.y, p0 + Vector3.up * sg.size.y + w.right * sg.size.x, p0 + w.right * sg.size.x,
+                new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), w.normal);
+            Vector3 a = w.Point(s0, y0), c = w.Point(s1, y1) - w.normal * s.parapetThickness;
+            b.AddBox(SubTrim, Vector3.Min(a, c), Vector3.Max(a, c), BoxFaces.All & ~PixelMeshBuilder.FaceFor(w.normal) & ~BoxFaces.Bottom);
+        }
+
+        /// <summary>
+        /// 前の床（テラス・駐車場）。壁の面から depth まで、壁に沿って extendStart・extendEnd だけ広げた、高さ height の板。
+        /// 壁の側の面は基礎の中に入る。駐車場の線は、床の上に1ドット浮かせた板（壁から外へ向かう）。
+        /// </summary>
+        static void BuildForecourt(CafeSpec s, CafeForecourt fc, PixelMeshBuilder b)
+        {
+            var w = GetWall(s, fc.wall);
+            float s0 = -fc.extendStart, s1 = w.length + fc.extendEnd;
+            Vector3 a = w.Point(s0, 0f), c = w.Point(s1, fc.height) + w.normal * fc.depth;
+            b.AddBox(SubForecourt, Vector3.Min(a, c), Vector3.Max(a, c), BoxFaces.All & ~BoxFaces.Bottom);
+            float y = fc.height + 1f / PixelAssetUtil.DotsPerUnit;
+            foreach (float ls in fc.lines)
+            {
+                Vector3 l0 = w.Point(ls - fc.lineSize.y * 0.5f, y) + w.normal * fc.lineStart;
+                Vector3 l1 = w.Point(ls + fc.lineSize.y * 0.5f, y) + w.normal * (fc.lineStart + fc.lineSize.x);
+                var mn = Vector3.Min(l0, l1); var mx = Vector3.Max(l0, l1);
+                b.AddRect(SubLine, new Vector3(mn.x, y, mn.z), Vector3.right * (mx.x - mn.x), Vector3.forward * (mx.z - mn.z), new Vector2(mn.x, mn.z), Vector3.up);
+            }
+        }
+
+        /// <summary>
+        /// ベランダ（2026-12-07 建物と設備）。床の板（縁材、厚み balconySlab）を壁から balconyDepth 出し、
+        /// 外の端と両わきに手すりの壁（balconyMaterial、高さ balconyWall.x、厚み balconyWall.y）、その上に縁材の笠木（4ドット）をのせる。
+        /// </summary>
+        static void BuildBalcony(CafeSpec s, CafeBalcony bc, PixelMeshBuilder b)
+        {
+            var w = GetWall(s, bc.wall);
+            float yFloor = s.foundationHeight + bc.floor * s.floorHeight;
+            float d = s.balconyDepth, t = s.balconyWall.y, hgt = s.balconyWall.x, cap = 0.03125f;
+            BoxFaces exceptWall = BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal);
+            void Box(int sub, float sa, float sb, float ya, float yb, float na, float nb, BoxFaces faces)
+            {
+                Vector3 p = w.Point(sa, ya) + w.normal * na, q = w.Point(sb, yb) + w.normal * nb;
+                b.AddBox(sub, Vector3.Min(p, q), Vector3.Max(p, q), faces);
+            }
+            // 床の板
+            Box(SubTrim, bc.start, bc.end, yFloor - s.balconySlab, yFloor, 0f, d, exceptWall);
+            // 手すりの壁：外の端（全長）と両わき（外の端の手前まで）
+            Box(SubBalcony, bc.start, bc.end, yFloor, yFloor + hgt, d - t, d, BoxFaces.All & ~BoxFaces.Bottom & ~BoxFaces.Top);
+            Box(SubBalcony, bc.start, bc.start + t, yFloor, yFloor + hgt, 0f, d - t, exceptWall & ~BoxFaces.Bottom & ~BoxFaces.Top);
+            Box(SubBalcony, bc.end - t, bc.end, yFloor, yFloor + hgt, 0f, d - t, exceptWall & ~BoxFaces.Bottom & ~BoxFaces.Top);
+            // 笠木
+            Box(SubTrim, bc.start, bc.end, yFloor + hgt, yFloor + hgt + cap, d - t, d, BoxFaces.All & ~BoxFaces.Bottom);
+            Box(SubTrim, bc.start, bc.start + t, yFloor + hgt, yFloor + hgt + cap, 0f, d - t, exceptWall & ~BoxFaces.Bottom);
+            Box(SubTrim, bc.end - t, bc.end, yFloor + hgt, yFloor + hgt + cap, 0f, d - t, exceptWall & ~BoxFaces.Bottom);
         }
     }
 }

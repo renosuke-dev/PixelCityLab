@@ -1,0 +1,15 @@
+{
+  // 2026-12-07 建物と設備 塊A。花壇を大きくするため、flower_bed_01 と同じ原案（Codex、保存済み）を、大きめのドット数で整形し直す（生成は使わない）。
+  // flower_bed_01：全体58ドット・マス24。ここでは全体72ドット・マス28（株は約1.25倍。1マス128ドットは保つ）。背景の見分け方は narrow（01と同じ理由）
+  "name": "flower_bed_02",
+  "description": "花の株（大きめ）。全体72ドット（株は約22×18ドット）。28ドット角のマスの下端にそろえる",
+  "source": "SourceArt/テクスチャ原案/flower-bed-codex-20261207.png",
+  "kind": "sprite",
+  "expect": { "width": 112, "height": 28 },
+  "parts": 4,
+  "cell": 28,
+  "steps": [
+    { "op": "cutout", "dots": 72, "colors": 24, "key": "narrow", "cell": 28, "align": "bottom" },
+    { "op": "adjust", "sat": 0.85, "val": 1 }
+  ]
+}

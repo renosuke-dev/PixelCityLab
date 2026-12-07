@@ -133,9 +133,23 @@ MonoBehaviour:
   signProjection: 0.03125
   signs:
   - wall: 0
-    center: 1.25
-    size: {x: 1.5, y: 0.125}
+    center: 0.75
+    size: {x: 1.25, y: 0.3125}
     bottom: 0.796875
+    onParapet: 1
+  forecourts:
+  - wall: 0
+    depth: 0.53125
+    extendStart: 0.03125
+    extendEnd: 0.40625
+    height: 0.03125
+    lines: []
+    lineSize: {x: 0.5, y: 0.03125}
+    lineStart: 0.25
+  balconyDepth: 0.25
+  balconySlab: 0.0625
+  balconyWall: {x: 0.25, y: 0.03125}
+  balconies: []
   wallMaterial: {fileID: 2100000, guid: 103fbd6a609d84a46844f94fb3ba1120, type: 2}
   roofMaterial: {fileID: 2100000, guid: 870f9fc561a6d244da0a565fab391603, type: 2}
   trimMaterial: {fileID: 2100000, guid: 985f827df88445443aa78704313d5a5f, type: 2}
@@ -144,4 +158,7 @@ MonoBehaviour:
   stoneMaterial: {fileID: 2100000, guid: fb99f79068008c9439e366046bdec7a8, type: 2}
   shopWindowMaterial: {fileID: 2100000, guid: d6cde218063841343adba177d1076cfa, type: 2}
   awningMaterial: {fileID: 2100000, guid: bc0b53b8360fe024a8c3fcacdade9e52, type: 2}
-  signMaterial: {fileID: 2100000, guid: 860d8be7c800f3140b01e488ceb7c28e, type: 2}
+  signMaterial: {fileID: 2100000, guid: 87dff906ca84e09419e24f171547c8c0, type: 2}
+  forecourtMaterial: {fileID: 2100000, guid: 3c09be572d1271240b214f9c3fd2f5a9, type: 2}
+  lineMaterial: {fileID: 0}
+  balconyMaterial: {fileID: 0}

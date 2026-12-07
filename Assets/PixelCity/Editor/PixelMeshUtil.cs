@@ -53,11 +53,18 @@ namespace PixelCity.EditorTools
         /// </summary>
         public void SetUvScale(int submesh, Vector2 scale) => _uvScales[submesh] = scale;
 
+        // 2026-12-07 建物と設備：これから追加する面を動かす変換（既定はなし）。L字の家の、向きの違う翼を同じ作りで足すため
+        Matrix4x4? _xf;
+        public void SetTransform(Matrix4x4? m) => _xf = m;
+        Vector3 Xp(Vector3 p) => _xf.HasValue ? _xf.Value.MultiplyPoint3x4(p) : p;
+        Vector3 Xn(Vector3 n) => _xf.HasValue ? _xf.Value.MultiplyVector(n) : n;
+
         /// <summary>4点の面を追加する。p0→p1→p2→p3 は面の外周の順。normal の側を表にする。</summary>
         public void AddQuad(int submesh, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3,
             Vector2 uv0, Vector2 uv1, Vector2 uv2, Vector2 uv3, Vector3 normal)
         {
-            normal = normal.normalized;
+            p0 = Xp(p0); p1 = Xp(p1); p2 = Xp(p2); p3 = Xp(p3);
+            normal = Xn(normal).normalized;
             int i = _vertices.Count;
             var s = _uvScales[submesh];
             _vertices.Add(p0); _vertices.Add(p1); _vertices.Add(p2); _vertices.Add(p3);
@@ -102,10 +109,10 @@ namespace PixelCity.EditorTools
         {
             int i = _vertices.Count;
             AddQuad(submesh, p0, p1, p2, p3, uv0, uv1, uv2, uv3, faceNormal);
-            _normals[i] = n0.normalized;
-            _normals[i + 1] = n1.normalized;
-            _normals[i + 2] = n2.normalized;
-            _normals[i + 3] = n3.normalized;
+            _normals[i] = Xn(n0).normalized;
+            _normals[i + 1] = Xn(n1).normalized;
+            _normals[i + 2] = Xn(n2).normalized;
+            _normals[i + 3] = Xn(n3).normalized;
         }
 
         /// <summary>3点の面を、頂点ごとの法線を指定して追加する。表裏は faceNormal の側を表にする。</summary>
@@ -115,16 +122,17 @@ namespace PixelCity.EditorTools
         {
             int i = _vertices.Count;
             AddTriangle(submesh, p0, p1, p2, uv0, uv1, uv2, faceNormal);
-            _normals[i] = n0.normalized;
-            _normals[i + 1] = n1.normalized;
-            _normals[i + 2] = n2.normalized;
+            _normals[i] = Xn(n0).normalized;
+            _normals[i + 1] = Xn(n1).normalized;
+            _normals[i + 2] = Xn(n2).normalized;
         }
 
         /// <summary>3点の面を追加する。</summary>
         public void AddTriangle(int submesh, Vector3 p0, Vector3 p1, Vector3 p2,
             Vector2 uv0, Vector2 uv1, Vector2 uv2, Vector3 normal)
         {
-            normal = normal.normalized;
+            p0 = Xp(p0); p1 = Xp(p1); p2 = Xp(p2);
+            normal = Xn(normal).normalized;
             int i = _vertices.Count;
             var s = _uvScales[submesh];
             _vertices.Add(p0); _vertices.Add(p1); _vertices.Add(p2);
@@ -182,6 +190,24 @@ namespace PixelCity.EditorTools
                     new Vector2(min.x, -max.z), Vector3.down);
         }
 
+        /// <summary>
+        /// 面のないサブメッシュを外し、残ったサブメッシュに対応するマテリアルの配列を返す（2026-12-07 建物と設備）。
+        /// 部品の種類が多い建物（使わない部品がある）で、空のサブメッシュとマテリアルを Prefab に残さないため。
+        /// </summary>
+        public Material[] KeepUsed(Material[] materials)
+        {
+            var keep = new List<int>();
+            for (int i = 0; i < _triangles.Length; i++) if (_triangles[i].Count > 0) keep.Add(i);
+            if (keep.Count == _triangles.Length) return materials;
+            var tris = new List<int>[keep.Count];
+            var result = new Material[keep.Count];
+            for (int k = 0; k < keep.Count; k++) { tris[k] = _triangles[keep[k]]; result[k] = materials[keep[k]]; }
+            _kept = tris;
+            return result;
+        }
+
+        List<int>[] _kept;
+
         /// <summary>方向に対応する箱の面。</summary>
         public static BoxFaces FaceFor(Vector3 direction)
         {
@@ -201,8 +227,9 @@ namespace PixelCity.EditorTools
             mesh.SetVertices(_vertices);
             mesh.SetNormals(_normals);
             mesh.SetUVs(0, _uvs);
-            mesh.subMeshCount = _triangles.Length;
-            for (int i = 0; i < _triangles.Length; i++) mesh.SetTriangles(_triangles[i], i);
+            var triangles = _kept ?? _triangles;
+            mesh.subMeshCount = triangles.Length;
+            for (int i = 0; i < triangles.Length; i++) mesh.SetTriangles(triangles[i], i);
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
         }

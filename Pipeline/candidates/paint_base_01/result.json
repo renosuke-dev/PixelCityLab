@@ -1,0 +1,26 @@
+{
+  "order": "paint_base_01",
+  "title": "塗装・金属の下地（色はマテリアルで付ける）",
+  "target": "paint_base_01",
+  "type": "tile",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "計算で描いた版",
+      "file": "A.png",
+      "normal": null,
+      "width": 64,
+      "height": 64,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

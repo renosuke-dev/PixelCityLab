@@ -1,0 +1,14 @@
+{
+  // 注文書（2026-12-07、Phase 2 建物と設備）。新しい素材（差し替える相手はない）。計算で描く（画像の生成は使わない）
+  "id": "paving_stone_01",
+  "date": "2026-12-07",
+  "title": "テラスの敷石",
+  "type": "tile",
+  "target": "paving_stone_01",
+  "dots": { "width": 128, "height": 128, "perTile": 128 },
+  "colors": { "direction": "絵柄仕様 3-2 の基本色と並べて浮かない色。昼の白い光の下の色。鮮やかにしすぎない" },
+  "rules": ["光と影を描かない（上下の明暗だけ）", "寸法は4ドットの倍数", "看板の文字は計算で描くドットの文字（英字の短い語）"],
+  "candidateCount": 1,
+  "generator": "procedural",
+  "candidates": [ { "id": "A", "note": "計算で描いた版", "tool": "計算（Pipeline/src/Facade2.cs）", "prompt": "Pipeline/recipes/paving_stone_01.json", "recipe": "paving_stone_01" } ]
+}

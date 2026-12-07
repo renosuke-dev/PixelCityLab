@@ -57,6 +57,7 @@ namespace PixelCity.EditorTools
         {
             bool c = false;
             if (s.flowerMaterial == null) { s.flowerMaterial = NatureTreeSetup.CopyMaterial("M_GrassTuft", "M_FlowerBed", "flower_bed_01.png", m => m.SetFloat("_WindAmplitudeDots", 1.5f)); c = true; }
+            if (s.flowerLargeMaterial == null) { s.flowerLargeMaterial = NatureTreeSetup.CopyMaterial("M_GrassTuft", "M_FlowerBed02", "flower_bed_02.png", m => m.SetFloat("_WindAmplitudeDots", 1.5f)); c = true; }
             if (s.tallGrassMaterial == null) { s.tallGrassMaterial = NatureTreeSetup.CopyMaterial("M_GrassTuft", "M_GrassTall", "grass_tuft_tall_01.png", m => m.SetFloat("_WindAmplitudeDots", 4f)); c = true; }
             if (s.grassTuftMaterial == null) { s.grassTuftMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_GrassTuft.mat"); c = true; }
             if (c) EditorUtility.SetDirty(s);
@@ -97,6 +98,7 @@ namespace PixelCity.EditorTools
             switch (patch.kind)
             {
                 case PlantCardKind.Flower: mat = spec.flowerMaterial; size = 0.1875f; break;
+                case PlantCardKind.FlowerLarge: mat = spec.flowerLargeMaterial; size = 0.21875f; break;
                 case PlantCardKind.TallGrass: mat = spec.tallGrassMaterial; size = 0.5f; break;
                 default: mat = spec.grassTuftMaterial; size = 0.4375f; break;
             }
@@ -110,7 +112,15 @@ namespace PixelCity.EditorTools
             for (int i = 0; i < patch.count; i++)
             {
                 Vector3 local;
-                if (patch.box.x > 0f && patch.box.y > 0f)
+                if (patch.even && patch.box.x > 0f && patch.box.y > 0f)
+                {
+                    // 長い向きにほぼ等間隔（花壇の株）。短い向きはばらばら
+                    bool alongX = patch.box.x >= patch.box.y;
+                    float along = ((i + 0.5f + ((float)rnd.NextDouble() - 0.5f) * 0.6f) / patch.count - 0.5f) * (alongX ? patch.box.x : patch.box.y);
+                    float across = ((float)rnd.NextDouble() - 0.5f) * (alongX ? patch.box.y : patch.box.x);
+                    local = rot * (alongX ? new Vector3(along, 0f, across) : new Vector3(across, 0f, along));
+                }
+                else if (patch.box.x > 0f && patch.box.y > 0f)
                     local = rot * new Vector3(((float)rnd.NextDouble() - 0.5f) * patch.box.x, 0f, ((float)rnd.NextDouble() - 0.5f) * patch.box.y);
                 else
                 {
@@ -157,9 +167,16 @@ namespace PixelCity.EditorTools
         }
 
         // ---- TownLab の配置（初期値） ----
-        // カフェ：中心 (0.34375, 1.21875)、外壁 x −0.90625〜1.59375、z 0.09375〜2.34375。入口は表の x −0.656〜−0.406。
+        // カフェ：中心 (0.34375, 1.71875)（2026-12-07 建物と設備で、表を道路から0.5＝2m離した）、外壁 x −0.90625〜1.59375、z 0.59375〜2.84375。入口は表の x −0.656〜−0.406。
+        // カフェの前のテラス（敷石、高さ4ドット）：x −0.9375〜2.0、z 0.0625〜0.59375。テラスの上の物は y＝Terrace に置く。
         // 住宅01：中心 (3.75, 1.5)、外壁 x 2.75〜4.75、z 0.5〜2.5。玄関は表の x 3.125〜3.375（前は空ける）。
         // 歩道の芝生の側の端：z＝0.0625（北）、x＝−0.9375（東）、x＝−4.0625（西）。
+
+        /// <summary>カフェの前のテラスの上面の高さ（CafeSpec の前の床の高さ、4ドット）。</summary>
+        public const float Terrace = 0.03125f;
+
+        static NaturePlacement PT(string label, string prefab, float x, float z, float yaw = 0f, float scale = 1f) =>
+            new NaturePlacement { label = label, prefab = prefab, position = new Vector3(x, Terrace, z), yaw = yaw, scale = scale };
 
         static NaturePlacement P(string label, string prefab, float x, float z, float yaw = 0f, float scale = 1f) =>
             new NaturePlacement { label = label, prefab = prefab, position = new Vector3(x, 0f, z), yaw = yaw, scale = scale };
@@ -182,12 +199,12 @@ namespace PixelCity.EditorTools
             P("庭石・岩（3個組）", "RockSet01", 6.95f, 1.05f, 20f),
             P("切り株", "Stump01", 7.9f, 1.4f, 0f),
             P("倒木", "Log01", 7.35f, 2.1f, 25f),
-            // 10 鉢植え：カフェの入口の両わきと、横の店の窓の前。4 花壇の枠：表と横の店の窓の下
-            P("鉢植え1（入口の左）", "Pot01", -0.80f, -0.07f, 0f, 1.0f),
-            P("鉢植え2（入口の右）", "Pot01", -0.25f, -0.08f, 30f, 0.85f),
-            P("鉢植え3（横の店の窓の前）", "Pot01", -1.04f, 1.98f, 10f, 1.2f),
-            P("花壇の枠（表の店の窓の下）", "FlowerBed01", 1.094f, 0f, 0f),
-            P("花壇の枠（横の店の窓の下）", "FlowerBed01", -1.0f, 0.656f, 90f),
+            // 10 鉢植え：カフェの入口の両わき（テラスの上）と、横の店の窓のあいだ（歩道）。4 花壇の枠：テラスの歩道側の端（表の2つ目の店の窓の前）と、横の店の窓の下（歩道）
+            PT("鉢植え1（入口の左）", "Pot01", -0.79f, 0.49f, 0f, 1.0f),
+            PT("鉢植え2（入口の右）", "Pot01", -0.27f, 0.50f, 30f, 0.85f),
+            P("鉢植え3（横の店の窓のあいだ）", "Pot01", -1.04f, 1.625f, 10f, 1.2f),
+            PT("花壇の枠（テラスの歩道側の端）", "FlowerBed01", 1.0f, 0.1875f, 0f),
+            P("花壇の枠（横の店の窓の下）", "FlowerBed01", -1.03125f, 1.15625f, 90f),
             // 5 ツタ：シーンの中の住宅01の表の壁（z＝0.5、外が −Z）。玄関（s 0.5）と1階の窓（s 1.5）のあいだ、s＝0.70 から右へ約0.62
             P("ツタ（住宅01の表の壁）", "Ivy01", 3.45f, 0.5f, 0f),
         };
@@ -198,16 +215,17 @@ namespace PixelCity.EditorTools
         public static List<PlantPatch> DefaultPatches()
         {
             const float pot = 0.125f - 0.015625f; // 鉢の土の面の高さ（倍率1のとき）
-            const float bed = 0.0625f - 1f / 128f; // 花壇の土の面
+            const float bed = 0.09375f - 1f / 128f; // 花壇の土の面（2026-12-07 建物と設備で花壇の高さを12ドットに）
             return new List<PlantPatch>
             {
                 // 4 花壇の花（色3つ：赤・黄・白。横の花壇は白と薄紫）
-                new PlantPatch { label = "花壇の花（表）", kind = PlantCardKind.Flower, center = new Vector2(1.094f, 0f), box = new Vector2(0.52f, 0.05f), count = 9, seed = 21, baseHeight = bed, variantWeights = new List<float> { 1f, 1f, 1f, 0f } },
-                new PlantPatch { label = "花壇の花（横）", kind = PlantCardKind.Flower, center = new Vector2(-1.0f, 0.656f), box = new Vector2(0.05f, 0.52f), count = 8, seed = 22, baseHeight = bed, variantWeights = new List<float> { 0f, 0.5f, 1f, 1f } },
+                // 2026-12-07 建物と設備：花壇を約1.4倍にし、花は大きめの株（FlowerLarge）を2列に
+                new PlantPatch { label = "花壇の花（テラスの端）", kind = PlantCardKind.FlowerLarge, center = new Vector2(1.0f, 0.1875f), box = new Vector2(0.76f, 0.09f), count = 13, seed = 21, even = true, baseHeight = Terrace + bed, variantWeights = new List<float> { 1f, 1f, 1f, 0f } },
+                new PlantPatch { label = "花壇の花（横）", kind = PlantCardKind.FlowerLarge, center = new Vector2(-1.03125f, 1.15625f), box = new Vector2(0.09f, 0.76f), count = 12, seed = 22, even = true, baseHeight = bed, variantWeights = new List<float> { 0f, 0.5f, 1f, 1f } },
                 // 10 鉢植えの植物（2つは花、1つは今の草の房）
-                Patch("鉢植え1の花", PlantCardKind.Flower, -0.80f, -0.07f, 0.02f, 2, 31, pot * 1.0f, 1f, 0f, 0f, 0f),
-                Patch("鉢植え2の花", PlantCardKind.Flower, -0.25f, -0.08f, 0.015f, 2, 32, pot * 0.85f, 0f, 1f, 0f, 0f),
-                Patch("鉢植え3の草", PlantCardKind.GrassTuft, -1.04f, 1.98f, 0.01f, 1, 33, pot * 1.2f),
+                Patch("鉢植え1の花", PlantCardKind.Flower, -0.79f, 0.49f, 0.02f, 2, 31, Terrace + pot * 1.0f, 1f, 0f, 0f, 0f),
+                Patch("鉢植え2の花", PlantCardKind.Flower, -0.27f, 0.50f, 0.015f, 2, 32, Terrace + pot * 0.85f, 0f, 1f, 0f, 0f),
+                Patch("鉢植え3の草", PlantCardKind.GrassTuft, -1.04f, 1.625f, 0.01f, 1, 33, pot * 1.2f),
                 // 7 背の高い草：まとめて置き、何もない区間を長く取る
                 Patch("背の高い草（岩のまわり）", PlantCardKind.TallGrass, 6.65f, 1.45f, 0.28f, 7, 41, 0f, 1f, 0.6f, 0.8f, 1f),
                 Patch("背の高い草（倒木のそば）", PlantCardKind.TallGrass, 8.2f, 2.05f, 0.22f, 4, 42, 0f, 1f, 0f, 1f, 1f),

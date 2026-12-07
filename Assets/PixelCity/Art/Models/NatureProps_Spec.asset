@@ -63,7 +63,7 @@ MonoBehaviour:
     variant: 1
     mirror: 0
     offsetDots: 3
-  bedSize: {x: 0.625, y: 0.0625, z: 0.125}
+  bedSize: {x: 0.875, y: 0.09375, z: 0.1875}
   bedRim: 0.03125
   stoneMaterial: {fileID: 2100000, guid: 9eb69e402e52a2e4ab63c4ac8aaa5335, type: 2}
   barkMaterial: {fileID: 2100000, guid: 40d68ab7704372a419bea838569bcf03, type: 2}

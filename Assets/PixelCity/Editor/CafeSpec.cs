@@ -46,7 +46,37 @@ namespace PixelCity.EditorTools
         public WallSide wall = WallSide.Front;
         [Tooltip("壁を外から見たときの左端から、看板の中心まで")] public float center = 1.25f;
         [Tooltip("幅と高さ。sign_board_01（192×16ドット）なら 1.5×0.125")] public Vector2 size = new Vector2(1.5f, 0.125f);
-        [Tooltip("地面から看板の下端まで")] public float bottom = 0.796875f;
+        [Tooltip("地面から看板の下端まで（壁に付ける看板だけ）")] public float bottom = 0.796875f;
+        [Tooltip("ON：屋根の縁（立ち上がりと笠木）の上に立てる看板（2026-12-07 建物と設備）。下端は笠木の上、厚みは立ち上がりの壁と同じ。OFF：壁に付ける板")]
+        public bool onParapet;
+    }
+
+    /// <summary>
+    /// 建物の前の床（2026-12-07 建物と設備）。カフェのテラス（敷石）、大きな店の駐車場など。
+    /// 壁（wall）の外側に、基礎の外面から depth（壁の面から測る）まで。壁に沿って、壁の左端より extendStart、右端より extendEnd だけ広げる。
+    /// 高さ height の板（上面と、外へ向く3つの側面）。駐車場の線（lines）は、床の上に1ドット浮かせた細い板。
+    /// </summary>
+    [Serializable]
+    public class CafeForecourt
+    {
+        public WallSide wall = WallSide.Front;
+        [Tooltip("壁の面から、床の外の端まで")] public float depth = 0.5f;
+        [Tooltip("壁の左端（外から見て）より外へ広げる長さ")] public float extendStart;
+        [Tooltip("壁の右端より外へ広げる長さ")] public float extendEnd;
+        [Tooltip("床の高さ（4ドット）")] public float height = 0.03125f;
+        [Tooltip("駐車場の線：壁に沿った位置（壁の左端から）。線は壁から外へ向かう。空なら線なし")] public List<float> lines = new List<float>();
+        [Tooltip("線の長さ（壁の側の端から）と、線の太さ（4ドット）")] public Vector2 lineSize = new Vector2(0.5f, 0.03125f);
+        [Tooltip("線を始める位置（壁の面から）")] public float lineStart = 0.25f;
+    }
+
+    /// <summary>ベランダ1つ（2026-12-07 建物と設備）。床の板（縁材）と、手すりの壁（外壁と同じ素材）。</summary>
+    [Serializable]
+    public class CafeBalcony
+    {
+        public WallSide wall = WallSide.Front;
+        [Min(1)] public int floor = 1;
+        [Tooltip("壁を外から見たときの左端から、ベランダの左端・右端まで")] public float start = 0.25f;
+        public float end = 1.0f;
     }
 
     /// <summary>屋上の箱（換気口、点検口など）。</summary>
@@ -114,9 +144,18 @@ namespace PixelCity.EditorTools
             new CafeAwning { wall = WallSide.Left, start = 0.25f, end = 2.1875f },
         };
 
-        [Header("看板の板（文字なし）")]
+        [Header("看板")]
         [Tooltip("看板が壁から出る長さ（4ドット）")] public float signProjection = 0.03125f;
         public List<CafeSign> signs = new List<CafeSign> { new CafeSign() };
+
+        [Header("前の床（テラス・駐車場。2026-12-07 建物と設備）")]
+        public List<CafeForecourt> forecourts = new List<CafeForecourt>();
+
+        [Header("ベランダ（2026-12-07 建物と設備）")]
+        [Tooltip("床の板の出（壁から）")] public float balconyDepth = 0.25f;
+        [Tooltip("床の板の厚み（8ドット）")] public float balconySlab = 0.0625f;
+        [Tooltip("手すりの壁の高さ（床の上面から。32ドット＝1m）と厚み（4ドット）")] public Vector2 balconyWall = new Vector2(0.25f, 0.03125f);
+        public List<CafeBalcony> balconies = new List<CafeBalcony>();
 
         [Header("素材")]
         public Material wallMaterial;
@@ -128,6 +167,9 @@ namespace PixelCity.EditorTools
         public Material shopWindowMaterial;
         public Material awningMaterial;
         public Material signMaterial;
+        [Tooltip("前の床（敷石・コンクリート）。空なら M_Paving（paving_stone_01）")] public Material forecourtMaterial;
+        [Tooltip("駐車場の線。空なら M_RoadPaint")] public Material lineMaterial;
+        [Tooltip("ベランダの手すりの壁。空なら外壁と同じ")] public Material balconyMaterial;
 
         public float WallTop => foundationHeight + floors * floorHeight;
 

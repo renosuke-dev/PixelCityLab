@@ -43,14 +43,14 @@ namespace PixelCity.EditorTools
 
         static (List<NaturePlacement>, List<PlantPatch>) Contents(int no)
         {
-            const float pot = 0.125f - 0.015625f, bed = 0.0625f - 1f / 128f;
+            const float pot = 0.125f - 0.015625f, bed = 0.09375f - 1f / 128f; // 花壇の高さは 2026-12-07 建物と設備で12ドットに
             var p = new List<NaturePlacement>(); var c = new List<PlantPatch>();
             switch (no)
             {
                 case 1: p.Add(P("Conifer01", 0f, 0f)); break;
                 case 2: p.Add(P("StreetTree01", 0f, 0f, 15f)); break;
                 case 3: p.Add(P("Hedge01", 0f, 0f)); break;
-                case 4: p.Add(P("FlowerBed01", 0f, 0f)); c.Add(Patch(PlantCardKind.Flower, 0f, 0f, 0f, 9, 21, bed, new Vector2(0.52f, 0.05f), 1f, 1f, 1f, 0f)); break;
+                case 4: { p.Add(P("FlowerBed01", 0f, 0f)); var fp = Patch(PlantCardKind.FlowerLarge, 0f, 0f, 0f, 13, 21, bed, new Vector2(0.76f, 0.09f), 1f, 1f, 1f, 0f); fp.even = true; c.Add(fp); break; } // 2026-12-07 建物と設備：花壇を約1.4倍、花は大きめの株を2列
                 case 5: p.Add(P("House01", 0.3f, 1.0f)); p.Add(P("Ivy01", 0f, 0f)); break; // 住宅01の表の壁（z＝Spot）に沿わせる。TownLab と同じ位置関係
                 case 6: p.Add(P("RockSet01", 0f, 0f, 20f)); break;
                 case 7: c.Add(Patch(PlantCardKind.TallGrass, 0f, 0f, 0.28f, 7, 41, 0f, Vector2.zero, 1f, 0.6f, 0.8f, 1f)); break;
@@ -71,11 +71,10 @@ namespace PixelCity.EditorTools
         /// <summary>撮影用のシーンを作り直す（TownLab の複製。建物・自然物・TownLab の草花の一部は外す）。</summary>
         public static string BuildScene()
         {
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null) AssetDatabase.DeleteAsset(ScenePath);
-            AssetDatabase.CopyAsset(TownLabBuilder.ScenePath, ScenePath);
+            TownLabBuilder.CopySceneKeepGuid(TownLabBuilder.ScenePath, ScenePath);
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             foreach (var go in scene.GetRootGameObjects())
-                if (go.name == "Cafe01" || go.name == "House01" || go.name == TownNatureBuilder.RootName) UnityEngine.Object.DestroyImmediate(go);
+                if (go.name == "Cafe01" || go.name == "House01" || go.name == TownNatureBuilder.RootName || go.name == "設備" || go.name == "建物") UnityEngine.Object.DestroyImmediate(go); // 設備・建物は 2026-12-07 建物と設備から
             var spec = TownNatureBuilder.LoadOrCreate();
             TownNatureBuilder.EnsureMaterials(spec);
             foreach (var item in Items)

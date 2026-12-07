@@ -366,9 +366,14 @@ MonoBehaviour:
   exclusions:
   - serializedVersion: 2
     x: -0.95625
-    y: 0.04375
+    y: 0.54375
     width: 2.6
     height: 2.35
+  - serializedVersion: 2
+    x: -0.9875
+    y: 0.052500002
+    width: 3.0375
+    height: 0.55125
   - serializedVersion: 2
     x: 2.67
     y: 0.41999996

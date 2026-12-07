@@ -1,0 +1,29 @@
+{
+  "order": "flower_bed_02",
+  "title": "花壇の花の株（大きめ。赤・黄・白・薄紫）",
+  "target": "flower_bed_02",
+  "type": "sprite",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "flower_bed_01 と同じ原案（保存済み）を、大きめのドット数で整形し直した",
+      "file": "A.png",
+      "normal": null,
+      "width": 112,
+      "height": 28,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": [
+        "部品2が 29×19 でマス 28 に入らないため、中央を切り取った",
+        "部品4が 29×19 でマス 28 に入らないため、中央を切り取った"
+      ]
+    }
+  ]
+}
