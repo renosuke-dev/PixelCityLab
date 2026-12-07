@@ -1,0 +1,8 @@
+{
+  // S3 3階建ての店舗ビルの看板（2026-12-07 建物と設備 塊C）。計算で描く。192×28（6m×0.9m）、文字は5×7を3倍
+  "name": "sign_books_01",
+  "description": "店舗ビルの看板（文字 BOOKS）。192×28ドット",
+  "kind": "single",
+  "expect": { "width": 192, "height": 28 },
+  "steps": [ { "op": "signText", "width": 192, "height": 28, "text": "BOOKS", "cell": 3, "inset": 1, "palette": "red", "seed": 8 } ]
+}

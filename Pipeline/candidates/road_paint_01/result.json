@@ -1,0 +1,26 @@
+{
+  "order": "road_paint_01",
+  "title": "道路の白い塗料（道路の線、駐車場の線）",
+  "target": "road_paint_01",
+  "type": "tile",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "計算で描いた版",
+      "file": "A.png",
+      "normal": null,
+      "width": 128,
+      "height": 128,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

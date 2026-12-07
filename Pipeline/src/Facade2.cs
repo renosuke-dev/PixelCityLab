@@ -347,6 +347,52 @@ public static class Facade2
         return img;
     }
 
+    // ---- 塊C：商業 ----
+
+    /// <summary>
+    /// 日よけの縞の色違い（Facade.Awning と同じ作り：縦の縞、布の目のまだら、縫い目）。palette：green（深い緑と生成り）、navy（紺と生成り）。
+    /// </summary>
+    public static Img AwningColored(int size, int stripe, string palette, ulong seed)
+    {
+        var rng = new Pcg(seed);
+        string[] dark = palette switch
+        {
+            "green" => new[] { "#3E6B4A", "#396445", "#447352", "#345E40" },
+            "navy" => new[] { "#34466A", "#304164", "#394C72", "#2C3C5D" },
+            _ => throw new ArgumentException("知らない日よけの色：" + palette),
+        };
+        string darkEdge = palette == "green" ? "#335A3D" : "#2B3A58";
+        string[] cream = { "#E3D8BE", "#DCD1B6", "#E8DEC6", "#D6CAAE" };
+        var img = new Img(size, size);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int band = (x / stripe) % 2;
+                var pal = band == 0 ? dark : cream;
+                double r = rng.Random();
+                string c = r < 0.70 ? pal[0] : r < 0.85 ? pal[1] : r < 0.95 ? pal[2] : pal[3];
+                if (band == 1 && x % stripe == 0) c = "#C9BDA2";
+                if (band == 0 && x % stripe == stripe - 1) c = darkEdge;
+                Put(img, x, y, c);
+            }
+        return img;
+    }
+
+    /// <summary>
+    /// 道路の白い塗料（size×size のタイル）。わずかに灰色がかった白に、1ドットのまだらと、すり減って下の路面が見える小さな点（約6%）。
+    /// 道路の線（中央の線、停止線、横断歩道）と、駐車場の線に使う。
+    /// </summary>
+    public static Img RoadPaint(int size, ulong seed)
+    {
+        var rng = new Pcg(seed);
+        string[] cols = { "#DEDCD4", "#D7D5CD", "#E4E2DB", "#CFCDC5", "#8E8A84", "#77736E" };
+        double[] w = { 0.55, 0.18, 0.13, 0.08, 0.04, 0.02 };
+        var img = new Img(size, size);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++) Put(img, x, y, Pick(rng, cols, w));
+        return img;
+    }
+
     // ---- 塗装・金属の下地（色はマテリアルの Base Color で付ける） ----
 
     /// <summary>

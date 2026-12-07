@@ -1,0 +1,26 @@
+{
+  "order": "door_glass_01",
+  "title": "大きな店のガラスの入口（2m×2.5m、2枚）",
+  "target": "door_glass_01",
+  "type": "part",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "計算で描いた版",
+      "file": "A.png",
+      "normal": null,
+      "width": 64,
+      "height": 80,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

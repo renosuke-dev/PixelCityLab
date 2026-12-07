@@ -1,0 +1,8 @@
+{
+  // S4 平屋の大きな店の入口（2026-12-07 建物と設備 塊C）。計算で描く。64×80。ガラスの戸2枚
+  "name": "door_glass_01",
+  "description": "大きな店のガラスの入口（2m×2.5m、2枚）。64×80ドット",
+  "kind": "single",
+  "expect": { "width": 64, "height": 80 },
+  "steps": [ { "op": "modernWindow", "width": 64, "height": 80, "panesX": 2, "panesY": 1 } ]
+}

@@ -153,6 +153,12 @@ public sealed class Recipe
                 case "modernWindow":
                     img = Facade2.ModernWindow(I(step, "width"), I(step, "height"), I(step, "panesX", 1), I(step, "panesY", 1));
                     break;
+                case "awningColored":
+                    img = Facade2.AwningColored(I(step, "size", 128), I(step, "stripe", 8), S(step, "palette"), (ulong)I(step, "seed", 1));
+                    break;
+                case "roadPaint":
+                    img = Facade2.RoadPaint(I(step, "size", 128), (ulong)I(step, "seed", 1));
+                    break;
                 case "modernDoor":
                     img = Facade2.ModernDoor(I(step, "width", 32), I(step, "height", 64), (ulong)I(step, "seed", 1));
                     break;

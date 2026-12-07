@@ -1,0 +1,8 @@
+{
+  // S4 平屋の大きな店の看板（2026-12-07 建物と設備 塊C）。計算で描く。256×48（8m×1.5m）、入口の上の屋根の縁に立てる。文字は5×7を5倍（1文字25×35ドット）
+  "name": "sign_market_01",
+  "description": "大きな店の看板（文字 MARKET）。256×48ドット",
+  "kind": "single",
+  "expect": { "width": 256, "height": 48 },
+  "steps": [ { "op": "signText", "width": 256, "height": 48, "text": "MARKET", "cell": 5, "inset": 2, "palette": "white", "seed": 9 } ]
+}

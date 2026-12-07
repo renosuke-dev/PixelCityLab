@@ -1,0 +1,8 @@
+{
+  // S2 間口の狭い商店（2つ目）の看板（2026-12-07 建物と設備 塊C）。計算で描く。160×28、文字は5×7を3倍
+  "name": "sign_flowers_01",
+  "description": "間口の狭い商店の看板（文字 FLOWERS）。160×28ドット",
+  "kind": "single",
+  "expect": { "width": 160, "height": 28 },
+  "steps": [ { "op": "signText", "width": 160, "height": 28, "text": "FLOWERS", "cell": 3, "inset": 1, "palette": "navy", "seed": 6 } ]
+}
