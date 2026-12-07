@@ -113,6 +113,18 @@ public sealed class Recipe
                 case "grass":
                     img = Procedural.Grass(I(step, "size", 512), (ulong)I(step, "seed"));
                     break;
+                case "shopWindow":
+                    img = Facade.ShopWindow(I(step, "width"), I(step, "height"), I(step, "panes", 3), I(step, "transom", 14));
+                    break;
+                case "awning":
+                    img = Facade.Awning(I(step, "size", 128), I(step, "stripe", 8), (ulong)I(step, "seed", 1));
+                    break;
+                case "flatRoof":
+                    img = Facade.FlatRoof(I(step, "size", 128), I(step, "sheet", 32), (ulong)I(step, "seed", 1));
+                    break;
+                case "signBoard":
+                    img = Facade.SignBoard(I(step, "width"), I(step, "height"), I(step, "inset", 2), (ulong)I(step, "seed", 1));
+                    break;
                 case "road":
                     img = Procedural.Road(I(step, "size", 512), (ulong)I(step, "seed"));
                     break;

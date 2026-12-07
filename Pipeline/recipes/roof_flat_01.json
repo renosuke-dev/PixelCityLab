@@ -1,0 +1,8 @@
+{
+  // 平らな屋根の面（2026-12-07 塊B）。計算で描く。128×128（1マス）、防水シートの継ぎ目32ドット（1m）ごと
+  "name": "roof_flat_01",
+  "description": "陸屋根の防水シート。128×128ドット",
+  "kind": "tile",
+  "expect": { "width": 128, "height": 128 },
+  "steps": [ { "op": "flatRoof", "size": 128, "sheet": 32, "seed": 11 } ]
+}

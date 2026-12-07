@@ -1,0 +1,26 @@
+{
+  "order": "sign_board_01",
+  "title": "看板の板（角のカフェ、文字なし）",
+  "target": "sign_board_01",
+  "type": "part",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "計算で描いた版",
+      "file": "A.png",
+      "normal": null,
+      "width": 192,
+      "height": 16,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

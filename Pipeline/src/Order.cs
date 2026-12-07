@@ -254,7 +254,8 @@ public sealed class Order
             targets.Add((srcN, Path.Combine(dataRoot, "Assets", "PixelCity", "Art", "Textures", order.Target + "_n.png"), "Assets_" + order.Target + "_n.png"));
 
         var newImg = Img.Load(src);
-        Directory.CreateDirectory(backup);
+        bool anyExisting = targets.Any(t => File.Exists(t.to));
+        if (anyExisting) Directory.CreateDirectory(backup);
         foreach (var (from, to, backupName) in targets)
         {
             if (File.Exists(to))
@@ -268,10 +269,10 @@ public sealed class Order
             File.Copy(from, to, true);
             Console.WriteLine($"反映：{Path.GetRelativePath(dataRoot, to)}");
         }
-        File.WriteAllText(Path.Combine(backup, "メモ.txt"),
+        if (anyExisting) File.WriteAllText(Path.Combine(backup, "メモ.txt"),
             $"注文 {order.Id} の候補 {candidateId} を本番へ反映する前の素材（{DateTime.Now:yyyy-MM-dd HH:mm}）。\n元に戻すときは、名前の前の SourceArt_ / Assets_ を外して、同じ名前の場所へ写す。\n",
             new UTF8Encoding(false));
-        Console.WriteLine($"差し替え前の素材：{Path.GetRelativePath(dataRoot, backup)}");
+        Console.WriteLine(anyExisting ? $"差し替え前の素材：{Path.GetRelativePath(dataRoot, backup)}" : "新しい素材（差し替える相手はない）");
 
         var ledger = Ledger.Load(dataRoot);
         foreach (var c in order.Candidates)

@@ -1,0 +1,8 @@
+{
+  // 店の窓（2026-12-07 塊B、角のカフェ）。計算で描く。window_02 の構成と色を受け継ぐ。96×64（0.75×0.5マス＝3m×2m）、ガラス3枚、上の欄間14ドット
+  "name": "window_shop_01",
+  "description": "店の窓。96×64ドット、ガラス3枚と欄間",
+  "kind": "single",
+  "expect": { "width": 96, "height": 64 },
+  "steps": [ { "op": "shopWindow", "width": 96, "height": 64, "panes": 3, "transom": 14 } ]
+}

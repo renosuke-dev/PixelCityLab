@@ -1,0 +1,14 @@
+{
+  // 注文書（2026-12-07、Phase 2 塊B 角のカフェ）。新しい素材（差し替える相手はない）。計算で描く（画像の生成は使わない）
+  "id": "roof_flat_01",
+  "date": "2026-12-07",
+  "title": "平らな屋根の面（角のカフェ）",
+  "type": "tile",
+  "target": "roof_flat_01",
+  "dots": { "width": 128, "height": 128, "perTile": 128 },
+  "colors": { "direction": "絵柄仕様 3-2 の基本色と並べて浮かない色。昼の白い光の下の色。鮮やかにしすぎない" },
+  "rules": ["光と影を描かない（上下の明暗だけ）", "寸法は4ドットの倍数", "文字を入れない"],
+  "candidateCount": 1,
+  "generator": "procedural",
+  "candidates": [ { "id": "A", "note": "計算で描いた版", "tool": "計算（Pipeline/src/Facade.cs）", "prompt": "Pipeline/recipes/roof_flat_01.json", "recipe": "roof_flat_01" } ]
+}

@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PixelCity.EditorTools
+{
+    /// <summary>カフェの開口部の種類。</summary>
+    public enum CafeOpeningKind
+    {
+        /// <summary>1階の大きな店の窓（window_shop_01、96×64ドット）。</summary>
+        ShopWindow,
+        /// <summary>入口のドア（door_02）。</summary>
+        Door,
+        /// <summary>住宅と同じ大きさの窓（window_02）。</summary>
+        Window,
+    }
+
+    [Serializable]
+    public class CafeOpening
+    {
+        public CafeOpeningKind kind = CafeOpeningKind.Window;
+        public WallSide wall = WallSide.Front;
+        [Min(0)] public int floor;
+        [Tooltip("壁を外から見たときの左端から、開口部の中心までの距離（unit）")] public float center = 0.5f;
+
+        public CafeOpening() { }
+        public CafeOpening(CafeOpeningKind kind, WallSide wall, int floor, float center)
+        {
+            this.kind = kind; this.wall = wall; this.floor = floor; this.center = center;
+        }
+    }
+
+    /// <summary>日よけ1つ。壁を外から見たときの左端からの範囲（start〜end）に付ける。</summary>
+    [Serializable]
+    public class CafeAwning
+    {
+        public WallSide wall = WallSide.Front;
+        public float start = 0.125f;
+        public float end = 1f;
+    }
+
+    /// <summary>看板の板1枚（文字なし）。</summary>
+    [Serializable]
+    public class CafeSign
+    {
+        public WallSide wall = WallSide.Front;
+        [Tooltip("壁を外から見たときの左端から、看板の中心まで")] public float center = 1.25f;
+        [Tooltip("幅と高さ。sign_board_01（192×16ドット）なら 1.5×0.125")] public Vector2 size = new Vector2(1.5f, 0.125f);
+        [Tooltip("地面から看板の下端まで")] public float bottom = 0.796875f;
+    }
+
+    /// <summary>屋上の箱（換気口、点検口など）。</summary>
+    [Serializable]
+    public class CafeRoofBox
+    {
+        [Tooltip("本体の中心からの位置（X, Z）")] public Vector2 center;
+        [Tooltip("大きさ（X, 高さ, Z）")] public Vector3 size = new Vector3(0.25f, 0.25f, 0.25f);
+        [Tooltip("ON：外壁のレンガ、OFF：縁材")] public bool brick = true;
+    }
+
+    /// <summary>
+    /// 角のカフェの設定値（2026-12-07 Phase 2 塊B）。CafeBuilder がこの値から形を作る。
+    /// 住宅（HouseSpec）とは別の種類の建物として、設定値の種類を足した（汎用の建物生成ツールにはしない）。
+    /// 2階建て、平らな屋根（陸屋根）と屋根の縁の立ち上がり（パラペット）、1階に店の窓・入口・日よけ・看板の板。
+    /// 単位は unit（1unit＝1マス＝128ドット、実寸の目安は4m）。寸法は 1/32unit（4ドット）単位にそろえる（例外は書いた）。
+    /// 壁の名前（Front など）は住宅と同じ：Front は −Z 側、外から見て左から右へ位置を数える。
+    /// </summary>
+    [CreateAssetMenu(menuName = "PixelCity/Cafe Spec", fileName = "Cafe_Spec")]
+    public class CafeSpec : ScriptableObject
+    {
+        [Header("本体")]
+        [Tooltip("間口（X方向）。住宅01は2")] public float width = 2.5f;
+        [Tooltip("奥行き（Z方向）。住宅01は2")] public float depth = 2.25f;
+        [Min(1)] public int floors = 2;
+        [Tooltip("1階分の高さ（住宅と同じ96ドット）")] public float floorHeight = 0.75f;
+        [Tooltip("基礎の高さ（店なので低い。8ドット）")] public float foundationHeight = 0.0625f;
+        [Tooltip("基礎が外壁より外へ出る長さ（4ドット）")] public float foundationOutset = 0.03125f;
+
+        [Header("平らな屋根と縁")]
+        [Tooltip("屋根の面から立ち上がりの上端まで（笠木の下まで。16ドット）")] public float parapetHeight = 0.125f;
+        [Tooltip("立ち上がりの壁の厚み（8ドット）")] public float parapetThickness = 0.0625f;
+        [Tooltip("笠木（立ち上がりの上にのせる縁材）の厚み（8ドット）")] public float copingThickness = 0.0625f;
+        [Tooltip("笠木が立ち上がりの壁より内外へ出る長さ（4ドット）")] public float copingOverhang = 0.03125f;
+        [Tooltip("屋根の高さに回す軒の帯（縁材）の高さ（8ドット）")] public float corniceHeight = 0.0625f;
+        [Tooltip("軒の帯が外壁から出る長さ（4ドット）")] public float corniceProjection = 0.03125f;
+        public List<CafeRoofBox> roofBoxes = new List<CafeRoofBox>
+        {
+            new CafeRoofBox { center = new Vector2(0.75f, 0.625f), size = new Vector3(0.25f, 0.25f, 0.25f), brick = true },
+            new CafeRoofBox { center = new Vector2(-0.625f, 0.5f), size = new Vector3(0.25f, 0.09375f, 0.1875f), brick = false },
+        };
+
+        [Header("窓・ドア")]
+        [Tooltip("住宅と同じ窓（window_02、32×48ドット）")] public Vector2 windowSize = new Vector2(0.25f, 0.375f);
+        [Tooltip("各階の床から窓の下端まで")] public float windowSillHeight = 0.1875f;
+        [Tooltip("店の窓（window_shop_01、96×64ドット）")] public Vector2 shopWindowSize = new Vector2(0.75f, 0.5f);
+        [Tooltip("床から店の窓の下端まで（腰壁。24ドット）")] public float shopWindowSillHeight = 0.1875f;
+        [Tooltip("ドア（door_02、32×64ドット）")] public Vector2 doorSize = new Vector2(0.25f, 0.5f);
+        [Tooltip("窓とドアが壁からへこむ深さ（12ドット。住宅と同じ）")] public float recessDepth = 0.09375f;
+        [Tooltip("窓台が壁から出る長さ")] public float sillProjection = 0.0625f;
+        [Tooltip("窓台の厚み")] public float sillThickness = 0.0625f;
+        [Tooltip("窓台が窓より左右にはみ出す長さ")] public float sillExtension = 0.03125f;
+        [Tooltip("店の窓の窓台（細い）の出と厚み（4ドット）")] public float shopSill = 0.03125f;
+        [Tooltip("ドアの前の段の奥行き（段は基礎の高さで1段）")] public float doorStepDepth = 0.125f;
+        public List<CafeOpening> openings = DefaultOpenings();
+
+        [Header("日よけ（布の庇）")]
+        [Tooltip("1階の床から、日よけの上端（壁に付く線）まで。店の窓の上端（0.6875）の2ドット上（例外：2ドット）")] public float awningTop = 0.703125f;
+        [Tooltip("壁から前へ出る長さ（32ドット＝1m。2026-12-07：48ドットでは L2 の俯角で店の窓がほぼ隠れたため縮めた）")] public float awningProjection = 0.25f;
+        [Tooltip("前の端の下がり（16ドット）")] public float awningDrop = 0.125f;
+        [Tooltip("前の端から垂れる布の高さ（8ドット）")] public float valanceHeight = 0.0625f;
+        public List<CafeAwning> awnings = new List<CafeAwning>
+        {
+            new CafeAwning { wall = WallSide.Front, start = 0.125f, end = 2.4375f },
+            new CafeAwning { wall = WallSide.Left, start = 0.25f, end = 2.1875f },
+        };
+
+        [Header("看板の板（文字なし）")]
+        [Tooltip("看板が壁から出る長さ（4ドット）")] public float signProjection = 0.03125f;
+        public List<CafeSign> signs = new List<CafeSign> { new CafeSign() };
+
+        [Header("素材")]
+        public Material wallMaterial;
+        [Tooltip("平らな屋根の面（roof_flat_01）")] public Material roofMaterial;
+        [Tooltip("笠木、軒の帯、窓台、開口部の内側、看板の小口")] public Material trimMaterial;
+        public Material windowMaterial;
+        public Material doorMaterial;
+        [Tooltip("基礎とドアの前の段")] public Material stoneMaterial;
+        public Material shopWindowMaterial;
+        public Material awningMaterial;
+        public Material signMaterial;
+
+        public float WallTop => foundationHeight + floors * floorHeight;
+
+        /// <summary>
+        /// 1軒目（Cafe01）の開口部。Front（−Z、表の道路）と Left（−X、横の道路）が道路に面する。交差点の角は Front の左端＝Left の右端。
+        /// 1階：表に入口と店の窓2つ、横に店の窓2つ。2階：住宅と同じ窓。裏（Back）と Right（住宅01の側）は窓を少なめ。
+        /// </summary>
+        public static List<CafeOpening> DefaultOpenings()
+        {
+            var k = CafeOpeningKind.ShopWindow; var d = CafeOpeningKind.Door; var w = CafeOpeningKind.Window;
+            return new List<CafeOpening>
+            {
+                new CafeOpening(d, WallSide.Front, 0, 0.375f),
+                new CafeOpening(k, WallSide.Front, 0, 1.125f),
+                new CafeOpening(k, WallSide.Front, 0, 2.0f),
+                new CafeOpening(w, WallSide.Front, 1, 0.375f),
+                new CafeOpening(w, WallSide.Front, 1, 1.0f),
+                new CafeOpening(w, WallSide.Front, 1, 1.625f),
+                new CafeOpening(w, WallSide.Front, 1, 2.25f),
+                new CafeOpening(k, WallSide.Left, 0, 0.75f),
+                new CafeOpening(k, WallSide.Left, 0, 1.6875f),
+                new CafeOpening(w, WallSide.Left, 1, 0.5f),
+                new CafeOpening(w, WallSide.Left, 1, 1.125f),
+                new CafeOpening(w, WallSide.Left, 1, 1.75f),
+                new CafeOpening(w, WallSide.Right, 0, 1.125f),
+                new CafeOpening(w, WallSide.Right, 1, 0.75f),
+                new CafeOpening(w, WallSide.Right, 1, 1.5f),
+                new CafeOpening(d, WallSide.Back, 0, 0.5f),
+                new CafeOpening(w, WallSide.Back, 0, 1.5f),
+                new CafeOpening(w, WallSide.Back, 1, 0.75f),
+                new CafeOpening(w, WallSide.Back, 1, 1.75f),
+            };
+        }
+    }
+}

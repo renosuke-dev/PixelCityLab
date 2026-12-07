@@ -72,6 +72,28 @@ namespace PixelCity.EditorTools
             return px;
         }
 
+        /// <summary>
+        /// 一時的なカメラ（本番のカメラの複製。画面効果の設定も同じ）で、注視点・向き・俯角・距離・画角を指定して撮る。
+        /// ボケの焦点は、その距離に合わせる（シーンの設定のアセットは変えない）。撮ったあとカメラは消す。
+        /// </summary>
+        public static Color32[] ShotView(string path, Vector3 focus, float yaw, float pitch, float distance, float fov, int w = Width, int h = Height)
+        {
+            var main = MainCamera();
+            var go = UnityEngine.Object.Instantiate(main.gameObject);
+            go.hideFlags = HideFlags.HideAndDontSave;
+            foreach (var l in go.GetComponents<AudioListener>()) UnityEngine.Object.DestroyImmediate(l);
+            try
+            {
+                var cam = go.GetComponent<Camera>();
+                var rot = Quaternion.Euler(pitch, yaw, 0f);
+                go.transform.SetPositionAndRotation(focus - rot * Vector3.forward * distance, rot);
+                cam.fieldOfView = fov;
+                cam.orthographic = false;
+                using (OverrideFocus(distance)) return Shot(path, cam, w, h);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
         /// <summary>画面の明るさ（sRGB の値、0〜255。Rec.709 の重み）。</summary>
         public static float Luma(Color32 c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
 

@@ -1,0 +1,394 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 317ab05d2eba6a240bff8b647d034212, type: 3}
+  m_Name: TownDecor_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.LabDecorSpec
+  cardWidth: 0.4375
+  cardHeight: 0.4375
+  grassVariants: 4
+  flowerVariants: 4
+  castShadows: 1
+  tuftFacing: 1
+  tuftDepthBulge: 0.6
+  seed: 2
+  areas:
+  - label: "\u829D\u751F\uFF08\u5317\u6771\uFF1A\u30AB\u30D5\u30A7\u3068\u4F4F\u5B8501\u306E\u533A\u753B\uFF09"
+    shape: 0
+    min: {x: -0.9375, y: 0.0625}
+    max: {x: 12, y: 12}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 6178
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: -1
+    yawJitter: 0
+    variantRange: {x: 0, y: 1}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u829D\u751F\uFF08\u5317\u897F\uFF09"
+    shape: 0
+    min: {x: -8, y: 0.0625}
+    max: {x: -4.0625, y: 12}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 1880
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: -1
+    yawJitter: 0
+    variantRange: {x: 0, y: 1}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u829D\u751F\uFF08\u5357\u6771\uFF09"
+    shape: 0
+    min: {x: -0.9375, y: -10}
+    max: {x: 12, y: -3.0625}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 3590
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: -1
+    yawJitter: 0
+    variantRange: {x: 0, y: 1}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u829D\u751F\uFF08\u5357\u897F\uFF09"
+    shape: 0
+    min: {x: -8, y: -10}
+    max: {x: -4.0625, y: -3.0625}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 1093
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: -1
+    yawJitter: 0
+    variantRange: {x: 0, y: 1}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u6B69\u9053\u3068\u306E\u5883\uFF08\u5317\u6771\u30FBX\u65B9\u5411\u306E\u9053\u8DEF\uFF09"
+    shape: 0
+    min: {x: -0.9375, y: 0.0575}
+    max: {x: 12, y: 0.0925}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 388
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: 0
+    yawJitter: 25
+    variantRange: {x: 2, y: 3}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u6B69\u9053\u3068\u306E\u5883\uFF08\u5317\u6771\u30FBZ\u65B9\u5411\u306E\u9053\u8DEF\uFF09"
+    shape: 0
+    min: {x: -0.9425, y: 0.0625}
+    max: {x: -0.9075, y: 12}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 358
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: 90
+    yawJitter: 25
+    variantRange: {x: 2, y: 3}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u6B69\u9053\u3068\u306E\u5883\uFF08\u5317\u897F\u30FBX\u65B9\u5411\u306E\u9053\u8DEF\uFF09"
+    shape: 0
+    min: {x: -8, y: 0.0575}
+    max: {x: -4.0625, y: 0.0925}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 118
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: 0
+    yawJitter: 25
+    variantRange: {x: 2, y: 3}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u6B69\u9053\u3068\u306E\u5883\uFF08\u5317\u897F\u30FBZ\u65B9\u5411\u306E\u9053\u8DEF\uFF09"
+    shape: 0
+    min: {x: -4.0925, y: 0.0625}
+    max: {x: -4.0575, y: 12}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 358
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: 90
+    yawJitter: 25
+    variantRange: {x: 2, y: 3}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u6B69\u9053\u3068\u306E\u5883\uFF08\u5357\u6771\u30FBX\u65B9\u5411\u306E\u9053\u8DEF\uFF09"
+    shape: 0
+    min: {x: -0.9375, y: -3.0925}
+    max: {x: 12, y: -3.0575}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 388
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: 0
+    yawJitter: 25
+    variantRange: {x: 2, y: 3}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u6B69\u9053\u3068\u306E\u5883\uFF08\u5357\u6771\u30FBZ\u65B9\u5411\u306E\u9053\u8DEF\uFF09"
+    shape: 0
+    min: {x: -0.9425, y: -10}
+    max: {x: -0.9075, y: -3.0625}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 208
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: 90
+    yawJitter: 25
+    variantRange: {x: 2, y: 3}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u6B69\u9053\u3068\u306E\u5883\uFF08\u5357\u897F\u30FBX\u65B9\u5411\u306E\u9053\u8DEF\uFF09"
+    shape: 0
+    min: {x: -8, y: -3.0925}
+    max: {x: -4.0625, y: -3.0575}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 118
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: 0
+    yawJitter: 25
+    variantRange: {x: 2, y: 3}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u6B69\u9053\u3068\u306E\u5883\uFF08\u5357\u897F\u30FBZ\u65B9\u5411\u306E\u9053\u8DEF\uFF09"
+    shape: 0
+    min: {x: -4.0925, y: -10}
+    max: {x: -4.0575, y: -3.0625}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 208
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: 90
+    yawJitter: 25
+    variantRange: {x: 2, y: 3}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u4F4F\u5B8501\u306E\u57FA\u790E\u3068\u306E\u5883\uFF08\u8868\uFF09"
+    shape: 0
+    min: {x: 2.71875, y: 0.43875}
+    max: {x: 4.78125, y: 0.46875}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 62
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: 0
+    yawJitter: 20
+    variantRange: {x: 2, y: 3}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u4F4F\u5B8501\u306E\u57FA\u790E\u3068\u306E\u5883\uFF08\u88CF\uFF09"
+    shape: 0
+    min: {x: 2.71875, y: 2.53125}
+    max: {x: 4.78125, y: 2.56125}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 62
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: 0
+    yawJitter: 20
+    variantRange: {x: 2, y: 3}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u4F4F\u5B8501\u306E\u57FA\u790E\u3068\u306E\u5883\uFF08\u5DE6\uFF09"
+    shape: 0
+    min: {x: 2.68875, y: 0.46875}
+    max: {x: 2.71875, y: 2.53125}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 62
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: 90
+    yawJitter: 20
+    variantRange: {x: 2, y: 3}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u4F4F\u5B8501\u306E\u57FA\u790E\u3068\u306E\u5883\uFF08\u53F3\uFF09"
+    shape: 0
+    min: {x: 4.78125, y: 0.46875}
+    max: {x: 4.81125, y: 2.53125}
+    center: {x: 0, y: 0}
+    innerRadius: 0
+    outerRadius: 0
+    bundles: 62
+    tuftsPerBundle: {x: 1, y: 1}
+    bundleRadius: 0
+    flowerRatio: 0
+    kind: 1
+    scaleRange: {x: 1, y: 1}
+    yaw: 90
+    yawJitter: 20
+    variantRange: {x: 2, y: 3}
+    cross: 0
+    place: 1
+    variantWeights: []
+  - label: "\u4F4F\u5B8501\u306E\u57FA\u790E\u306E\u89D2\uFF08\u8868\u30FB\u53F3\uFF09"
+    shape: 1
+    min: {x: 0, y: 0}
+    max: {x: 0, y: 0}
+    center: {x: 4.88125, y: 0.36875}
+    innerRadius: 0
+    outerRadius: 0.08
+    bundles: 2
+    tuftsPerBundle: {x: 1, y: 2}
+    bundleRadius: 0.08
+    flowerRatio: 0
+    kind: 0
+    scaleRange: {x: 1, y: 1}
+    yaw: -1
+    yawJitter: 0
+    variantRange: {x: 0, y: -1}
+    cross: 1
+    place: 1
+    variantWeights: []
+  - label: "\u4F4F\u5B8501\u306E\u57FA\u790E\u306E\u89D2\uFF08\u88CF\u30FB\u5DE6\uFF09"
+    shape: 1
+    min: {x: 0, y: 0}
+    max: {x: 0, y: 0}
+    center: {x: 2.61875, y: 2.63125}
+    innerRadius: 0
+    outerRadius: 0.08
+    bundles: 1
+    tuftsPerBundle: {x: 1, y: 2}
+    bundleRadius: 0.08
+    flowerRatio: 0
+    kind: 0
+    scaleRange: {x: 1, y: 1}
+    yaw: -1
+    yawJitter: 0
+    variantRange: {x: 0, y: -1}
+    cross: 1
+    place: 1
+    variantWeights: []
+  exclusions:
+  - serializedVersion: 2
+    x: -0.95625
+    y: 0.04375
+    width: 2.6
+    height: 2.35
+  - serializedVersion: 2
+    x: 2.67
+    y: 0.41999996
+    width: 2.16
+    height: 2.16
+  - serializedVersion: 2
+    x: 2.8
+    y: 0.052500002
+    width: 0.9
+    height: 0.4375
+  chunkSize: 2
+  lodSize: 1
+  hideBelowPixelsPerUnit: 56
+  crossFade: 1
+  fadeTransitionWidth: 0.1
+  animateCrossFade: 1
+  shortCardWidth: 0.125
+  shortCardHeight: 0.0625
+  shortVariants: 4
+  shortCastShadows: 0
+  grassMaterial: {fileID: 2100000, guid: d1caabb58f2f1cc419e0d03f7694dc26, type: 2}
+  flowerMaterial: {fileID: 2100000, guid: d1caabb58f2f1cc419e0d03f7694dc26, type: 2}
+  shortMaterial: {fileID: 2100000, guid: 984fe37cdb8649e4ba90ac3352161015, type: 2}

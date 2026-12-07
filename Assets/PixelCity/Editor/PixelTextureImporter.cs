@@ -21,6 +21,7 @@ namespace PixelCity.EditorTools
         /// <summary>板の絵の Alpha Cutoff。マテリアルの Threshold と同じ値にする。</summary>
         public const float CardAlphaCutoff = 0.5f;
 
+        static readonly string[] PartPrefixes = { "window_", "door_", "sign_" };
         static readonly string[] CardPrefixes = { "tree_leafcard_", "grass_tuft_", "flower_", "grass_short_", "tree_clump_" };
 
         public static bool IsCardTexture(string fileName)
@@ -44,7 +45,7 @@ namespace PixelCity.EditorTools
             importer.npotScale = TextureImporterNPOTScale.None; // 16×24 などを2のべき乗に引き伸ばさない
 
             string fileName = System.IO.Path.GetFileName(assetPath);
-            bool isPart = fileName.StartsWith("window_") || fileName.StartsWith("door_");
+            bool isPart = System.Array.Exists(PartPrefixes, p => fileName.StartsWith(p)); // 2026-12-07 看板（sign_）を足した
             bool isCard = IsCardTexture(fileName);
             importer.wrapMode = isPart || isCard ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
 

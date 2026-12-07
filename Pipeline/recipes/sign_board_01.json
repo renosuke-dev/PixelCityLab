@@ -1,0 +1,8 @@
+{
+  // 看板の板（2026-12-07 塊B）。計算で描く。文字なし。192×16（1.5×0.125マス＝6m×50cm）、縁取りは外から2ドット内側
+  "name": "sign_board_01",
+  "description": "看板の板（文字なし）。192×16ドット",
+  "kind": "single",
+  "expect": { "width": 192, "height": 16 },
+  "steps": [ { "op": "signBoard", "width": 192, "height": 16, "inset": 2, "seed": 3 } ]
+}
