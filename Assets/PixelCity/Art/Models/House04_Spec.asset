@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.ModernHouseSpec
   boxes:
   - bottomCenter: {x: 0, y: 0, z: 0}
-    size: {x: 2.5, y: 0.8125, z: 1.75}
+    size: {x: 2.75, y: 0.8125, z: 1.75}
     wood: 0
     slabRoof: 0
     openings:
@@ -26,10 +26,10 @@ MonoBehaviour:
       center: 1.375
     - kind: 0
       wall: 0
-      center: 2
-    - kind: 2
+      center: 2.125
+    - kind: 0
       wall: 3
-      center: 0.875
+      center: 0.75
     - kind: 0
       wall: 1
       center: 0.875
@@ -39,29 +39,44 @@ MonoBehaviour:
     - kind: 1
       wall: 2
       center: 1.5
-  - bottomCenter: {x: 0.3125, y: 0.8125, z: 0.0625}
-    size: {x: 1.75, y: 0.75, z: 1.5}
+    - kind: 2
+      wall: 2
+      center: 2.375
+    woodZones:
+    - wall: 0
+      s0: 0
+      s1: 0.875
+    - wall: 3
+      s0: 1.25
+      s1: 1.75
+    band: 1
+    railing: 1
+  - bottomCenter: {x: 0.625, y: 0.8125, z: 0.25}
+    size: {x: 1.5, y: 0.75, z: 1.25}
     wood: 1
     slabRoof: 1
     openings:
-    - kind: 0
+    - kind: 4
       wall: 0
       center: 0.5
-    - kind: 1
+    - kind: 2
       wall: 0
-      center: 1.25
+      center: 1.125
     - kind: 2
       wall: 3
-      center: 0.75
+      center: 0.625
     - kind: 1
       wall: 1
-      center: 0.75
+      center: 0.625
     - kind: 2
       wall: 2
-      center: 0.5
+      center: 0.375
     - kind: 2
       wall: 2
-      center: 1.25
+      center: 1.125
+    woodZones: []
+    band: 0
+    railing: 0
   canopies:
   - box: 0
     wall: 0

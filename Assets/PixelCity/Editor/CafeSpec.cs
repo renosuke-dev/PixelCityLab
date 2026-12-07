@@ -13,6 +13,8 @@ namespace PixelCity.EditorTools
         Door,
         /// <summary>住宅と同じ大きさの窓（window_02）。</summary>
         Window,
+        /// <summary>ベランダへ出る掃き出し窓（door_balcony_01、32×64ドット。床から）。2026-12-07 建物と設備の直し</summary>
+        BalconyDoor,
     }
 
     [Serializable]
@@ -69,6 +71,15 @@ namespace PixelCity.EditorTools
         [Tooltip("線を始める位置（壁の面から）")] public float lineStart = 0.25f;
     }
 
+    /// <summary>建物に付ける物（2026-12-07 建物と設備の直し）。Prefabs/ の Prefab を、建物の Prefab の子（名前「付属_…」）として置く。位置は建物の原点から（地面が y＝0）。</summary>
+    [Serializable]
+    public class CafeAttachment
+    {
+        public string prefab;
+        public Vector3 position;
+        public float yaw;
+    }
+
     /// <summary>ベランダ1つ（2026-12-07 建物と設備）。床の板（縁材）と、手すりの壁（外壁と同じ素材）。</summary>
     [Serializable]
     public class CafeBalcony
@@ -86,6 +97,7 @@ namespace PixelCity.EditorTools
         [Tooltip("本体の中心からの位置（X, Z）")] public Vector2 center;
         [Tooltip("大きさ（X, 高さ, Z）")] public Vector3 size = new Vector3(0.25f, 0.25f, 0.25f);
         [Tooltip("ON：外壁のレンガ、OFF：縁材")] public bool brick = true;
+        [Tooltip("ON：表（−Z）の面にドア（へこませる）。屋上へ上がる階段の出口の小屋（2026-12-07 建物と設備の直し）")] public bool door;
     }
 
     /// <summary>
@@ -157,6 +169,15 @@ namespace PixelCity.EditorTools
         [Tooltip("手すりの壁の高さ（床の上面から。32ドット＝1m）と厚み（4ドット）")] public Vector2 balconyWall = new Vector2(0.25f, 0.03125f);
         public List<CafeBalcony> balconies = new List<CafeBalcony>();
 
+        // 2026-12-07 建物と設備の直し
+        [Header("屋上の手すり（屋根の縁の上。屋上の客席）")]
+        public bool roofRailing;
+        [Tooltip("手すりの上端の、屋根の面からの高さ（40ドット＝1.25m）")] public float roofRailingHeight = 0.3125f;
+        [Header("腰壁（外壁の下の部分を別の素材にする。白い面を広くしないため）")]
+        [Tooltip("基礎の上からの高さ。0 なら腰壁なし")] public float lowerWallHeight;
+        [Header("付ける物（テーブル、パラソル、花の台など。Prefab を子として置く）")]
+        public List<CafeAttachment> attachments = new List<CafeAttachment>();
+
         [Header("素材")]
         public Material wallMaterial;
         [Tooltip("平らな屋根の面（roof_flat_01）")] public Material roofMaterial;
@@ -170,6 +191,9 @@ namespace PixelCity.EditorTools
         [Tooltip("前の床（敷石・コンクリート）。空なら M_Paving（paving_stone_01）")] public Material forecourtMaterial;
         [Tooltip("駐車場の線。空なら M_RoadPaint")] public Material lineMaterial;
         [Tooltip("ベランダの手すりの壁。空なら外壁と同じ")] public Material balconyMaterial;
+        [Tooltip("屋上の手すり。空なら M_PaintCharcoal")] public Material railMaterial;
+        [Tooltip("腰壁")] public Material lowerWallMaterial;
+        [Tooltip("ベランダへ出る掃き出し窓。空なら M_DoorBalcony（door_balcony_01）")] public Material balconyDoorMaterial;
 
         public float WallTop => foundationHeight + floors * floorHeight;
 

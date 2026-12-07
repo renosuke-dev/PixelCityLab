@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 56e1afbd6487bc64fb8699fe8a0d1d12, type: 3}
   m_Name: StreetProps_Spec
   m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.StreetPropsSpec
-  tableRadius: 0.09375
-  tableHeight: 0.1875
-  tableTop: 0.015625
-  chair: {x: 0.09375, y: 0.125, z: 0.09375}
-  chairDistance: 0.171875
+  tableRadius: 0.125
+  tableHeight: 0.21875
+  tableTop: 0.03125
+  chair: {x: 0.125, y: 0.15625, z: 0.125}
+  chairDistance: 0.234375
   parasolHeight: 0.5625
   parasolRadius: 0.28125
   parasolDrop: {x: 0.0625, y: 0.03125}
@@ -33,19 +33,21 @@ MonoBehaviour:
   - 2
   fenceHeight: {x: 0.21875, y: 0.25}
   fencePostSpacing: 0.5
-  postBox: {x: 0.046875, y: 0.28125}
+  postBox: {x: 0.0546875, y: 0.3125}
   vending: {x: 0.25, y: 0.4375, z: 0.1875}
-  busSign: {x: 0.625, y: 0.078125}
+  busSign: {x: 0.625, y: 0.109375}
   busShelter: {x: 0.5, y: 0.59375, z: 0.21875}
-  signalPole: {x: 1.125, y: 1.25}
-  signalHead: {x: 0.3125, y: 0.109375, z: 0.0625}
-  roadSign: {x: 0.5, y: 0.1875}
-  hydrant: {x: 0.0390625, y: 0.1875}
-  bin: {x: 0.0546875, y: 0.21875}
-  furnitureColor: {r: 0.18431373, g: 0.2901961, b: 0.22745098, a: 1}
+  signalPole: {x: 1.125, y: 0.875}
+  signalHead: {x: 0.375, y: 0.125, z: 0.078125}
+  roadSign: {x: 0.5, y: 0.3125}
+  hydrant: {x: 0.0625, y: 0.28125}
+  bin: {x: 0.0703125, y: 0.28125}
+  furnitureColor: {r: 0.70980394, g: 0.5137255, b: 0.30980393, a: 1}
+  furnitureFrameColor: {r: 0.9019608, g: 0.8627451, b: 0.76862746, a: 1}
   poleColor: {r: 0.22745098, g: 0.22745098, b: 0.23529412, a: 1}
   concreteColor: {r: 0.65882355, g: 0.6431373, b: 0.6117647, a: 1}
-  furnitureMaterial: {fileID: 2100000, guid: 40021ca4b3f30bc4d94e9b6a2af70541, type: 2}
+  furnitureMaterial: {fileID: 2100000, guid: 4e2d453732846714198ae1e8c17165dd, type: 2}
+  furnitureFrameMaterial: {fileID: 2100000, guid: 3f32c92267d8dce4f8ce5920550000ca, type: 2}
   poleMaterial: {fileID: 2100000, guid: 5d560610b6183a641b96d47179859ddf, type: 2}
   concreteMaterial: {fileID: 2100000, guid: 7560d6c6a60e2c846ba7617802db3346, type: 2}
   canopyMaterial: {fileID: 2100000, guid: bc0b53b8360fe024a8c3fcacdade9e52, type: 2}

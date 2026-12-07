@@ -20,7 +20,9 @@ namespace PixelCity.EditorTools
         public const int SubWall = 0, SubRoof = 1, SubTrim = 2, SubWindow = 3, SubDoor = 4, SubStone = 5, SubShop = 6, SubAwning = 7, SubSign = 8;
         // 2026-12-07 建物と設備：前の床（テラス・駐車場）、駐車場の線、ベランダの手すりの壁。使わない部品（面のないサブメッシュ）は保存の前に外す
         public const int SubForecourt = 9, SubLine = 10, SubBalcony = 11;
-        const int SubmeshCount = 12;
+        // 2026-12-07 建物と設備の直し：屋上の手すり、腰壁、ベランダの掃き出し窓
+        public const int SubRail = 12, SubLower = 13, SubBalconyDoor = 14;
+        const int SubmeshCount = 15;
         const string DefaultSpecPath = PixelAssetUtil.ModelFolder + "/Cafe01_Spec.asset";
 
         struct Wall
@@ -73,6 +75,8 @@ namespace PixelCity.EditorTools
             if (s.forecourts.Count > 0) s.forecourtMaterial = M(s.forecourtMaterial, "M_Paving", "paving_stone_01.png");
             if (s.forecourts.Any(f => f.lines.Count > 0)) s.lineMaterial = M(s.lineMaterial, "M_RoadPaint", "road_paint_01.png");
             if (s.balconies.Count > 0 && s.balconyMaterial == null) { s.balconyMaterial = s.wallMaterial; changed = true; }
+            if (s.roofRailing && s.railMaterial == null) { s.railMaterial = StreetPropsBuilder.Paint("M_PaintCharcoal", new Color32(0x3A, 0x3A, 0x3C, 0xFF)); changed = true; }
+            if (s.openings.Any(o => o.kind == CafeOpeningKind.BalconyDoor)) s.balconyDoorMaterial = M(s.balconyDoorMaterial, "M_DoorBalcony", "door_balcony_01.png");
             if (changed) EditorUtility.SetDirty(s);
         }
 
@@ -86,6 +90,7 @@ namespace PixelCity.EditorTools
             b.SetUvScale(SubTrim, PixelAssetUtil.UvScaleFor(spec.trimMaterial));
             b.SetUvScale(SubStone, PixelAssetUtil.UvScaleFor(spec.stoneMaterial));
             b.SetUvScale(SubAwning, PixelAssetUtil.UvScaleFor(spec.awningMaterial));
+            if (spec.lowerWallMaterial != null) b.SetUvScale(SubLower, PixelAssetUtil.UvScaleFor(spec.lowerWallMaterial));
 
             BuildFoundation(spec, b);
             foreach (WallSide side in Enum.GetValues(typeof(WallSide))) BuildWall(spec, side, b);
@@ -97,14 +102,17 @@ namespace PixelCity.EditorTools
             if (spec.balconyMaterial != null) b.SetUvScale(SubBalcony, PixelAssetUtil.UvScaleFor(spec.balconyMaterial));
             foreach (var fc in spec.forecourts) BuildForecourt(spec, fc, b);
             foreach (var bc in spec.balconies) BuildBalcony(spec, bc, b);
+            if (spec.railMaterial != null) b.SetUvScale(SubRail, PixelAssetUtil.UvScaleFor(spec.railMaterial));
+            if (spec.roofRailing) BuildRoofRailing(spec, b);
 
             string specPath = AssetDatabase.GetAssetPath(spec);
             string folder = Path.GetDirectoryName(specPath).Replace('\\', '/');
             string baseName = spec.name.EndsWith("_Spec") ? spec.name.Substring(0, spec.name.Length - 5) : spec.name;
             var materials = b.KeepUsed(new[] { spec.wallMaterial, spec.roofMaterial, spec.trimMaterial, spec.windowMaterial, spec.doorMaterial, spec.stoneMaterial,
-                spec.shopWindowMaterial, spec.awningMaterial, spec.signMaterial, spec.forecourtMaterial, spec.lineMaterial, spec.balconyMaterial });
+                spec.shopWindowMaterial, spec.awningMaterial, spec.signMaterial, spec.forecourtMaterial, spec.lineMaterial, spec.balconyMaterial,
+                spec.railMaterial, spec.lowerWallMaterial, spec.balconyDoorMaterial });
             var mesh = PixelAssetUtil.SaveMesh(b, $"{folder}/{baseName}_Mesh.asset");
-            return PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{baseName}.prefab", mesh, materials);
+            return PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{baseName}.prefab", mesh, materials, root => Attach(spec, root));
         }
 
         static Wall GetWall(CafeSpec s, WallSide side)
@@ -127,6 +135,7 @@ namespace PixelCity.EditorTools
             {
                 case CafeOpeningKind.ShopWindow: size = s.shopWindowSize; y0 = floorBase + s.shopWindowSillHeight; break;
                 case CafeOpeningKind.Door: size = s.doorSize; y0 = floorBase; break;
+                case CafeOpeningKind.BalconyDoor: size = new Vector2(0.25f, 0.5f); y0 = floorBase; break; // 掃き出し窓（32×64ドット、床から）
                 default: size = s.windowSize; y0 = floorBase + s.windowSillHeight; break;
             }
             return new Rect2 { s0 = o.center - size.x * 0.5f, s1 = o.center + size.x * 0.5f, y0 = y0, y1 = y0 + size.y };
@@ -154,6 +163,8 @@ namespace PixelCity.EditorTools
             }
             var xs = new List<float> { 0f, w.length };
             var ys = new List<float> { bottom, top };
+            float lowerTop = s.lowerWallMaterial != null && s.lowerWallHeight > 0f ? bottom + s.lowerWallHeight : -1f; // 腰壁の上端（2026-12-07 建物と設備の直し）
+            if (lowerTop > 0f) ys.Add(lowerTop);
             foreach (var (_, r) in openings) { xs.Add(r.s0); xs.Add(r.s1); ys.Add(r.y0); ys.Add(r.y1); }
             xs = xs.Distinct().OrderBy(v => v).ToList();
             ys = ys.Distinct().OrderBy(v => v).ToList();
@@ -164,7 +175,7 @@ namespace PixelCity.EditorTools
                     if (sw < 1e-5f || sh < 1e-5f) continue;
                     float cs = (xs[i] + xs[i + 1]) * 0.5f, cy = (ys[j] + ys[j + 1]) * 0.5f;
                     if (openings.Any(o => o.r.Contains(cs, cy))) continue;
-                    b.AddRect(SubWall, w.Point(xs[i], ys[j]), w.right * sw, Vector3.up * sh, new Vector2(w.uOffset + xs[i], ys[j]), w.normal);
+                    b.AddRect(cy < lowerTop ? SubLower : SubWall, w.Point(xs[i], ys[j]), w.right * sw, Vector3.up * sh, new Vector2(w.uOffset + xs[i], ys[j]), w.normal);
                 }
             foreach (var (o, r) in openings) BuildOpening(s, w, o, r, b);
 
@@ -181,13 +192,13 @@ namespace PixelCity.EditorTools
         {
             Vector3 inward = -w.normal * s.recessDepth;
             float width = r.s1 - r.s0, height = r.y1 - r.y0;
-            bool door = o.kind == CafeOpeningKind.Door;
+            bool door = o.kind == CafeOpeningKind.Door, balconyDoor = o.kind == CafeOpeningKind.BalconyDoor;
             if (!door) b.AddRect(SubTrim, w.Point(r.s0, r.y0), w.right * width, inward, new Vector2(r.s0, 0f), Vector3.up);
             b.AddRect(SubTrim, w.Point(r.s0, r.y1), w.right * width, inward, new Vector2(r.s0, 0f), Vector3.down);
             b.AddRect(SubTrim, w.Point(r.s0, r.y0), inward, Vector3.up * height, new Vector2(0f, r.y0), w.right);
             b.AddRect(SubTrim, w.Point(r.s1, r.y0), inward, Vector3.up * height, new Vector2(0f, r.y0), -w.right);
 
-            int sub = o.kind == CafeOpeningKind.Door ? SubDoor : o.kind == CafeOpeningKind.ShopWindow ? SubShop : SubWindow;
+            int sub = o.kind == CafeOpeningKind.Door ? SubDoor : o.kind == CafeOpeningKind.ShopWindow ? SubShop : balconyDoor ? SubBalconyDoor : SubWindow;
             Vector3 p0 = w.Point(r.s0, r.y0) + inward;
             b.AddQuad(sub, p0, p0 + Vector3.up * height, p0 + Vector3.up * height + w.right * width, p0 + w.right * width,
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), w.normal);
@@ -200,6 +211,7 @@ namespace PixelCity.EditorTools
                 Vector3 c = w.Point(r.s1 + e, r.y0);
                 b.AddBox(SubTrim, Vector3.Min(a, c), Vector3.Max(a, c), exceptWall);
             }
+            else if (balconyDoor) { } // 掃き出し窓：窓台も段も付けない（下の面は、へこみの内側の面がそのまま敷居になる）
             else if (o.kind == CafeOpeningKind.ShopWindow)
             {
                 // 店の窓の細い窓台（4ドット）
@@ -242,7 +254,8 @@ namespace PixelCity.EditorTools
             {
                 var min = new Vector3(box.center.x - box.size.x * 0.5f, yRoof, box.center.y - box.size.z * 0.5f);
                 var max = new Vector3(box.center.x + box.size.x * 0.5f, yRoof + box.size.y, box.center.y + box.size.z * 0.5f);
-                b.AddBox(box.brick ? SubWall : SubTrim, min, max, BoxFaces.Sides | BoxFaces.Top);
+                b.AddBox(box.brick ? SubWall : SubTrim, min, max, box.door ? BoxFaces.Back | BoxFaces.Left | BoxFaces.Right | BoxFaces.Top : BoxFaces.Sides | BoxFaces.Top);
+                if (box.door) RoofBoxDoor(s, min, max, box.brick ? SubWall : SubTrim, b);
                 if (box.brick)
                 {
                     // レンガの箱には縁材のふたをのせる（笠木と同じく4ドット外へ）
@@ -351,6 +364,98 @@ namespace PixelCity.EditorTools
             Box(SubTrim, bc.start, bc.end, yFloor + hgt, yFloor + hgt + cap, d - t, d, BoxFaces.All & ~BoxFaces.Bottom);
             Box(SubTrim, bc.start, bc.start + t, yFloor + hgt, yFloor + hgt + cap, 0f, d - t, exceptWall & ~BoxFaces.Bottom);
             Box(SubTrim, bc.end - t, bc.end, yFloor + hgt, yFloor + hgt + cap, 0f, d - t, exceptWall & ~BoxFaces.Bottom);
+        }
+
+        // ---- 2026-12-07 建物と設備の直し ----
+
+        /// <summary>
+        /// 屋上の箱の表（−Z）の面に、ドア（住宅と同じ 32×64ドット、door_02 など spec.doorMaterial）を、へこませて付ける。
+        /// 屋上へ上がる階段の出口の小屋（屋上の客席へ出入りする所。絵柄仕様 第5章「人が使う場所には、出入り口を作る」）。
+        /// </summary>
+        static void RoofBoxDoor(CafeSpec s, Vector3 min, Vector3 max, int wallSub, PixelMeshBuilder b)
+        {
+            float dw = s.doorSize.x, dh = Mathf.Min(s.doorSize.y, max.y - min.y - 0.0625f);
+            float cx = (min.x + max.x) * 0.5f, x0 = cx - dw * 0.5f, x1 = cx + dw * 0.5f, z = min.z, y0 = min.y, y1 = min.y + dh;
+            // 表の面（ドアの穴を除く3つ）
+            b.AddRect(wallSub, new Vector3(min.x, y0, z), Vector3.right * (x0 - min.x), Vector3.up * (max.y - y0), new Vector2(min.x, y0), Vector3.back);
+            b.AddRect(wallSub, new Vector3(x1, y0, z), Vector3.right * (max.x - x1), Vector3.up * (max.y - y0), new Vector2(x1, y0), Vector3.back);
+            b.AddRect(wallSub, new Vector3(x0, y1, z), Vector3.right * dw, Vector3.up * (max.y - y1), new Vector2(x0, y1), Vector3.back);
+            // へこみ（8ドット）の内側と、ドア
+            float d = 0.0625f; Vector3 inward = Vector3.forward * d;
+            b.AddRect(SubTrim, new Vector3(x0, y1, z), Vector3.right * dw, inward, new Vector2(x0, 0f), Vector3.down);
+            b.AddRect(SubTrim, new Vector3(x0, y0, z), inward, Vector3.up * dh, new Vector2(0f, y0), Vector3.right);
+            b.AddRect(SubTrim, new Vector3(x1, y0, z), inward, Vector3.up * dh, new Vector2(0f, y0), Vector3.left);
+            Vector3 p0 = new Vector3(x0, y0, z + d);
+            b.AddQuad(SubDoor, p0, p0 + Vector3.up * dh, p0 + Vector3.up * dh + Vector3.right * dw, p0 + Vector3.right * dw,
+                new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), Vector3.back);
+        }
+
+        /// <summary>
+        /// 屋上の手すり：屋根の縁（笠木）の上に、金属の柱（2ドット角、32ドットごと）と上の横木（4ドット×2ドット）、中の横木（2ドット）。
+        /// 上端は屋根の面から roofRailingHeight。屋根の縁の上に立てた看板の範囲は、手すりを付けない（看板と重ねない）。
+        /// </summary>
+        static void BuildRoofRailing(CafeSpec s, PixelMeshBuilder b)
+        {
+            const float dot = 1f / 128f;
+            float y0 = s.WallTop + s.parapetHeight + s.copingThickness, y1 = s.WallTop + s.roofRailingHeight;
+            if (y1 - y0 < 4 * dot) return;
+            foreach (WallSide side in Enum.GetValues(typeof(WallSide)))
+            {
+                var w = GetWall(s, side);
+                var cuts = new List<(float a, float c)>();
+                foreach (var sg in s.signs.Where(x => x.onParapet && x.wall == side)) cuts.Add((sg.center - sg.size.x * 0.5f - 2 * dot, sg.center + sg.size.x * 0.5f + 2 * dot));
+                var pts = new List<float> { 0f, w.length }; foreach (var (a, c) in cuts) { pts.Add(Mathf.Clamp(a, 0f, w.length)); pts.Add(Mathf.Clamp(c, 0f, w.length)); }
+                pts = pts.Distinct().OrderBy(v => v).ToList();
+                float n = -s.parapetThickness * 0.5f;
+                for (int i = 0; i + 1 < pts.Count; i++)
+                {
+                    float s0 = pts[i] + 2 * dot, s1 = pts[i + 1] - 2 * dot, m = (pts[i] + pts[i + 1]) * 0.5f;
+                    if (s1 - s0 < 8 * dot || cuts.Any(cv => m > cv.a && m < cv.c)) continue;
+                    int posts = Mathf.Max(1, Mathf.RoundToInt((s1 - s0) / (32 * dot)));
+                    for (int k = 0; k <= posts; k++)
+                    {
+                        Vector3 p = w.Point(Mathf.Lerp(s0, s1, (float)k / posts), y0) + w.normal * n;
+                        b.AddBox(SubRail, p - new Vector3(dot, 0f, dot), p + new Vector3(dot, y1 - y0, dot), BoxFaces.Sides);
+                    }
+                    foreach (var (ya, yb) in new[] { (y1 - 4 * dot, y1), ((y0 + y1) * 0.5f - dot, (y0 + y1) * 0.5f + dot) })
+                    {
+                        Vector3 a = w.Point(s0, ya) + w.normal * (n - dot), c = w.Point(s1, yb) + w.normal * (n + dot);
+                        b.AddBox(SubRail, Vector3.Min(a, c), Vector3.Max(a, c));
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// 付ける物（attachments）を、建物の Prefab の子「付属_（Prefab の名前）」として置き直す（前の物は消す）。
+        /// 屋上の客席（テーブルと椅子、パラソル）、花屋の店先の花など。テラスや屋上と同じ Prefab を使う。
+        /// </summary>
+        static void Attach(CafeSpec s, GameObject root)
+        {
+            // 同じ名前の子（付属_番号_Prefab）があれば使い回し、位置と向きだけ入れ直す（作り直すたびに Prefab の中の番号が変わらないように）。一覧にない子は消す
+            var want = new HashSet<string>();
+            for (int i = 0; i < s.attachments.Count; i++)
+            {
+                var a = s.attachments[i];
+                string name = $"付属_{i:00}_{a.prefab}";
+                want.Add(name);
+                var t = root.transform.Find(name);
+                if (t == null)
+                {
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{a.prefab}.prefab");
+                    if (prefab == null) { Debug.LogWarning("[PixelCity] 付ける物の Prefab がありません: " + a.prefab); continue; }
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
+                    go.name = name;
+                    t = go.transform;
+                }
+                t.localPosition = a.position;
+                t.localRotation = Quaternion.Euler(0f, a.yaw, 0f);
+            }
+            for (int i = root.transform.childCount - 1; i >= 0; i--)
+            {
+                var ch = root.transform.GetChild(i);
+                if (ch.name.StartsWith("付属_") && !want.Contains(ch.name)) UnityEngine.Object.DestroyImmediate(ch.gameObject);
+            }
         }
     }
 }

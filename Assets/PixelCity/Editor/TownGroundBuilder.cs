@@ -13,7 +13,8 @@ namespace PixelCity.EditorTools
     /// </summary>
     public static class TownGroundBuilder
     {
-        public const float MinX = -18f, MaxX = 21f, MinZ = -18f, MaxZ = 21f;
+        // 2026-12-07 建物と設備の直し：L1 の画面に地面の外（灰色）が入らないよう、−18〜21 から広げた
+        public const float MinX = -45f, MaxX = 48f, MinZ = -45f, MaxZ = 48f;
         /// <summary>X 方向の道路：縁石の面（車道の側）の z。</summary>
         public const float RoadZNear = -0.5f, RoadZFar = -2.5f;
         /// <summary>Z 方向の道路：縁石の面（車道の側）の x。</summary>

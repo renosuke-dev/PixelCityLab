@@ -30,7 +30,7 @@ MonoBehaviour:
   - 3.25
   wallMaterial: {fileID: 2100000, guid: c9c563feb2515844c8abdf1dad5fc7dc, type: 2}
   roofMaterial: {fileID: 2100000, guid: 529cf2b6cbac44f4cb7cdb26e294677a, type: 2}
-  doorMaterial: {fileID: 2100000, guid: b2c17bad55c18844a86e8d0a0e8e57e4, type: 2}
+  doorMaterial: {fileID: 2100000, guid: 41812d6dd9f8599418ff0e056d5bb347, type: 2}
   windowMaterial: {fileID: 2100000, guid: 23e97b22e0612a9438da7b82ff10cfec, type: 2}
   trimMaterial: {fileID: 2100000, guid: 985f827df88445443aa78704313d5a5f, type: 2}
   concreteMaterial: {fileID: 2100000, guid: 07b9d95f44666944ea3c2cc231e53262, type: 2}

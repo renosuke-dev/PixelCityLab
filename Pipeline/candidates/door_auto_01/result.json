@@ -1,0 +1,26 @@
+{
+  "order": "door_auto_01",
+  "title": "店舗ビルの自動ドア（ガラスの両引き戸、1.5m×2m）",
+  "target": "door_auto_01",
+  "type": "part",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "計算で描いた版",
+      "file": "A.png",
+      "normal": null,
+      "width": 48,
+      "height": 64,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

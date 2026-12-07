@@ -14,6 +14,8 @@ namespace PixelCity.EditorTools
         Window,
         /// <summary>ドア（door_modern_01、32×64ドット）</summary>
         Door,
+        /// <summary>掃き出し窓（バルコニーへ出る。window_modern_01 を床から。64×64ドット）。2026-12-07 建物と設備の直し</summary>
+        Sliding,
     }
 
     [Serializable]
@@ -35,6 +37,18 @@ namespace PixelCity.EditorTools
         [Tooltip("ON：板張り、OFF：白い塗り壁")] public bool wood;
         [Tooltip("ON：薄い屋根の板（四方へ出す）、OFF：縁の立ち上がりと笠木")] public bool slabRoof;
         public List<ModernOpening> openings = new List<ModernOpening>();
+        // 2026-12-07 建物と設備の直し
+        [Tooltip("壁の一部を板張りにする範囲（白い面を広くしないため。wood が OFF の箱だけ）")] public List<ModernZone> woodZones = new List<ModernZone>();
+        [Tooltip("ON：壁の上端に、濃い色の帯（8ドット、4ドット出す）を回す。上の箱とのあいだをつなぐ")] public bool band;
+        [Tooltip("ON：屋根の縁の立ち上がりの上に、金属の手すり（屋根の面から36ドット）を付ける（バルコニー）")] public bool railing;
+    }
+
+    /// <summary>壁の一部の範囲（外から見て左からの位置 s0〜s1、高さは壁の全部）。</summary>
+    [Serializable]
+    public class ModernZone
+    {
+        public WallSide wall = WallSide.Front;
+        public float s0, s1 = 0.5f;
     }
 
     /// <summary>玄関の上の薄い庇（板）。</summary>

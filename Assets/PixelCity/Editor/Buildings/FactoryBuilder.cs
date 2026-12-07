@@ -99,15 +99,15 @@ namespace PixelCity.EditorTools
         static void Ensure(FactorySpec s)
         {
             Material Get(string n) => AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{n}.mat");
-            s.wallMaterial ??= Get("M_WallBrick");
-            s.roofMaterial ??= Corrugated("M_CorrugatedRoofDark", new Color(0.55f, 0.57f, 0.60f));
-            s.glazingMaterial ??= PixelAssetUtil.EnsureLitMaterial("M_GlazingFactory", "glazing_factory_01.png");
-            s.windowMaterial ??= PixelAssetUtil.EnsureLitMaterial("M_WindowFactory", "window_factory_01.png");
-            s.shutterMaterial ??= PixelAssetUtil.EnsureLitMaterial("M_DoorShutter", "door_shutter_01.png");
-            s.doorMaterial ??= Get("M_Door");
-            s.trimMaterial ??= Get("M_Trim");
-            s.concreteMaterial ??= PixelAssetUtil.EnsureLitMaterial("M_Concrete", "concrete_01.png");
-            s.flueMaterial ??= Get("M_ChimneyFlueDeep");
+            if (s.wallMaterial == null) s.wallMaterial = Get("M_WallBrick"); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.roofMaterial == null) s.roofMaterial = Corrugated("M_CorrugatedRoofDark", new Color(0.55f, 0.57f, 0.60f)); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.glazingMaterial == null) s.glazingMaterial = PixelAssetUtil.EnsureLitMaterial("M_GlazingFactory", "glazing_factory_01.png"); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.windowMaterial == null) s.windowMaterial = PixelAssetUtil.EnsureLitMaterial("M_WindowFactory", "window_factory_01.png"); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.shutterMaterial == null) s.shutterMaterial = PixelAssetUtil.EnsureLitMaterial("M_DoorShutter", "door_shutter_01.png"); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.doorMaterial == null) s.doorMaterial = Get("M_Door"); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.trimMaterial == null) s.trimMaterial = Get("M_Trim"); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.concreteMaterial == null) s.concreteMaterial = PixelAssetUtil.EnsureLitMaterial("M_Concrete", "concrete_01.png"); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.flueMaterial == null) s.flueMaterial = Get("M_ChimneyFlueDeep"); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
             EditorUtility.SetDirty(s);
         }
 
@@ -230,12 +230,12 @@ namespace PixelCity.EditorTools
         static void Ensure(WarehouseSpec s)
         {
             Material Get(string n) => AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{n}.mat");
-            s.wallMaterial ??= Corrugated("M_CorrugatedWall", new Color(0.86f, 0.90f, 0.88f));
-            s.roofMaterial ??= Corrugated("M_CorrugatedRoof", new Color(0.66f, 0.70f, 0.76f));
-            s.doorMaterial ??= PixelAssetUtil.EnsureLitMaterial("M_DoorSliding", "door_sliding_01.png");
-            s.windowMaterial ??= PixelAssetUtil.EnsureLitMaterial("M_WindowFactory", "window_factory_01.png");
-            s.trimMaterial ??= Get("M_Trim");
-            s.concreteMaterial ??= PixelAssetUtil.EnsureLitMaterial("M_Concrete", "concrete_01.png");
+            if (s.wallMaterial == null) s.wallMaterial = Corrugated("M_CorrugatedWall", new Color(0.86f, 0.90f, 0.88f)); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.roofMaterial == null) s.roofMaterial = Corrugated("M_CorrugatedRoof", new Color(0.66f, 0.70f, 0.76f)); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.doorMaterial == null) s.doorMaterial = PixelAssetUtil.EnsureLitMaterial("M_DoorSliding", "door_sliding_01.png"); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.windowMaterial == null) s.windowMaterial = PixelAssetUtil.EnsureLitMaterial("M_WindowFactory", "window_factory_01.png"); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.trimMaterial == null) s.trimMaterial = Get("M_Trim"); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
+            if (s.concreteMaterial == null) s.concreteMaterial = PixelAssetUtil.EnsureLitMaterial("M_Concrete", "concrete_01.png"); // Unity の null 判定（設定値を上書きしたあとの空の参照は、?? では null と見なされない）
             EditorUtility.SetDirty(s);
         }
 

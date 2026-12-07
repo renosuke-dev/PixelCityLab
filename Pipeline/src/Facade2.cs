@@ -50,6 +50,17 @@ public static class Facade2
         ['Y'] = new[] { "#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.." },
         ['Z'] = new[] { "#####", "....#", "...#.", "..#..", ".#...", "#....", "#####" },
         [' '] = new[] { "...", "...", "...", "...", "...", "...", "..." },
+        // 2026-12-07 建物と設備の直し：数字（最高速度の標識）
+        ['0'] = new[] { ".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###." },
+        ['1'] = new[] { "..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###." },
+        ['2'] = new[] { ".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####" },
+        ['3'] = new[] { "####.", "....#", "....#", ".###.", "....#", "....#", "####." },
+        ['4'] = new[] { "...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#." },
+        ['5'] = new[] { "#####", "#....", "####.", "....#", "....#", "#...#", ".###." },
+        ['6'] = new[] { "..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###." },
+        ['7'] = new[] { "#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..." },
+        ['8'] = new[] { ".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###." },
+        ['9'] = new[] { ".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.." },
     };
 
     /// <summary>文字列の幅（ドット）。文字の間は cell（1マス分）。</summary>
@@ -617,6 +628,99 @@ public static class Facade2
             if (!((y == by0 || y == by1 - 1) && (x == bx0 || x == bx1 - 1))) Put(img, x, y, "#F0EEE8");
         for (int x = bx0 + 2; x < bx1 - 2; x += 3) for (int y = by0 + 2; y < by0 + 4; y++) { Put(img, x, y, "#2F5590"); Put(img, x + 1, y, "#2F5590"); }
         foreach (int wx in new[] { bx0 + 2, bx1 - 4 }) for (int y = by1 - 1; y < by1 + 1 && y < size; y++) { Put(img, wx, y, "#2A2A2C"); Put(img, wx + 1, y, "#2A2A2C"); }
+        return img;
+    }
+
+    // ---- 2026-12-07 建物と設備の直し ----
+
+    /// <summary>
+    /// 自動ドア（ガラスの両引き戸。w×h）。上に4ドットの無目（戸袋の箱、銀色）、銀色の細い枠（2ドット）で左右2枚の戸、
+    /// 戸の合わせ目は2ドットの縦の桟。ガラスは window_02 と同じ色の並び（上から下へ暗くなる）。下の端は2行の敷居（灰色）。
+    /// </summary>
+    public static Img AutoDoor(int w, int h)
+    {
+        const string silver = "#B4B6B8", silverDark = "#8E9092", silverTop = "#CDCFD1";
+        var img = new Img(w, h);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) Put(img, x, y, silver);
+        for (int y = 0; y < 4; y++) for (int x = 0; x < w; x++) Put(img, x, y, y == 0 ? silverTop : y == 3 ? silverDark : silver);
+        string[] glass = { "#5D768F", "#5A738B", "#576F87", "#546B82", "#4C657E", "#4A627B", "#486079", "#465E75", "#445B72", "#3B5067", "#3A4E65", "#394D63", "#374B61", "#364A5F", "#35485D" };
+        int mid = w / 2;
+        foreach (var (x0, x1) in new[] { (2, mid - 1), (mid + 1, w - 2) })
+            for (int y = 6; y < h - 4; y++)
+            {
+                string c = glass[Math.Min(glass.Length - 1, (y - 6) * glass.Length / Math.Max(1, h - 10))];
+                for (int x = x0; x < x1; x++) Put(img, x, y, c);
+                Put(img, x0, y, "#3F5061");
+            }
+        for (int y = 4; y < h - 2; y++) { Put(img, mid - 1, y, silverDark); Put(img, mid, y, silver); }
+        for (int x = 0; x < w; x++) { Put(img, x, h - 2, "#9E9B94"); Put(img, x, h - 1, "#86837C"); }
+        return img;
+    }
+
+    /// <summary>
+    /// 倉庫の金属の引き戸（w×h）。波板の壁に合う縦の波（周期8ドット）、縁の枠（4ドット）、縦の桟（stiles 本、4ドット）、取っ手。
+    /// 斜めの補強（筋かい）は描かない。色は壁より少し濃い、青みのある灰色。
+    /// </summary>
+    public static Img MetalSlidingDoor(int w, int h, int stiles, ulong seed)
+    {
+        var rng = new Pcg(seed);
+        var img = new Img(w, h);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                double crest = Math.Cos(2 * Math.PI * ((x % 8) + 0.5) / 8);
+                int v = 0x8C + (int)Math.Round(crest * 5) + rng.Integers(-3, 4);
+                img.Set(x, y, v - 4, v + 1, v + 6);
+            }
+        void Bar(int x0, int y0, int x1, int y1, string c) { for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) Put(img, x, y, c); }
+        Bar(0, 0, w, 4, "#5E666E"); Bar(0, h - 4, w, h, "#545B62"); Bar(0, 0, 4, h, "#5E666E"); Bar(w - 4, 0, w, h, "#5E666E");
+        for (int k = 1; k <= stiles; k++) { int x = k * w / (stiles + 1) - 2; Bar(x, 4, x + 4, h - 4, "#646C74"); }
+        for (int y = h / 2 - 10; y < h / 2 + 10; y++) { Put(img, w - 12, y, "#C2C0B8"); Put(img, w - 11, y, "#9C9A93"); }
+        return img;
+    }
+
+    /// <summary>
+    /// ベランダへ出る掃き出し窓（w×h、住宅の窓 window_02 の構成と色）。生成りの枠（2ドット）、縦の桟で2枚、横の桟1本（下から1/3）。
+    /// ガラスは上から下へ暗くなる。下の2行は敷居。
+    /// </summary>
+    public static Img BalconyDoor(int w, int h)
+    {
+        var img = new Img(w, h);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) Put(img, x, y, "#EEE8D4");
+        for (int x = 0; x < w; x++) { Put(img, x, 0, "#FAF6E8"); Put(img, x, h - 2, "#D6D0BC"); Put(img, x, h - 1, "#C4BEA8"); }
+        string[] glass = { "#5D768F", "#5A738B", "#576F87", "#546B82", "#4C657E", "#4A627B", "#486079", "#465E75", "#445B72", "#3B5067", "#3A4E65", "#394D63", "#374B61", "#364A5F", "#35485D" };
+        int mid = w / 2, rail = h - 2 - (h - 4) / 3;
+        foreach (var (x0, x1) in new[] { (2, mid - 1), (mid + 1, w - 2) })
+            for (int y = 2; y < h - 2; y++)
+            {
+                if (y == rail || y == rail + 1) continue;
+                string c = glass[Math.Min(glass.Length - 1, (y - 2) * glass.Length / Math.Max(1, h - 4))];
+                for (int x = x0; x < x1; x++) Put(img, x, y, c);
+                Put(img, x0, y, "#3F5061");
+            }
+        for (int x = 2; x < w - 2; x++) { Put(img, x, rail, "#FAF6E8"); Put(img, x, rail + 1, "#C4BEA8"); }
+        for (int y = 1; y < h - 2; y++) Put(img, mid, y, "#DED8C4");
+        return img;
+    }
+
+    /// <summary>
+    /// 最高速度の標識（size×size）：白い円に赤い輪（太さ ring）、中に紺の数字（5×7の文字を cell 倍）。円の外は灰色。
+    /// </summary>
+    public static Img RoadSignSpeed(int size, string digits, int ring, int cell)
+    {
+        var img = new Img(size, size);
+        double c = size / 2.0, r = size / 2.0;
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                string col = "#8A8A88";
+                if (InCircle(x, y, c, c, r)) col = "#E8E6E0";
+                if (InCircle(x, y, c, c, r - 1)) col = "#C23A30";
+                if (InCircle(x, y, c, c, r - 1 - ring)) col = "#F0EEE8";
+                Put(img, x, y, col);
+            }
+        int tw = TextWidth(digits, cell), th = 7 * cell;
+        DrawText(img, digits, (size - tw) / 2, (size - th) / 2, cell, "#2F4C86", "#2A4478");
         return img;
     }
 

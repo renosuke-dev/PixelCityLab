@@ -17,11 +17,11 @@ namespace PixelCity.EditorTools
         public const float Dot = 1f / 128f;
 
         [Header("カフェのテーブル（丸、1本脚）と椅子2脚")]
-        [Tooltip("天板の半径（12ドット＝直径75cm）")] public float tableRadius = 12 * Dot;
-        [Tooltip("天板の上面の高さ（24ドット＝75cm）")] public float tableHeight = 24 * Dot;
-        [Tooltip("天板の厚み（2ドット。例外）")] public float tableTop = 2 * Dot;
-        [Tooltip("椅子の座面の大きさ（12ドット角）、座面の高さ（16ドット＝50cm）、背もたれの高さ（座面から12ドット）")] public Vector3 chair = new Vector3(12 * Dot, 16 * Dot, 12 * Dot);
-        [Tooltip("椅子を置く、テーブルの中心からの距離")] public float chairDistance = 22 * Dot;
+        [Tooltip("天板の半径（16ドット＝直径1m。2026-12-07 の直しで12から大きくした：街角の距離で形が分かるように）")] public float tableRadius = 16 * Dot;
+        [Tooltip("天板の上面の高さ（28ドット）")] public float tableHeight = 28 * Dot;
+        [Tooltip("天板の厚み（4ドット）")] public float tableTop = 4 * Dot;
+        [Tooltip("椅子の座面の大きさ（16ドット角）、座面の高さ（20ドット）、背もたれの高さ（座面から16ドット）。実物より大きい")] public Vector3 chair = new Vector3(16 * Dot, 20 * Dot, 16 * Dot);
+        [Tooltip("椅子を置く、テーブルの中心からの距離")] public float chairDistance = 30 * Dot;
 
         [Header("パラソル（縞の布は日よけと同じ絵）")]
         [Tooltip("傘の頂点の高さ（72ドット＝2.25m）")] public float parasolHeight = 72 * Dot;
@@ -45,35 +45,37 @@ namespace PixelCity.EditorTools
         [Tooltip("柱の間隔（64ドット＝2m）")] public float fencePostSpacing = 64 * Dot;
 
         [Header("E4 郵便ポスト（丸い、赤）")]
-        [Tooltip("半径（6ドット）、胴の高さ（36ドット）")] public Vector2 postBox = new Vector2(6 * Dot, 36 * Dot);
+        [Tooltip("半径（7ドット）、胴の高さ（40ドット）")] public Vector2 postBox = new Vector2(7 * Dot, 40 * Dot);
 
         [Header("E5 自動販売機（1m×0.75m×1.8m）")]
         public Vector3 vending = new Vector3(32 * Dot, 56 * Dot, 24 * Dot);
 
         [Header("E6 バス停（標識の柱、小さな屋根、ベンチ）")]
-        [Tooltip("標識の柱の高さ（80ドット）と、丸い標識の半径（10ドット）")] public Vector2 busSign = new Vector2(80 * Dot, 10 * Dot);
+        [Tooltip("標識の柱の高さ（80ドット）と、丸い標識の半径（14ドット。sign_busstop_02 の28ドット角に合わせる）")] public Vector2 busSign = new Vector2(80 * Dot, 14 * Dot);
         [Tooltip("屋根の幅・高さ・奥行き（64×76×28ドット）")] public Vector3 busShelter = new Vector3(64 * Dot, 76 * Dot, 28 * Dot);
 
         [Header("E7 信号機（交差点用。灯りは色の面）")]
-        [Tooltip("柱の高さ（144ドット）と、腕の長さ（160ドット＝5m。腕は −X へ出る）")] public Vector2 signalPole = new Vector2(144 * Dot, 160 * Dot);
-        [Tooltip("灯器の箱（幅・高さ・奥行き。40×14×8ドット）")] public Vector3 signalHead = new Vector3(40 * Dot, 14 * Dot, 8 * Dot);
+        [Tooltip("柱の高さ（144ドット）と、腕の長さ（112ドット＝3.5m。灯りの面が −Z を向くとき、腕は +X へ出る＝来る車から見て、柱が左、灯器が車線の中央の上）")] public Vector2 signalPole = new Vector2(144 * Dot, 112 * Dot);
+        [Tooltip("灯器の箱（幅・高さ・奥行き。48×16×10ドット）")] public Vector3 signalHead = new Vector3(48 * Dot, 16 * Dot, 10 * Dot);
 
         [Header("E8 道路標識（丸と三角）")]
-        [Tooltip("柱の高さ（板の下端まで。64ドット）と、板の大きさ（24ドット）")] public Vector2 roadSign = new Vector2(64 * Dot, 24 * Dot);
+        [Tooltip("柱の高さ（板の下端まで。64ドット）と、板の大きさ（40ドット。実物より大きい）。柱の太さは4ドット")] public Vector2 roadSign = new Vector2(64 * Dot, 40 * Dot);
 
         [Header("E9 消火栓（赤）")]
-        [Tooltip("半径（5ドット）、高さ（24ドット）")] public Vector2 hydrant = new Vector2(5 * Dot, 24 * Dot);
+        [Tooltip("半径（8ドット）、高さ（36ドット）。実物より大きい")] public Vector2 hydrant = new Vector2(8 * Dot, 36 * Dot);
 
         [Header("E10 ゴミ箱")]
-        [Tooltip("半径（7ドット）、高さ（28ドット）")] public Vector2 bin = new Vector2(7 * Dot, 28 * Dot);
+        [Tooltip("半径（9ドット）、高さ（36ドット）。実物より大きい")] public Vector2 bin = new Vector2(9 * Dot, 36 * Dot);
 
         [Header("色（塗装。マテリアルが無ければ作る）")]
-        public Color furnitureColor = new Color32(0x2F, 0x4A, 0x3A, 0xFF);
+        [Tooltip("テーブルの天板、椅子の座面と背もたれ（明るい木の色。2026-12-07 の直しで濃い緑から変えた）")] public Color furnitureColor = new Color32(0xB5, 0x83, 0x4F, 0xFF);
+        [Tooltip("テーブルと椅子の脚（生成り）")] public Color furnitureFrameColor = new Color32(0xE6, 0xDC, 0xC4, 0xFF);
         public Color poleColor = new Color32(0x3A, 0x3A, 0x3C, 0xFF);
         public Color concreteColor = new Color32(0xA8, 0xA4, 0x9C, 0xFF);
 
         [Header("素材（空なら用意して入れる）")]
         public Material furnitureMaterial;
+        public Material furnitureFrameMaterial;
         public Material poleMaterial;
         public Material concreteMaterial;
         public Material canopyMaterial;

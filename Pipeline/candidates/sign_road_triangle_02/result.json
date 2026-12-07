@@ -1,0 +1,26 @@
+{
+  "order": "sign_road_triangle_02",
+  "title": "三角の道路標識（一時停止の形、大きめ）",
+  "target": "sign_road_triangle_02",
+  "type": "part",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "計算で描いた版",
+      "file": "A.png",
+      "normal": null,
+      "width": 40,
+      "height": 40,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

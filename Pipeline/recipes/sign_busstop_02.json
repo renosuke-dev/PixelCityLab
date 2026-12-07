@@ -1,0 +1,8 @@
+{
+  // E6 バス停の標識（2026-12-07 建物と設備の直し）。計算で描く。28×28（sign_busstop_01 の大きめ）
+  "name": "sign_busstop_02",
+  "description": "バス停の標識（大きめ）。28×28ドット",
+  "kind": "single",
+  "expect": { "width": 28, "height": 28 },
+  "steps": [ { "op": "busStopSign", "size": 28 } ]
+}

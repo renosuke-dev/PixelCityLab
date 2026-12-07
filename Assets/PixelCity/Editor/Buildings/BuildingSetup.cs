@@ -74,8 +74,19 @@ namespace PixelCity.EditorTools
                 new CafeForecourt { wall = WallSide.Front, depth = 0.53125f, extendStart = spec.foundationOutset, extendEnd = 0.40625f, height = 4 * Dot },
             };
             spec.forecourtMaterial = PixelAssetUtil.EnsureLitMaterial("M_Paving", "paving_stone_01.png");
+            // 2026-12-07 建物と設備の直し：屋上の、煙突に見えるレンガの箱と点検口をなくし、階段の出口の小屋（ドア付き）、手すり、客席（テーブルと椅子3組、パラソル1本）
+            float roof = spec.WallTop;
+            spec.roofBoxes = new List<CafeRoofBox> { new CafeRoofBox { center = new Vector2(0.875f, 0.75f), size = new Vector3(0.5f, 0.6875f, 0.4375f), brick = true, door = true } };
+            spec.roofRailing = true; spec.roofRailingHeight = 0.3125f;
+            spec.attachments = new List<CafeAttachment>
+            {
+                new CafeAttachment { prefab = "CafeTableSet01", position = new Vector3(-0.6f, roof, -0.45f), yaw = 0f },
+                new CafeAttachment { prefab = "CafeTableSet01", position = new Vector3(0.2f, roof, -0.4f), yaw = 90f },
+                new CafeAttachment { prefab = "Parasol01", position = new Vector3(0.2f, roof, -0.4f), yaw = 15f },
+                new CafeAttachment { prefab = "CafeTableSet01", position = new Vector3(-0.55f, roof, 0.45f), yaw = 0f },
+            };
             EditorUtility.SetDirty(spec);
-            return "Cafe01_Spec：看板（屋根の縁の上、CAFE）とテラスを入れた";
+            return "Cafe01_Spec：看板（屋根の縁の上、CAFE）、テラス、屋上の客席・手すり・階段の出口の小屋を入れた";
         }
 
         static partial void EnsureHouses(bool force, List<string> log);

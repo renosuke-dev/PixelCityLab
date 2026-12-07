@@ -27,10 +27,12 @@ MonoBehaviour:
   roofBoxes:
   - center: {x: 0.75, y: 0.375}
     size: {x: 0.375, y: 0.3125, z: 0.375}
-    brick: 1
+    brick: 0
+    door: 0
   - center: {x: -0.75, y: 0.375}
     size: {x: 0.25, y: 0.125, z: 0.25}
     brick: 0
+    door: 0
   windowSize: {x: 0.25, y: 0.375}
   windowSillHeight: 0.25
   shopWindowSize: {x: 0.75, y: 0.5}
@@ -90,10 +92,6 @@ MonoBehaviour:
   - kind: 2
     wall: 0
     floor: 1
-    center: 0.5
-  - kind: 2
-    wall: 0
-    floor: 1
     center: 1
   - kind: 2
     wall: 0
@@ -103,7 +101,11 @@ MonoBehaviour:
     wall: 0
     floor: 1
     center: 2
-  - kind: 2
+  - kind: 3
+    wall: 0
+    floor: 1
+    center: 0.5
+  - kind: 3
     wall: 0
     floor: 1
     center: 2.5
@@ -134,10 +136,6 @@ MonoBehaviour:
   - kind: 2
     wall: 0
     floor: 2
-    center: 0.5
-  - kind: 2
-    wall: 0
-    floor: 2
     center: 1
   - kind: 2
     wall: 0
@@ -147,7 +145,11 @@ MonoBehaviour:
     wall: 0
     floor: 2
     center: 2
-  - kind: 2
+  - kind: 3
+    wall: 0
+    floor: 2
+    center: 0.5
+  - kind: 3
     wall: 0
     floor: 2
     center: 2.5
@@ -203,7 +205,11 @@ MonoBehaviour:
     floor: 2
     start: 1.75
     end: 2.75
-  wallMaterial: {fileID: 2100000, guid: 9ec8c32bea3e457408cfa70f84f6a94e, type: 2}
+  roofRailing: 0
+  roofRailingHeight: 0.3125
+  lowerWallHeight: 0
+  attachments: []
+  wallMaterial: {fileID: 2100000, guid: 103fbd6a609d84a46844f94fb3ba1120, type: 2}
   roofMaterial: {fileID: 2100000, guid: 870f9fc561a6d244da0a565fab391603, type: 2}
   trimMaterial: {fileID: 2100000, guid: 985f827df88445443aa78704313d5a5f, type: 2}
   windowMaterial: {fileID: 2100000, guid: 0c77f6fb16b6bff47a2034b99a181fe8, type: 2}
@@ -215,3 +221,6 @@ MonoBehaviour:
   forecourtMaterial: {fileID: 0}
   lineMaterial: {fileID: 0}
   balconyMaterial: {fileID: 2100000, guid: 1bebd8ec6545b844ead515d47a9cb755, type: 2}
+  railMaterial: {fileID: 0}
+  lowerWallMaterial: {fileID: 0}
+  balconyDoorMaterial: {fileID: 2100000, guid: 442c04d84bc31ad4292523f9d5f6e310, type: 2}

@@ -30,7 +30,7 @@ namespace PixelCity.EditorTools
             s.awningMaterial = cafe.awningMaterial; s.signMaterial = cafe.signMaterial;
         }
 
-        static void FillShop02(CafeSpec s, string awningTex, string awningMat, string signTex, string signMat)
+        static void FillShop02(CafeSpec s, string awningTex, string awningMat, string signTex, string signMat, bool flowers = false)
         {
             ShopBase(s);
             s.width = 1.5f; s.depth = 2.0f; s.floors = 2;
@@ -49,6 +49,15 @@ namespace PixelCity.EditorTools
             s.wallMaterial = HouseVariantBuilder.Wall(WallFinish.Brick);
             s.awningMaterial = PixelAssetUtil.EnsureLitMaterial(awningMat, awningTex);
             s.signMaterial = PixelAssetUtil.EnsureLitMaterial(signMat, signTex);
+            if (flowers)
+            {
+                // 2026-12-07 の直し：花屋（FLOWERS）の店先に、花の台（店の窓の前）と花の入ったバケツ（入口の左）を置く
+                s.attachments = new List<CafeAttachment>
+                {
+                    new CafeAttachment { prefab = "FlowerStand01", position = new Vector3(0.1875f, 0f, -1.03125f - 0.15625f), yaw = 0f },
+                    new CafeAttachment { prefab = "FlowerBuckets01", position = new Vector3(-0.66f, 0f, -1.03125f - 0.25f), yaw = 90f },
+                };
+            }
         }
 
         public static void FillShop03(CafeSpec s)
@@ -58,7 +67,7 @@ namespace PixelCity.EditorTools
             s.windowSillHeight = 0.28125f;
             var o = new List<CafeOpening> { CO(DoorK, WallSide.Front, 0, 0.3125f), CO(ShopW, WallSide.Front, 0, 1.0f), CO(ShopW, WallSide.Front, 0, 1.8125f) };
             o.Add(CO(WinK, WallSide.Left, 0, 1.5f)); o.Add(CO(WinK, WallSide.Right, 0, 1.5f));
-            o.Add(CO(DoorK, WallSide.Back, 0, 0.5f)); o.Add(CO(WinK, WallSide.Back, 0, 1.5f));
+            o.Add(CO(WinK, WallSide.Back, 0, 0.5f)); o.Add(CO(WinK, WallSide.Back, 0, 1.5f)); // 2026-12-07 の直し：裏のドアは窓に（ドアの絵を表の自動ドアにしたため）
             for (int f = 1; f <= 2; f++)
             {
                 foreach (float c in new[] { 0.375f, 0.875f, 1.375f, 1.875f }) o.Add(CO(WinK, WallSide.Front, f, c));
@@ -72,8 +81,11 @@ namespace PixelCity.EditorTools
                 new CafeRoofBox { center = new Vector2(0.5f, 0.375f), size = new Vector3(0.5f, 0.375f, 0.5f), brick = true },
                 new CafeRoofBox { center = new Vector2(-0.625f, 0.5f), size = new Vector3(0.25f, 0.125f, 0.25f), brick = false },
             };
-            s.wallMaterial = HouseVariantBuilder.Wall(WallFinish.Render);
+            // 2026-12-07 の直し：外壁を灰色のコンクリートに（S4・S5 と見分けるため。看板の赤とぶつからない）。入口はガラスの両引き戸の自動ドア（48×64ドット）
+            s.wallMaterial = PixelAssetUtil.EnsureLitMaterial("M_ConcreteWallCool", "concrete_01.png", new Color(0.84f, 0.88f, 0.94f)); // 少し青みのある灰色（夕方の光でも、生成りに見えないように）
             s.signMaterial = PixelAssetUtil.EnsureLitMaterial("M_SignBooks", "sign_books_01.png");
+            s.doorSize = new Vector2(0.375f, 0.5f);
+            s.doorMaterial = PixelAssetUtil.EnsureLitMaterial("M_DoorAuto", "door_auto_01.png");
         }
 
         public static void FillShop04(CafeSpec s)
@@ -100,7 +112,9 @@ namespace PixelCity.EditorTools
                 new CafeForecourt { wall = WallSide.Front, depth = 1.75f, extendStart = 0f, extendEnd = 0f, height = 4 * Dot,
                     lines = new List<float> { 0.25f, 0.875f, 1.5f, 2.5f, 3.125f, 3.75f }, lineSize = new Vector2(1.125f, 4 * Dot), lineStart = 0.5f },
             };
-            s.wallMaterial = HouseVariantBuilder.Wall(WallFinish.Render);
+            // 2026-12-07 の直し：外壁を薄い青みのある灰色の塗り壁にし、下の48ドットをレンガの腰壁にする（S3・S5 と見分け、白い面を広くしないため）
+            s.wallMaterial = PixelAssetUtil.EnsureLitMaterial("M_WallRenderBlueGray", "wall_render_01.png", new Color(0.82f, 0.88f, 0.94f));
+            s.lowerWallMaterial = HouseVariantBuilder.Wall(WallFinish.Brick); s.lowerWallHeight = 0.375f;
             s.shopWindowMaterial = PixelAssetUtil.EnsureLitMaterial("M_ShopWindow02", "window_shop_02.png");
             s.doorMaterial = PixelAssetUtil.EnsureLitMaterial("M_DoorGlass", "door_glass_01.png");
             s.signMaterial = PixelAssetUtil.EnsureLitMaterial("M_SignMarket", "sign_market_01.png");
@@ -117,7 +131,8 @@ namespace PixelCity.EditorTools
             foreach (float c in new[] { 0.5f, 1.0f, 2.0f, 2.5f }) o.Add(CO(WinK, WallSide.Front, 0, c));
             for (int f = 0; f < 3; f++)
             {
-                if (f > 0) { foreach (float c in new[] { 0.5f, 1.0f, 1.5f, 2.0f, 2.5f }) o.Add(CO(WinK, WallSide.Front, f, c)); }
+                // 2026-12-07 の直し：ベランダごとに、出入りの掃き出し窓（s 0.5 と 2.5）を1つ
+                if (f > 0) { foreach (float c in new[] { 1.0f, 1.5f, 2.0f }) o.Add(CO(WinK, WallSide.Front, f, c)); o.Add(CO(CafeOpeningKind.BalconyDoor, WallSide.Front, f, 0.5f)); o.Add(CO(CafeOpeningKind.BalconyDoor, WallSide.Front, f, 2.5f)); }
                 o.Add(CO(WinK, WallSide.Left, f, 0.875f)); o.Add(CO(WinK, WallSide.Right, f, 0.875f));
                 foreach (float c in new[] { 0.5f, 1.25f, 1.75f, 2.5f }) o.Add(CO(WinK, WallSide.Back, f, c));
             }
@@ -131,17 +146,17 @@ namespace PixelCity.EditorTools
             s.balconyDepth = 0.25f; s.balconyWall = new Vector2(0.21875f, 0.03125f);
             s.roofBoxes = new List<CafeRoofBox>
             {
-                new CafeRoofBox { center = new Vector2(0.75f, 0.375f), size = new Vector3(0.375f, 0.3125f, 0.375f), brick = true },
+                new CafeRoofBox { center = new Vector2(0.75f, 0.375f), size = new Vector3(0.375f, 0.3125f, 0.375f), brick = false }, // 2026-12-07 の点検：レンガの箱は煙突に見えるので、縁材の設備の箱に
                 new CafeRoofBox { center = new Vector2(-0.75f, 0.375f), size = new Vector3(0.25f, 0.125f, 0.25f), brick = false },
             };
-            s.wallMaterial = PixelAssetUtil.EnsureLitMaterial("M_WallRenderBeige", "wall_render_01.png", new Color(0.97f, 0.90f, 0.80f));
+            s.wallMaterial = HouseVariantBuilder.Wall(WallFinish.Brick); // 2026-12-07 の直し：薄いベージュの塗り壁からレンガへ（S3・S4 と見分けるため）
             s.balconyMaterial = HouseVariantBuilder.Wall(WallFinish.Render);
         }
 
         static partial void EnsureShops(bool force, List<string> log)
         {
             Make<CafeSpec>("Shop02a_Spec", force, s => FillShop02(s, "awning_stripe_02.png", "M_Awning02", "sign_bakery_01.png", "M_SignBakery"), log);
-            Make<CafeSpec>("Shop02b_Spec", force, s => FillShop02(s, "awning_stripe_03.png", "M_Awning03", "sign_flowers_01.png", "M_SignFlowers"), log);
+            Make<CafeSpec>("Shop02b_Spec", force, s => FillShop02(s, "awning_stripe_03.png", "M_Awning03", "sign_flowers_01.png", "M_SignFlowers", true), log);
             Make<CafeSpec>("Shop03_Spec", force, FillShop03, log);
             Make<CafeSpec>("Shop04_Spec", force, FillShop04, log);
             Make<CafeSpec>("Apartment05_Spec", force, FillApartment05, log);

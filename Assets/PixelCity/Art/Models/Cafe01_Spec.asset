@@ -25,12 +25,10 @@ MonoBehaviour:
   corniceHeight: 0.0625
   corniceProjection: 0.03125
   roofBoxes:
-  - center: {x: 0.75, y: 0.625}
-    size: {x: 0.25, y: 0.25, z: 0.25}
+  - center: {x: 0.875, y: 0.75}
+    size: {x: 0.5, y: 0.6875, z: 0.4375}
     brick: 1
-  - center: {x: -0.625, y: 0.5}
-    size: {x: 0.25, y: 0.09375, z: 0.1875}
-    brick: 0
+    door: 1
   windowSize: {x: 0.25, y: 0.375}
   windowSillHeight: 0.1875
   shopWindowSize: {x: 0.75, y: 0.5}
@@ -150,6 +148,22 @@ MonoBehaviour:
   balconySlab: 0.0625
   balconyWall: {x: 0.25, y: 0.03125}
   balconies: []
+  roofRailing: 1
+  roofRailingHeight: 0.3125
+  lowerWallHeight: 0
+  attachments:
+  - prefab: CafeTableSet01
+    position: {x: -0.6, y: 1.5625, z: -0.45}
+    yaw: 0
+  - prefab: CafeTableSet01
+    position: {x: 0.2, y: 1.5625, z: -0.4}
+    yaw: 90
+  - prefab: Parasol01
+    position: {x: 0.2, y: 1.5625, z: -0.4}
+    yaw: 15
+  - prefab: CafeTableSet01
+    position: {x: -0.55, y: 1.5625, z: 0.45}
+    yaw: 0
   wallMaterial: {fileID: 2100000, guid: 103fbd6a609d84a46844f94fb3ba1120, type: 2}
   roofMaterial: {fileID: 2100000, guid: 870f9fc561a6d244da0a565fab391603, type: 2}
   trimMaterial: {fileID: 2100000, guid: 985f827df88445443aa78704313d5a5f, type: 2}
@@ -162,3 +176,6 @@ MonoBehaviour:
   forecourtMaterial: {fileID: 2100000, guid: 3c09be572d1271240b214f9c3fd2f5a9, type: 2}
   lineMaterial: {fileID: 0}
   balconyMaterial: {fileID: 0}
+  railMaterial: {fileID: 2100000, guid: 5d560610b6183a641b96d47179859ddf, type: 2}
+  lowerWallMaterial: {fileID: 0}
+  balconyDoorMaterial: {fileID: 0}

@@ -43,11 +43,16 @@ namespace PixelCity.EditorTools
             new Item { no = "E4", name = "郵便ポスト", prefab = "PostBox01", focusY = 0.2f },
             new Item { no = "E5", name = "自動販売機", prefab = "Vending01", focusY = 0.25f },
             new Item { no = "E6", name = "バス停", prefab = "BusStop01", focusY = 0.35f, poleX = 0.45f },
-            new Item { no = "E7", name = "信号機", prefab = "TrafficSignal01", focusY = 0.6f, poleX = 0.3f },
-            new Item { no = "E8", name = "道路標識（丸）", prefab = "RoadSignCircle01", focusY = 0.35f },
-            new Item { no = "E8", name = "道路標識（三角）", prefab = "RoadSignTriangle01", focusY = 0.35f },
+            new Item { no = "E7", name = "信号機（青）", prefab = "TrafficSignal01_Green", focusY = 0.6f, poleX = -0.3f },
+            new Item { no = "E7", name = "信号機（赤）", prefab = "TrafficSignal01_Red", focusY = 0.6f, poleX = -0.3f },
+            new Item { no = "E8", name = "道路標識（丸：最高速度）", prefab = "RoadSignCircle01", focusY = 0.4f },
+            new Item { no = "E8", name = "道路標識（三角）", prefab = "RoadSignTriangle01", focusY = 0.4f },
             new Item { no = "E9", name = "消火栓", prefab = "Hydrant01", focusY = 0.2f },
             new Item { no = "E10", name = "ゴミ箱", prefab = "TrashBin01", focusY = 0.2f },
+            new Item { no = "A", name = "テーブルと椅子（テラスと屋上）", prefab = "CafeTableSet01", focusY = 0.15f, poleX = 0.45f },
+            new Item { no = "A", name = "パラソル", prefab = "Parasol01", focusY = 0.35f, poleX = 0.45f },
+            new Item { no = "S2", name = "花の台（花屋の店先）", prefab = "FlowerStand01", focusY = 0.15f },
+            new Item { no = "S2", name = "花の入ったバケツ（花屋の店先）", prefab = "FlowerBuckets01", focusY = 0.15f },
         };
 
         static void OpenStudio()

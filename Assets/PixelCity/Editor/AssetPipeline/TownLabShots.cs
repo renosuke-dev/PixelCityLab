@@ -59,6 +59,29 @@ namespace PixelCity.EditorTools
             return path;
         }
 
+        /// <summary>
+        /// 交差点に入る4つの向きから、車の目の高さに近い位置（地面から約0.35＝1.4m）で交差点を見る（2026-12-07 建物と設備の直し）。
+        /// 信号機と標識が、来る車から見えるかを確かめるため。各車線の中央、交差点の中心から約7.5手前。少し見上げる（−2°）。画角40°。夕方。
+        /// </summary>
+        public static string Approaches(string outDir)
+        {
+            var log = new List<string>();
+            var views = new (string name, Vector3 focus, float yaw)[]
+            {
+                ("東へ行く車（西から）", new Vector3(-2.5f, 0.61f, -1.0f), 90f),
+                ("西へ行く車（東から）", new Vector3(-2.5f, 0.61f, -2.0f), -90f),
+                ("北へ行く車（南から）", new Vector3(-3.0f, 0.61f, -1.5f), 0f),
+                ("南へ行く車（北から）", new Vector3(-2.0f, 0.61f, -1.5f), 180f),
+            };
+            for (int i = 0; i < views.Length; i++)
+            {
+                string path = $"{outDir}/approach_{i}.png";
+                SceneShot.ShotView(path, views[i].focus, views[i].yaw, -2f, 7.5f, 40f);
+                log.Add($"{views[i].name}\t{path}");
+            }
+            return string.Join("\n", log);
+        }
+
         /// <summary>撮影で動かしたカメラなど（シーンの未保存の変更）を捨てて、保存した状態に戻す。</summary>
         public static void Reopen() => EditorSceneManager.OpenScene(EditorSceneManager.GetActiveScene().path, OpenSceneMode.Single);
     }

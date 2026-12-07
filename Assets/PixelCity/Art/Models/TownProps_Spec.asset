@@ -39,20 +39,45 @@ MonoBehaviour:
     position: {x: 2.55, y: 0, z: -0.38}
     yaw: 0
     scale: 1
-  - label: "\u4FE1\u53F7\u6A5F\uFF08\u5317\u6771\u306E\u89D2\uFF09"
-    prefab: TrafficSignal01
-    position: {x: -1.38, y: 0, z: -0.38}
+  - label: "\u4FE1\u53F7\u6A5F\uFF08\u6771\u3078\u884C\u304F\u8ECA\u7528\u3002\u5317\u6771\u306E\u89D2\u3001\u9752\uFF09"
+    prefab: TrafficSignal01_Green
+    position: {x: -1.36, y: 0, z: -0.36}
+    yaw: 90
+    scale: 1
+  - label: "\u4FE1\u53F7\u6A5F\uFF08\u897F\u3078\u884C\u304F\u8ECA\u7528\u3002\u5357\u897F\u306E\u89D2\u3001\u9752\uFF09"
+    prefab: TrafficSignal01_Green
+    position: {x: -3.64, y: 0, z: -2.64}
+    yaw: -90
+    scale: 1
+  - label: "\u4FE1\u53F7\u6A5F\uFF08\u5317\u3078\u884C\u304F\u8ECA\u7528\u3002\u5317\u897F\u306E\u89D2\u3001\u8D64\uFF09"
+    prefab: TrafficSignal01_Red
+    position: {x: -3.64, y: 0, z: -0.36}
     yaw: 0
     scale: 1
-  - label: "\u9053\u8DEF\u6A19\u8B58\uFF08\u4E38\uFF09"
+  - label: "\u4FE1\u53F7\u6A5F\uFF08\u5357\u3078\u884C\u304F\u8ECA\u7528\u3002\u5357\u6771\u306E\u89D2\u3001\u8D64\uFF09"
+    prefab: TrafficSignal01_Red
+    position: {x: -1.36, y: 0, z: -2.64}
+    yaw: 180
+    scale: 1
+  - label: "\u6700\u9AD8\u901F\u5EA640\uFF08\u6771\u3078\u884C\u304F\u8ECA\u7528\u3002\u5317\u306E\u6B69\u9053\uFF09"
     prefab: RoadSignCircle01
-    position: {x: -1.38, y: 0, z: 2.3}
+    position: {x: 5.9, y: 0, z: -0.36}
+    yaw: 90
+    scale: 1
+  - label: "\u6700\u9AD8\u901F\u5EA640\uFF08\u5357\u3078\u884C\u304F\u8ECA\u7528\u3002\u6771\u306E\u6B69\u9053\uFF09"
+    prefab: RoadSignCircle01
+    position: {x: -1.36, y: 0, z: 2.4}
+    yaw: 180
+    scale: 1
+  - label: "\u30D0\u30B9\u505C\uFF08\u5317\u306E\u6B69\u9053\uFF09"
+    prefab: BusStop01
+    position: {x: 7, y: 0, z: -0.15}
     yaw: 0
     scale: 1
-  - label: "\u9053\u8DEF\u6A19\u8B58\uFF08\u4E09\u89D2\uFF09"
-    prefab: RoadSignTriangle01
-    position: {x: 5.9, y: 0, z: -0.38}
-    yaw: 0
+  - label: "\u81EA\u52D5\u8CA9\u58F2\u6A5F\uFF08\u30AB\u30D5\u30A7\u306E\u6A2A\uFF09"
+    prefab: Vending01
+    position: {x: -1.04, y: 0, z: 2.6}
+    yaw: 90
     scale: 1
   - label: "\u30D9\u30F3\u30C1\uFF08\u4F4F\u5B8501\u306E\u524D\u306E\u6B69\u9053\uFF09"
     prefab: Bench01

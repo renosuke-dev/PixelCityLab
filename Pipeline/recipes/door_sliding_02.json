@@ -1,0 +1,8 @@
+{
+  // F2 倉庫の引き戸（2026-12-07 建物と設備の直し）。計算で描く。128×112。縦の波、縁の枠、縦の桟2本、取っ手。筋かいなし（door_sliding_01 の代わり）
+  "name": "door_sliding_02",
+  "description": "倉庫の金属の引き戸（4m×3.5m）。128×112ドット",
+  "kind": "single",
+  "expect": { "width": 128, "height": 112 },
+  "steps": [ { "op": "metalSlidingDoor", "width": 128, "height": 112, "stiles": 2, "seed": 41 } ]
+}

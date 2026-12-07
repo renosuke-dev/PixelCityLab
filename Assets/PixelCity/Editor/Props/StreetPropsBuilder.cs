@@ -40,7 +40,8 @@ namespace PixelCity.EditorTools
         static void EnsureMaterials(StreetPropsSpec s)
         {
             bool c = false;
-            if (s.furnitureMaterial == null) { s.furnitureMaterial = Paint("M_PaintCafeGreen", s.furnitureColor); c = true; }
+            if (s.furnitureMaterial == null) { s.furnitureMaterial = Paint("M_PaintWoodLight", s.furnitureColor); c = true; }
+            if (s.furnitureFrameMaterial == null) { s.furnitureFrameMaterial = Paint("M_PaintCream", s.furnitureFrameColor); c = true; }
             if (s.poleMaterial == null) { s.poleMaterial = Paint("M_PaintCharcoal", s.poleColor); c = true; }
             if (s.concreteMaterial == null) { s.concreteMaterial = Paint("M_PaintConcrete", s.concreteColor, 0.1f); c = true; }
             if (s.canopyMaterial == null) { s.canopyMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_Awning.mat"); c = true; }
@@ -55,7 +56,7 @@ namespace PixelCity.EditorTools
             if (!AssetDatabase.IsValidFolder(MeshFolder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, "Props");
             var log = new List<string>
             {
-                Save("CafeTableSet01", BuildTableSet(s), s.furnitureMaterial),
+                Save("CafeTableSet01", BuildTableSet(s), s.furnitureMaterial, s.furnitureFrameMaterial),
                 Save("Parasol01", BuildParasol(s), s.poleMaterial, s.canopyMaterial, s.concreteMaterial),
             };
             log.AddRange(BuildStreet(s));
@@ -76,10 +77,10 @@ namespace PixelCity.EditorTools
         /// <summary>丸いテーブル（1本脚）と、両わき（±X）の椅子2脚。原点はテーブルの中心の地面。</summary>
         static PixelMeshBuilder BuildTableSet(StreetPropsSpec s)
         {
-            var b = new PixelMeshBuilder(1);
-            // テーブル：台座（半径6ドット、高さ2ドット）、柱（2ドット角の8角柱）、天板
-            PropMesh.Cylinder(b, 0, Vector3.zero, 6 * Dot, 5 * Dot, 2 * Dot, 8);
-            PropMesh.Cylinder(b, 0, new Vector3(0f, 2 * Dot, 0f), Dot, Dot, s.tableHeight - s.tableTop - 2 * Dot, 6, false);
+            var b = new PixelMeshBuilder(2);
+            // テーブル：台座（半径8ドット、高さ2ドット）、柱、天板。天板は明るい木の色（0番）、脚は生成り（1番）
+            PropMesh.Cylinder(b, 1, Vector3.zero, 8 * Dot, 7 * Dot, 2 * Dot, 8);
+            PropMesh.Cylinder(b, 1, new Vector3(0f, 2 * Dot, 0f), 1.5f * Dot, 1.5f * Dot, s.tableHeight - s.tableTop - 2 * Dot, 6, false);
             PropMesh.Cylinder(b, 0, new Vector3(0f, s.tableHeight - s.tableTop, 0f), s.tableRadius, s.tableRadius, s.tableTop, 12, true, true);
             foreach (int side in new[] { -1, 1 }) Chair(b, s, new Vector3(side * s.chairDistance, 0f, 0f), side);
             return b;
@@ -88,15 +89,15 @@ namespace PixelCity.EditorTools
         /// <summary>椅子1脚。outward：背もたれを付ける側（テーブルと反対の側。−1 なら −X）。</summary>
         static void Chair(PixelMeshBuilder b, StreetPropsSpec s, Vector3 c, int outward)
         {
-            float w = s.chair.x, h = s.chair.y, back = s.chair.z, t = 2 * Dot;
+            float w = s.chair.x, h = s.chair.y, back = s.chair.z, t = 2 * Dot, seat = 4 * Dot;
             // 脚（2ドット角）
             foreach (int ix in new[] { -1, 1 })
                 foreach (int iz in new[] { -1, 1 })
-                    PropMesh.BoxOnGround(b, 0, c + new Vector3(ix * (w * 0.5f - t), 0f, iz * (w * 0.5f - t)), new Vector3(t, h - t, t), BoxFaces.Sides);
-            // 座面
-            PropMesh.BoxOnGround(b, 0, c + new Vector3(0f, h - t, 0f), new Vector3(w, t, w), BoxFaces.All);
+                    PropMesh.BoxOnGround(b, 1, c + new Vector3(ix * (w * 0.5f - t), 0f, iz * (w * 0.5f - t)), new Vector3(t, h - seat, t), BoxFaces.Sides);
+            // 座面（4ドット。明るい木の色）
+            PropMesh.BoxOnGround(b, 0, c + new Vector3(0f, h - seat, 0f), new Vector3(w, seat, w), BoxFaces.All);
             // 背もたれ（テーブルと反対の端）
-            PropMesh.BoxOnGround(b, 0, c + new Vector3(outward * (w * 0.5f - t * 0.5f), h, 0f), new Vector3(t, back, w), BoxFaces.All & ~BoxFaces.Bottom);
+            PropMesh.BoxOnGround(b, 0, c + new Vector3(outward * (w * 0.5f - t), h, 0f), new Vector3(2 * t, back, w), BoxFaces.All & ~BoxFaces.Bottom);
         }
 
         /// <summary>パラソル：おもりの台（コンクリート）、柱、縞の傘、てっぺんの飾り。原点は柱の根元。</summary>

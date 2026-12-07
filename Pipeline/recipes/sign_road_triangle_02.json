@@ -1,0 +1,8 @@
+{
+  // E8 道路標識の三角（2026-12-07 建物と設備の直し）。計算で描く。40×40（sign_road_triangle_01 の大きめ）
+  "name": "sign_road_triangle_02",
+  "description": "三角の道路標識（一時停止の形、大きめ）。40×40ドット",
+  "kind": "single",
+  "expect": { "width": 40, "height": 40 },
+  "steps": [ { "op": "roadSignTriangle", "size": 40 } ]
+}

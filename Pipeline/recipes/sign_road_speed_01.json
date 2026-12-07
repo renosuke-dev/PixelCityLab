@@ -1,0 +1,8 @@
+{
+  // E8 道路標識の丸（2026-12-07 建物と設備の直し）。計算で描く。40×40（直径1.25m。実物より大きい）。白い円に赤い輪、紺の数字40（5×7の文字を2倍）。進入禁止の代わり
+  "name": "sign_road_speed_01",
+  "description": "最高速度の標識（40）。40×40ドット",
+  "kind": "single",
+  "expect": { "width": 40, "height": 40 },
+  "steps": [ { "op": "roadSignSpeed", "size": 40, "text": "40", "ring": 4, "cell": 2 } ]
+}

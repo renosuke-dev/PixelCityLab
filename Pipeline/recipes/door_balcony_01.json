@@ -1,0 +1,8 @@
+{
+  // S5 アパートのベランダの掃き出し窓（2026-12-07 建物と設備の直し）。計算で描く。32×64（ドアと同じ大きさ）。window_02 の構成と色
+  "name": "door_balcony_01",
+  "description": "ベランダへ出る掃き出し窓（1m×2m）。32×64ドット",
+  "kind": "single",
+  "expect": { "width": 32, "height": 64 },
+  "steps": [ { "op": "balconyDoor", "width": 32, "height": 64 } ]
+}

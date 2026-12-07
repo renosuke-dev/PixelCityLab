@@ -1,0 +1,8 @@
+{
+  // S3 店舗ビルの自動ドア（2026-12-07 建物と設備の直し）。計算で描く。48×64。銀色の細い枠、ガラス2枚、上に無目
+  "name": "door_auto_01",
+  "description": "店舗ビルの自動ドア（ガラスの両引き戸、1.5m×2m）。48×64ドット",
+  "kind": "single",
+  "expect": { "width": 48, "height": 64 },
+  "steps": [ { "op": "autoDoor", "width": 48, "height": 64 } ]
+}

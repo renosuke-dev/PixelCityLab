@@ -1687,12 +1687,12 @@ MonoBehaviour:
   facing: 1
   pivot: 1
   cards:
-  - position: {x: 0.5425, y: 0, z: 0.66506433}
+  - position: {x: 0.6070967, y: 0, z: 0.6924329}
     size: {x: 0.4375, y: 0.4375}
-    uvRect: {x: 0.25, y: 0, z: 0, w: 1}
+    uvRect: {x: 0.5, y: 0, z: 0.75, w: 1}
     normal: {x: 0, y: 1, z: 0}
     material: 0
-    phase: 0.56641436
+    phase: 0.6070099
     group: 0
     sway: 0
   materials:
@@ -1716,7 +1716,7 @@ MonoBehaviour:
   followerGroups: 
   followerSway: []
   localBounds:
-    m_Center: {x: 0.5425, y: 0.21875, z: 0.66506433}
+    m_Center: {x: 0.6070967, y: 0.21875, z: 0.6924329}
     m_Extent: {x: 0.26875, y: 0.26875, z: 0.26875}
 --- !u!1 &978882677655354366
 GameObject:
@@ -13511,28 +13511,28 @@ MonoBehaviour:
   facing: 1
   pivot: 1
   cards:
-  - position: {x: 0.8749881, y: 0, z: 0.31763446}
+  - position: {x: 0.85742617, y: 0, z: 0.34643474}
     size: {x: 0.4375, y: 0.4375}
-    uvRect: {x: 0.5, y: 0, z: 0.25, w: 1}
+    uvRect: {x: 0, y: 0, z: 0.25, w: 1}
     normal: {x: 0, y: 1, z: 0}
     material: 0
-    phase: 0.9975027
+    phase: 0.008572817
     group: 0
     sway: 0
-  - position: {x: 0.8771105, y: 0, z: 0.47783756}
+  - position: {x: 0.92645884, y: 0, z: 0.302408}
     size: {x: 0.4375, y: 0.4375}
     uvRect: {x: 0.25, y: 0, z: 0, w: 1}
     normal: {x: 0, y: 1, z: 0}
     material: 0
-    phase: 0.09601188
+    phase: 0.0072586536
     group: 0
     sway: 0
-  - position: {x: 0.8669324, y: 0, z: 0.45124543}
+  - position: {x: 0.9325552, y: 0, z: 0.3576031}
     size: {x: 0.4375, y: 0.4375}
-    uvRect: {x: 0.5, y: 0, z: 0.25, w: 1}
+    uvRect: {x: 0.75, y: 0, z: 1, w: 1}
     normal: {x: 0, y: 1, z: 0}
     material: 0
-    phase: 0.07602477
+    phase: 0.043183327
     group: 0
     sway: 0
   materials:
@@ -13556,8 +13556,8 @@ MonoBehaviour:
   followerGroups: 
   followerSway: []
   localBounds:
-    m_Center: {x: 0.87202144, y: 0.21875, z: 0.397736}
-    m_Extent: {x: 0.27383906, y: 0.26875, z: 0.34885156}
+    m_Center: {x: 0.8949907, y: 0.21875, z: 0.33000553}
+    m_Extent: {x: 0.30631453, y: 0.26875, z: 0.29634753}
 --- !u!1 &6779648518217195764
 GameObject:
   m_ObjectHideFlags: 0

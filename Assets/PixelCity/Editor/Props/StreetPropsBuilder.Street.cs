@@ -7,7 +7,7 @@ namespace PixelCity.EditorTools
     /// <summary>
     /// 塊E：街の設備（2026-12-07 建物と設備）。原点はどれも、地面の上の置く位置。表（標識の面、自動販売機の表など）は −Z を向く。
     /// E1 街灯（StreetLamp01）、E2 ベンチ（Bench01）、E3 木の柵（Fence01_長さ）、E4 郵便ポスト（PostBox01）、E5 自動販売機（Vending01）、
-    /// E6 バス停（BusStop01）、E7 信号機（TrafficSignal01。腕は −X へ出る）、E8 道路標識（RoadSignCircle01・RoadSignTriangle01）、
+    /// E6 バス停（BusStop01）、E7 信号機（TrafficSignal01_Green・_Red。腕は +X へ出る）、E8 道路標識（RoadSignCircle01・RoadSignTriangle01）、
     /// E9 消火栓（Hydrant01）、E10 ゴミ箱（TrashBin01）。
     /// 街灯の灯具は、光って見える素材（M_LampGlow。発光の色を光のにじみで見せる）にする。本物の光源は置かない。
     /// 撮影の光（LightPresets）では、昼は発光を消し、夕方と夜は付ける。
@@ -44,6 +44,15 @@ namespace PixelCity.EditorTools
             Paint("M_PaintSignalGray", new Color32(0x86, 0x8C, 0x84, 0xFF));
             Paint("M_PaintSilver", new Color32(0xA4, 0xA6, 0xA8, 0xFF), 0.35f);
             Paint("M_PaintLightGray", new Color32(0xC4, 0xC6, 0xC4, 0xFF));
+            // 2026-12-07 の直し：信号の灯りは、点いている色（光って見える素材）と、消えている色（暗い色）
+            Glow("M_LampGreenOn", new Color32(0x4C, 0xD0, 0x96, 0xFF), new Color(0.25f, 1.1f, 0.65f));
+            Glow("M_LampRedOn", new Color32(0xE8, 0x5A, 0x48, 0xFF), new Color(1.3f, 0.28f, 0.2f));
+            Paint("M_LampGreenOff", new Color32(0x2C, 0x46, 0x3C, 0xFF), 0.5f);
+            Paint("M_LampYellowOff", new Color32(0x5A, 0x4C, 0x2C, 0xFF), 0.5f);
+            Paint("M_LampRedOff", new Color32(0x4E, 0x2C, 0x2A, 0xFF), 0.5f);
+            PixelAssetUtil.EnsureLitMaterial("M_SignRoadSpeed", "sign_road_speed_01.png");
+            PixelAssetUtil.EnsureLitMaterial("M_SignRoadTriangle02", "sign_road_triangle_02.png");
+            PixelAssetUtil.EnsureLitMaterial("M_SignBusStop02", "sign_busstop_02.png");
             Paint("M_LampGreen", new Color32(0x38, 0xA8, 0x78, 0xFF), 0.5f);
             Paint("M_LampYellow", new Color32(0xE2, 0xAE, 0x3E, 0xFF), 0.5f);
             Paint("M_LampRed", new Color32(0xCC, 0x4A, 0x3E, 0xFF), 0.5f);
@@ -83,18 +92,22 @@ namespace PixelCity.EditorTools
             log.Add(Save("PostBox01", PostBox(s, New(m)), m));
             m = new[] { Mat("M_PaintWhite"), Mat("M_SignVending"), charcoal };
             log.Add(Save("Vending01", Vending(s, New(m)), m));
-            m = new[] { charcoal, Mat("M_SignBusStop"), Mat("M_PaintLightGray"), wood };
+            m = new[] { charcoal, Mat("M_SignBusStop02"), Mat("M_PaintLightGray"), wood };
             log.Add(Save("BusStop01", BusStop(s, New(m)), m));
-            m = new[] { Mat("M_PaintSignalGray"), Mat("M_LampGreen"), Mat("M_LampYellow"), Mat("M_LampRed"), charcoal };
-            log.Add(Save("TrafficSignal01", Signal(s, New(m)), m));
-            m = new[] { Mat("M_PaintSilver"), Mat("M_SignRoadCircle") };
+            // 信号機：青が点いた物と、赤が点いた物（切り替えは作らない）
+            m = new[] { Mat("M_PaintSignalGray"), Mat("M_LampGreenOn"), Mat("M_LampYellowOff"), Mat("M_LampRedOff"), charcoal };
+            log.Add(Save("TrafficSignal01_Green", Signal(s, New(m)), m));
+            m = new[] { Mat("M_PaintSignalGray"), Mat("M_LampGreenOff"), Mat("M_LampYellowOff"), Mat("M_LampRedOn"), charcoal };
+            log.Add(Save("TrafficSignal01_Red", Signal(s, New(m)), m));
+            m = new[] { Mat("M_PaintSilver"), Mat("M_SignRoadSpeed") }; // 丸の標識は、最高速度40に描き変えた（2026-12-07 の直し）
             log.Add(Save("RoadSignCircle01", RoadSign(s, New(m), false), m));
-            m = new[] { Mat("M_PaintSilver"), Mat("M_SignRoadTriangle") };
+            m = new[] { Mat("M_PaintSilver"), Mat("M_SignRoadTriangle02") };
             log.Add(Save("RoadSignTriangle01", RoadSign(s, New(m), true), m));
             m = new[] { Mat("M_PaintPostRed"), charcoal };
             log.Add(Save("Hydrant01", Hydrant(s, New(m)), m));
             m = new[] { Mat("M_PaintBinGreen"), charcoal };
             log.Add(Save("TrashBin01", Bin(s, New(m)), m));
+            log.AddRange(BuildFlowerProps(s));
             return log;
         }
 
@@ -186,21 +199,21 @@ namespace PixelCity.EditorTools
             return b;
         }
 
-        // E7 信号機：台、柱、−X へ出る腕（歩道の角に立て、車道の上へ出す）、灯器の箱（表は −Z）、左から青・黄・赤の丸い灯り（色の面）と、それぞれのひさし
+        // E7 信号機：台、柱、+X へ出る腕（来る車から見て左の歩道の角に立て、車道の上へ出す）、灯器の箱（表は −Z）、左から青・黄・赤の丸い灯りとひさし
         static PixelMeshBuilder Signal(StreetPropsSpec s, PixelMeshBuilder b)
         {
             float H = s.signalPole.x, arm = s.signalPole.y; Vector3 hd = s.signalHead;
             PropMesh.Cylinder(b, 0, Vector3.zero, 5 * Dot, 4 * Dot, 6 * Dot, 8);
             PropMesh.Cylinder(b, 0, Vector3.up * 6 * Dot, 3 * Dot, 2.5f * Dot, H - 6 * Dot, 8);
-            PropMesh.Box(b, 0, new Vector3(-arm * 0.5f, H - 6 * Dot, 0f), new Vector3(arm, 3 * Dot, 3 * Dot));
-            var c = new Vector3(-(arm - hd.x * 0.5f), H - 6 * Dot - hd.y * 0.5f - 2 * Dot, 0f);
+            PropMesh.Box(b, 0, new Vector3(arm * 0.5f, H - 6 * Dot, 0f), new Vector3(arm, 3 * Dot, 3 * Dot));
+            var c = new Vector3(arm - hd.x * 0.5f, H - 6 * Dot - hd.y * 0.5f - 2 * Dot, 0f);
             PropMesh.Box(b, 0, c, hd);
             int[] subs = { 1, 2, 3 };
             for (int i = 0; i < 3; i++)
             {
-                var lc = c + new Vector3((i - 1) * 12 * Dot, 0f, -hd.z * 0.5f - 0.5f * Dot);
-                PropMesh.Disc(b, subs[i], lc, 4 * Dot, Vector3.right, Vector3.up, Vector3.back, 12);
-                PropMesh.Box(b, 4, lc + new Vector3(0f, 5 * Dot, -2 * Dot), new Vector3(10 * Dot, 1 * Dot, 4 * Dot));
+                var lc = c + new Vector3((i - 1) * 14 * Dot, 0f, -hd.z * 0.5f - 0.5f * Dot);
+                PropMesh.Disc(b, subs[i], lc, 5 * Dot, Vector3.right, Vector3.up, Vector3.back, 12);
+                PropMesh.Box(b, 4, lc + new Vector3(0f, 6 * Dot, -2 * Dot), new Vector3(12 * Dot, 1 * Dot, 4 * Dot));
             }
             return b;
         }
@@ -209,7 +222,7 @@ namespace PixelCity.EditorTools
         static PixelMeshBuilder RoadSign(StreetPropsSpec s, PixelMeshBuilder b, bool triangle)
         {
             float H = s.roadSign.x, sz = s.roadSign.y;
-            PropMesh.Cylinder(b, 0, Vector3.zero, 1.5f * Dot, 1.5f * Dot, H + sz, 6);
+            PropMesh.Cylinder(b, 0, Vector3.zero, 2f * Dot, 2f * Dot, H + sz, 8); // 柱は4ドット（2026-12-07 の直しで3ドットから太くした）
             float z = -2 * Dot;
             if (!triangle)
             {
@@ -257,6 +270,91 @@ namespace PixelCity.EditorTools
             }
             PropMesh.Disc(b, 1, Vector3.up * (h - 3 * Dot), r - 2 * Dot, Vector3.right, Vector3.forward, Vector3.up, 12);
             return b;
+        }
+
+        // ---- 2026-12-07 建物と設備の直し ----
+
+        /// <summary>光って見える素材（信号の点いている灯りなど）。無ければ作る。URP（この版）は RealtimeEmissive が無いと発光のキーワードを外すので付ける。</summary>
+        static Material Glow(string name, Color baseColor, Color emission)
+        {
+            string path = $"{PixelAssetUtil.MaterialFolder}/{name}.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m != null) return m;
+            m = Paint(name, baseColor, 0.5f);
+            m.SetColor("_EmissionColor", emission);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            m.SetKeyword(new UnityEngine.Rendering.LocalKeyword(m.shader, "_EMISSION"), true);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>
+        /// 花屋の店先の花（2026-12-07 の直し。絵柄仕様 第5章「店は、外から何の店かが分かる物を置く」）。
+        /// FlowerStand01：3段の木の花台（幅64×奥行き32ドット、段の高さ6・14・22ドット）に、花の株の板（flower_bed_02）を3株ずつ。
+        /// FlowerBuckets01：銀色のバケツ3つ（半径6・高さ14ドット）に、花の株の板を2株ずつ。
+        /// 花の株の板は、草花と同じ PixelBillboards（縦軸のまわりにカメラを向く板。風で揺れる。L1 では描かない）を、子「花」に置く。
+        /// </summary>
+        static List<string> BuildFlowerProps(StreetPropsSpec s)
+        {
+            var log = new List<string>();
+            var wood = Mat("M_WallWood"); var silver = Mat("M_PaintSilver");
+            var flower = Mat("M_FlowerBed02");
+            const float card = 0.21875f;
+            // 花台
+            var b = New(wood);
+            float[] h = { 6 * Dot, 14 * Dot, 22 * Dot }; float[] z0 = { -16 * Dot, -6 * Dot, 4 * Dot }, z1 = { -6 * Dot, 4 * Dot, 16 * Dot };
+            for (int k = 0; k < 3; k++) PropMesh.BoxOnGround(b, 0, new Vector3(0f, 0f, (z0[k] + z1[k]) * 0.5f), new Vector3(64 * Dot, h[k], z1[k] - z0[k]));
+            var cards = new List<(Vector3 p, int v)>();
+            for (int k = 0; k < 3; k++) for (int i = 0; i < 3; i++) cards.Add((new Vector3((i - 1) * 20 * Dot + (k == 1 ? 4 * Dot : 0f), h[k], (z0[k] + z1[k]) * 0.5f), (i + k * 2) % 4));
+            log.Add(SaveWithFlowers("FlowerStand01", b, new[] { wood }, flower, cards, card));
+            // バケツ
+            b = New(silver);
+            var cards2 = new List<(Vector3 p, int v)>();
+            for (int i = 0; i < 3; i++)
+            {
+                var c = new Vector3((i - 1) * 18 * Dot, 0f, (i % 2) * 4 * Dot);
+                PropMesh.Cylinder(b, 0, c, 5 * Dot, 6 * Dot, 14 * Dot, 10, true);
+                cards2.Add((c + new Vector3(-2 * Dot, 14 * Dot, 0f), i % 4));
+                cards2.Add((c + new Vector3(2 * Dot, 14 * Dot, Dot), (i + 2) % 4));
+            }
+            log.Add(SaveWithFlowers("FlowerBuckets01", b, new[] { silver }, flower, cards2, card));
+            return log;
+        }
+
+        static string SaveWithFlowers(string name, PixelMeshBuilder b, Material[] mats, Material flower, List<(Vector3 p, int v)> cards, float size)
+        {
+            mats = b.KeepUsed(mats);
+            var mesh = PixelAssetUtil.SaveMesh(b, $"{MeshFolder}/{name}_Mesh.asset");
+            var prefab = PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{name}.prefab", mesh, mats, root =>
+            {
+                // 子「花」があれば使い回す（作り直すたびに Prefab の中の番号が変わらないように）
+                var found = root.transform.Find("花");
+                var go = found != null ? found.gameObject : new GameObject("花");
+                if (found == null) go.transform.SetParent(root.transform, false);
+                var list = new List<PixelBillboards.Card>();
+                var min = Vector3.positiveInfinity; var max = Vector3.negativeInfinity;
+                foreach (var (p, v) in cards)
+                {
+                    float u0 = v / 4f, u1 = (v + 1) / 4f;
+                    list.Add(new PixelBillboards.Card { position = p, size = new Vector2(size, size), uvRect = new Vector4(u0, 0f, u1, 1f), normal = Vector3.up, material = 0, phase = Mathf.Repeat(p.x * 0.37f + p.z * 0.61f, 1f) });
+                    min = Vector3.Min(min, p - new Vector3(size, 0f, size)); max = Vector3.Max(max, p + new Vector3(size, size, size));
+                }
+                var bb = go.GetComponent<PixelBillboards>();
+                if (bb == null) bb = go.AddComponent<PixelBillboards>(); // Unity の null 判定（エディタでは見かけの null が返ることがある）
+                bb.facing = PixelBillboards.FacingMode.VerticalAxis;
+                bb.pivot = PixelBillboards.PivotMode.Bottom;
+                bb.cards = list;
+                bb.materials = new[] { flower };
+                bb.drawWithRenderer = false;
+                bb.castShadows = UnityEngine.Rendering.ShadowCastingMode.On;
+                bb.receiveShadows = true;
+                bb.depthBulge = 0.6f;
+                bb.grid = 4;
+                bb.hideBelowPixelsPerUnit = 56f;
+                bb.windSwayDots = 0f; bb.windGroupDots = 0f; bb.windAmplitudeDots = 0f;
+                bb.localBounds = new Bounds((min + max) * 0.5f, max - min + Vector3.one * 0.1f);
+            });
+            return $"{AssetDatabase.GetAssetPath(prefab)}（三角形 {mesh.triangles.Length / 3}、花の板 {cards.Count}枚）";
         }
     }
 }

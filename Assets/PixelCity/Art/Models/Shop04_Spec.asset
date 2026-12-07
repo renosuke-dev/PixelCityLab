@@ -28,12 +28,15 @@ MonoBehaviour:
   - center: {x: -1, y: 0.75}
     size: {x: 0.375, y: 0.1875, z: 0.25}
     brick: 0
+    door: 0
   - center: {x: -0.375, y: 0.75}
     size: {x: 0.375, y: 0.1875, z: 0.25}
     brick: 0
+    door: 0
   - center: {x: 1.125, y: 0.5}
     size: {x: 0.5, y: 0.25, z: 0.5}
     brick: 1
+    door: 0
   windowSize: {x: 0.25, y: 0.375}
   windowSillHeight: 0.1875
   shopWindowSize: {x: 1.25, y: 0.75}
@@ -97,7 +100,11 @@ MonoBehaviour:
   balconySlab: 0.0625
   balconyWall: {x: 0.25, y: 0.03125}
   balconies: []
-  wallMaterial: {fileID: 2100000, guid: 1bebd8ec6545b844ead515d47a9cb755, type: 2}
+  roofRailing: 0
+  roofRailingHeight: 0.3125
+  lowerWallHeight: 0.375
+  attachments: []
+  wallMaterial: {fileID: 2100000, guid: b11acc30dd255d144be7beee72ba9a54, type: 2}
   roofMaterial: {fileID: 2100000, guid: 870f9fc561a6d244da0a565fab391603, type: 2}
   trimMaterial: {fileID: 2100000, guid: 985f827df88445443aa78704313d5a5f, type: 2}
   windowMaterial: {fileID: 2100000, guid: 0c77f6fb16b6bff47a2034b99a181fe8, type: 2}
@@ -109,3 +116,6 @@ MonoBehaviour:
   forecourtMaterial: {fileID: 2100000, guid: 07b9d95f44666944ea3c2cc231e53262, type: 2}
   lineMaterial: {fileID: 2100000, guid: 19e90a6291dd6624aa663b8ce85259ea, type: 2}
   balconyMaterial: {fileID: 0}
+  railMaterial: {fileID: 0}
+  lowerWallMaterial: {fileID: 2100000, guid: 103fbd6a609d84a46844f94fb3ba1120, type: 2}
+  balconyDoorMaterial: {fileID: 0}

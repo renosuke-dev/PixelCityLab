@@ -31,7 +31,8 @@ namespace PixelCity.EditorTools
         static partial void EnsureFactories(bool force, List<string> log)
         {
             Make<FactorySpec>("Factory01_Spec", force, FillFactory01, log);
-            Make<WarehouseSpec>("Warehouse02_Spec", force, s => { }, log);
+            // 2026-12-07 の直し：引き戸を、筋かいのない金属の引き戸（door_sliding_02）に
+            Make<WarehouseSpec>("Warehouse02_Spec", force, s => { s.doorMaterial = PixelAssetUtil.EnsureLitMaterial("M_DoorSliding02", "door_sliding_02.png"); }, log);
         }
 
         static partial void BuildFactories(List<string> log)

@@ -186,6 +186,18 @@ public sealed class Recipe
                 case "busStopSign":
                     img = Facade2.BusStopSign(I(step, "size", 32));
                     break;
+                case "autoDoor":
+                    img = Facade2.AutoDoor(I(step, "width"), I(step, "height"));
+                    break;
+                case "metalSlidingDoor":
+                    img = Facade2.MetalSlidingDoor(I(step, "width"), I(step, "height"), I(step, "stiles", 2), (ulong)I(step, "seed", 1));
+                    break;
+                case "balconyDoor":
+                    img = Facade2.BalconyDoor(I(step, "width"), I(step, "height"));
+                    break;
+                case "roadSignSpeed":
+                    img = Facade2.RoadSignSpeed(I(step, "size", 40), S(step, "text") ?? "40", I(step, "ring", 4), I(step, "cell", 2));
+                    break;
                 case "modernDoor":
                     img = Facade2.ModernDoor(I(step, "width", 32), I(step, "height", 64), (ulong)I(step, "seed", 1));
                     break;

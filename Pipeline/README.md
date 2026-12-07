@@ -167,6 +167,9 @@ JSON（`title`、`cols`、`cropW`、`cropH`、`note`、`cells`＝[{`file`, `labe
 | `factoryWindow` | `width`、`height`、`cols`、`rows`、`tile` | 工場の格子窓（tile＝true は横につなげる帯の窓） |
 | `shutter`・`slidingDoor` | `width`、`height`、`seed` | シャッター、倉庫の引き戸 |
 | `vendingFront`・`roadSignCircle`・`roadSignTriangle`・`busStopSign` | 大きさ | 自動販売機の表、道路標識、バス停の標識 |
+| `autoDoor`・`balconyDoor` | `width`、`height` | 自動ドア（ガラスの両引き戸）、掃き出し窓（2026-12-07 の直し） |
+| `metalSlidingDoor` | `width`、`height`、`stiles`（2）、`seed` | 倉庫の金属の引き戸（筋かいなし。2026-12-07 の直し） |
+| `roadSignSpeed` | `size`（40）、`text`（数字）、`ring`（4）、`cell`（2） | 最高速度の標識（ドットの文字に数字0〜9を足した。2026-12-07 の直し） |
 
 ### 台帳の手で書く欄（2026-12-07 追加）
 

@@ -390,10 +390,10 @@ MonoBehaviour:
     width: 4.2475004
     height: 4.9662504
   - serializedVersion: 2
-    x: 3.62625
-    y: -5.405
-    width: 2.6225
-    height: 2.02875
+    x: 3.43875
+    y: -5.4675
+    width: 2.935
+    height: 2.09125
   - serializedVersion: 2
     x: -5.68625
     y: -0.18625
@@ -401,9 +401,9 @@ MonoBehaviour:
     height: 2.46625
   - serializedVersion: 2
     x: -6.43625
-    y: -5.28
+    y: -5.18625
     width: 2.435
-    height: 2.3725
+    height: 2.27875
   chunkSize: 2
   lodSize: 1
   hideBelowPixelsPerUnit: 56
