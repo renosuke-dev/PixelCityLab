@@ -58,18 +58,25 @@ namespace PixelCity.EditorTools
 
         // 2026-12-07 街への配置 A-1：白い塗り壁をグレーにする（本人が決定）。白い塗り壁の絵（地 #E2DDD1 前後）に色を掛け、黄みを消して灰色にする。
         // 明るいグレー：地が約 #B2B2AF。中くらいのグレー：地が約 #848482。板張り（#93694A 前後の茶）、濃い帯と手すり（#3A3A3C）と見分けがつく明るさ。
-        // House04（街に置く物）は中くらいのグレー（仮。本人が比較の画像を見て選ぶ）。もう一方は House04_LightGray（比較用）。
+        // 2026-12-08 まとめ作業 A-1（本人「中くらいより濃いグレーに」）：濃いグレー（地が約 #6A6A68）と、さらに濃いグレー（地が約 #555553）を足した。
+        // 帯と手すり（#3A3A3C）より、さらに濃いグレーでも 27 段ほど明るい。
+        // House04（街に置く物）は TownGray（仮。本人が比較の画像を見て選ぶ）。ほかは House04_（名前）Gray（比較用）。
         public static readonly Color GrayLight = new Color(0.79f, 0.805f, 0.84f), GrayMid = new Color(0.585f, 0.598f, 0.625f);
-        public const bool UseMidGray = true;
+        public static readonly Color GrayDark = new Color(0.469f, 0.48f, 0.498f), GrayDarker = new Color(0.376f, 0.385f, 0.398f);
+        public enum H4Gray { Light, Mid, Dark, Darker }
+        public const H4Gray TownGray = H4Gray.Dark;
 
-        static Material GrayRender(bool mid) => mid
-            ? PixelAssetUtil.EnsureLitMaterial("M_WallRenderGrayMid", "wall_render_01.png", GrayMid)
-            : PixelAssetUtil.EnsureLitMaterial("M_WallRenderGrayLight", "wall_render_01.png", GrayLight);
+        static Material GrayRender(H4Gray g)
+        {
+            var color = g == H4Gray.Light ? GrayLight : g == H4Gray.Mid ? GrayMid : g == H4Gray.Dark ? GrayDark : GrayDarker;
+            return PixelAssetUtil.EnsureLitMaterial($"M_WallRenderGray{g}", "wall_render_01.png", color);
+        }
 
         static partial void EnsureModern(bool force, List<string> log)
         {
-            Make<ModernHouseSpec>("House04_Spec", force, s => { FillHouse04(s); s.renderMaterial = GrayRender(UseMidGray); }, log);
-            Make<ModernHouseSpec>(UseMidGray ? "House04_LightGray_Spec" : "House04_MidGray_Spec", force, s => { FillHouse04(s); s.renderMaterial = GrayRender(!UseMidGray); }, log);
+            Make<ModernHouseSpec>("House04_Spec", force, s => { FillHouse04(s); s.renderMaterial = GrayRender(TownGray); }, log);
+            foreach (H4Gray g in System.Enum.GetValues(typeof(H4Gray)))
+                if (g != TownGray) Make<ModernHouseSpec>($"House04_{g}Gray_Spec", force, s => { FillHouse04(s); s.renderMaterial = GrayRender(g); }, log);
         }
 
         [MenuItem("PixelCity/建物を再生成")]

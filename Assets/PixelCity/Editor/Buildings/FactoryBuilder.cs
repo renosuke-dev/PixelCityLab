@@ -185,16 +185,86 @@ namespace PixelCity.EditorTools
                 b.AddRect(FGlazing, new Vector3(hw, H, z1), Vector3.left * s.width, Vector3.up * h, new Vector2(0f, 0f), Vector3.forward);
                 b.AddBox(FTrim, new Vector3(xa, H + h, z1), new Vector3(xb, H + h + rt, z1 + 4 * Dot));
             }
-            // 煙突
+            // ボイラー室（2026-12-07 まとめ作業 A-3）と煙突
+            foreach (var a in s.annexes) Annex(b, s, a);
             foreach (var c in s.chimneys) Chimney(b, s, c);
             return Save(s, b, mats);
+        }
+
+        /// <summary>
+        /// ボイラー室：本体の裏の壁（+Z）に付く平屋のレンガの棟。本体に接する面（−Z）は作らない。
+        /// 基礎（本体と同じ段差）、レンガの壁、裏の人のドアと右の格子窓（へこませる）、平らな屋根（コンクリートの上面）と縁材の立ち上がり（8ドット）。
+        /// 太い管：棟の左の壁から出て、本体の裏の壁に沿って −X へ伸び、曲がって本体の壁に入る（管は縁材の色、継ぎ目の輪と、壁に留める金具）。
+        /// </summary>
+        static void Annex(PixelMeshBuilder b, FactorySpec s, FactoryAnnex a)
+        {
+            float floorY = s.plinth.x, o = s.plinth.y, top = floorY + a.height;
+            float hw = a.size.x * 0.5f, hd = a.size.y * 0.5f;
+            var c = new Vector3(a.center.x, 0f, a.center.y);
+            float backZ = s.depth * 0.5f; // 本体の裏の壁の面
+            // 基礎（本体の側は、本体の基礎に重ねる）
+            b.AddBox(FConcrete, new Vector3(c.x - hw - o, 0f, backZ), new Vector3(c.x + hw + o, floorY, c.z + hd + o), BoxFaces.Sides | BoxFaces.Top);
+            foreach (WallSide side in new[] { WallSide.Right, WallSide.Back, WallSide.Left })
+            {
+                var w = GetWall(a.size.x, a.size.y, side);
+                w.origin += c;
+                var holes = new List<(FactoryOpeningKind kind, R r)>();
+                if (side == WallSide.Back) holes.Add((FactoryOpeningKind.Door, new R { s0 = 0.5f - 0.125f, s1 = 0.5f + 0.125f, y0 = floorY, y1 = floorY + 0.5f }));
+                if (side == WallSide.Right) holes.Add((FactoryOpeningKind.HighWindow, new R { s0 = hd - 0.1875f, s1 = hd + 0.1875f, y0 = floorY + 0.5f, y1 = floorY + 0.75f }));
+                WallPanel(b, FWall, w, floorY, top, holes.Select(x => x.r).ToList());
+                foreach (var (kind, r) in holes)
+                {
+                    Recess(b, FTrim, kind == FactoryOpeningKind.Door ? FDoor : FWindow, w, r, s.recessDepth, kind == FactoryOpeningKind.HighWindow);
+                    if (kind == FactoryOpeningKind.HighWindow) BoxOnWall(b, FTrim, w, r.s0 - 4 * Dot, r.s1 + 4 * Dot, r.y0 - 4 * Dot, r.y0, 0f, 4 * Dot);
+                    else BoxOnWall(b, FConcrete, w, r.s0 - 4 * Dot, r.s1 + 4 * Dot, 0f, floorY, o, o + 0.125f); // ドアの前の段
+                }
+            }
+            // 平らな屋根：上面（コンクリート）と、縁材の立ち上がり（壁から4ドット外へ、高さ8ドット）
+            b.AddRect(FConcrete, new Vector3(c.x - hw, top, backZ), Vector3.right * a.size.x, Vector3.forward * (c.z + hd - backZ), new Vector2(c.x - hw, backZ), Vector3.up);
+            float e = 4 * Dot, ph = 8 * Dot;
+            b.AddBox(FTrim, new Vector3(c.x - hw - e, top - 4 * Dot, c.z + hd - e), new Vector3(c.x + hw + e, top + ph, c.z + hd + e));
+            b.AddBox(FTrim, new Vector3(c.x - hw - e, top - 4 * Dot, backZ), new Vector3(c.x - hw + e, top + ph, c.z + hd - e));
+            b.AddBox(FTrim, new Vector3(c.x + hw - e, top - 4 * Dot, backZ), new Vector3(c.x + hw + e, top + ph, c.z + hd - e));
+            // 太い管（X に沿う）：棟の左の壁から、本体の裏の壁に沿って pipeEndX まで。曲がって本体の壁へ（Z に沿う短い管）
+            float py = floorY + a.pipe.x, pr = a.pipe.y, pz = backZ + pr + 6 * Dot, x0 = c.x - hw, x1 = a.pipeEndX;
+            PipeX(b, FTrim, new Vector3(x1 - pr, py, pz), new Vector3(x0, py, pz), pr);
+            PipeZ(b, FTrim, new Vector3(x1, py, backZ), new Vector3(x1, py, pz + pr), pr);
+            // 継ぎ目の輪（管より2ドット太い）と、壁に留める金具
+            foreach (float x in new[] { x0 - 4 * Dot, (x0 + x1) * 0.5f, x1 + pr + 4 * Dot })
+                PipeX(b, FTrim, new Vector3(x - 2 * Dot, py, pz), new Vector3(x + 2 * Dot, py, pz), pr + 2 * Dot);
+            foreach (float x in new[] { (x0 + x1) * 0.5f - 0.25f, (x0 + x1) * 0.5f + 0.25f })
+                b.AddBox(FTrim, new Vector3(x - 2 * Dot, py - pr - 4 * Dot, backZ), new Vector3(x + 2 * Dot, py - pr, pz + 2 * Dot));
+        }
+
+        /// <summary>X に沿う丸い管（8角）。両端にふた。</summary>
+        static void PipeX(PixelMeshBuilder b, int sub, Vector3 from, Vector3 to, float r) => Pipe(b, sub, from, to, r, Vector3.up, Vector3.forward);
+        static void PipeZ(PixelMeshBuilder b, int sub, Vector3 from, Vector3 to, float r) => Pipe(b, sub, from, to, r, Vector3.up, Vector3.right);
+
+        static void Pipe(PixelMeshBuilder b, int sub, Vector3 from, Vector3 to, float r, Vector3 u, Vector3 v)
+        {
+            const int n = 8;
+            var axis = (to - from).normalized; float len = (to - from).magnitude;
+            for (int i = 0; i < n; i++)
+            {
+                float a0 = 2f * Mathf.PI * (i + 0.5f) / n, a1 = 2f * Mathf.PI * (i + 1.5f) / n;
+                Vector3 d0 = u * Mathf.Cos(a0) + v * Mathf.Sin(a0), d1 = u * Mathf.Cos(a1) + v * Mathf.Sin(a1);
+                b.AddQuadFacing(sub, from + d0 * r, to + d0 * r, to + d1 * r, from + d1 * r,
+                    new Vector2(0f, 0f), new Vector2(len, 0f), new Vector2(len, r), new Vector2(0f, r), (d0 + d1).normalized);
+            }
+            foreach (var (p, dir) in new[] { (from, -axis), (to, axis) })
+                for (int i = 0; i < n; i++)
+                {
+                    float a0 = 2f * Mathf.PI * (i + 0.5f) / n, a1 = 2f * Mathf.PI * (i + 1.5f) / n;
+                    Vector3 d0 = u * Mathf.Cos(a0) + v * Mathf.Sin(a0), d1 = u * Mathf.Cos(a1) + v * Mathf.Sin(a1);
+                    b.AddTriangle(sub, p, p + d0 * r, p + d1 * r, Vector2.zero, new Vector2(r, 0f), new Vector2(0f, r), dir);
+                }
         }
 
         /// <summary>丸い煙突：下の台（レンガの箱、32ドット）、少し細くなる筒、上の方の縁材の帯、てっぺんの縁と暗い穴。</summary>
         static void Chimney(PixelMeshBuilder b, FactorySpec s, FactoryChimney c)
         {
             var p = new Vector3(c.position.x, 0f, c.position.y);
-            float baseW = c.radius.x * 2f + 0.125f, baseH = 0.25f;
+            float baseW = c.radius.x * 2f + 0.125f, baseH = c.baseHeight;
             b.AddBox(FConcrete, p - new Vector3(baseW * 0.5f + 4 * Dot, 0f, baseW * 0.5f + 4 * Dot), p + new Vector3(baseW * 0.5f + 4 * Dot, s.plinth.x, baseW * 0.5f + 4 * Dot), BoxFaces.Sides | BoxFaces.Top);
             b.AddBox(FWall, p - new Vector3(baseW * 0.5f, -s.plinth.x, baseW * 0.5f), p + new Vector3(baseW * 0.5f, baseH, baseW * 0.5f), BoxFaces.Sides);
             b.AddBox(FTrim, p - new Vector3(baseW * 0.5f + 4 * Dot, -baseH, baseW * 0.5f + 4 * Dot), p + new Vector3(baseW * 0.5f + 4 * Dot, baseH + 8 * Dot, baseW * 0.5f + 4 * Dot), BoxFaces.Sides | BoxFaces.Top);

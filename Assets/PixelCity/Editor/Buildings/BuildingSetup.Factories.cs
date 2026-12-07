@@ -21,10 +21,13 @@ namespace PixelCity.EditorTools
             for (float c = 0.5f; c <= 4.5f + 1e-4f; c += 0.5f) { o.Add(FO(HW, WallSide.Front, c)); o.Add(FO(HW, WallSide.Back, c)); }
             for (float c = 0.5f; c <= 3.0f + 1e-4f; c += 0.5f) { o.Add(FO(HW, WallSide.Left, c)); o.Add(FO(HW, WallSide.Right, c)); }
             s.openings = o;
+            // 2026-12-07 まとめ作業 A-3（本人「工場の横にある2本の煙突は何か。あまり意味がないように見える」）：
+            // 地面に離れて立っていた2本をやめ、裏の壁にボイラー室（平屋のレンガの棟、2.0×0.75、高さ4m）を付け、煙突1本（高さ18m）をその屋根から立ち上げる。
+            // ボイラー室の左の壁から太い管（半径8ドット）を本体の裏の壁に沿わせて、本体へ入れる。裏のシャッター（x −1.75〜−0.75）はふさがない。
+            s.annexes = new List<FactoryAnnex> { new FactoryAnnex { center = new Vector2(1.375f, 2.125f), size = new Vector2(2.0f, 0.75f), height = 1.0f, pipe = new Vector2(0.6875f, 0.0625f), pipeEndX = -0.5f } };
             s.chimneys = new List<FactoryChimney>
             {
-                new FactoryChimney { position = new Vector2(1.0f, 2.25f), radius = new Vector2(0.1875f, 0.140625f), height = 4.5f },
-                new FactoryChimney { position = new Vector2(1.875f, 2.25f), radius = new Vector2(0.15625f, 0.125f), height = 4.0f },
+                new FactoryChimney { position = new Vector2(1.875f, 2.25f), radius = new Vector2(0.1875f, 0.140625f), height = 4.5f, baseHeight = 1.375f },
             };
         }
 

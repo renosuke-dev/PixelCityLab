@@ -123,12 +123,16 @@ MonoBehaviour:
     wall: 1
     center: 3
   chimneys:
-  - position: {x: 1, y: 2.25}
+  - position: {x: 1.875, y: 2.25}
     radius: {x: 0.1875, y: 0.140625}
     height: 4.5
-  - position: {x: 1.875, y: 2.25}
-    radius: {x: 0.15625, y: 0.125}
-    height: 4
+    baseHeight: 1.375
+  annexes:
+  - center: {x: 1.375, y: 2.125}
+    size: {x: 2, y: 0.75}
+    height: 1
+    pipe: {x: 0.6875, y: 0.0625}
+    pipeEndX: -0.5
   wallMaterial: {fileID: 2100000, guid: 103fbd6a609d84a46844f94fb3ba1120, type: 2}
   roofMaterial: {fileID: 2100000, guid: ee0448672a332f94db8aea102be8bf6c, type: 2}
   glazingMaterial: {fileID: 2100000, guid: 8871e2c3294fbcb40b8c0965ef161d49, type: 2}

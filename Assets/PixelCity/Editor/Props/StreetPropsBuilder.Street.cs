@@ -190,8 +190,8 @@ namespace PixelCity.EditorTools
             PropMesh.BoxOnGround(b, 0, new Vector3(0f, sh.y - 2 * Dot, -hd - 4 * Dot), new Vector3(sh.x + 4 * Dot, 2 * Dot, 2 * Dot), BoxFaces.All);
             // ベンチ（屋根の下、後ろ寄り）。木はこのメッシュの3番、金属は0番
             BenchInto(s, b, new Vector3(0f, 0f, 2 * Dot), 3, 0);
-            // 標識の柱と丸い標識（屋根の左の外）
-            float px = -hw - 12 * Dot, ph = s.busSign.x, r = s.busSign.y;
+            // 標識の柱と丸い標識（屋根の左の外。2026-12-07 まとめ作業 A-2：屋根の端から8ドット離した。前は屋根の縁に板が重なっていた）
+            float px = -hw - 2 * Dot - s.busSign.y - 8 * Dot, ph = s.busSign.x, r = s.busSign.y;
             PropMesh.Cylinder(b, 0, new Vector3(px, 0f, 0f), 4 * Dot, 3 * Dot, 4 * Dot, 8);
             PropMesh.Cylinder(b, 0, new Vector3(px, 4 * Dot, 0f), 1.5f * Dot, 1.5f * Dot, ph - 4 * Dot, 6);
             PropMesh.DiscDecal(b, 1, new Vector3(px, ph, -2 * Dot), r, Vector3.right, Vector3.up, Vector3.back);

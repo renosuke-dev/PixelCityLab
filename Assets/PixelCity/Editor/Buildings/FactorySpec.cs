@@ -31,6 +31,21 @@ namespace PixelCity.EditorTools
         [Tooltip("本体の中心からの位置（X, Z）")] public Vector2 position;
         [Tooltip("筒の半径（下、上）")] public Vector2 radius = new Vector2(0.1875f, 0.140625f);
         [Tooltip("地面からてっぺんまでの高さ")] public float height = 4.5f;
+        [Tooltip("下の台（レンガの角柱）の高さ。2026-12-07 まとめ作業 A-3：ボイラー室の屋根から立ち上げるときは、屋根より上まで")] public float baseHeight = 0.25f;
+    }
+
+    /// <summary>
+    /// ボイラー室（2026-12-07 まとめ作業 A-3）。工場の裏の壁に付ける、平屋のレンガの小さな棟。平らな屋根（コンクリート）と縁材の立ち上がり、
+    /// 人のドア（裏）、格子窓（右）。煙突はこの棟の屋根から立ち上げ、太い管（pipe）で本体とつなぐ。
+    /// </summary>
+    [Serializable]
+    public class FactoryAnnex
+    {
+        [Tooltip("本体の中心からの、棟の中心（X, Z）。本体の裏の壁（+Z）に接する")] public Vector2 center = new Vector2(1.375f, 2.125f);
+        [Tooltip("間口（X）と奥行き（Z）")] public Vector2 size = new Vector2(2.0f, 0.75f);
+        [Tooltip("基礎の上から屋根の上面まで（128ドット＝4m）")] public float height = 1.0f;
+        [Tooltip("太い管の高さ（基礎の上から）と半径")] public Vector2 pipe = new Vector2(0.6875f, 0.0625f);
+        [Tooltip("太い管が本体の壁に入る位置の X（棟の左の壁から、本体の裏の壁に沿って伸ばす）")] public float pipeEndX = -0.625f;
     }
 
     /// <summary>
@@ -54,6 +69,7 @@ namespace PixelCity.EditorTools
         [Tooltip("窓とドアのへこみ（12ドット）")] public float recessDepth = 0.09375f;
         public List<FactoryOpening> openings = new List<FactoryOpening>();
         public List<FactoryChimney> chimneys = new List<FactoryChimney>();
+        public List<FactoryAnnex> annexes = new List<FactoryAnnex>();
 
         [Header("素材（空なら用意して入れる）")]
         public Material wallMaterial, roofMaterial, glazingMaterial, windowMaterial, shutterMaterial, doorMaterial, trimMaterial, concreteMaterial, flueMaterial;
