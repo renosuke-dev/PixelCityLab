@@ -15,7 +15,10 @@ namespace PixelCity.Behavior
         int _index = -2; SignalLight _shown = (SignalLight)(-1);
         MeshRenderer _renderer;
 
-        void LateUpdate()
+        void LateUpdate() => Refresh();
+
+        /// <summary>今の時刻の灯りにする（撮影のときに、フレームを待たずに呼ぶ）。</summary>
+        public void Refresh()
         {
             if (driver == null || driver.Town == null) return;
             if (_renderer == null) _renderer = GetComponentInChildren<MeshRenderer>();

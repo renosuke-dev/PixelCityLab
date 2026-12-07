@@ -148,6 +148,53 @@ namespace PixelCity.BehaviorEditor
             return string.Join("\n", log);
         }
 
+        [MenuItem("PixelCity/実験B/B-2 の行動の記録を書き出す")]
+        public static void RecordMenu() => Debug.Log("[PixelCity] " + WriteRecord("Docs/B-2_行動の記録_20261208.md", 20261208));
+
+        /// <summary>
+        /// 行動の記録（F-5 ①）：同じ種で、ゲーム内の1日（1日目 0:00〜24:00）。住民30人のうち5人（性格と職場が違う人：外食好き、好奇心、夜型、勤勉、工場で働く人を順に選ぶ）の判断をすべて。
+        /// 何時に、何を選び、きっかけは何で、理由（点数の内訳の大きい順に3つ）とほかの候補は何だったか。
+        /// </summary>
+        public static string WriteRecord(string path, ulong seed)
+        {
+            var spec = TownSpec.Parse(System.IO.File.ReadAllText(SpecPath));
+            var t = new TownSimulation(spec, seed, 30, true);
+            var rec = new BehaviorRecord(t.Sim, 1, t.Step);
+            var res = t.Sim.Residents;
+            var picks = new List<Resident>();
+            void Pick(System.Func<Resident, double> key, string why) { var r = res.Where(x => !picks.Contains(x)).OrderByDescending(key).First(); picks.Add(r); }
+            Pick(r => r.Traits.Sociability, "外食好き");
+            Pick(r => r.Traits.Curiosity, "好奇心");
+            Pick(r => r.Traits.NightOwl, "夜型");
+            Pick(r => r.Traits.Diligence, "勤勉");
+            Pick(r => r.Workplace.Name.StartsWith("F") ? 1 - r.Id * 0.001 : -1, "工場");
+            var sb = new System.Text.StringBuilder();
+            sb.Append("# 実験B Phase B-2 行動の記録（2026-12-08）\n\n");
+            sb.Append($"- 作成：Claude Code（メニュー「PixelCity > 実験B > B-2 の行動の記録を書き出す」で作り直せる。同じ種なら同じ内容）\n");
+            sb.Append($"- 街：32棟の標準の街（`{SpecPath}`）。住民30人、車10台。乱数の種 {seed}。ゲーム内の1日目 0:00〜24:00。\n");
+            sb.Append($"- 判断の数：{rec.Decisions.Count}（30人の合計）。同じ場所・同じ時刻で別の行動を選んだ場面（E2）：{rec.E2.Count}。店や職場が閉まっていて別の行動を選んだ場面（E3）：{rec.E3.Count}。\n");
+            sb.Append("- 5人は、性格と職場が違う人を選んだ（外食好き・好奇心・夜型・勤勉がいちばん高い人と、工場で働く人）。\n");
+            sb.Append("- 「理由」は、選んだ行動の点数の内訳のうち、大きい順に3つ。「ほかの候補」は、選べた候補の点数の高い順に2つと、選べなかった候補の理由。\n\n");
+            foreach (var r in picks)
+            {
+                sb.Append($"## {r.Name}\n\n");
+                sb.Append($"- 性格：{r.Traits.Describe()}\n- 家：{r.Home.Name}、職場：{r.Workplace.Name}（{r.Workplace.Hours}）、外食の店：{r.Restaurant?.Name}（{r.Restaurant?.Hours}）\n");
+                var st = rec.Stats.FirstOrDefault(s => s.Resident == r.Name);
+                if (st != null) sb.Append($"- 1日の時間の使い方（分）：{string.Join("、", st.MinutesByAction.OrderByDescending(k => k.Value).Select(k => t.Sim.GetAction(k.Key).Label + " " + k.Value.ToString("0")))}\n");
+                sb.Append("\n| 時刻 | 選んだ行動 | きっかけ | 理由（大きい順） | ほかの候補 |\n| --- | --- | --- | --- | --- |\n");
+                foreach (var d in rec.Decisions.Where(d => d.Resident == r))
+                {
+                    var others = d.Candidates.Where(c => c != d.Chosen && c.Available).OrderByDescending(c => c.Total).Take(2).Select(c => $"{c.Action.Label} {c.Total:0.00}")
+                        .Concat(d.Candidates.Where(c => !c.Available).Select(c => $"{c.Action.Label}×{c.UnavailableReason}"));
+                    string target = d.Chosen.Target != null ? "（" + d.Chosen.Target.Name + "）" : "";
+                    sb.Append($"| {GameTime.Clock(d.Time)} | {d.Chosen.Action.Label}{target} {d.Chosen.Total:0.00} | {d.TriggerText} | {d.Chosen.TopTerms(3)} | {string.Join("、", others)} |\n");
+                }
+                sb.Append('\n');
+            }
+            System.IO.File.WriteAllText(path, sb.ToString(), new System.Text.UTF8Encoding(false));
+            return $"行動の記録：{path}（判断 {rec.Decisions.Count}、E2 {rec.E2.Count}、E3 {rec.E3.Count}、5人：{string.Join("・", picks.Select(p => p.Name))}）";
+        }
+
         /// <summary>信号の黄の点いた灯り（光って見える素材）。無ければ、青の点いた灯りを写して色を変える。</summary>
         static Material EnsureYellowOn()
         {

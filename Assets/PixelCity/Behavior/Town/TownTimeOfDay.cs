@@ -74,7 +74,10 @@ namespace PixelCity.Behavior
             _saved = false;
         }
 
-        void LateUpdate()
+        void LateUpdate() => ApplyNow();
+
+        /// <summary>今の時刻の光にする（撮影のときに、フレームを待たずに呼ぶ）。</summary>
+        public void ApplyNow()
         {
             if (!applyLighting || driver == null || driver.Town == null) return;
             float hour = (float)((driver.SmoothTime % GameTime.SecondsPerDay) / GameTime.SecondsPerHour);

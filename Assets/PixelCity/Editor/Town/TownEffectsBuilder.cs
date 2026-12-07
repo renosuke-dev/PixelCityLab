@@ -220,7 +220,7 @@ namespace PixelCity.EditorTools
             // 風に流す：上に出たあと、風の向きへ（ゆっくり速くなる）
             var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
             var ramp = new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.4f, 0.8f), new Keyframe(1f, 1f));
-            vel.x = new ParticleSystem.MinMaxCurve(0.35f * windDir.x, ramp); vel.z = new ParticleSystem.MinMaxCurve(0.35f * windDir.z, ramp); vel.y = new ParticleSystem.MinMaxCurve(0f);
+            vel.x = new ParticleSystem.MinMaxCurve(0.35f * windDir.x, ramp); vel.z = new ParticleSystem.MinMaxCurve(0.35f * windDir.z, ramp); vel.y = new ParticleSystem.MinMaxCurve(0f, ramp); // 3つの向きを同じ形（曲線）にそろえる（そろえないと「Particle Velocity curves must all be in the same mode」）
             // 大きくなってから、最後に小さくなって消える（半透明にしないため）
             var sol = ps.sizeOverLifetime; sol.enabled = true;
             sol.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.5f, 1.6f), new Keyframe(0.85f, 1.9f), new Keyframe(1f, 0f)));
