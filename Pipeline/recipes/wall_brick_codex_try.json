@@ -1,0 +1,14 @@
+{
+  // 試し（2026-12-07、Codex接続の試し）：Codexが作った原案を、wall_brick_02_hi と同じ手順で整形する。採用品ではない
+  "name": "wall_brick_codex_try",
+  "description": "外壁のレンガ（Codexの原案の試し）。1個16×8ドット、横14個、32段",
+  "source": "SourceArt/テクスチャ原案/brick-wall-codex-20261207.png",
+  "reference": "SourceArt/テクスチャ整形済み/wall_brick_02_hi.png",
+  "kind": "tile",
+  "expect": { "width": 224, "height": 256 },
+  "pattern": { "brickW": 16, "brickH": 8, "shift": 8 },
+  "steps": [
+    { "op": "resynth", "brickW": 16, "brickH": 8, "columns": 14, "rows": 32,
+      "rowGap": 25, "colGap": 60, "rowDarkPercent": 22, "colDarkPercent": 20, "colors": 24 }
+  ]
+}
