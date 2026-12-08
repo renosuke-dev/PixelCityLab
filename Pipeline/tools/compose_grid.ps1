@@ -1,6 +1,7 @@
 ﻿# 画像を格子に並べて1枚にする（2026-12-07 Phase 2 塊C。自然物の一覧、風のコマ）。
 # 入力：JSON（cells の配列。file＝画像、label＝下に書く文字、empty＝空欄の理由）。各画像は中央の cropW×cropH を等倍で切り出す（拡大しない）。
 # 2026-12-07 追加：scale（整数。中央の cropW÷scale × cropH÷scale を、ぼかさずに scale 倍に拡大）、セルごとの offsetX・offsetY（切り出す位置を、元の画像の画素でずらす）。
+# 2026-12-08 追加：shrink（整数。中央の cropW×shrink × cropH×shrink を、1／shrink に縮める。最近傍。全体を小さく並べるとき）。
 # 使い方：powershell -ExecutionPolicy Bypass -File Pipeline/tools/compose_grid.ps1 -Spec 一覧.json -Out Captures/xxx.png
 param(
     [Parameter(Mandatory = $true)][string]$Spec,
@@ -11,7 +12,8 @@ Add-Type -AssemblyName System.Drawing
 $specJson = [System.IO.File]::ReadAllText($Spec, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
 $cols = [int]$specJson.cols; $cropW = [int]$specJson.cropW; $cropH = [int]$specJson.cropH
 $scaleK = 1; if ($specJson.scale) { $scaleK = [int]$specJson.scale }
-$srcW = [int]($cropW / $scaleK); $srcH = [int]($cropH / $scaleK)
+$shrinkK = 1; if ($specJson.shrink) { $shrinkK = [int]$specJson.shrink }
+$srcW = [int]($cropW * $shrinkK / $scaleK); $srcH = [int]($cropH * $shrinkK / $scaleK)
 $cellList = @($specJson.cells)
 $rowsN = [Math]::Ceiling($cellList.Count / $cols)
 $labelH = 34; $titleH = 56; $footH = 40; $gapPx = 6

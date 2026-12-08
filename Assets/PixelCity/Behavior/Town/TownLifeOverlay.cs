@@ -18,6 +18,13 @@ namespace PixelCity.Behavior
         public Camera targetCamera;
         public int fontSize = 13;
         public bool showLabels = true, showDetail = true, showAll = true;
+
+        /// <summary>
+        /// 頭の上の表示の候補（2026-12-08 重さの対策と作り込みの見本 塊F。本人が選ぶための候補。標準は Text のまま）：
+        /// Text＝頭の上に2文字（今まで）、Icon＝行動を表す小さな絵（計算で描いた 9×9 ドットを2倍）、Dot＝足もとに行動の色の小さな印、None＝何も出さない（選んだ住民だけ、左下に理由）。
+        /// </summary>
+        public enum LabelStyle { Text, Icon, Dot, None }
+        [Tooltip("頭の上の表示の候補（塊F。標準は Text）")] public LabelStyle labelStyle = LabelStyle.Text;
         TownLifeDriver _d;
         GUIStyle _label, _box, _small, _title, _chip;
         Texture2D _bg;
@@ -111,7 +118,13 @@ namespace PixelCity.Behavior
             if (targetCamera == null) targetCamera = Camera.main;
             Styles();
             var sim = _d.Simulation;
-            if (showLabels) for (int i = 0; i < _d.ResidentViews.Count; i++) DrawChip(i, sim.Residents[i]);
+            if (showLabels && labelStyle != LabelStyle.None)
+                for (int i = 0; i < _d.ResidentViews.Count; i++)
+                {
+                    if (labelStyle == LabelStyle.Text) DrawChip(i, sim.Residents[i]);
+                    else if (labelStyle == LabelStyle.Icon) DrawIcon(i, sim.Residents[i]);
+                    else DrawDot(i, sim.Residents[i]);
+                }
             DrawClock();
             if (_d.SelectedResident >= 0 && _d.SelectedResident < sim.Residents.Count)
             {
@@ -138,6 +151,75 @@ namespace PixelCity.Behavior
             var c = r.Action != null ? ColorOf(r.Action.Kind) : Color.gray; c.a = i == _d.SelectedResident ? 1f : 0.82f;
             var old = GUI.color; GUI.color = c; GUI.DrawTexture(rect, Texture2D.whiteTexture); GUI.color = old;
             GUI.Label(rect, text, _chip);
+        }
+
+        // ---- 塊F の候補：絵の印と、足もとの色 ----
+
+        /// <summary>行動の絵（9×9 ドット。'#'＝行動の色、'o'＝白、'k'＝濃い色、'.'＝透明）。</summary>
+        static readonly System.Collections.Generic.Dictionary<ActionKind, string[]> IconPatterns = new System.Collections.Generic.Dictionary<ActionKind, string[]>
+        {
+            { ActionKind.Sleep,   new[] { "...###...", "..##.....", ".##......", ".##......", ".##......", ".##....#.", "..##..##.", "...####..", "........." } }, // 三日月
+            { ActionKind.EatHome, new[] { ".o.....o.", ".o....o..", ".o...o...", ".........", "#########", ".#######.", "..#####..", "...###...", "........." } }, // 箸とどんぶり
+            { ActionKind.EatOut,  new[] { "o.o.o..o.", "o.o.o.oo.", "o.o.o.oo.", ".ooo..oo.", "..o...oo.", "..o....o.", "..o....o.", "..o....o.", "........." } }, // フォークとナイフ
+            { ActionKind.Work,    new[] { "...kkk...", "...k.k...", "#########", "#########", "####o####", "#########", "#########", "#########", "........." } }, // かばん
+            { ActionKind.Rest,    new[] { "....#....", "...###...", "..#####..", ".#######.", "..#####..", "..##o##..", "..##o##..", "..#####..", "........." } }, // 家
+            { ActionKind.Stroll,  new[] { "......##.", "......##.", ".......#.", "..##.....", "..##.....", "...#.....", "......##.", "......##.", ".......#." } }, // 足あと
+            { ActionKind.School,  new[] { ".........", "####.####", "#oo#.#oo#", "#oo#.#oo#", "#oo#.#oo#", "#oo#.#oo#", "####.####", ".#######.", "........." } }, // 本
+            { ActionKind.Shop,    new[] { "...kkk...", "..k...k..", "..k...k..", ".#######.", ".#######.", ".#######.", ".#######.", ".#######.", "........." } }, // 買い物の袋
+            { ActionKind.Park,    new[] { "...###...", "..#####..", ".#######.", ".#######.", "..#####..", "....k....", "....k....", "...kkk...", "........." } }, // 木
+            { ActionKind.Cafe,    new[] { "..o.o....", ".o.o.....", ".........", "#######..", "#######kk", "#######.k", "#######kk", ".#####...", "kkkkkkk.." } }, // カップ
+            { ActionKind.Meet,    new[] { ".##...##.", ".##...##.", ".........", "####.####", "####.####", "####.####", "####.####", ".........", "........." } }, // 2人
+        };
+
+        readonly System.Collections.Generic.Dictionary<ActionKind, Texture2D> _icons = new System.Collections.Generic.Dictionary<ActionKind, Texture2D>();
+        Texture2D _dot;
+
+        Texture2D Icon(ActionKind k)
+        {
+            if (_icons.TryGetValue(k, out var t) && t != null) return t;
+            var p = IconPatterns[k]; var c = ColorOf(k);
+            t = new Texture2D(11, 11, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var clear = new Color(0, 0, 0, 0); var edge = new Color(0.1f, 0.1f, 0.12f, 0.9f);
+            for (int y = 0; y < 11; y++) for (int x = 0; x < 11; x++) t.SetPixel(x, y, clear);
+            // 1ドットの濃い縁（背景にとけないように）
+            for (int y = 0; y < 9; y++) for (int x = 0; x < 9; x++)
+                if (p[y][x] != '.') for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) t.SetPixel(x + 1 + dx, 9 - y + dy, edge);
+            for (int y = 0; y < 9; y++) for (int x = 0; x < 9; x++)
+            {
+                char ch = p[y][x];
+                if (ch == '.') continue;
+                t.SetPixel(x + 1, 9 - y, ch == 'o' ? new Color(0.96f, 0.96f, 0.94f) : ch == 'k' ? new Color(0.25f, 0.25f, 0.28f) : c);
+            }
+            t.Apply();
+            _icons[k] = t;
+            return t;
+        }
+
+        void DrawIcon(int i, Resident r)
+        {
+            var v = _d.ResidentViews[i];
+            if (r.Action == null || !v.gameObject.activeInHierarchy) return;
+            if (!ScreenPos(v.position + Vector3.up * 0.62f, out var p)) return;
+            var k = r.Bus == BusPhase.Waiting ? ActionKind.Stroll : r.Action.Kind;
+            const float s = 22f; // 11ドットを2倍
+            GUI.DrawTexture(new Rect(p.x - s * 0.5f, p.y - s, s, s), Icon(k));
+            if (r.Traveling) GUI.Label(new Rect(p.x - s * 0.5f - 12, p.y - s + 2, 12, 16), "→", _chip); // 向かっている途中
+        }
+
+        void DrawDot(int i, Resident r)
+        {
+            var v = _d.ResidentViews[i];
+            if (r.Action == null || !v.gameObject.activeInHierarchy) return;
+            if (!ScreenPos(v.position + Vector3.up * 0.01f, out var p)) return;
+            if (_dot == null)
+            {
+                _dot = new Texture2D(8, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+                for (int y = 0; y < 4; y++) for (int x = 0; x < 8; x++) { float dx = (x + 0.5f - 4) / 4f, dy = (y + 0.5f - 2) / 2f; _dot.SetPixel(x, y, dx * dx + dy * dy <= 1.05f ? Color.white : new Color(0, 0, 0, 0)); }
+                _dot.Apply();
+            }
+            var old = GUI.color; GUI.color = ColorOf(r.Action.Kind);
+            GUI.DrawTexture(new Rect(p.x - 8, p.y - 3, 16, 8), _dot);
+            GUI.color = old;
         }
 
         void DrawSelectedName(Resident r)
