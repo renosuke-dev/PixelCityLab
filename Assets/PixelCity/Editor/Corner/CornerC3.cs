@@ -135,7 +135,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>雨どい（前回の _C2 と同じ形。絵だけ _C3）。</summary>
-        static void Gutters(HouseSpec s, string name, Mats m)
+        public static void Gutters(HouseSpec s, string name, Mats m)
         {
             var b = new PixelMeshBuilder(1);
             b.SetUvScale(0, PixelAssetUtil.UvScaleFor(m.metalGray));
@@ -212,7 +212,7 @@ namespace PixelCity.EditorTools
             public Material[] _used;
         }
 
-        static int HouseParts(HouseSpec s, string name, Mats m)
+        public static int HouseParts(HouseSpec s, string name, Mats m)
         {
             var p = new Parts(16);
             var wood = m.wood; var dark = m.Paint(new Color32(0x3E, 0x5A, 0x48, 0xFF));
@@ -304,7 +304,7 @@ namespace PixelCity.EditorTools
             return $"{name}：{AssetDatabase.GetAssetPath(go)}（小物 {n}）";
         }
 
-        static int CafeParts(CafeSpec s, string name, Mats m)
+        public static int CafeParts(CafeSpec s, string name, Mats m, bool signArm = true)
         {
             var p = new Parts(16);
             foreach (var o in s.openings)
@@ -325,6 +325,7 @@ namespace PixelCity.EditorTools
                 p.Decal(m.Part("vent"), f, s.depth * 0.75f, s.foundationHeight + 10 * Dot, 16, 16);
             }
             // 看板を吊る腕と、吊り看板（表の右の端、日よけの上）
+            if (signArm)
             {
                 var f = Frame(WallSide.Front, s.width, s.depth);
                 float u = s.width - 0.12f, yTop = s.awningTop + 0.25f;
@@ -341,7 +342,7 @@ namespace PixelCity.EditorTools
 
         // ---- 設備 ----
         /// <summary>_C2 のマテリアル（または今の街のマテリアル）を、_C3 のマテリアルに。光る物は替えない。</summary>
-        static Material Remap(Mats m, Material src)
+        public static Material Remap(Mats m, Material src)
         {
             if (src == null) return null;
             if (src.IsKeywordEnabled("_EMISSION") || src.name.StartsWith("M_Lamp") || src.name.StartsWith("M_C3_")) return src;
@@ -370,7 +371,7 @@ namespace PixelCity.EditorTools
             return src;
         }
 
-        static string Prop(Mats m, string src, string dst)
+        public static string Prop(Mats m, string src, string dst)
         {
             string sp = $"{PixelAssetUtil.PrefabFolder}/{src}.prefab", dp = $"{PixelAssetUtil.PrefabFolder}/{dst}.prefab";
             if (AssetDatabase.LoadAssetAtPath<GameObject>(sp) == null) return $"{dst}：元の {src} がない";

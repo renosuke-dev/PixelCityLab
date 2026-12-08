@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 描き込みと車と街の直し 塊D（_c3）。大きな店（スーパー）の窓
+  "name": "window_shop_market_c3",
+  "description": "大きな店（スーパー）の窓",
+  "source": "SourceArt/テクスチャ原案/market-window-c3-codex-20261209.png",
+  "kind": "sprite",
+  "expect": { "width": 160, "height": 96 },
+  "steps": [ { "op": "trimKey", "inset": 2, "loose": true }, { "op": "fit", "dots": 160, "dotsY": 96, "colors": 512, "key": "none" } ]
+}

@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 描き込みと車と街の直し 塊D（_c3）。モダンな家の横に細長い窓
+  "name": "window_modern_02_c3",
+  "description": "モダンな家の横に細長い窓",
+  "source": "SourceArt/テクスチャ原案/modern-openings-c3-codex-20261208.png",
+  "kind": "sprite",
+  "expect": { "width": 96, "height": 24 },
+  "steps": [ { "op": "crop", "x": 0.5, "y": 0, "w": 0.5, "h": 0.5 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 96, "dotsY": 24, "colors": 256, "key": "none" } ]
+}

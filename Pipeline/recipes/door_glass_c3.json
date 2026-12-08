@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 描き込みと車と街の直し 塊D（_c3）。大きな店のガラスのドア
+  "name": "door_glass_c3",
+  "description": "大きな店のガラスのドア",
+  "source": "SourceArt/テクスチャ原案/glass-doors-c3-codex-20261209.png",
+  "kind": "sprite",
+  "expect": { "width": 64, "height": 80 },
+  "steps": [ { "op": "crop", "x": 0.5, "y": 0, "w": 0.5, "h": 0.5 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 64, "dotsY": 80, "colors": 256, "key": "none" } ]
+}

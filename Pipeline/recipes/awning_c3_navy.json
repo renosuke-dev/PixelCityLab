@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 描き込みと車と街の直し 塊D（_c3）。日よけの布の色違い（紺と生成り）
+  "name": "awning_c3_navy",
+  "description": "日よけの布の色違い（紺と生成り）",
+  "source": "Assets/PixelCity/Art/Textures/Corner3/awning_c3.png",
+  "kind": "tile",
+  "expect": { "width": 128, "height": 128 },
+  "steps": [ { "op": "tintRange", "h0": 0.92, "h1": 0.08, "s0": 0.25, "hue": 0.62, "sat": 0.8, "val": 0.62 } ]
+}

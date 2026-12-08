@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 描き込みと車と街の直し 塊D（_c3）。スレート瓦の色違い（緑がかった灰色）
+  "name": "roof_slate_c3_greengray",
+  "description": "スレート瓦の色違い（緑がかった灰色）",
+  "source": "Assets/PixelCity/Art/Textures/Corner3/roof_slate_c3.png",
+  "kind": "tile",
+  "expect": { "width": 256, "height": 256 },
+  "steps": [ { "op": "recolor", "hue": 0.42, "sat": 1.3, "val": 1.05 } ]
+}

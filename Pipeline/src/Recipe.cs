@@ -260,6 +260,24 @@ public sealed class Recipe
                     img = o2;
                     break;
                 }
+                case "tintRange":
+                {
+                    // 2026-12-09 描き込みと車と街の直し 塊D：色相が h0〜h1（0〜1。h0>h1 なら 0 をまたぐ）で彩度 s0 以上の画素だけ、色相を hue にし、彩度と明るさを掛ける（日よけの赤い縞を緑や紺に）
+                    double h0 = D(step, "h0", 0.95), h1 = D(step, "h1", 0.06), s0 = D(step, "s0", 0.25), nh = D(step, "hue", 0), sm = D(step, "sat", 1), vm = D(step, "val", 1);
+                    var o3 = img.Clone(); int n3 = 0;
+                    for (int y = 0; y < o3.H; y++) for (int x = 0; x < o3.W; x++)
+                    {
+                        var (r, g, b, a) = o3.Get(x, y); if (a == 0) continue;
+                        var (hh, ss, vv) = Hsv.FromRgb(r / 255.0, g / 255.0, b / 255.0);
+                        bool inRange = h0 <= h1 ? (hh >= h0 && hh <= h1) : (hh >= h0 || hh <= h1);
+                        if (!inRange || ss < s0) continue;
+                        var (nr, ng, nb) = Hsv.ToRgb(nh, Math.Min(1, ss * sm), Math.Min(1, vv * vm));
+                        o3.Set(x, y, (int)Math.Round(nr * 255), (int)Math.Round(ng * 255), (int)Math.Round(nb * 255), a); n3++;
+                    }
+                    notes.Add($"色を変えた画素：{n3}");
+                    img = o3;
+                    break;
+                }
                 case "trimKey":
                     img = Detail.TrimKey(img, I(step, "inset", 2), step.TryGetProperty("loose", out var lo) && lo.GetBoolean());
                     break;

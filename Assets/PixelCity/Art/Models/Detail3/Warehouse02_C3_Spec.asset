@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9cabec5cbc2b8645a4400e188363911, type: 3}
+  m_Name: Warehouse02_C3_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.WarehouseSpec
+  width: 3
+  length: 4
+  eaveHeight: 1
+  roofRise: 0.5
+  overhang: 0.0625
+  roofThickness: 0.03125
+  plinth: {x: 0.0625, y: 0.03125}
+  doorSize: {x: 1, y: 0.875}
+  doorOffset: 0.03125
+  doorCenter: 1.5
+  windowSill: 0.6875
+  sideWindows:
+  - 0.75
+  - 1.5
+  - 2.5
+  - 3.25
+  wallMaterial: {fileID: 2100000, guid: 45f1e76f47f4bde40a4e59806b44461e, type: 2}
+  roofMaterial: {fileID: 2100000, guid: b5de4c771098d8640805841cd6a9b4a8, type: 2}
+  doorMaterial: {fileID: 2100000, guid: 9bf1e4c5f8e203d44aba408d9a09fdc2, type: 2}
+  windowMaterial: {fileID: 2100000, guid: f614a96c7cd432c41944ec9f78ba7016, type: 2}
+  trimMaterial: {fileID: 2100000, guid: d54a39f9e713b024aa0a1c5d37c2a83f, type: 2}
+  concreteMaterial: {fileID: 2100000, guid: cf23dd2789b554149865b9f614e929d0, type: 2}

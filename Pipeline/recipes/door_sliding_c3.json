@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 描き込みと車と街の直し 塊D（_c3）。倉庫の大きな引き戸
+  "name": "door_sliding_c3",
+  "description": "倉庫の大きな引き戸",
+  "source": "SourceArt/テクスチャ原案/factory-openings-c3-codex-20261209.png",
+  "kind": "sprite",
+  "expect": { "width": 128, "height": 112 },
+  "steps": [ { "op": "crop", "x": 0.5, "y": 0, "w": 0.5, "h": 0.5 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 128, "dotsY": 112, "colors": 256, "key": "none" } ]
+}

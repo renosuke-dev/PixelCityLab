@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 描き込みと車と街の直し 塊D（_c3）。畑の土（畝と溝）
+  "name": "soil_c3",
+  "description": "畑の土（畝と溝）",
+  "source": "SourceArt/テクスチャ原案/field-soil-c3-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 128, "height": 128 },
+  "steps": [ { "op": "fit", "dots": 128, "colors": 512, "key": "none" } ]
+}

@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 511580e87a9ec8648bd8dea3d0a1aa60, type: 3}
+  m_Name: Shop04_C3_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.CafeSpec
+  width: 4
+  depth: 3
+  floors: 1
+  floorHeight: 1
+  foundationHeight: 0.0625
+  foundationOutset: 0.03125
+  parapetHeight: 0.125
+  parapetThickness: 0.0625
+  copingThickness: 0.0625
+  copingOverhang: 0.03125
+  corniceHeight: 0.0625
+  corniceProjection: 0.03125
+  roofBoxes:
+  - center: {x: -1, y: 0.75}
+    size: {x: 0.375, y: 0.1875, z: 0.25}
+    brick: 0
+    door: 0
+  - center: {x: -0.375, y: 0.75}
+    size: {x: 0.375, y: 0.1875, z: 0.25}
+    brick: 0
+    door: 0
+  - center: {x: 1.125, y: 0.5}
+    size: {x: 0.5, y: 0.25, z: 0.5}
+    brick: 1
+    door: 0
+  windowSize: {x: 0.25, y: 0.375}
+  windowSillHeight: 0.1875
+  shopWindowSize: {x: 1.25, y: 0.75}
+  shopWindowSillHeight: 0.125
+  doorSize: {x: 0.5, y: 0.625}
+  recessDepth: 0.03125
+  sillProjection: 0.046875
+  sillThickness: 0.03125
+  sillExtension: 0.03125
+  shopSill: 0.03125
+  doorStepDepth: 0.125
+  openings:
+  - kind: 0
+    wall: 0
+    floor: 0
+    center: 0.875
+  - kind: 1
+    wall: 0
+    floor: 0
+    center: 2
+  - kind: 0
+    wall: 0
+    floor: 0
+    center: 3.125
+  - kind: 1
+    wall: 1
+    floor: 0
+    center: 2.375
+  - kind: 1
+    wall: 2
+    floor: 0
+    center: 1
+  awningTop: 0.703125
+  awningProjection: 0.25
+  awningDrop: 0.125
+  valanceHeight: 0.0625
+  awnings: []
+  signProjection: 0.03125
+  signs:
+  - wall: 0
+    center: 2
+    size: {x: 2, y: 0.375}
+    bottom: 0.796875
+    onParapet: 1
+  forecourts:
+  - wall: 0
+    depth: 1.75
+    extendStart: 0
+    extendEnd: 0
+    height: 0.03125
+    lines:
+    - 0.25
+    - 0.875
+    - 1.5
+    - 2.5
+    - 3.125
+    - 3.75
+    lineSize: {x: 1.125, y: 0.03125}
+    lineStart: 0.5
+  balconyDepth: 0.25
+  balconySlab: 0.0625
+  balconyWall: {x: 0.25, y: 0.03125}
+  balconies: []
+  roofRailing: 0
+  roofRailingHeight: 0.3125
+  lowerWallHeight: 0.375
+  attachments: []
+  wallMaterial: {fileID: 2100000, guid: d3b8af504622c0a48bbf284049a68630, type: 2}
+  roofMaterial: {fileID: 2100000, guid: ad80a0ccee1bbb747bd941d7d83443b9, type: 2}
+  trimMaterial: {fileID: 2100000, guid: d54a39f9e713b024aa0a1c5d37c2a83f, type: 2}
+  windowMaterial: {fileID: 2100000, guid: 92684f9e8d59c4242874328fb6a21cb3, type: 2}
+  doorMaterial: {fileID: 2100000, guid: 2153979cb5d8cfa4e9b438848fb7b5d7, type: 2}
+  stoneMaterial: {fileID: 2100000, guid: 2434c80a3c4c79b4981d223c7e49edd1, type: 2}
+  shopWindowMaterial: {fileID: 2100000, guid: 109bd895b71653f49bcb98ac872596b0, type: 2}
+  awningMaterial: {fileID: 2100000, guid: 0463edf9a0334d84f8c66eeaabe30647, type: 2}
+  signMaterial: {fileID: 2100000, guid: b88f04ac7b2ee294999bef889d129d52, type: 2}
+  forecourtMaterial: {fileID: 2100000, guid: cf23dd2789b554149865b9f614e929d0, type: 2}
+  lineMaterial: {fileID: 2100000, guid: 19e90a6291dd6624aa663b8ce85259ea, type: 2}
+  balconyMaterial: {fileID: 0}
+  railMaterial: {fileID: 0}
+  lowerWallMaterial: {fileID: 2100000, guid: 9bdd74d520ed7fb4597ce58266a47ca1, type: 2}
+  balconyDoorMaterial: {fileID: 0}
