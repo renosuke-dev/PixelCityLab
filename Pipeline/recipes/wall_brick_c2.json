@@ -1,0 +1,13 @@
+{
+  // 2026-12-08 光の反映と街角の作り込み 塊B。外壁のレンガ（Codexの原案、1個ずつの明暗・色むら・欠け）。1個16×8ドット、横14個、32段（今の wall_brick_02_hi と同じ大きさ）
+  "name": "wall_brick_c2",
+  "description": "外壁のレンガ（街角の作り込み）。1個16×8ドット",
+  "source": "SourceArt/テクスチャ原案/brick-wall-c2-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 224, "height": 256 },
+  "pattern": { "brickW": 16, "brickH": 8, "shift": 8 },
+  "steps": [
+    { "op": "resynth", "brickW": 16, "brickH": 8, "columns": 14, "rows": 32,
+      "rowGap": 50, "colGap": 100, "rowDarkPercent": 22, "colDarkPercent": 20, "colors": 96, "lightMortar": true, "margin": 5 }
+  ]
+}

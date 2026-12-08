@@ -1,0 +1,33 @@
+{
+  // 注文書（2026-12-08、光の反映と街角の作り込み 塊B）。街角の作り込みの試験用の素材（今ある素材は残す。採否は本人）
+  "id": "wall_brick_c2",
+  "date": "2026-12-08",
+  "title": "外壁のレンガ（1個ずつの明暗・色むら・欠け）（街角の作り込み。試験用）",
+  "type": "tile",
+  "target": "wall_brick_c2",
+  "dots": {
+    "width": 224,
+    "height": 256,
+    "perTile": 128
+  },
+  "colors": {
+    "direction": "昼の白い光の下の、素材そのものの色。1個ずつの明暗（上と左の明るい縁、下と右の暗い縁）、色むら、欠け。色の数は絞らない（2026-12-08 本人の決定）"
+  },
+  "rules": [
+    "光と影を描かない（上下の明暗と、1個ずつの縁の線は描いてよい）",
+    "寸法は4ドットの倍数",
+    "1マス128ドット、Point"
+  ],
+  "candidateCount": 1,
+  "generator": "codex",
+  "candidates": [
+    {
+      "id": "A",
+      "note": "Codexの原案 brick-wall-c2-codex-20261208 を整形",
+      "tool": "codex＋Pipeline",
+      "source": "SourceArt/テクスチャ原案/brick-wall-c2-codex-20261208.png",
+      "prompt": "Pipeline/orders/prompts/c2/brick-wall.txt",
+      "recipe": "wall_brick_c2"
+    }
+  ]
+}

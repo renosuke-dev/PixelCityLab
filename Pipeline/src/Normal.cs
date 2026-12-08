@@ -18,10 +18,12 @@ public static class Normal
         public double LumWeight = 0.5;
         /// <summary>G の向き。+1＝画像の上が +G（Unity の既定）。</summary>
         public int GreenSign = 1;
+        /// <summary>2026-12-08 塊B：目地が面より明るい絵（明るい目地）。目地を明るさの最大で探す。</summary>
+        public bool LightMortar;
     }
 
     /// <summary>目地の位置。横目地は全段で同じ行、縦目地は段ごとに探す（画像の明るさがいちばん暗い列）。</summary>
-    public static bool[] BrickMortar(Img img, int bw, int bh, out int rowOffset, out int[] colOffsets)
+    public static bool[] BrickMortar(Img img, int bw, int bh, out int rowOffset, out int[] colOffsets, bool lightMortar = false)
     {
         int w = img.W, h = img.H;
         double[] luma = new double[w * h];
@@ -30,6 +32,7 @@ public static class Normal
             {
                 var (r, g, b, _) = img.Get(x, y);
                 luma[y * w + x] = Img.Luma(r, g, b);
+                if (lightMortar) luma[y * w + x] = 255.0 - luma[y * w + x];
             }
         // 横目地：y % bh がいちばん暗い行
         rowOffset = 0;
@@ -74,7 +77,7 @@ public static class Normal
     {
         int w = img.W, h = img.H;
         // 2026-12-08 重さの対策と作り込みの見本 塊D：幅0なら目地なし（塗り壁など、並びのない絵。明るさの偏りだけを高さにする）
-        var mortar = p.BrickW > 0 ? BrickMortar(img, p.BrickW, p.BrickH, out _, out _) : new bool[w * h];
+        var mortar = p.BrickW > 0 ? BrickMortar(img, p.BrickW, p.BrickH, out _, out _, p.LightMortar) : new bool[w * h];
         // 1個ごと（目地で区切られた連結した面）の平均の明るさ
         var label = new int[w * h];
         var sums = new List<double> { 0 };

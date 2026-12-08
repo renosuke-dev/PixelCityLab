@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊B。基礎と踏み段の切り石（Codexの原案、明るい目地ではない＝暗い目地）。1個32×16ドット、横8、16段（stone_block_02_hi と同じ 256×256）
+  "name": "stone_c2", "description": "基礎の切り石（街角の作り込み）。1個32×16ドット",
+  "source": "SourceArt/テクスチャ原案/foundation-stone-c2-codex-20261208.png", "kind": "tile",
+  "expect": { "width": 256, "height": 256 }, "pattern": { "brickW": 32, "brickH": 16, "shift": 16 },
+  "steps": [ { "op": "resynth", "brickW": 32, "brickH": 16, "columns": 8, "rows": 16, "rowGap": 50, "colGap": 100, "rowDarkPercent": 22, "colDarkPercent": 20, "colors": 96, "margin": 3 } ]
+}

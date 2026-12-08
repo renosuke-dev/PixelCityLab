@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊B。縁石の御影石（Codexの原案）。1個64×32ドット、横4、8段（stone_block_02_hi と同じ 256×256。縁石は地面の作りで、この絵を世界の位置で貼る）
+  "name": "curb_c2", "description": "縁石（街角の作り込み）。1個64×32ドット",
+  "source": "SourceArt/テクスチャ原案/curb-c2-codex-20261208.png", "kind": "tile",
+  "expect": { "width": 256, "height": 256 }, "pattern": { "brickW": 64, "brickH": 32, "shift": 32 },
+  "steps": [ { "op": "resynth", "brickW": 64, "brickH": 32, "columns": 4, "rows": 8, "rowGap": 100, "colGap": 200, "rowDarkPercent": 22, "colDarkPercent": 20, "colors": 80, "margin": 4 } ]
+}

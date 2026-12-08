@@ -14,6 +14,70 @@ public static class Detail
     static void Fill(Img img, int x0, int y0, int x1, int y1, string hex) { for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) Put(img, x, y, hex); }
 
     /// <summary>画像の一部を切り出す。x・y・w・h は画像の幅・高さに対する割合（0〜1。左上から）。</summary>
+    /// <summary>2026-12-08 光の反映と街角の作り込み 塊B：マゼンタの余白を除いた、部品の外枠で切り出す（inset 画素だけ内へ）。</summary>
+    /// <summary>
+    /// 2026-12-08 塊C：マゼンタの上に並べた部品（車の横・上・前・後ろの図）のうち、index 番目を切り出す。
+    /// 部品＝マゼンタでない画素のつながり（4画素ごとの升で調べる。面積が画像の0.5%より小さい物は除く）。並べる順：上の段から、同じ段（中心の高さの差が画像の高さの8%以内）は左から。
+    /// </summary>
+    public static Img PickPart(Img src, int index, out string note)
+    {
+        int bs = 4, gw = (src.W + bs - 1) / bs, gh = (src.H + bs - 1) / bs;
+        var on = new bool[gw * gh];
+        for (int gy = 0; gy < gh; gy++) for (int gx = 0; gx < gw; gx++)
+        {
+            int n = 0, k = 0;
+            for (int y = gy * bs; y < Math.Min(src.H, gy * bs + bs); y++) for (int x = gx * bs; x < Math.Min(src.W, gx * bs + bs); x++) { var (r, g, b, a) = src.Get(x, y); n++; if (!(r > 180 && b > 180 && g < 100) && a >= 128) k++; }
+            on[gy * gw + gx] = k * 2 > n;
+        }
+        var label = new int[gw * gh]; for (int i = 0; i < label.Length; i++) label[i] = -1;
+        var parts = new List<(int x0, int y0, int x1, int y1, int area)>();
+        for (int s = 0; s < on.Length; s++)
+        {
+            if (!on[s] || label[s] >= 0) continue;
+            int id = parts.Count; var st = new Stack<int>(); st.Push(s); label[s] = id;
+            int x0 = int.MaxValue, y0 = int.MaxValue, x1 = -1, y1 = -1, area = 0;
+            while (st.Count > 0)
+            {
+                int c = st.Pop(); int cx = c % gw, cy = c / gw; area++;
+                x0 = Math.Min(x0, cx); y0 = Math.Min(y0, cy); x1 = Math.Max(x1, cx); y1 = Math.Max(y1, cy);
+                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                {
+                    int nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+                    int ni = ny * gw + nx; if (on[ni] && label[ni] < 0) { label[ni] = id; st.Push(ni); }
+                }
+            }
+            parts.Add((x0, y0, x1, y1, area));
+        }
+        var big = parts.Where(p => p.area > gw * gh * 0.005).ToList();
+        double rowTol = gh * 0.08;
+        big.Sort((a, b) => { double ca = (a.y0 + a.y1) * 0.5, cb = (b.y0 + b.y1) * 0.5; if (Math.Abs(ca - cb) > rowTol) return ca.CompareTo(cb); return a.x0.CompareTo(b.x0); });
+        note = $"部品 {big.Count}：" + string.Join("、", big.Select(p => $"({p.x0 * bs},{p.y0 * bs})-({p.x1 * bs + bs},{p.y1 * bs + bs})"));
+        if (index >= big.Count) throw new InvalidDataException($"部品 {index} がありません（{big.Count}）");
+        var q = big[index];
+        int X0 = q.x0 * bs, Y0 = q.y0 * bs, X1 = Math.Min(src.W, q.x1 * bs + bs), Y1 = Math.Min(src.H, q.y1 * bs + bs);
+        var o = new Img(X1 - X0, Y1 - Y0);
+        for (int y = 0; y < o.H; y++) for (int x = 0; x < o.W; x++) { var (r, g, b, a) = src.Get(X0 + x, Y0 + y); o.Set(x, y, r, g, b, a); }
+        return TrimKey(o, 0);
+    }
+
+    public static Img TrimKey(Img src, int inset)
+    {
+        int x0 = src.W, y0 = src.H, x1 = -1, y1 = -1;
+        for (int y = 0; y < src.H; y++)
+            for (int x = 0; x < src.W; x++)
+            {
+                var (r, g, b, a) = src.Get(x, y);
+                bool key = r > 180 && b > 180 && g < 100;
+                if (key || a < 128) continue;
+                if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y;
+            }
+        if (x1 < 0) return src;
+        x0 += inset; y0 += inset; x1 -= inset; y1 -= inset;
+        var o = new Img(x1 - x0 + 1, y1 - y0 + 1);
+        for (int y = 0; y < o.H; y++) for (int x = 0; x < o.W; x++) { var (r, g, b, a) = src.Get(x0 + x, y0 + y); o.Set(x, y, r, g, b, a); }
+        return o;
+    }
+
     public static Img Crop(Img src, double fx, double fy, double fw, double fh)
     {
         int x0 = (int)Math.Round(src.W * fx), y0 = (int)Math.Round(src.H * fy), w = (int)Math.Round(src.W * fw), h = (int)Math.Round(src.H * fh);

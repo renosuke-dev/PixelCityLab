@@ -24,7 +24,8 @@ namespace PixelCity.EditorTools
     {
         public const string WindowRoot = "窓の明かり", SmokeRoot = "煙突の煙";
         const int Seed = 20261208;
-        static readonly string[] WindowMaterials = { "M_Window", "M_WindowModern", "M_WindowModernLarge", "M_WindowModernStrip", "M_WindowFactory", "M_ShopWindow", "M_ShopWindow02", "M_DoorBalcony", "M_DoorGlass", "M_DoorAuto" };
+        static readonly string[] WindowMaterials = { "M_Window", "M_WindowModern", "M_WindowModernLarge", "M_WindowModernStrip", "M_WindowFactory", "M_ShopWindow", "M_ShopWindow02", "M_DoorBalcony", "M_DoorGlass", "M_DoorAuto",
+            "M_C2_Window", "M_C2_ShopWindow", "M_C2_ShopDoor" }; // 2026-12-08 街角の作り込み（試験用）の窓
         /// <summary>発光の色（窓の発光の絵の色に掛ける。HDR）。強すぎると色調整のあとで白くなる（記録あり）。</summary>
         public static readonly Color GlowIntensity = new Color(1.5f, 1.5f, 1.5f);
         public static readonly Color32 GlowColor = new Color32(255, 186, 104, 255);
@@ -59,8 +60,12 @@ namespace PixelCity.EditorTools
         /// <summary>窓の明かりの、点く順の組の数（2026-12-08 光の反映 塊A-3。夕方から夜にかけて、組の番号の順に点く。朝は逆の順に消える）。</summary>
         public const int WindowGroups = 8;
 
-        public static string BuildWindowLights(TownLayoutBase L)
+        public static string BuildWindowLights(TownLayoutBase L) => BuildWindowLights(L, null);
+
+        /// <summary>prefix：メッシュのアセットの名前の頭（null なら街の Prefix）。試験用のシーンで、標準の街のアセットを上書きしないため（2026-12-08 塊B）。</summary>
+        public static string BuildWindowLights(TownLayoutBase L, string prefix)
         {
+            prefix ??= L.Prefix;
             var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
             var buildings = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "建物");
             if (buildings == null) return "建物がありません";
@@ -111,13 +116,13 @@ namespace PixelCity.EditorTools
                 }
             }
             // 組ごとのメッシュは、1つのアセット（WindowLights_Mesh.asset）の中に入れる（組 0 が本体、ほかは中の物）
-            string path = $"{PixelAssetUtil.ModelFolder}/{L.Prefix}WindowLights_Mesh.asset";
+            string path = $"{PixelAssetUtil.ModelFolder}/{prefix}WindowLights_Mesh.asset";
             var existing = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().ToList();
             var meshes = new Mesh[WindowGroups]; var mats0 = new Material[WindowGroups][];
             for (int g = 0; g < WindowGroups; g++)
             {
                 var keys = subs[g].Keys.Where(k => subs[g][k].Count > 0).OrderBy(k => k.name).ToList();
-                string mname = g == 0 ? L.Prefix + "WindowLights_Mesh" : $"{L.Prefix}WindowLights_{g:00}";
+                string mname = g == 0 ? prefix + "WindowLights_Mesh" : $"{prefix}WindowLights_{g:00}";
                 var outMesh = new Mesh { name = mname, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
                 outMesh.SetVertices(verts[g]); outMesh.SetNormals(norms[g]); outMesh.SetUVs(0, uvs[g]);
                 outMesh.subMeshCount = keys.Count;

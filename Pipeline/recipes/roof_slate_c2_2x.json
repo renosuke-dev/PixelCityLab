@@ -1,0 +1,13 @@
+{
+  // 2026-12-08 塊B。同じ原案の、細かさ2倍（1マス256ドット）。1枚64×32ドット、横8枚、16段
+  "name": "roof_slate_c2_2x",
+  "description": "屋根のスレート瓦（街角の作り込み、細かさ2倍）。1枚64×32ドット",
+  "source": "SourceArt/テクスチャ原案/roof-slate-c2-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 512, "height": 512 },
+  "pattern": { "brickW": 64, "brickH": 32, "shift": 32 },
+  "steps": [
+    { "op": "resynth", "brickW": 64, "brickH": 32, "columns": 8, "rows": 16,
+      "rowGap": 50, "colGap": 100, "rowDarkPercent": 22, "colDarkPercent": 20, "colors": 128, "margin": 3 }
+  ]
+}

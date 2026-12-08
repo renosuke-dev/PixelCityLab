@@ -8,7 +8,8 @@ public static class Inspect
 {
     public const int DotsPerTile = 128;
     /// <summary>色数の上限（合否）。仕様は「12〜24色ほど。色数では縛らない」なので、減色されていない（ぼかしやグラデーションが残る）ことだけを落とす。</summary>
-    public const int MaxColors = 64;
+    /// 2026-12-08（光の反映と街角の作り込み）：絵柄仕様の第4版「色の数は絞らない」に合わせ、64 → 256 にした（減色の処理を通っていない絵を落とすことは変えない）。
+    public const int MaxColors = 256;
     /// <summary>繰り返す絵：左半分と右半分の明るさの差（平均の明るさに対する割合）がこれを超えたら警告。</summary>
     public const double SideBiasWarn = 0.06;
     /// <summary>部品の絵：横方向の明るさの変化の偏り（−1〜1。0＝偏りなし）がこれを超えたら警告。</summary>

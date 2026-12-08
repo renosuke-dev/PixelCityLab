@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊B。カフェのガラスの入ったドア（Codexの原案）。32×64ドット
+  "name": "door_shop_c2", "description": "カフェのドア（街角の作り込み）。32×64ドット",
+  "source": "SourceArt/テクスチャ原案/shop-door-c2-codex-20261208.png", "kind": "sprite",
+  "expect": { "width": 32, "height": 64 },
+  "steps": [ { "op": "trimKey", "inset": 2 }, { "op": "fit", "dots": 32, "dotsY": 64, "colors": 64, "key": "none" } ]
+}

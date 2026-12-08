@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊B。テーブル・椅子・ベンチの木の板（Codexの原案）。128×128ドット
+  "name": "wood_plank_c2", "description": "木の板（街角の作り込み）。128×128ドット",
+  "source": "SourceArt/テクスチャ原案/wood-plank-c2-codex-20261208.png", "kind": "tile",
+  "expect": { "width": 128, "height": 128 },
+  "steps": [ { "op": "fit", "dots": 128, "colors": 64, "key": "none" } ]
+}

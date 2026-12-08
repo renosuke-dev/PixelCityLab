@@ -1,0 +1,13 @@
+{
+  // 2026-12-08 光の反映と街角の作り込み 塊B。屋根のスレート瓦（Codexの原案、1枚ごとの色・細い段の線）。1枚32×16ドット、横8枚、16段（今の roof_tile_02_hi と同じ大きさ・段16ドット）
+  "name": "roof_slate_c2",
+  "description": "屋根のスレート瓦（街角の作り込み）。1枚32×16ドット",
+  "source": "SourceArt/テクスチャ原案/roof-slate-c2-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 256, "height": 256 },
+  "pattern": { "brickW": 32, "brickH": 16, "shift": 16 },
+  "steps": [
+    { "op": "resynth", "brickW": 32, "brickH": 16, "columns": 8, "rows": 16,
+      "rowGap": 50, "colGap": 100, "rowDarkPercent": 22, "colDarkPercent": 20, "colors": 96, "margin": 3 }
+  ]
+}

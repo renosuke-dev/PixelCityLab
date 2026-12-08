@@ -1,0 +1,12 @@
+{
+  // 2026-12-08 塊B。住宅の窓（Codexの原案：細い明るい枠、空の映り込み）。マゼンタの余白を除いて、32×48ドットに読み取る
+  "name": "window_c2",
+  "description": "住宅の窓（街角の作り込み）。32×48ドット",
+  "source": "SourceArt/テクスチャ原案/window-c2-codex-20261208.png",
+  "kind": "sprite",
+  "expect": { "width": 32, "height": 48 },
+  "steps": [
+    { "op": "trimKey", "inset": 2 },
+    { "op": "fit", "dots": 32, "dotsY": 48, "colors": 64, "key": "none" }
+  ]
+}

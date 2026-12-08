@@ -117,6 +117,12 @@ public static class Ops
         public int RowGap, ColGap;
         public double RowDarkPercent = 15, ColDarkPercent = 12;
         public int Colors = 16;
+        /// <summary>2026-12-08 塊B：目地が面より明るい絵（明るい目地のレンガ・石）。線を明るさの最大で探す。</summary>
+        public bool LightMortar;
+        /// <summary>1個を読み取るとき、線から内側へ除く画素（今までは 3）。目地の太い原案では大きくする。</summary>
+        public int Margin = 3;
+        /// <summary>段ごとのずれ（null＝1個の幅の半分。0＝格子）。</summary>
+        public int? Shift;
     }
 
     public sealed class ResynthInfo
@@ -136,6 +142,8 @@ public static class Ops
         info = new ResynthInfo();
         var lum = new double[W * H];
         for (int i = 0; i < lum.Length; i++) lum[i] = (src.P[i * 4] + src.P[i * 4 + 1] + src.P[i * 4 + 2]) / 3.0;
+        if (p.LightMortar) for (int i = 0; i < lum.Length; i++) lum[i] = 255.0 - lum[i];
+        int mg = p.Margin;
 
         var rp = new double[H];
         for (int y = 0; y < H; y++)
@@ -163,19 +171,23 @@ public static class Ops
             for (int x = 0; x < W; x++) band[x] /= Math.Max(1, bb - ba);
             var vm = Minima(band, p.ColGap, Percentile(band, p.ColDarkPercent));
             var xs = new List<int>(vm) { vm[0] + W };
+            // 2026-12-08 塊B：画像の端をまたぐ所で、同じ縦目地を2回拾った、幅の狭すぎる個を除く
+            var widths = new List<int>(); for (int j = 0; j < vm.Count; j++) widths.Add(xs[j + 1] - xs[j]);
+            var sortedW = widths.OrderBy(v => v).ToList(); int medW = sortedW[sortedW.Count / 2];
             var cells = new List<double[,,]>();
             for (int j = 0; j < vm.Count; j++)
             {
                 int x0 = xs[j], w = xs[j + 1] - xs[j];
+                if (w < medW * 0.6) continue;
                 var cell = new double[p.BrickH - 1, p.BrickW - 1, 3];
                 for (int sy = 0; sy < p.BrickH - 1; sy++)
                 {
-                    int ya = (int)(y0 + 3 + (h - 6) * sy / (double)(p.BrickH - 1)) + 1;
-                    int yb = (int)(y0 + 3 + (h - 6) * (sy + 1) / (double)(p.BrickH - 1));
+                    int ya = (int)(y0 + mg + (h - 2 * mg) * sy / (double)(p.BrickH - 1)) + 1;
+                    int yb = (int)(y0 + mg + (h - 2 * mg) * (sy + 1) / (double)(p.BrickH - 1));
                     for (int sx = 0; sx < p.BrickW - 1; sx++)
                     {
-                        int xa = (int)(x0 + 3 + (w - 6) * sx / (double)(p.BrickW - 1)) + 1;
-                        int xb = (int)(x0 + 3 + (w - 6) * (sx + 1) / (double)(p.BrickW - 1));
+                        int xa = (int)(x0 + mg + (w - 2 * mg) * sx / (double)(p.BrickW - 1)) + 1;
+                        int xb = (int)(x0 + mg + (w - 2 * mg) * (sx + 1) / (double)(p.BrickW - 1));
                         var med = MedianRect(src, xa, Math.Max(xb, xa + 1), ya, Math.Max(yb, ya + 1));
                         for (int c = 0; c < 3; c++) cell[sy, sx, c] = med[c];
                     }
@@ -215,7 +227,7 @@ public static class Ops
         for (int k = 0; k < nr; k++)
         {
             var rowCells = data[k % data.Count];
-            int shift = k % 2 == 0 ? 0 : p.BrickW / 2;
+            int shift = k % 2 == 0 ? 0 : (p.Shift ?? p.BrickW / 2);
             for (int j = 0; j < p.Columns; j++)
             {
                 var cell = rowCells[j % rowCells.Count];

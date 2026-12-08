@@ -277,7 +277,7 @@ namespace PixelCity.EditorTools
         // ---- ② 面の縁の線 ----
         struct Tri { public int sub; public Vector3 a, b, c, n; }
 
-        internal static (Mesh mesh, Material[] materials) EdgeLines(Mesh src, Vector3[] avgs, Color32[] pal, string variant, out int count, float width = Dot)
+        public static (Mesh mesh, Material[] materials) EdgeLines(Mesh src, Vector3[] avgs, Color32[] pal, string variant, out int count, float width = Dot)
         {
             count = 0;
             var v = src.vertices;
@@ -350,7 +350,8 @@ namespace PixelCity.EditorTools
                 int sub = i / 2; bool light = i % 2 == 1;
                 var avg = sub < avgs.Length ? avgs[sub] : Vector3.one * 128f;
                 var target = light ? Vector3.Lerp(avg, new Vector3(255f, 248f, 235f), 0.4f) : avg * 0.4f;
-                mats[k] = LineMaterial(Nearest(pal, target), variant);
+                // 2026-12-08 光の反映と街角の作り込み 塊B：色の表なし（pal＝null）なら、求めた色のまま
+                mats[k] = LineMaterial(pal != null ? Nearest(pal, target) : new Color32((byte)Mathf.Clamp(target.x, 0f, 255f), (byte)Mathf.Clamp(target.y, 0f, 255f), (byte)Mathf.Clamp(target.z, 0f, 255f), 255), variant);
             }
             mesh.RecalculateBounds();
             return (mesh, mats);

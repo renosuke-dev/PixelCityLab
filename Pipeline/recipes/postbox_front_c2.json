@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊B。郵便ポストの正面（Codexの原案）。原案は 32×56 の注文。角形のポストの正面（24×40ドット＝0.19×0.31マス）に合わせて読み取る
+  "name": "postbox_front_c2", "description": "郵便ポストの正面（街角の作り込み）。24×40ドット",
+  "source": "SourceArt/テクスチャ原案/postbox-c2-codex-20261208.png", "kind": "sprite",
+  "expect": { "width": 24, "height": 40 },
+  "steps": [ { "op": "trimKey", "inset": 2 }, { "op": "fit", "dots": 24, "dotsY": 40, "colors": 48, "key": "none" } ]
+}

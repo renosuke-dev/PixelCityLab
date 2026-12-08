@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊B。カフェの店の窓（Codexの原案：深緑の木の枠、空の映り込み、店の中）。96×64ドット
+  "name": "window_shop_c2", "description": "カフェの店の窓（街角の作り込み）。96×64ドット",
+  "source": "SourceArt/テクスチャ原案/shop-window-c2-codex-20261208.png", "kind": "sprite",
+  "expect": { "width": 96, "height": 64 },
+  "steps": [ { "op": "trimKey", "inset": 2 }, { "op": "fit", "dots": 96, "dotsY": 64, "colors": 80, "key": "none" } ]
+}

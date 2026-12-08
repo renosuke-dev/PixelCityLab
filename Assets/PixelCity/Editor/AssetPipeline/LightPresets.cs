@@ -64,6 +64,7 @@ namespace PixelCity.EditorTools
             public Color color, sky, equator, ground;
             public AmbientMode ambientMode;
             public Material lamp; public Color lampEmission; // 2026-12-07 建物と設備：街灯の灯具の発光（昼は消す）
+            public Material lamp2; public Color lamp2Emission; // 2026-12-08 塊B：作り込みの見本の街灯の灯具（M_LampGlowD）。同じく昼は消す
             public GameObject windowLights; public bool windowLightsActive; // 2026-12-08 まとめ作業 塊D：夜の窓の明かり（夜だけ表示）
             public bool[] windowGroupsActive; // 2026-12-08 光の反映 塊A：窓の明かりの、点く順の組（子）
             public float shadowStrength;
@@ -84,6 +85,7 @@ namespace PixelCity.EditorTools
             var sun = FindSun();
             if (sun == null) throw new InvalidOperationException("シーンに太陽（Directional Light）がありません");
             var lampMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/PixelCity/Materials/" + StreetPropsBuilder.LampGlowMaterial + ".mat");
+            var lamp2Mat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/PixelCity/Materials/M_LampGlowD.mat");
             return new Saved
             {
                 sun = sun,
@@ -97,6 +99,7 @@ namespace PixelCity.EditorTools
                 ground = RenderSettings.ambientGroundColor,
                 ambientMode = RenderSettings.ambientMode,
                 lamp = lampMat, lampEmission = lampMat != null ? lampMat.GetColor("_EmissionColor") : Color.black,
+                lamp2 = lamp2Mat, lamp2Emission = lamp2Mat != null ? lamp2Mat.GetColor("_EmissionColor") : Color.black,
                 windowLights = WindowLights(), windowLightsActive = WindowLights() != null && WindowLights().activeSelf,
                 windowGroupsActive = WindowLights() == null ? null : Enumerable.Range(0, WindowLights().transform.childCount).Select(i => WindowLights().transform.GetChild(i).gameObject.activeSelf).ToArray(),
                 shadowStrength = sun.shadowStrength,
@@ -116,6 +119,7 @@ namespace PixelCity.EditorTools
             RenderSettings.ambientEquatorColor = s.equator;
             RenderSettings.ambientGroundColor = s.ground;
             if (s.lamp != null) s.lamp.SetColor("_EmissionColor", s.lampEmission);
+            if (s.lamp2 != null) s.lamp2.SetColor("_EmissionColor", s.lamp2Emission);
             if (s.windowLights != null)
             {
                 s.windowLights.SetActive(s.windowLightsActive);
@@ -160,6 +164,7 @@ namespace PixelCity.EditorTools
             var mark = TownSunLight.Find(); if (mark != null) mark.Refresh();
             Set(saved.sun, s.sunEuler, s.kelvin, s.intensity, s.sky, s.equator, s.ground);
             if (saved.lamp != null) saved.lamp.SetColor("_EmissionColor", saved.lampEmission * s.lamps);
+            if (saved.lamp2 != null) saved.lamp2.SetColor("_EmissionColor", saved.lamp2Emission * s.lamps);
             if (saved.windowLights != null) TownSun.ApplyWindows(saved.windowLights, s.windows);
             if (Mathf.Abs(s.exposureDelta) > 1e-5f)
                 saved.exposure = SceneShot.OverrideProfile(p =>

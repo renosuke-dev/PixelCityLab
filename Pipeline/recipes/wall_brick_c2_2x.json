@@ -1,0 +1,13 @@
+{
+  // 2026-12-08 塊B。同じ原案の、細かさ2倍（1マス256ドット）。1個32×16ドット、横14個、32段
+  "name": "wall_brick_c2_2x",
+  "description": "外壁のレンガ（街角の作り込み、細かさ2倍）。1個32×16ドット",
+  "source": "SourceArt/テクスチャ原案/brick-wall-c2-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 448, "height": 512 },
+  "pattern": { "brickW": 32, "brickH": 16, "shift": 16 },
+  "steps": [
+    { "op": "resynth", "brickW": 32, "brickH": 16, "columns": 14, "rows": 32,
+      "rowGap": 50, "colGap": 100, "rowDarkPercent": 22, "colDarkPercent": 20, "colors": 128, "lightMortar": true, "margin": 5 }
+  ]
+}

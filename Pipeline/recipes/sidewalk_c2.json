@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊B。歩道のれんがの舗装（Codexの原案、明るい目地）。1個16×8ドット、横16、32段（ground_sidewalk_02_hi と同じ 256×256）
+  "name": "sidewalk_c2", "description": "歩道（街角の作り込み）。1個16×8ドット",
+  "source": "SourceArt/テクスチャ原案/sidewalk-c2-codex-20261208.png", "kind": "tile",
+  "expect": { "width": 256, "height": 256 }, "pattern": { "brickW": 16, "brickH": 8, "shift": 8 },
+  "steps": [ { "op": "resynth", "brickW": 16, "brickH": 8, "columns": 16, "rows": 32, "rowGap": 50, "colGap": 100, "rowDarkPercent": 22, "colDarkPercent": 20, "colors": 96, "lightMortar": true, "margin": 4 } ]
+}

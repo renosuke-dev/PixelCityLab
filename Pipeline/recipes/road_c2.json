@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊B。車道のアスファルト（Codexの原案）。256ドットに読み取り、2×2に並べて 512×512（ground_road_02_fine と同じ大きさ）
+  "name": "road_c2", "description": "車道（街角の作り込み）。512×512",
+  "source": "SourceArt/テクスチャ原案/road-c2-codex-20261208.png", "kind": "tile",
+  "expect": { "width": 512, "height": 512 },
+  "steps": [ { "op": "fit", "dots": 256, "colors": 48, "key": "none" }, { "op": "tile", "nx": 2, "ny": 2 } ]
+}

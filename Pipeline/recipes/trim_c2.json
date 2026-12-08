@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊B。窓台・破風板・軒・笠石の、明るいクリーム色の縁取り（Codexの原案）。128×128ドット
+  "name": "trim_c2", "description": "縁取りの石・漆喰（街角の作り込み）。128×128ドット",
+  "source": "SourceArt/テクスチャ原案/trim-stone-c2-codex-20261208.png", "kind": "tile",
+  "expect": { "width": 128, "height": 128 },
+  "steps": [ { "op": "fit", "dots": 128, "colors": 64, "key": "none" } ]
+}

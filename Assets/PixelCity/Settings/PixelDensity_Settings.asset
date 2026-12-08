@@ -16,3 +16,7 @@ MonoBehaviour:
   textures:
   - texture: {fileID: 2800000, guid: 1f4dc56c799c1b24ea5368201575a0d7, type: 3}
     dotsPerUnit: 64
+  - texture: {fileID: 2800000, guid: 3f58a1259dd403b4384c3f7ec6a6adc2, type: 3}
+    dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: 18af1bd6308198e44ab15aba1f5690c6, type: 3}
+    dotsPerUnit: 256

@@ -58,7 +58,7 @@ public static class Program
                 {
                     // normal 色の絵 出力 幅 高さ：レンガの並びの絵からノーマルマップを作る
                     var color = Img.Load(args[1]);
-                    Normal.FromBrick(color, new Normal.Params { BrickW = int.Parse(args[3]), BrickH = int.Parse(args[4]) }).Save(args[2]);
+                    Normal.FromBrick(color, new Normal.Params { BrickW = int.Parse(args[3]), BrickH = int.Parse(args[4]), LightMortar = args.Length > 5 && args[5] == "light" }).Save(args[2]);
                     return 0;
                 }
                 case "normal-fit":

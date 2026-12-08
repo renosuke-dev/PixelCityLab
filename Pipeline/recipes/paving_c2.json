@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊B。テラスと広場の敷石（Codexの原案）。1個16×8ドット、横8、16段（paving_stone_01 と同じ 128×128）
+  "name": "paving_c2", "description": "テラスの敷石（街角の作り込み）。1個16×8ドット",
+  "source": "SourceArt/テクスチャ原案/terrace-paving-c2-codex-20261208.png", "kind": "tile",
+  "expect": { "width": 128, "height": 128 }, "pattern": { "brickW": 16, "brickH": 8, "shift": 8 },
+  "steps": [ { "op": "resynth", "brickW": 16, "brickH": 8, "columns": 8, "rows": 16, "rowGap": 50, "colGap": 100, "rowDarkPercent": 22, "colDarkPercent": 20, "colors": 80, "margin": 3 } ]
+}

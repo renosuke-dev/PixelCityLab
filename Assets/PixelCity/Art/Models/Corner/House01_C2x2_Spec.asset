@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a2141828d8221a41a97aec8f42349e9, type: 3}
+  m_Name: House01_C2x2_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.HouseSpec
+  width: 2
+  depth: 2
+  floors: 2
+  floorHeight: 0.75
+  foundationHeight: 0.125
+  foundationOutset: 0.03125
+  roofShape: 0
+  roofRise: 0.75
+  eaveOverhang: 0.1875
+  vergeOverhang: 0.1875
+  roofThickness: 0.0625
+  tileCourse: 0.125
+  tileLift: 0.0078125
+  tileNormalToRoof: 1
+  tileThickness: 0.015625
+  tileOverhang: 0.015625
+  ridgeTileLength: 0.125
+  ridgeTileWidth: 0.1875
+  ridgeTileHeight: 0.0625
+  ridgeTileLift: 0.015625
+  chimney: 1
+  chimneyPosition: {x: 0.5, y: 0.375}
+  chimneySize: 0.25
+  chimneyAboveRidge: 0.25
+  flueSize: 0.15625
+  flueDepth: 0.25
+  flueRimDepth: 0.03125
+  windowSize: {x: 0.25, y: 0.375}
+  windowSillHeight: 0.1875
+  doorSize: {x: 0.25, y: 0.5}
+  recessDepth: 0.03125
+  sillProjection: 0.046875
+  sillThickness: 0.03125
+  sillExtension: 0.03125
+  doorStepDepth: 0.125
+  doorStepCount: 2
+  openings:
+  - kind: 1
+    wall: 0
+    floor: 0
+    center: 0.5
+  - kind: 0
+    wall: 0
+    floor: 0
+    center: 1.5
+  - kind: 0
+    wall: 0
+    floor: 1
+    center: 0.5
+  - kind: 0
+    wall: 0
+    floor: 1
+    center: 1.5
+  - kind: 0
+    wall: 1
+    floor: 0
+    center: 1
+  - kind: 0
+    wall: 1
+    floor: 1
+    center: 1
+  - kind: 0
+    wall: 2
+    floor: 0
+    center: 0.5
+  - kind: 0
+    wall: 2
+    floor: 0
+    center: 1.5
+  - kind: 0
+    wall: 2
+    floor: 1
+    center: 0.5
+  - kind: 0
+    wall: 2
+    floor: 1
+    center: 1.5
+  - kind: 0
+    wall: 3
+    floor: 0
+    center: 1
+  - kind: 0
+    wall: 3
+    floor: 1
+    center: 1
+  wing: 0
+  wingCenterX: 0.6875
+  wingWidth: 1.25
+  wingLength: 1
+  wingOpenings: []
+  chimneyMaterial: {fileID: 0}
+  wallMaterial: {fileID: 2100000, guid: 2be7a7885451ba24084d8e51bfc26ed2, type: 2}
+  roofMaterial: {fileID: 2100000, guid: 3f76ad77ae009da4d91f1ccfb5c4cdff, type: 2}
+  trimMaterial: {fileID: 2100000, guid: 790fca156cae7fb4e9478c2b8cb49b84, type: 2}
+  windowMaterial: {fileID: 2100000, guid: b4eaf26598e300647bed2bbe0918de22, type: 2}
+  doorMaterial: {fileID: 2100000, guid: 131653cbc62c6574f9a2d7ddf1a7223e, type: 2}
+  stoneMaterial: {fileID: 2100000, guid: b34f5dcd7c0770840969105f14b8064c, type: 2}
+  flueMaterial: {fileID: 2100000, guid: 1156d03d8163a004280dcd2cdd7d1b08, type: 2}
+  flueDeepMaterial: {fileID: 2100000, guid: ab884d518b732fa4f9a12866c7bfb786, type: 2}

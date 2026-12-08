@@ -84,6 +84,9 @@ public sealed class Recipe
                         RowDarkPercent = D(step, "rowDarkPercent", 15),
                         ColDarkPercent = D(step, "colDarkPercent", 12),
                         Colors = I(step, "colors", 16),
+                        LightMortar = step.TryGetProperty("lightMortar", out var lm) && lm.GetBoolean(),
+                        Margin = I(step, "margin", 3),
+                        Shift = step.TryGetProperty("shift", out var sh) ? sh.GetInt32() : null,
                     };
                     img = Ops.Resynth(img, p, out var info);
                     notes.Add($"組み直し：見つけた段 {info.RowsFound}、段ごとの個数 {string.Join(",", info.CellsPerRow.Distinct())}、目地の色 ({info.Mortar.r},{info.Mortar.g},{info.Mortar.b})");
@@ -204,6 +207,20 @@ public sealed class Recipe
                 // 2026-12-08 重さの対策と作り込みの見本 塊D（Detail.cs）
                 case "crop":
                     img = Detail.Crop(img, D(step, "x", 0), D(step, "y", 0), D(step, "w", 1), D(step, "h", 1));
+                    break;
+                case "tile":
+                {
+                    int nx = I(step, "nx", 2), ny = I(step, "ny", 2);
+                    var t = new Img(img.W * nx, img.H * ny);
+                    for (int y = 0; y < t.H; y++) for (int x = 0; x < t.W; x++) { var (r, g, b, a) = img.Get(x % img.W, y % img.H); t.Set(x, y, r, g, b, a); }
+                    img = t;
+                    break;
+                }
+                case "pickPart":
+                    img = Detail.PickPart(img, I(step, "index"), out var pnote); notes.Add(pnote);
+                    break;
+                case "trimKey":
+                    img = Detail.TrimKey(img, I(step, "inset", 2));
                     break;
                 case "verticalShade":
                     img = Detail.VerticalShade(img, step.GetProperty("stops").EnumerateArray()

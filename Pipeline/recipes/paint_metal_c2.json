@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊B。塗装した金属（Codexの原案、明るい灰色。色はマテリアルで掛ける）。64×64ドット
+  "name": "paint_metal_c2", "description": "塗装した金属（街角の作り込み）。64×64ドット",
+  "source": "SourceArt/テクスチャ原案/metal-paint-c2-codex-20261208.png", "kind": "tile",
+  "expect": { "width": 64, "height": 64 },
+  "steps": [ { "op": "fit", "dots": 64, "colors": 40, "key": "none" } ]
+}
