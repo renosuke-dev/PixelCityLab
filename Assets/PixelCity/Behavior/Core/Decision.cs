@@ -29,6 +29,8 @@ namespace PixelCity.Behavior
         public string UnavailableReason;
         /// <summary>選べない理由が「営業時間の外」か。E3 の印に使う。</summary>
         public bool ClosedByHours;
+        /// <summary>いつもの行き先が閉まっていて、別の行き先にした（理由。なければ null）。E3 の印（2026-12-08 塊E）。</summary>
+        public string ClosedRedirect;
 
         public Candidate(ActionDef action, Place target)
         {

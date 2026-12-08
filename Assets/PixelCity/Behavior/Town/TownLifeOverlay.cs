@@ -33,6 +33,11 @@ namespace PixelCity.Behavior
                 case ActionKind.EatOut: return "外食";
                 case ActionKind.Work: return "仕事";
                 case ActionKind.Rest: return "休憩";
+                case ActionKind.School: return "学校";
+                case ActionKind.Shop: return "買物";
+                case ActionKind.Park: return "公園";
+                case ActionKind.Cafe: return "喫茶";
+                case ActionKind.Meet: return "会う";
                 default: return "散歩";
             }
         }
@@ -45,6 +50,11 @@ namespace PixelCity.Behavior
                 case ActionKind.EatHome: case ActionKind.EatOut: return new Color(0.85f, 0.5f, 0.2f);
                 case ActionKind.Work: return new Color(0.3f, 0.5f, 0.75f);
                 case ActionKind.Rest: return new Color(0.45f, 0.6f, 0.4f);
+                case ActionKind.School: return new Color(0.4f, 0.55f, 0.75f);
+                case ActionKind.Shop: return new Color(0.8f, 0.4f, 0.55f);
+                case ActionKind.Park: return new Color(0.35f, 0.65f, 0.35f);
+                case ActionKind.Cafe: return new Color(0.65f, 0.5f, 0.35f);
+                case ActionKind.Meet: return new Color(0.85f, 0.6f, 0.75f);
                 default: return new Color(0.6f, 0.45f, 0.65f);
             }
         }
@@ -52,8 +62,12 @@ namespace PixelCity.Behavior
         public static string ShortLabel(Resident r)
         {
             if (r.Action == null) return "…";
+            if (r.Bus == BusPhase.Waiting) return "バス待ち";
             return (r.Traveling ? "→" : "") + Short(r.Action.Kind);
         }
+
+        /// <summary>行動の色（候補の表示 F-1 でも使う）。</summary>
+        public static Color KindColor(ActionKind k) => ColorOf(k);
 
         void Update()
         {
@@ -141,13 +155,16 @@ namespace PixelCity.Behavior
         {
             var sim = _d.Simulation; var t = _d.Town;
             var sb = new StringBuilder();
-            sb.Append("<b>").Append(GameTime.Format(sim.Time)).Append("</b>　×").Append(_d.Speed).Append(_d.paused ? "（一時停止）" : "").Append('\n');
-            var counts = sim.Residents.GroupBy(r => r.Traveling ? "移動" : Short(r.Action.Kind)).OrderByDescending(g => g.Count()).Select(g => g.Key + g.Count());
+            sb.Append("<b>").Append(t.Weather != null ? GameTime.FormatWithWeekday(sim.Time) : GameTime.Format(sim.Time)).Append("</b>");
+            if (t.Weather != null) sb.Append("　").Append(WeatherPlan.Name(t.Weather.At(sim.Time))).Append(t.Weather.Override.HasValue ? "（W で固定中）" : "");
+            sb.Append("　×").Append(_d.Speed).Append(_d.paused ? "（一時停止）" : "").Append('\n');
+            var counts = sim.Residents.GroupBy(r => r.Bus == BusPhase.Riding ? "バス" : r.Traveling ? "移動" : Short(r.Action.Kind)).OrderByDescending(g => g.Count()).Select(g => g.Key + g.Count());
             sb.Append("住民 ").Append(sim.Residents.Count).Append("人：").Append(string.Join("・", counts)).Append('\n');
             var sig = t.Traffic.Signals;
             for (int i = 0; i < sig.Crossings.Count; i++)
                 sb.Append("信号機").Append(i + 1).Append("：東西 ").Append(Lamp(sig.Light(i, true, sim.Time))).Append("　南北 ").Append(Lamp(sig.Light(i, false, sim.Time))).Append('\n');
-            sb.Append("<size=").Append(fontSize - 2).Append(">Space 一時停止　↑↓ 速さ　クリック・Tab 住民を選ぶ　Esc 外す　L 頭の上　H 詳しく　I 建物の中の人　F1 表示</size>");
+            if (t.Bus != null) sb.Append("バス：").Append(t.Bus.Car.State).Append("　乗った人 ").Append(t.Bus.Boardings).Append("人（再生を始めてから）\n");
+            sb.Append("<size=").Append(fontSize - 2).Append(">Space 一時停止　↑↓ 速さ　クリック・Tab 住民を選ぶ　Esc 外す　L 頭の上　H 詳しく　I 建物の中の人　F1 表示　N 次の日　W 天気</size>");
             var content = new GUIContent(sb.ToString());
             var size = _small.CalcSize(content);
             GUI.Box(new Rect(8, 8, size.x + 16, size.y + 10), GUIContent.none, _box);
@@ -161,7 +178,10 @@ namespace PixelCity.Behavior
             var sb = new StringBuilder();
             sb.Append("<b>").Append(r.Name).Append("</b>　").Append(r.Traits.Describe()).Append('\n');
             sb.Append("家：").Append(r.Home.Name).Append("　職場：").Append(r.Workplace.Name).Append("　店：").Append(r.Restaurant != null ? r.Restaurant.Name : "-").Append('\n');
-            sb.Append("空腹 ").Append(r.Hunger.ToString("0")).Append("　疲労 ").Append(r.Fatigue.ToString("0")).Append("　今：").Append(r.StatusText).Append('\n');
+            sb.Append("空腹 ").Append(r.Hunger.ToString("0")).Append("　疲労 ").Append(r.Fatigue.ToString("0"));
+            if (_d.Town.Weather != null) sb.Append("　退屈 ").Append(r.Boredom.ToString("0")).Append("　買い物の必要 ").Append(r.ShoppingNeed.ToString("0")).Append(r.IsChild ? "　（子ども）" : "");
+            sb.Append("　今：").Append(r.StatusText).Append('\n');
+            if (r.Meet != null && r.Meet.Day == GameTime.Day(_d.Simulation.Time)) sb.Append("今日の約束：").Append(GameTime.Clock(r.Meet.Time)).Append(" ").Append(r.Meet.Place.Name).Append("で ").Append(r.Meet.Partner.Name).Append(r.Meet.Done ? "（済み）" : "").Append('\n');
             var d = r.LastDecision;
             if (d != null)
             {

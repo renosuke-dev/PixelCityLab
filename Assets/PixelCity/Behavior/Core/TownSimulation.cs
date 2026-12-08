@@ -15,11 +15,26 @@ namespace PixelCity.Behavior
         public readonly List<TownWorld.ResidentInfo> Infos = new List<TownWorld.ResidentInfo>();
         readonly List<Vec2> _peds = new List<Vec2>();
 
-        public TownSimulation(TownSpec spec, ulong seed, int residents, bool keepLog)
+        /// <summary>天気（townLife のとき）。</summary>
+        public readonly WeatherPlan Weather;
+        /// <summary>バス（townLife のとき）。</summary>
+        public readonly BusLine Bus;
+
+        public TownSimulation(TownSpec spec, ulong seed, int residents, bool keepLog) : this(spec, seed, residents, keepLog, false) { }
+
+        /// <summary>townLife（2026-12-08 重さの対策と作り込みの見本 塊E）：曜日・子ども・新しい行動・会う予定・天気・バスを足す。false なら前と同じ。</summary>
+        public TownSimulation(TownSpec spec, ulong seed, int residents, bool keepLog, bool townLife)
         {
-            Town = TownWorld.Build(spec);
-            Sim = TownWorld.CreateSimulation(Town, new SimulationSettings { Seed = seed, KeepLog = keepLog, MinHungerToEat = 35 }, residents, Infos);
-            Traffic = Traffic.CreateStandard(spec);
+            Town = TownWorld.Build(spec, townLife);
+            var settings = new SimulationSettings { Seed = seed, KeepLog = keepLog, MinHungerToEat = 35 };
+            if (townLife) Weather = new WeatherPlan(Rng.DeriveSeed(seed, 9000));
+            Sim = TownWorld.CreateSimulation(Town, settings, residents, Infos, Weather);
+            Traffic = Traffic.CreateStandard(spec, townLife ? Town.BusStopPositions : null);
+            if (townLife)
+            {
+                Bus = new BusLine(Traffic, Town.World.BusStops);
+                Sim.Bus = Bus;
+            }
         }
 
         public long Time => Sim.Time;
@@ -28,8 +43,20 @@ namespace PixelCity.Behavior
         {
             Sim.Step();
             _peds.Clear();
-            foreach (var r in Sim.Residents) if (r.Traveling) _peds.Add(r.Position);
+            foreach (var r in Sim.Residents) if (r.Traveling && r.Bus == BusPhase.None || r.Bus == BusPhase.ToStop) _peds.Add(r.Position);
             Traffic.Step(Sim.Time, Sim.Settings.StepSeconds, _peds);
+            if (Bus != null)
+            {
+                // バス停に止まっている間に、乗る・降りる。乗っている人の位置は、バスの位置
+                var bus = Bus.Car;
+                if (bus.AtStop >= 0)
+                    foreach (var r in Sim.Residents)
+                    {
+                        if (r.Bus == BusPhase.Riding && r.BusTo == bus.AtStop) Sim.Alight(r, bus.AtStop);
+                        else if (r.Bus == BusPhase.Waiting && r.BusFrom == bus.AtStop) { Sim.Board(r); Bus.Boardings++; }
+                    }
+                foreach (var r in Sim.Residents) if (r.Bus == BusPhase.Riding) r.Position = bus.Position;
+            }
         }
 
         public void RunUntil(long time) { while (Sim.Time < time) Step(); }

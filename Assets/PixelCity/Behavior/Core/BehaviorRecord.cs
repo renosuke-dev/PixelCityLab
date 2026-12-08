@@ -72,6 +72,7 @@ namespace PixelCity.Behavior
                 {
                     // 前の計算から移動中だったのに、位置が変わっていなければ「止まっている」
                     var r = Sim.Residents[i];
+                    if (r.Bus == BusPhase.Waiting || r.Bus == BusPhase.Riding) continue; // バス停で待つ・乗っている（2026-12-08 塊E）
                     if (wasTraveling[i] && r.Traveling && Vec2.Distance(last[i], r.Position) < 1e-9) StuckSteps++;
                 }
             }
@@ -103,7 +104,7 @@ namespace PixelCity.Behavior
         void FindE3()
         {
             foreach (var d in Decisions)
-                if (d.ClosedWinner != null || (d.Trigger == DecisionTrigger.TargetUnavailable)) E3.Add(d);
+                if (d.ClosedWinner != null || d.Trigger == DecisionTrigger.TargetUnavailable || d.Chosen.ClosedRedirect != null) E3.Add(d); // 2026-12-08 塊E：いつもの店が閉まっていて、別の店へ
         }
 
         public bool IsE2(Decision d) => E2.Any(s => s.A == d || s.B == d);

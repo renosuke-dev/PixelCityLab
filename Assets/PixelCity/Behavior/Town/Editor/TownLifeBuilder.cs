@@ -71,8 +71,39 @@ namespace PixelCity.BehaviorEditor
                     Door = door, Outward = outward, Hours = Hours(l.prefab), Prefab = l.prefab,
                 });
             }
+            AddSpots(spec, L);
             return spec;
         }
+
+        /// <summary>
+        /// 行き先の席（2026-12-08 重さの対策と作り込みの見本 塊E）：配置の設備のベンチ（公園2、広場1）、カフェのテラスのテーブル2、
+        /// カフェの屋上のテーブル3（カフェの Prefab の中の付属のテーブル）、公園の小道（立って過ごす所）。
+        /// 座った人の向き：ベンチは背もたれの反対（Prefab の −Z）、テーブルは椅子が並ぶ向き（Prefab の X。座った人はテーブルを向く）。
+        /// </summary>
+        static void AddSpots(TownSpec spec, StandardTownLayout L)
+        {
+            Vec2 Dir(float yaw, Vector3 local) { var d = Quaternion.Euler(0f, yaw, 0f) * local; return new Vec2(d.x, d.z); }
+            foreach (var p in L.Props())
+            {
+                if (p.prefab == "Bench01")
+                    spec.Spots.Add(new TownSpec.SpotSpec { Name = "ベンチ（" + Inner(p.label) + "）", Kind = "bench", Position = new Vec2(p.position.x, p.position.z), Facing = Dir(p.yaw, Vector3.back), Seats = 2, Spacing = 0.09, HoursOf = "" });
+                if (p.prefab == "CafeTableSet01")
+                    spec.Spots.Add(new TownSpec.SpotSpec { Name = "カフェのテラスの席（" + Inner(p.label) + "）", Kind = "cafe", Position = new Vec2(p.position.x, p.position.z), Facing = Dir(p.yaw, Vector3.right), Seats = 2, Spacing = 0.234, HoursOf = "S1" });
+            }
+            // 屋上の席：カフェの Prefab の中の付属のテーブル
+            var cafe = L.Buildings().First(b => b.prefab == "Cafe01");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/Cafe01.prefab");
+            var rot = Quaternion.Euler(0f, cafe.yaw, 0f); int n = 0;
+            foreach (Transform t in prefab.transform)
+            {
+                if (!t.name.Contains("CafeTableSet01")) continue;
+                var w = cafe.position + rot * t.localPosition;
+                spec.Spots.Add(new TownSpec.SpotSpec { Name = $"カフェの屋上の席{++n}", Kind = "cafe", Position = new Vec2(w.x, w.z), Elevation = w.y, Facing = Dir(cafe.yaw + t.localEulerAngles.y, Vector3.right), Seats = 2, Spacing = 0.234, HoursOf = "S1" });
+            }
+            spec.Spots.Add(new TownSpec.SpotSpec { Name = "公園の小道", Kind = "park", Position = new Vec2(8.95f, 2.45f), Facing = new Vec2(-1, 0), Seats = 3, Spacing = 0.3, HoursOf = "" });
+        }
+
+        static string Inner(string label) { int a = label.IndexOf('（'), b = label.LastIndexOf('）'); return a >= 0 && b > a ? label.Substring(a + 1, b - a - 1) : label; }
 
         static string ShortName(string prefab)
         {
@@ -109,14 +140,28 @@ namespace PixelCity.BehaviorEditor
             TownLabBuilder.CopySceneKeepGuid(StandardTownBuilder.ScenePath, ScenePath);
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             foreach (var go in scene.GetRootGameObjects().Where(g => g.name == "人物" || g.name == "車" || g.name == "街の暮らし").ToList()) Object.DestroyImmediate(go);
+            // 2026-12-08 塊E：バス停を、バスの経路（街の大回り）の6つに置き直す（今ある2つは外す。形は同じ BusStop01）
+            var setsu = scene.GetRootGameObjects().First(g => g.name == "設備");
+            foreach (var t in setsu.GetComponentsInChildren<Transform>(true).Where(t => t != null && t.name.StartsWith("バス停")).Select(t => t.gameObject).ToList()) Object.DestroyImmediate(t);
+            var busStopPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/BusStop01.prefab");
+            foreach (var (name, pos, outward) in TownWorld.BusStopSpots(spec))
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(busStopPrefab, setsu.transform);
+                float yaw = outward.Z < -0.5 ? 0f : outward.Z > 0.5 ? 180f : outward.X > 0.5 ? -90f : 90f; // 道路の側へ向ける（今ある2つと同じ向きの決め方）
+                go.transform.SetPositionAndRotation(new Vector3((float)pos.X, 0f, (float)pos.Z), Quaternion.Euler(0f, yaw, 0f));
+                go.name = name;
+            }
             var root = new GameObject("街の暮らし");
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
             var driver = root.AddComponent<TownLifeDriver>();
             driver.townSpec = AssetDatabase.LoadAssetAtPath<TextAsset>(SpecPath);
-            foreach (var name in new[] { "Man", "Woman", "Elder", "Worker" })
+            foreach (var name in new[] { "Man", "Woman", "Elder", "Worker", "Child" })
                 foreach (var v in new[] { "A", "B", "C" })
                     driver.personPrefabs.Add(AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/Person_{name}_{v}.prefab"));
             foreach (var c in VehicleBuilder.Catalog) driver.carPrefabs.Add(AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{c.name}.prefab"));
+            driver.sitWoman = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/Person_SitWoman.prefab");
+            driver.sitMan = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/Person_SitMan.prefab");
+            root.AddComponent<TownRain>().driver = driver; // 2026-12-08 塊E：雨の粒
             var overlay = root.AddComponent<TownLifeOverlay>();
             overlay.targetCamera = SceneShot.MainCamera();
             var tod = root.AddComponent<TownTimeOfDay>();

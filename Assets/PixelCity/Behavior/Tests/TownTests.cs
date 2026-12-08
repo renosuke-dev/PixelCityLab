@@ -31,7 +31,8 @@ namespace PixelCity.Behavior.Tests
         {
             var rec = new BehaviorRecord(Town(20261208).Sim, 1, null); // 住民だけ（車なし）で1日
             var kinds = rec.Decisions.Select(d => d.Chosen.Action.Kind).Distinct().ToList();
-            foreach (ActionKind k in System.Enum.GetValues(typeof(ActionKind))) Assert.That(kinds, Does.Contain(k), k + " が選ばれていない");
+            // 足す前の6つの行動（2026-12-08 塊E で足した行動は、街の暮らしの追加のテスト TownLifeTests で確かめる）
+            foreach (var k in new[] { ActionKind.Sleep, ActionKind.EatHome, ActionKind.EatOut, ActionKind.Work, ActionKind.Rest, ActionKind.Stroll }) Assert.That(kinds, Does.Contain(k), k + " が選ばれていない");
             foreach (var s in rec.Stats)
             {
                 double M(ActionKind k) => s.MinutesByAction.TryGetValue(k, out double m) ? m : 0;

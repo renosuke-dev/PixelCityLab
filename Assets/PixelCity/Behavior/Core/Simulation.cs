@@ -10,6 +10,14 @@ namespace PixelCity.Behavior
         public readonly List<Place> Places = new List<Place>();
         public Place Restaurant;
 
+        // 2026-12-08 重さの対策と作り込みの見本 塊E（B-2 の街だけ。B-1 では空）
+        public readonly List<Place> Restaurants = new List<Place>();
+        public readonly List<Place> Shops = new List<Place>();
+        public readonly List<Place> Parks = new List<Place>();
+        public readonly List<Place> CafeSeats = new List<Place>();
+        public readonly List<Place> MeetSpots = new List<Place>();
+        public readonly List<Place> BusStops = new List<Place>();
+
         public Place AddPlace(Place place)
         {
             place.Id = Places.Count;
@@ -34,6 +42,19 @@ namespace PixelCity.Behavior
         /// <summary>この空腹より小さいときは、食事（家で食べる・外食）を選べない（B-2：35。B-1 は 0 で、前と同じ）。20 では、外食好きの住民が少しの空腹で外食し、すぐ満腹になって元の行動へ戻った。
         /// B-2 の街では、店で満腹になったあと、ほかの行動には歩く距離の分だけ点数が下がり、外食だけ下がらないので、満腹のまま外食を選び直し続けた（2026-12-08）。</summary>
         public double MinHungerToEat = 0;
+        /// <summary>街の暮らしの追加（2026-12-08 塊E）：曜日、子ども、買い物・公園・カフェ・人に会う、退屈と買い物の必要、バス。B-1 と、足す前の B-2 は false。</summary>
+        public bool TownLife;
+    }
+
+    /// <summary>バスの情報（2026-12-08 塊E。TownSimulation が Traffic から作る）。思考のコードは、乗るかどうかの見積もりにだけ使う。</summary>
+    public interface IBusService
+    {
+        int StopCount { get; }
+        Place Stop(int k);
+        /// <summary>今から arriveAfterMinutes 分後に停 k に着いたとき、バスが来るまで待つ分（見積もり）。</summary>
+        double WaitMinutes(int k, double arriveAfterMinutes);
+        /// <summary>停 from から停 to まで乗る分（見積もり。停まる時間を含む）。</summary>
+        double RideMinutes(int from, int to);
     }
 
     /// <summary>
@@ -48,6 +69,16 @@ namespace PixelCity.Behavior
         public readonly List<Decision> Log = new List<Decision>();
         public readonly ActionDef[] Actions;
         public long Time;
+
+        /// <summary>天気（null なら晴れのまま）。2026-12-08 塊E。</summary>
+        public WeatherPlan Weather;
+        /// <summary>バス（null なら乗らない）。2026-12-08 塊E。</summary>
+        public IBusService Bus;
+        /// <summary>会う予定を、日ごとに決める（null なら作らない）。2026-12-08 塊E。</summary>
+        public Action<Simulation, int> PlanDay;
+        int _plannedDay = -1;
+        /// <summary>バスを選んだ回数（記録用）。</summary>
+        public int BusChoices;
 
         /// <summary>判断のたびに呼ばれる。</summary>
         public event Action<Decision> Decided;
@@ -70,6 +101,11 @@ namespace PixelCity.Behavior
                 new RestAction(),
                 new StrollAction(),
             };
+            if (settings.TownLife)
+            {
+                var list = new List<ActionDef>(Actions) { new SchoolAction(), new ShopAction(), new ParkAction(), new CafeAction(), new MeetAction() };
+                Actions = list.ToArray();
+            }
             _ctx.Sim = this;
         }
 
@@ -140,6 +176,8 @@ namespace PixelCity.Behavior
             Time += dt;
             double minutes = dt / 60.0;
 
+            if (PlanDay != null && GameTime.Day(Time) != _plannedDay) { _plannedDay = GameTime.Day(Time); PlanDay(this, _plannedDay); }
+
             foreach (var r in Residents)
             {
                 int day = GameTime.Day(Time);
@@ -152,7 +190,15 @@ namespace PixelCity.Behavior
                 _ctx.R = r;
                 _ctx.Time = Time;
 
-                if (r.Traveling) Move(r, minutes);
+                if (Settings.TownLife && !r.IsChild) r.ShoppingNeed = Math.Min(100, r.ShoppingNeed + TownTuning.ShoppingNeedPerMinute * minutes);
+                if (r.Bus == BusPhase.Waiting || r.Bus == BusPhase.Riding)
+                {
+                    // バス停で待つ・乗っている：歩かない。空腹と疲労は起きているときと同じ
+                    r.Hunger = Math.Min(100, r.Hunger + Tuning.HungerAwake * minutes);
+                    r.Fatigue = Math.Min(100, r.Fatigue + Tuning.FatigueAwake * Tuning.StaminaFactor(r) * minutes);
+                    if (r.Bus == BusPhase.Waiting && Time - r.BusWaitSince > 25 * 60) WalkInstead(r); // 25分待っても来なければ歩く
+                }
+                else if (r.Traveling) Move(r, minutes);
                 else if (r.Action != null) r.Action.Perform(_ctx, minutes);
 
                 if (Time >= r.NextThink)
@@ -172,6 +218,13 @@ namespace PixelCity.Behavior
             r.Hunger = Math.Min(100, r.Hunger + Tuning.HungerWalk * minutes);
             r.Fatigue = Math.Min(100, r.Fatigue + Tuning.FatigueAwake * Tuning.FatigueWalkFactor * Tuning.StaminaFactor(r) * minutes);
 
+            if (r.Route.Arrived && r.Bus == BusPhase.ToStop)
+            {
+                // バス停に着いた：待つ（バス停の席に立つ）
+                r.Bus = BusPhase.Waiting; r.BusWaitSince = Time;
+                r.Position = Bus.Stop(r.BusFrom).SlotPosition(r.Id);
+                return;
+            }
             if (r.Route.Arrived)
             {
                 r.Traveling = false;
@@ -185,6 +238,7 @@ namespace PixelCity.Behavior
         /// <summary>考える（1分に1回）。行動が終わった・使えなくなった・はっきり良い行動が出た、のどれかなら選び直す。</summary>
         void Think(Resident r)
         {
+            if (r.Bus == BusPhase.Waiting || r.Bus == BusPhase.Riding) return; // バスを待つ・乗っている間は考え直さない（降りてから考える）
             ThinkCount++;
             _ctx.R = r;
             _ctx.Time = Time;
@@ -208,6 +262,7 @@ namespace PixelCity.Behavior
                 if (done != null)
                 {
                     if (r.Action.Kind == ActionKind.Stroll) r.LastStrollEnd = Time;
+                    if (r.Action.Kind == ActionKind.Park || r.Action.Kind == ActionKind.Cafe) r.LastLeisureEnd = Time; // 2026-12-08 塊E
                     Decide(r, DecisionTrigger.Completed, done, Evaluate(r));
                     return;
                 }
@@ -241,8 +296,10 @@ namespace PixelCity.Behavior
             var list = new List<Candidate>(Actions.Length);
             foreach (var action in Actions)
             {
-                var target = action.TargetFor(r, World);
+                _ctx.Redirect = null;
+                var target = action.TargetFor(_ctx);
                 var cand = new Candidate(action, target);
+                if (_ctx.Redirect != null && target != null && target.IsOpen(Time)) { cand.ClosedRedirect = _ctx.Redirect; cand.Add("いつもの店は閉まっている", 0); }
                 cand.UnavailableReason = action.Unavailable(_ctx, target, out cand.ClosedByHours);
                 if (cand.UnavailableReason == null) cand.ClosedByHours = false;
                 action.Score(_ctx, cand);
@@ -301,9 +358,24 @@ namespace PixelCity.Behavior
                 return;
             }
 
+            r.Bus = BusPhase.None;
+            int goal = r.Target != null ? r.Target.DoorNode : r.TargetNode;
+            if (Bus != null && r.Target != null && ChooseBus(r, origin, goal, out int from, out int to))
+            {
+                // バスに乗る：乗るバス停まで歩く（降りたあとの道のりは、降りたときに作る）
+                r.Bus = BusPhase.ToStop; r.BusFrom = from; r.BusTo = to; BusChoices++;
+                goal = Bus.Stop(from).DoorNode;
+                var toStop = new Route();
+                toStop.Add(start, r.At == null && r.AtNode >= 0 ? r.AtNode : -1);
+                var p1 = World.Graph.FindPath(origin, goal);
+                if (p1 != null) foreach (int node in p1) toStop.Add(World.Graph[node], node);
+                toStop.Add(Bus.Stop(from).SlotPosition(r.Id), -1);
+                r.Route = toStop; r.Traveling = true; r.At = null; r.AtNode = -1;
+                return;
+            }
+
             var route = new Route();
             route.Add(start, r.At == null && r.AtNode >= 0 ? r.AtNode : -1);
-            int goal = r.Target != null ? r.Target.DoorNode : r.TargetNode;
             var path = World.Graph.FindPath(origin, goal);
             if (path != null)
                 foreach (int node in path) route.Add(World.Graph[node], node);
@@ -315,14 +387,92 @@ namespace PixelCity.Behavior
             r.AtNode = -1;
         }
 
+        /// <summary>
+        /// バスに乗るか（2026-12-08 塊E）：歩くより早く着く場合だけ。歩く時間＝道のり÷歩く速さ（雨の日は1.4倍に感じる）。
+        /// バスの時間＝乗るバス停まで歩く＋バスが来るまで＋乗る＋降りてから歩く。いちばん早い組み合わせが、歩くより2分以上早ければ乗る。
+        /// </summary>
+        bool ChooseBus(Resident r, int origin, int goal, out int from, out int to)
+        {
+            from = to = -1;
+            double walk = World.Graph.PathLength(origin, goal) / Settings.WalkSpeed;
+            double feel = Weather != null && Weather.At(Time) == WeatherKind.Rain ? 1.4 : 1.0;
+            if (walk * feel < 10) return false; // 近いときは考えない
+            double best = walk * feel - 2;
+            for (int a = 0; a < Bus.StopCount; a++)
+            {
+                double toA = World.Graph.PathLength(origin, Bus.Stop(a).DoorNode) / Settings.WalkSpeed;
+                if (toA * feel > walk * feel * 0.6) continue;
+                double wait = Bus.WaitMinutes(a, toA);
+                for (int b = 0; b < Bus.StopCount; b++)
+                {
+                    if (b == a) continue;
+                    double fromB = World.Graph.PathLength(Bus.Stop(b).DoorNode, goal) / Settings.WalkSpeed;
+                    double total = (toA + fromB) * feel + wait + Bus.RideMinutes(a, b);
+                    if (total < best) { best = total; from = a; to = b; }
+                }
+            }
+            return from >= 0;
+        }
+
+        /// <summary>バスを降りた（TownSimulation が呼ぶ）：降りたバス停から行き先まで歩く。</summary>
+        public void Alight(Resident r, int stop)
+        {
+            r.Bus = BusPhase.None; r.BusRides++;
+            var place = Bus.Stop(stop);
+            r.Position = place.SlotPosition(r.Id);
+            var route = new Route();
+            route.Add(r.Position, -1);
+            int goal = r.Target != null ? r.Target.DoorNode : r.TargetNode;
+            var path = World.Graph.FindPath(place.DoorNode, goal);
+            if (path != null) foreach (int node in path) route.Add(World.Graph[node], node);
+            if (r.Target != null) route.Add(r.Target.SlotPosition(r.Id), -1);
+            r.Route = route; r.Traveling = true;
+        }
+
+        /// <summary>バスに乗った（TownSimulation が呼ぶ）。</summary>
+        public void Board(Resident r) { r.Bus = BusPhase.Riding; }
+
+        /// <summary>バスを待つのをやめて歩く。</summary>
+        void WalkInstead(Resident r)
+        {
+            var place = Bus.Stop(r.BusFrom);
+            r.Bus = BusPhase.None;
+            var route = new Route();
+            route.Add(r.Position, -1);
+            int goal = r.Target != null ? r.Target.DoorNode : r.TargetNode;
+            var path = World.Graph.FindPath(place.DoorNode, goal);
+            if (path != null) foreach (int node in path) route.Add(World.Graph[node], node);
+            if (r.Target != null) route.Add(r.Target.SlotPosition(r.Id), -1);
+            r.Route = route; r.Traveling = true;
+        }
+
         int PickStrollNode(Resident r, int origin)
         {
+            // 2026-12-08 塊E：散歩の行き先に、公園と店の通り（買い物の店・公園の近くの点）を足す（4割はそこから選ぶ）
+            if (Settings.TownLife && World.Parks.Count + World.Shops.Count > 0 && r.Rng.NextDouble() < 0.4)
+            {
+                var spots = new List<Place>(World.Parks); spots.AddRange(World.Shops);
+                var p = spots[r.Rng.Range(0, spots.Count)];
+                if (World.Graph.PathLength(origin, p.DoorNode) >= StrollAction.MinDistance) return NearestStreetNode(p.DoorNode);
+            }
             var g = World.Graph;
             var choices = new List<int>();
             for (int i = 0; i < g.NodeCount; i++)
                 if (IsStreetNode(i) && g.PathLength(origin, i) >= StrollAction.MinDistance) choices.Add(i);
             if (choices.Count == 0) return origin;
             return choices[r.Rng.Range(0, choices.Count)];
+        }
+
+        int NearestStreetNode(int node)
+        {
+            int best = node; double bd = double.MaxValue;
+            for (int i = 0; i < World.Graph.NodeCount; i++)
+            {
+                if (!IsStreetNode(i)) continue;
+                double d = Vec2.Distance(World.Graph[i], World.Graph[node]);
+                if (d < bd) { bd = d; best = i; }
+            }
+            return best;
         }
 
         bool IsStreetNode(int node)

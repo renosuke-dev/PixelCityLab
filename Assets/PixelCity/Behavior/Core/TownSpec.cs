@@ -21,6 +21,20 @@ namespace PixelCity.Behavior
         public readonly List<double> RoadX = new List<double>(), RoadZ = new List<double>();
         public readonly List<Vec2> Signals = new List<Vec2>();
         public readonly List<PlaceSpec> Places = new List<PlaceSpec>();
+        /// <summary>行き先の席（2026-12-08 塊E）：公園と広場のベンチ、カフェのテラスと屋上の席、公園の小道。</summary>
+        public readonly List<SpotSpec> Spots = new List<SpotSpec>();
+
+        /// <summary>
+        /// 席1つ分。kind：bench（座る）、cafe（テーブルを囲んで座る。営業時間は hoursOf の建物）、park（立つ）。
+        /// 位置 x・z、高さ y（屋上）、向き（座った人が向く向き。cafe はテーブルの椅子が並ぶ向き）、席の数と間隔。
+        /// </summary>
+        public sealed class SpotSpec
+        {
+            public string Name, Kind, HoursOf;
+            public Vec2 Position, Facing;
+            public double Elevation, Spacing;
+            public int Seats;
+        }
 
         public sealed class PlaceSpec
         {
@@ -55,6 +69,13 @@ namespace PixelCity.Behavior
                     case "roadx": spec.RoadX.Add(D(p[1])); break;
                     case "roadz": spec.RoadZ.Add(D(p[1])); break;
                     case "signal": spec.Signals.Add(new Vec2(D(p[1]), D(p[2]))); break;
+                    case "spot":
+                        spec.Spots.Add(new SpotSpec
+                        {
+                            Name = p[1], Kind = p[2], Position = new Vec2(D(p[3]), D(p[4])), Elevation = D(p[5]), Facing = new Vec2(D(p[6]), D(p[7])),
+                            Seats = int.Parse(p[8], Ci), Spacing = D(p[9]), HoursOf = p.Length > 10 ? p[10] : "",
+                        });
+                        break;
                     case "place":
                         spec.Places.Add(new PlaceSpec
                         {
@@ -87,6 +108,10 @@ namespace PixelCity.Behavior
                   .Append(F(p.Height)).Append('\t').Append(F(p.Door.X)).Append('\t').Append(F(p.Door.Z)).Append('\t')
                   .Append(F(p.Outward.X)).Append('\t').Append(F(p.Outward.Z)).Append('\t').Append(p.Hours ?? "").Append('\t').Append(p.Prefab ?? "").Append('\n');
             }
+            foreach (var s in Spots)
+                sb.Append("spot\t").Append(s.Name).Append('\t').Append(s.Kind).Append('\t').Append(F(s.Position.X)).Append('\t').Append(F(s.Position.Z)).Append('\t')
+                  .Append(F(s.Elevation)).Append('\t').Append(F(s.Facing.X)).Append('\t').Append(F(s.Facing.Z)).Append('\t').Append(s.Seats.ToString(Ci)).Append('\t')
+                  .Append(F(s.Spacing)).Append('\t').Append(s.HoursOf ?? "").Append('\n');
             return sb.ToString();
         }
 

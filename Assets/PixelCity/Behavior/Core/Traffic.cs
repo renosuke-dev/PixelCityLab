@@ -99,6 +99,10 @@ namespace PixelCity.Behavior
         public int ClearedStop = -1;  // 一時停止で止まり終えた停止線の番号（同じ停止線で2回止まらない）
         public string State = "走行";
         public Vec2 Position, Direction;
+        // 2026-12-08 重さの対策と作り込みの見本 塊E：バス（バス停の位置で決まった時間止まる）
+        public List<double> BusStopS;
+        public int AtStop = -1, ServedStop = -1;
+        public long DwellUntil = -1;
     }
 
     /// <summary>
@@ -110,6 +114,8 @@ namespace PixelCity.Behavior
     public sealed class Traffic
     {
         public const double MaxSpeed = 0.05, Accel = 0.012, Decel = 0.03, SubStep = 2;
+        /// <summary>バスがバス停に止まる時間（ゲーム内の秒）。2026-12-08 塊E。</summary>
+        public const long BusDwell = 40;
         public readonly List<Car> Cars = new List<Car>();
         public readonly List<CarRoute> Routes = new List<CarRoute>();
         public readonly Signals Signals = new Signals();
@@ -235,6 +241,24 @@ namespace PixelCity.Behavior
                 car.StopWaitUntil = -1;
             }
 
+            // バス停（2026-12-08 塊E）：止まっている間は動かない。着いたら BusDwell 秒止まる
+            if (car.BusStopS != null)
+            {
+                if (car.DwellUntil >= 0)
+                {
+                    if (time < car.DwellUntil) { car.Speed = 0; car.State = "バス停"; return; }
+                    car.DwellUntil = -1; car.ServedStop = car.AtStop; car.AtStop = -1;
+                }
+                for (int k = 0; k < car.BusStopS.Count; k++)
+                {
+                    if (k == car.ServedStop) continue;
+                    double ahead = Ahead(route, car.S, car.BusStopS[k]);
+                    if (ahead < -0.05 || ahead > 4) continue;
+                    if (ahead < 0.04 && car.Speed < 0.004) { car.AtStop = k; car.DwellUntil = time + BusDwell; car.Speed = 0; car.State = "バス停"; return; }
+                    if (ahead >= 0 && ahead < limit) { limit = ahead; why = "バス停の手前"; }
+                }
+            }
+
             // 停止線
             for (int i = 0; i < route.Stops.Count; i++)
             {
@@ -336,7 +360,12 @@ namespace PixelCity.Behavior
         /// B-2 の標準の車10台。経路：周回4つ（中心の区画のまわり、店の区画のまわり、北の住宅のまわり、街の大回り）と、
         /// 道路 S・M を通り抜ける4本、道路 B を南北に通り抜ける1本。車の種類は、乗用車4色、バン、トラック、バス。
         /// </summary>
-        public static Traffic CreateStandard(TownSpec spec)
+        public static Traffic CreateStandard(TownSpec spec) => CreateStandard(spec, null);
+
+        /// <summary>
+        /// busStops があれば（2026-12-08 塊E）、バスを「道路 S を東へ」から「街の大回り」（左回り）へ移し、バス停（歩道の上の位置）に止める。
+        /// </summary>
+        public static Traffic CreateStandard(TownSpec spec, IList<Vec2> busStops)
         {
             var t = new Traffic(spec);
             double A = spec.RoadX[0], B = spec.RoadX[1], C = spec.RoadX[2], S = spec.RoadZ[0], M = spec.RoadZ[1], N = spec.RoadZ[2];
@@ -354,7 +383,18 @@ namespace PixelCity.Behavior
             t.AddCar("Car01_Blue", north, 3.0, 1.125);
             t.AddCar("Car01_Silver", big, 10.0, 1.125);
             t.AddCar("Truck01", big, big.Length * 0.55, 1.5);
-            t.AddCar("Bus01", sEast, 4.0, 2.75);
+            if (busStops == null) t.AddCar("Bus01", sEast, 4.0, 2.75);
+            else
+            {
+                var bus = t.AddCar("Bus01", big, big.Length * 0.25, 2.75);
+                bus.BusStopS = new List<double>();
+                foreach (var p in busStops)
+                {
+                    double bestS = 0, bestD = double.MaxValue;
+                    for (double s = 0; s < big.Length; s += 0.02) { double d = Vec2.Distance(big.PositionAt(s), p); if (d < bestD) { bestD = d; bestS = s; } }
+                    bus.BusStopS.Add(bestS);
+                }
+            }
             t.AddCar("Car01_White", sWest, 12.0, 1.125);
             t.AddCar("Car01_Red", mWest, 20.0, 1.125);
             t.AddCar("Car01_Silver", bNorth, 6.0, 1.125);

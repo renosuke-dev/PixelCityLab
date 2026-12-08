@@ -25,6 +25,9 @@ namespace PixelCity.Behavior
         [Tooltip("家と職場の中にいる住民を隠す")] public bool hideIndoors = true;
         public List<GameObject> personPrefabs = new List<GameObject>();
         public List<GameObject> carPrefabs = new List<GameObject>();
+        [Header("2026-12-08 重さの対策と作り込みの見本 塊E")]
+        [Tooltip("街の暮らしの追加（曜日、子ども、買い物・公園・カフェ・人に会う、バス、天気）。OFF なら足す前と同じ")] public bool townLife = true;
+        [Tooltip("座った絵（女性・男性）。ベンチとカフェの席に座っているとき")] public GameObject sitWoman, sitMan;
 
         const int MaxStepsPerFrame = 4000;
         public TownSimulation Town { get; private set; }
@@ -37,6 +40,7 @@ namespace PixelCity.Behavior
         public IReadOnlyList<Transform> CarViews => _carViews;
 
         readonly List<Transform> _residentViews = new List<Transform>(), _carViews = new List<Transform>();
+        readonly List<Transform> _sitViews = new List<Transform>();
         Vec2[] _prevRes, _prevCar; Vec2[] _prevCarDir;
         double _pendingSeconds;
 
@@ -45,7 +49,7 @@ namespace PixelCity.Behavior
         public void Restart()
         {
             var spec = TownSpec.Parse(townSpec.text);
-            Town = new TownSimulation(spec, (ulong)seed, residentCount, false);
+            Town = new TownSimulation(spec, (ulong)seed, residentCount, false, townLife);
             Town.RunUntil((long)(startHour * GameTime.SecondsPerHour));
             _pendingSeconds = 0;
             CreateViews();
@@ -71,7 +75,8 @@ namespace PixelCity.Behavior
         {
             foreach (var v in _residentViews) if (v != null) Destroy(v.gameObject);
             foreach (var v in _carViews) if (v != null) Destroy(v.gameObject);
-            _residentViews.Clear(); _carViews.Clear();
+            foreach (var v in _sitViews) if (v != null) Destroy(v.gameObject);
+            _residentViews.Clear(); _carViews.Clear(); _sitViews.Clear();
             var people = new GameObject("住民").transform; people.SetParent(transform, false);
             var cars = new GameObject("車").transform; cars.SetParent(transform, false);
             foreach (var info in Town.Infos)
@@ -79,6 +84,11 @@ namespace PixelCity.Behavior
                 var go = Instantiate(Prefab(personPrefabs, info.Sprite), people);
                 go.name = info.Resident.Name;
                 _residentViews.Add(go.transform);
+                // 座った絵（女性の絵の人は女性、ほかは男性。子どもは男性の絵を使う）
+                var sit = info.Sprite.Contains("Woman") ? sitWoman : sitMan;
+                Transform sv = null;
+                if (sit != null) { var s = Instantiate(sit, people); s.name = info.Resident.Name + "（座る）"; s.SetActive(false); sv = s.transform; }
+                _sitViews.Add(sv);
             }
             foreach (var car in Town.Traffic.Cars)
             {
@@ -118,6 +128,11 @@ namespace PixelCity.Behavior
             if (k.tabKey.wasPressedThisFrame) SelectedResident = (SelectedResident + 1) % Town.Sim.Residents.Count;
             if (k.escapeKey.wasPressedThisFrame) SelectedResident = -1;
             if (k.iKey.wasPressedThisFrame) hideIndoors = !hideIndoors;
+            // 2026-12-08 塊E：N＝次の日の同じ時刻へ、W＝天気（自動→晴れ→くもり→雨→自動）
+            if (k.nKey.wasPressedThisFrame) JumpTo(Town.Time + GameTime.SecondsPerDay);
+            if (k.wKey.wasPressedThisFrame && Town.Weather != null)
+                Town.Weather.Override = Town.Weather.Override == null ? WeatherKind.Sunny : Town.Weather.Override == WeatherKind.Sunny ? WeatherKind.Cloudy
+                    : Town.Weather.Override == WeatherKind.Cloudy ? WeatherKind.Rain : (WeatherKind?)null;
         }
 
         void Remember()
@@ -129,7 +144,13 @@ namespace PixelCity.Behavior
         void Snap() { Remember(); UpdateViews(1f); }
 
         /// <summary>住民が建物の中にいるか（家と職場。外食の店は外に立つ）。</summary>
-        public bool Indoors(Resident r) => !r.Traveling && r.At != null && r.At.Kind != PlaceKind.Restaurant;
+        public bool Indoors(Resident r) =>
+            r.Bus == BusPhase.Riding // バスに乗っている（2026-12-08 塊E）
+            || (r.Traveling && r.Target != null && r.Target.Elevation > 0 && r.Route != null && r.Route.OnLastSegment) // 屋上の席へ上がる途中
+            || (!r.Traveling && r.At != null && (r.At.Kind == PlaceKind.Home || r.At.Kind == PlaceKind.Work));
+
+        /// <summary>座っているか（ベンチとカフェの席で、行き先の行動をしている）。</summary>
+        public static bool Sitting(Resident r) => !r.Traveling && r.At != null && r.At.Sitting;
 
         void UpdateViews(float t)
         {
@@ -138,6 +159,18 @@ namespace PixelCity.Behavior
             {
                 var r = res[i]; var v = _residentViews[i];
                 bool show = !(hideIndoors && Indoors(r));
+                var sv = i < _sitViews.Count ? _sitViews[i] : null;
+                bool sit = show && sv != null && Sitting(r);
+                if (sv != null && sv.gameObject.activeSelf != sit) sv.gameObject.SetActive(sit);
+                if (sit)
+                {
+                    // 座った絵：席の位置（屋上は高さも）。ベンチは前を、テーブルの席はテーブルを向く
+                    var at = r.At; var sp = r.Position;
+                    var face = at.FaceCenter ? at.Door - sp : at.Outward;
+                    sv.position = new Vector3((float)sp.X, (float)at.Elevation, (float)sp.Z);
+                    if (face.Length > 1e-6) sv.rotation = Quaternion.LookRotation(new Vector3((float)face.X, 0f, (float)face.Z), Vector3.up);
+                    show = false;
+                }
                 if (v.gameObject.activeSelf != show) v.gameObject.SetActive(show);
                 if (!show) continue;
                 var p = r.Traveling ? Vec2.Lerp(_prevRes[i], r.Position, t) : r.Position;
@@ -153,8 +186,14 @@ namespace PixelCity.Behavior
                 }
                 else
                 {
-                    facing = r.At != null ? new Vector3(-(float)r.At.Outward.X, 0f, -(float)r.At.Outward.Z) : Quaternion.Euler(0f, r.Id * 47f, 0f) * Vector3.forward;
+                    // 立って過ごす所（公園の小道）とバス停では、外向き（道路・小道の側）を向く。建物の前では建物を向く
+                    bool outwardFacing = r.At != null && (r.At.Kind == PlaceKind.Park || r.At.Kind == PlaceKind.BusStop);
+                    facing = r.At != null ? new Vector3((float)r.At.Outward.X, 0f, (float)r.At.Outward.Z) * (outwardFacing ? 1f : -1f) : Quaternion.Euler(0f, r.Id * 47f, 0f) * Vector3.forward;
                     v.position = new Vector3((float)p.X, 0f, (float)p.Z);
+                }
+                if (r.Bus == BusPhase.Waiting && r.BusFrom >= 0 && Town.Bus != null)
+                {
+                    var o = Town.Bus.Stop(r.BusFrom).Outward; facing = new Vector3((float)o.X, 0f, (float)o.Z); // バス停で待つ：道路を向く
                 }
                 if (facing.sqrMagnitude > 1e-6) v.rotation = Quaternion.LookRotation(facing, Vector3.up);
             }

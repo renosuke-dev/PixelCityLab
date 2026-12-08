@@ -31,6 +31,18 @@ namespace PixelCity.Behavior
         /// <summary>「1日目 12:05」の形。</summary>
         public static string Format(long t) => Day(t) + "日目 " + Clock(t);
 
+        // ---- 曜日（2026-12-08 重さの対策と作り込みの見本 塊E）。1日目＝月曜 ----
+        public static readonly string[] WeekdayNames = { "月", "火", "水", "木", "金", "土", "日" };
+
+        /// <summary>曜日（0＝月 … 5＝土、6＝日）。1日目が月曜。</summary>
+        public static int Weekday(long t) => (Day(t) - 1) % 7;
+
+        /// <summary>休みの日（土・日）。</summary>
+        public static bool IsHoliday(long t) => Weekday(t) >= 5;
+
+        /// <summary>「1日目（月） 12:05」の形。</summary>
+        public static string FormatWithWeekday(long t) => Day(t) + "日目（" + WeekdayNames[Weekday(t)] + "） " + Clock(t);
+
         /// <summary>分を「1時間5分」「25分」の形にする。</summary>
         public static string Duration(double minutes)
         {

@@ -42,6 +42,8 @@ namespace PixelCity.Behavior
         }
 
         public bool Arrived => _segment >= Points.Count - 1;
+        /// <summary>最後の区間を歩いているか（屋上の席へ上がる途中を、建物の中の扱いにするため。2026-12-08 塊E）。</summary>
+        public bool OnLastSegment => Points.Count >= 2 && _segment >= Points.Count - 2;
 
         public double TotalLength
         {
@@ -116,6 +118,24 @@ namespace PixelCity.Behavior
         /// <summary>疲労（0＝元気、100＝とても疲れている）。</summary>
         public double Fatigue;
 
+        // ---- 2026-12-08 重さの対策と作り込みの見本 塊E ----
+        /// <summary>退屈（0〜100）。家でくつろぐ・働くと増え、出かけると減る。</summary>
+        public double Boredom;
+        /// <summary>買い物の必要（0〜100）。1日に約50ずつ増え、買い物で減る。</summary>
+        public double ShoppingNeed;
+        /// <summary>子ども（働かない。平日の 8:00〜15:00 は学校＝家の中の扱い）。</summary>
+        public bool IsChild;
+        /// <summary>知り合い（会う予定の相手の候補）。</summary>
+        public readonly List<Resident> Friends = new List<Resident>();
+        /// <summary>今日の会う予定（なければ null）。</summary>
+        public MeetPlan Meet;
+        /// <summary>バスに乗る途中の段階（乗らないときは None）。</summary>
+        public BusPhase Bus;
+        public int BusFrom = -1, BusTo = -1;
+        public long BusWaitSince;
+        /// <summary>バスに乗った回数（記録用）。</summary>
+        public int BusRides;
+
         // ---- 現在の目的 ----
         public ActionDef Action;
         /// <summary>行動をする場所（散歩では null）。</summary>
@@ -141,6 +161,8 @@ namespace PixelCity.Behavior
         public double WorkedMinutesToday;
         public int WorkDay;
         public long LastStrollEnd = long.MinValue / 2;
+        /// <summary>公園・カフェで過ごし終えた時刻（2026-12-08 塊E）。</summary>
+        public long LastLeisureEnd = long.MinValue / 2;
         public long NextThink;
 
         // ---- 記録用の数 ----
@@ -151,10 +173,12 @@ namespace PixelCity.Behavior
         /// <summary>網の上で、今の位置にいちばん近い出発点。</summary>
         public int OriginNode(WalkGraph graph)
         {
-            if (Traveling && Route != null) return Route.RejoinNode;
-            if (At != null) return At.DoorNode;
-            if (AtNode >= 0) return AtNode;
-            return graph.Nearest(Position);
+            int n = -1;
+            if (Traveling && Route != null) n = Route.RejoinNode;
+            else if (At != null) n = At.DoorNode;
+            else if (AtNode >= 0) n = AtNode;
+            // 2026-12-08 塊E：道のりに網の点がない（同じ入口の席どうしを移るとき）ときは、いちばん近い網の点
+            return n >= 0 ? n : graph.Nearest(Position);
         }
 
         /// <summary>画面に出す「今なにをしているか」。</summary>
@@ -170,4 +194,10 @@ namespace PixelCity.Behavior
 
         public override string ToString() => Name;
     }
+}
+
+namespace PixelCity.Behavior
+{
+    /// <summary>バスに乗る途中の段階（2026-12-08 塊E）。ToStop：乗るバス停へ歩く、Waiting：バス停で待つ、Riding：乗っている（画面では隠す）。</summary>
+    public enum BusPhase { None, ToStop, Waiting, Riding }
 }

@@ -10,6 +10,12 @@ namespace PixelCity.Behavior
         Work,
         Rest,
         Stroll,
+        // 2026-12-08 重さの対策と作り込みの見本 塊E（街の暮らしだけ。ActionsTown.cs）
+        School,
+        Shop,
+        Park,
+        Cafe,
+        Meet,
     }
 
     /// <summary>
@@ -62,6 +68,12 @@ namespace PixelCity.Behavior
         public double F => R.Fatigue / 100.0;
 
         public double TravelMinutes(Place p) => Sim.TravelMinutes(R, p);
+
+        /// <summary>今の天気（天気を使わないシミュレーションでは晴れ）。2026-12-08 塊E。</summary>
+        public WeatherKind Weather => Sim.Weather != null ? Sim.Weather.At(Time) : WeatherKind.Sunny;
+
+        /// <summary>TargetFor が、いつもの行き先が閉まっていて別の行き先にしたときの理由（Evaluate が候補に写す）。</summary>
+        public string Redirect;
     }
 
     /// <summary>
@@ -85,6 +97,9 @@ namespace PixelCity.Behavior
 
         /// <summary>この行動をする建物（散歩は null）。</summary>
         public abstract Place TargetFor(Resident r, World w);
+
+        /// <summary>時刻や天気で行き先を選ぶ行動は、こちらを上書きする（2026-12-08 塊E。前からの行動は上と同じ）。</summary>
+        public virtual Place TargetFor(DecisionContext c) => TargetFor(c.R, c.World);
 
         /// <summary>選べない理由（選べれば null）。closedByHours は、理由が営業時間かどうか。</summary>
         public virtual string Unavailable(DecisionContext c, Place target, out bool closedByHours)
@@ -219,6 +234,27 @@ namespace PixelCity.Behavior
 
         public override Place TargetFor(Resident r, World w) => r.Restaurant ?? w.Restaurant; // B-2：住民ごとの店（B-1 では null で、街の1軒）
 
+        /// <summary>
+        /// 2026-12-08 塊E：いつもの店が閉まっている（定休日・営業時間の外）か雨の日は、開いている店のうち近い店へ。
+        /// 店が1軒しかない街（B-1）では、前と同じ。
+        /// </summary>
+        public override Place TargetFor(DecisionContext c)
+        {
+            var pref = TargetFor(c.R, c.World);
+            if (pref == null || c.World.Restaurants.Count <= 1) return pref;
+            bool rain = c.Weather == WeatherKind.Rain;
+            if (pref.IsOpen(c.Time) && !rain) return pref;
+            if (!pref.IsOpen(c.Time)) c.Redirect = pref.Name + "は閉まっている（" + pref.Hours + "）";
+            Place best = null; double bestMinutes = double.MaxValue;
+            foreach (var p in c.World.Restaurants)
+            {
+                if (!p.IsOpen(c.Time)) continue;
+                double m = c.TravelMinutes(p);
+                if (m < bestMinutes) { bestMinutes = m; best = p; }
+            }
+            return best ?? pref;
+        }
+
         public override string Unavailable(DecisionContext c, Place target, out bool closedByHours)
         {
             closedByHours = false;
@@ -236,7 +272,7 @@ namespace PixelCity.Behavior
             cand.Add("空腹", 1.5 * c.H * c.H);
             cand.Add("外食好き", 0.35 * c.R.Traits.Sociability);
             cand.Add("出かける手間", -0.08);
-            AddDistance(c, cand);
+            if (c.Weather == WeatherKind.Rain) TownTuning.Distance(c, cand); else AddDistance(c, cand); // 2026-12-08 塊E：雨の日は距離の減点が2倍
         }
 
         public override void Perform(DecisionContext c, double minutes)
@@ -272,8 +308,10 @@ namespace PixelCity.Behavior
         public override string Unavailable(DecisionContext c, Place target, out bool closedByHours)
         {
             closedByHours = false;
+            if (c.R.IsChild) return "子ども（働かない）";
             if (c.R.WorkedMinutesToday >= Tuning.WorkMinutesPerDay) return "今日の分は終えた";
             closedByHours = true;
+            if (target.Hours != null && target.Hours.IsClosedDay(c.Time)) return "今日は休み（" + target.Name + "は" + target.Hours.ClosedDaysText() + "が休み）"; // 2026-12-08 塊E
             if (!target.IsOpen(c.Time)) return target.Name + "は閉まっている（" + target.Hours + "）";
             closedByHours = false;
             return null;
@@ -297,6 +335,7 @@ namespace PixelCity.Behavior
         {
             AwakeTick(c.R, minutes, Tuning.HungerWork, Tuning.FatigueWorkFactor);
             c.R.WorkedMinutesToday += minutes;
+            if (c.Sim.Settings.TownLife) c.R.Boredom = Clamp(c.R.Boredom + TownTuning.BoredomWork * minutes); // 2026-12-08 塊E（街の暮らしだけ）
         }
 
         public override string Completed(DecisionContext c)
@@ -337,6 +376,7 @@ namespace PixelCity.Behavior
             var r = c.R;
             r.Hunger = Clamp(r.Hunger + Tuning.HungerRest * minutes);
             r.Fatigue = Clamp(r.Fatigue - Tuning.FatigueRestRecover * minutes);
+            if (c.Sim.Settings.TownLife) r.Boredom = Clamp(r.Boredom + TownTuning.BoredomRest * minutes); // 2026-12-08 塊E（街の暮らしだけ）
         }
     }
 
@@ -366,6 +406,9 @@ namespace PixelCity.Behavior
             double hoursSince = (c.Time - c.R.LastStrollEnd) / 3600.0;
             cand.Add("基本", 0.05);
             cand.Add("気分転換", 0.60 * c.R.Traits.Curiosity * Math.Min(1.0, hoursSince / 4.0));
+            if (c.R.Boredom > 0) cand.Add("退屈", 0.4 * c.R.Boredom / 100.0); // 2026-12-08 塊E（B-1 では退屈は0のまま）
+            if (c.Weather == WeatherKind.Rain) cand.Add("雨", -TownTuning.RainPenalty);
+            if (c.R.IsChild && SchoolAction.SchoolTime(c.Time)) cand.Add("学校の時間", -1.0);
             if (c.F > 0.1) cand.Add("疲労", -0.30 * c.F);
             if (c.H > 0.1) cand.Add("空腹", -0.5 * c.H * c.H);
         }
@@ -373,6 +416,7 @@ namespace PixelCity.Behavior
         public override void Perform(DecisionContext c, double minutes)
         {
             AwakeTick(c.R, minutes, Tuning.HungerAwake, 1.0);
+            c.R.Boredom = Clamp(c.R.Boredom - TownTuning.BoredomLeisureRecover * minutes); // 2026-12-08 塊E
         }
 
         public override string Completed(DecisionContext c) =>
