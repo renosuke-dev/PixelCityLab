@@ -77,10 +77,10 @@ namespace PixelCity.Behavior
         void LateUpdate() => ApplyNow();
 
         // ---- 天気（2026-12-08 重さの対策と作り込みの見本 塊E）。標準の光の値は変えず、街の暮らしの時間の変化の中でだけ掛ける ----
-        float _cloud, _rain; long _weatherTime = long.MinValue;
+        float _cloud, _rain; long _weatherTime = long.MinValue; WeatherKind? _lastOverride;
 
         /// <summary>
-        /// くもり：太陽を 0.55倍、環境光を 35% 灰色へ、明るさ −0.04。雨：太陽を 0.3倍、環境光を 60% 青みのある灰色へ、色温度 +1500K、明るさ −0.1。
+        /// くもり：太陽を 0.55倍、環境光を 40% 灰色へ、明るさ −0.08。雨：太陽を 0.3倍、環境光を 70% 青みのある灰色へ寄せて 0.85倍、色温度 +1500K、明るさ −0.25。
         /// 灰色は、元の環境光の明るさのまま色だけを抜いた色に、わずかな青み（0.94・0.98・1.08）を掛ける（夜を明るくしないため）。
         /// 切り替わりは、ゲーム内の約20分でなめらかに。
         /// </summary>
@@ -91,16 +91,19 @@ namespace PixelCity.Behavior
             var w = town.Weather.At(town.Time);
             float cloudTarget = w == WeatherKind.Cloudy ? 1f : 0f, rainTarget = w == WeatherKind.Rain ? 1f : 0f;
             long now = town.Time;
-            float step = _weatherTime == long.MinValue || now < _weatherTime || now - _weatherTime > 3600 ? 1f : Mathf.Clamp01((now - _weatherTime) / 1200f);
+            // 天気を W で切り替えたとき・時刻を飛ばしたときは、すぐ切り替える
+            bool jump = _weatherTime == long.MinValue || now < _weatherTime || now - _weatherTime > 3600 || town.Weather.Override != _lastOverride;
+            _lastOverride = town.Weather.Override;
+            float step = jump ? 1f : Mathf.Clamp01((now - _weatherTime) / 1200f);
             _weatherTime = now;
             _cloud = Mathf.MoveTowards(_cloud, cloudTarget, step); _rain = Mathf.MoveTowards(_rain, rainTarget, step);
             float sunK = Mathf.Lerp(1f, 0.55f, _cloud) * Mathf.Lerp(1f, 0.3f, _rain);
-            float grayK = Mathf.Max(0.35f * _cloud, 0.6f * _rain);
+            float grayK = Mathf.Max(0.4f * _cloud, 0.7f * _rain), ambK = Mathf.Lerp(1f, 0.85f, _rain);
             Color Gray(Color c) { float l = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; return new Color(l * 0.94f, l * 0.98f, l * 1.08f); }
             s.intensity *= sunK;
             s.kelvin += 1500f * _rain;
-            s.sky = Color.Lerp(s.sky, Gray(s.sky), grayK); s.equator = Color.Lerp(s.equator, Gray(s.equator), grayK); s.ground = Color.Lerp(s.ground, Gray(s.ground), grayK);
-            s.exposureDelta += -0.04f * _cloud - 0.1f * _rain;
+            s.sky = Color.Lerp(s.sky, Gray(s.sky), grayK) * ambK; s.equator = Color.Lerp(s.equator, Gray(s.equator), grayK) * ambK; s.ground = Color.Lerp(s.ground, Gray(s.ground), grayK) * ambK;
+            s.exposureDelta += -0.08f * _cloud - 0.25f * _rain;
             return s;
         }
 

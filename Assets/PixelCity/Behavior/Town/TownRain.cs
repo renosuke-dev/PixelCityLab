@@ -4,7 +4,7 @@ namespace PixelCity.Behavior
 {
     /// <summary>
     /// 雨の粒（2026-12-08 重さの対策と作り込みの見本 塊E）。Unity 標準の Particle System。街の暮らし（TownLife）の中だけ。
-    /// - 粒の絵：計算で作る 2×6 ドットの縦の線（明るい青灰色）。Point フィルター、ぼかしなし。マテリアルは Particles/Unlit の切り抜き（Alpha Clipping 0.5）。
+    /// - 粒の絵：計算で作る 2×8 ドット（線は1ドット幅）の縦の線（明るい青灰色）。Point フィルター、ぼかしなし。マテリアルは Particles/Unlit の切り抜き（Alpha Clipping 0.5）。
     /// - 粒は、カメラの注視点のまわり（縦横 16 マス、高さ 9 マス）から下へ落とす。L1 では範囲を広げる（粒の数は同じ割合）。
     /// - 雨（TownSimulation.Weather が Rain）の間だけ出す。光の変化は TownTimeOfDay。
     /// 濡れた路面、水たまり、傘の絵は作らない（自作シェーダーや新しい絵が要るため）。
@@ -13,7 +13,7 @@ namespace PixelCity.Behavior
     public class TownRain : MonoBehaviour
     {
         public TownLifeDriver driver;
-        [Tooltip("1秒あたりの粒の数（L2 の範囲）")] public float rate = 1400f;
+        [Tooltip("1秒あたりの粒の数（L2 の範囲）")] public float rate = 3500f;
         [Tooltip("落ちる速さ（マス／実時間の秒）")] public float speed = 9f;
 
         ParticleSystem _ps;
@@ -28,10 +28,10 @@ namespace PixelCity.Behavior
         {
             if (driver == null) driver = GetComponent<TownLifeDriver>();
             _rig = FindFirstObjectByType<CameraRig>();
-            // 粒の絵：2×6 ドット（下の2ドットは少し明るい）
-            _tex = new Texture2D(2, 6, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "雨の粒" };
-            for (int y = 0; y < 6; y++) for (int x = 0; x < 2; x++)
-                _tex.SetPixel(x, y, x == 0 ? (y < 2 ? new Color(0.86f, 0.9f, 0.96f, 1f) : new Color(0.72f, 0.78f, 0.86f, 1f)) : new Color(0, 0, 0, 0));
+            // 粒の絵：2×8 ドット（左の1列だけ。下の2ドットは少し明るい）
+            _tex = new Texture2D(2, 8, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "雨の粒" };
+            for (int y = 0; y < 8; y++) for (int x = 0; x < 2; x++)
+                _tex.SetPixel(x, y, x == 0 ? (y < 2 ? new Color(0.92f, 0.95f, 1f, 1f) : new Color(0.8f, 0.85f, 0.92f, 1f)) : new Color(0, 0, 0, 0));
             _tex.Apply();
             var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             _mat = new Material(shader) { name = "雨の粒" };
@@ -48,7 +48,7 @@ namespace PixelCity.Behavior
             main.startLifetime = 1.1f;
             main.startSpeed = 0f;
             main.startSize3D = true;
-            main.startSizeX = 0.016f; main.startSizeY = 0.047f; main.startSizeZ = 1f; // 2×6 ドット
+            main.startSizeX = 0.016f; main.startSizeY = 0.0625f; main.startSizeZ = 1f; // 2×8 ドット（絵は 2×6 を縦に引き伸ばさないよう、絵も 2×8 にする）
             main.maxParticles = 4000;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.scalingMode = ParticleSystemScalingMode.Hierarchy;

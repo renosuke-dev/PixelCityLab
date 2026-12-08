@@ -240,6 +240,170 @@ namespace PixelCity.BehaviorEditor
             return $"行動の記録：{path}（判断 {rec.Decisions.Count}、E2 {rec.E2.Count}、E3 {rec.E3.Count}、5人：{string.Join("・", picks.Select(p => p.Name))}）";
         }
 
+        // ---- 2026-12-08 重さの対策と作り込みの見本 塊E：1週間の記録と集計 ----
+
+        [MenuItem("PixelCity/実験B/1週間の行動の記録を書き出す（街の暮らしの追加のあと）")]
+        public static void WeekRecordMenu() => Debug.Log("[PixelCity] " + WriteWeekRecord("Docs/B-2_行動の記録_1週間_20261208.md", 20261208));
+
+        /// <summary>動かした結果の数（記録と報告の集計に使う）。</summary>
+        public sealed class RunStats
+        {
+            public int Days;
+            public readonly Dictionary<string, int> ActionCounts = new Dictionary<string, int>();
+            public readonly Dictionary<string, int> PlaceVisits = new Dictionary<string, int>();
+            public int Destinations;
+            public double WalkedPerResidentDay, RangePerResidentDay, PlacesPerResidentDay;
+            public double BBoxAreaAll;
+            /// <summary>時刻（時）ごとの、外にいる住民の数の平均（家と職場の中にいない人。バスに乗っている人は数えない）。</summary>
+            public readonly double[] OutsideByHour = new double[24];
+            public int BusChoices, BusBoardings;
+        }
+
+        /// <summary>種と人数と追加の有無で、days 日分を動かして数える（記録は残さない）。</summary>
+        public static RunStats Measure(ulong seed, int residents, bool townLife, int days)
+        {
+            var spec = TownSpec.Parse(System.IO.File.ReadAllText(SpecPath));
+            var t = new TownSimulation(spec, seed, residents, true, townLife);
+            return Measure(t, days, null);
+        }
+
+        static RunStats Measure(TownSimulation t, int days, System.Action<TownSimulation> each)
+        {
+            var st = new RunStats { Days = days };
+            var res = t.Sim.Residents; int n = res.Count;
+            var minX = new double[n]; var maxX = new double[n]; var minZ = new double[n]; var maxZ = new double[n]; var far = new double[n];
+            var placesByDay = new HashSet<(int, int, string)>();
+            double allMinX = double.MaxValue, allMaxX = double.MinValue, allMinZ = double.MaxValue, allMaxZ = double.MinValue;
+            double rangeSum = 0; int rangeN = 0;
+            var outside = new double[24]; var outsideN = new int[24];
+            int lastDay = 1;
+            void ResetBox() { for (int i = 0; i < n; i++) { minX[i] = minZ[i] = double.MaxValue; maxX[i] = maxZ[i] = double.MinValue; far[i] = 0; } }
+            void CloseDay() { for (int i = 0; i < n; i++) { rangeSum += far[i]; rangeN++; } }
+            ResetBox();
+            long end = t.Time + days * GameTime.SecondsPerDay;
+            while (t.Time < end)
+            {
+                t.Step();
+                each?.Invoke(t);
+                int day = GameTime.Day(t.Time);
+                if (day != lastDay) { CloseDay(); ResetBox(); lastDay = day; }
+                for (int i = 0; i < n; i++)
+                {
+                    var r = res[i]; var p = r.Position;
+                    if (r.Bus == BusPhase.Riding) continue;
+                    far[i] = System.Math.Max(far[i], Vec2.Distance(p, r.Home.Door));
+                    allMinX = System.Math.Min(allMinX, p.X); allMaxX = System.Math.Max(allMaxX, p.X); allMinZ = System.Math.Min(allMinZ, p.Z); allMaxZ = System.Math.Max(allMaxZ, p.Z);
+                    if (!r.Traveling && r.At != null) placesByDay.Add((day, i, r.At.Name));
+                }
+                if (t.Time % 600 == 0)
+                {
+                    int h = (int)GameTime.HourOfDay(t.Time);
+                    outside[h] += res.Count(r => r.Bus != BusPhase.Riding && (r.Traveling || (r.At != null && r.At.Kind != PlaceKind.Home && r.At.Kind != PlaceKind.Work) || (r.At == null && r.AtNode >= 0)));
+                    outsideN[h]++;
+                }
+            }
+            CloseDay();
+            foreach (var d in t.Sim.Log.Where(d => d.Trigger != DecisionTrigger.Start))
+            {
+                string a = d.Chosen.Action.Label;
+                st.ActionCounts[a] = st.ActionCounts.TryGetValue(a, out int c) ? c + 1 : 1;
+                if (d.Chosen.Target != null) st.PlaceVisits[d.Chosen.Target.Name] = st.PlaceVisits.TryGetValue(d.Chosen.Target.Name, out int v) ? v + 1 : 1;
+            }
+            st.Destinations = st.PlaceVisits.Count;
+            st.WalkedPerResidentDay = res.Sum(r => r.WalkedDistance) / n / days;
+            st.RangePerResidentDay = rangeSum / System.Math.Max(1, rangeN);
+            st.PlacesPerResidentDay = placesByDay.Count / (double)(n * days);
+            st.BBoxAreaAll = (allMaxX - allMinX) * (allMaxZ - allMinZ);
+            for (int h = 0; h < 24; h++) st.OutsideByHour[h] = outsideN[h] > 0 ? outside[h] / outsideN[h] : 0;
+            st.BusChoices = t.Sim.BusChoices; st.BusBoardings = t.Bus?.Boardings ?? 0;
+            return st;
+        }
+
+        /// <summary>
+        /// 1週間の行動の記録（塊E-5 ①②）：同じ種で、ゲーム内の7日（1日目＝月曜）。住民30人のうち5人（外食好き・好奇心・夜型・勤勉がいちばん高い大人と、子ども1人）の判断をすべて。
+        /// 集計：行動ごとの回数、場所ごとの訪れた回数、バス、晴れと雨の違い、足す前（1日分）との比較。
+        /// </summary>
+        public static string WriteWeekRecord(string path, ulong seed)
+        {
+            var spec = TownSpec.Parse(System.IO.File.ReadAllText(SpecPath));
+            var t = new TownSimulation(spec, seed, 30, true, true);
+            // 晴れと雨の違い：10分ごとに、その時の天気と、行動の種類を数える（9:00〜18:00）
+            var byWeather = new Dictionary<WeatherKind, Dictionary<string, int>>(); var samplesByWeather = new Dictionary<WeatherKind, int>();
+            var busDays = new List<(int choices, int boardings)>();
+            var st = Measure(t, 7, tt =>
+            {
+                if (tt.Time % GameTime.SecondsPerDay == 0) busDays.Add((tt.Sim.BusChoices, tt.Bus.Boardings)); // 日の終わりの累計
+                if (tt.Time % 600 != 0) return;
+                double h = GameTime.HourOfDay(tt.Time); if (h < 9 || h >= 18) return;
+                var w = tt.Weather.At(tt.Time);
+                if (!byWeather.TryGetValue(w, out var dict)) byWeather[w] = dict = new Dictionary<string, int>();
+                samplesByWeather[w] = (samplesByWeather.TryGetValue(w, out int s) ? s : 0) + tt.Sim.Residents.Count;
+                foreach (var r in tt.Sim.Residents)
+                {
+                    string k = r.Bus == BusPhase.Riding ? "バスに乗っている" : r.Bus == BusPhase.Waiting ? "バスを待つ" : r.Traveling ? "移動中" : r.Action.Label;
+                    dict[k] = dict.TryGetValue(k, out int c) ? c + 1 : 1;
+                }
+            });
+            var before = Measure(seed, 30, false, 1);
+            var after1 = Measure(seed, 30, true, 1);
+            var res = t.Sim.Residents;
+            var picks = new List<Resident>();
+            void Pick(System.Func<Resident, double> key) { picks.Add(res.Where(x => !picks.Contains(x) && !x.IsChild).OrderByDescending(key).First()); }
+            Pick(r => r.Traits.Sociability); Pick(r => r.Traits.Curiosity); Pick(r => r.Traits.NightOwl); Pick(r => r.Traits.Diligence);
+            picks.Add(res.First(r => r.IsChild));
+            var sb = new System.Text.StringBuilder();
+            sb.Append("# 実験B Phase B-2 行動の記録 1週間（街の暮らしの追加のあと。2026-12-08）\n\n");
+            sb.Append("- 作成：Claude Code（メニュー「PixelCity > 実験B > 1週間の行動の記録を書き出す（街の暮らしの追加のあと）」で作り直せる。同じ種なら同じ内容）\n");
+            sb.Append($"- 街：32棟の標準の街（`{SpecPath}`）。住民30人（うち子ども {res.Count(r => r.IsChild)}人）、車10台（バスは街の大回りで、バス停6つ）。乱数の種 {seed}。ゲーム内の1日目 0:00〜7日目 24:00（1日目＝月曜）。\n");
+            sb.Append($"- 判断の数：{t.Sim.Log.Count}（30人・7日の合計）。\n\n");
+            sb.Append("## 天気（種で決まる）\n\n| 日 | 曜日 | 天気 |\n| --- | --- | --- |\n");
+            for (int d = 1; d <= 7; d++) sb.Append($"| {d}日目 | {GameTime.WeekdayNames[(d - 1) % 7]} | {t.Weather.ForDay(d)} |\n");
+            sb.Append("\n## 集計\n\n### 行動ごとの回数（選んだ回数。7日・30人）\n\n| 行動 | 回数 |\n| --- | --- |\n");
+            foreach (var kv in st.ActionCounts.OrderByDescending(k => k.Value)) sb.Append($"| {kv.Key} | {kv.Value} |\n");
+            sb.Append("\n### 場所ごとの、行き先に選んだ回数（7日・30人）\n\n| 場所 | 回数 |\n| --- | --- |\n");
+            foreach (var kv in st.PlaceVisits.OrderByDescending(k => k.Value)) sb.Append($"| {kv.Key} | {kv.Value} |\n");
+            sb.Append($"\n### バス\n\n- 7日で、バスを選んだ {st.BusChoices}回、乗った {st.BusBoardings}回（25分待っても来なければ歩くので、選んだ数より少ない）。1人が乗った回数の最大 {res.Max(r => r.BusRides)}。\n");
+            sb.Append("\n| 日 | 曜日 | バスを選んだ | 乗った |\n| --- | --- | --- | --- |\n");
+            for (int d = 0; d < busDays.Count; d++)
+            {
+                var prev = d > 0 ? busDays[d - 1] : (0, 0);
+                sb.Append($"| {d + 1}日目 | {GameTime.WeekdayNames[d % 7]} | {busDays[d].choices - prev.Item1} | {busDays[d].boardings - prev.Item2} |\n");
+            }
+            sb.Append($"\n- バスの1周の見積もり：約{t.Bus.LoopMinutes:0}分（ゲーム内）。歩く速さは1分に1.2マス。\n");
+            sb.Append("\n### 晴れと雨の違い（9:00〜18:00、10分ごとに、住民がしていたことの割合）\n\n| していたこと | 晴れ | くもり | 雨 |\n| --- | --- | --- | --- |\n");
+            var keys = byWeather.Values.SelectMany(d => d.Keys).Distinct().OrderBy(k => k).ToList();
+            string P(WeatherKind w, string k) => byWeather.TryGetValue(w, out var d) && samplesByWeather.TryGetValue(w, out int n) && n > 0 ? ((d.TryGetValue(k, out int c) ? c : 0) * 100.0 / n).ToString("0.0") + "%" : "-";
+            foreach (var k in keys) sb.Append($"| {k} | {P(WeatherKind.Sunny, k)} | {P(WeatherKind.Cloudy, k)} | {P(WeatherKind.Rain, k)} |\n");
+            sb.Append($"\n（数えた住民×時刻：晴れ {(samplesByWeather.TryGetValue(WeatherKind.Sunny, out int a1) ? a1 : 0)}、くもり {(samplesByWeather.TryGetValue(WeatherKind.Cloudy, out int a2) ? a2 : 0)}、雨 {(samplesByWeather.TryGetValue(WeatherKind.Rain, out int a3) ? a3 : 0)}）\n");
+            sb.Append("\n### 足す前（1日分）との比較（「行動範囲が狭い」に対して）\n\n| 項目 | 足す前（1日目） | 足したあと（1日目） | 足したあと（7日の平均） |\n| --- | --- | --- | --- |\n");
+            sb.Append($"| 行き先に選ばれた場所の数（建物・席・バス停） | {before.Destinations} | {after1.Destinations} | {st.Destinations}（7日で） |\n");
+            sb.Append($"| 行動の種類（選ばれた種類の数） | {before.ActionCounts.Count} | {after1.ActionCounts.Count} | {st.ActionCounts.Count} |\n");
+            sb.Append($"| 1人1日に、行った場所の数 | {before.PlacesPerResidentDay:0.0} | {after1.PlacesPerResidentDay:0.0} | {st.PlacesPerResidentDay:0.0} |\n");
+            sb.Append($"| 1人1日に、歩いた道のり（マス） | {before.WalkedPerResidentDay:0} | {after1.WalkedPerResidentDay:0} | {st.WalkedPerResidentDay:0} |\n");
+            sb.Append($"| 1人1日に、家からいちばん遠く離れた距離（マス。平均） | {before.RangePerResidentDay:0.0} | {after1.RangePerResidentDay:0.0} | {st.RangePerResidentDay:0.0} |\n");
+            sb.Append($"| 全員が歩いた範囲（外接の四角の広さ、マス²。街は 29.9×29.6） | {before.BBoxAreaAll:0} | {after1.BBoxAreaAll:0} | {st.BBoxAreaAll:0} |\n");
+            sb.Append("\n### 時刻ごとの、外にいる住民の数（家と職場の中にいない人。7日の平均）\n\n| 時 | " + string.Join(" | ", Enumerable.Range(0, 24)) + " |\n|" + string.Concat(Enumerable.Repeat(" --- |", 25)) + "\n");
+            sb.Append("| 足す前（1日目） | " + string.Join(" | ", before.OutsideByHour.Select(v => v.ToString("0"))) + " |\n");
+            sb.Append("| 足したあと（7日） | " + string.Join(" | ", st.OutsideByHour.Select(v => v.ToString("0"))) + " |\n");
+            sb.Append("\n## 5人の記録\n\n- 5人：外食好き・好奇心・夜型・勤勉がいちばん高い大人と、子ども1人。\n- 「理由」は、選んだ行動の点数の内訳のうち、大きい順に3つ。「ほかの候補」は、選べた候補の点数の高い順に2つと、選べなかった候補の理由（多いので3つまで）。\n\n");
+            foreach (var r in picks)
+            {
+                sb.Append($"### {r.Name}{(r.IsChild ? "（子ども）" : "")}\n\n- 性格：{r.Traits.Describe()}\n- 家：{r.Home.Name}、職場：{(r.IsChild ? "（なし）" : r.Workplace.Name + "（" + r.Workplace.Hours + "）")}、いつもの外食の店：{r.Restaurant?.Name}\n");
+                if (r.Friends.Count > 0) sb.Append($"- 知り合い：{string.Join("、", r.Friends.Select(f => f.Name))}\n");
+                sb.Append($"- バスに乗った回数：{r.BusRides}\n\n| 日時 | 天気 | 選んだ行動 | きっかけ | 理由（大きい順） | ほかの候補 |\n| --- | --- | --- | --- | --- | --- |\n");
+                foreach (var d in t.Sim.Log.Where(d => d.Resident == r))
+                {
+                    var others = d.Candidates.Where(c => c != d.Chosen && c.Available).OrderByDescending(c => c.Total).Take(2).Select(c => $"{c.Action.Label} {c.Total:0.00}")
+                        .Concat(d.Candidates.Where(c => !c.Available).Take(3).Select(c => $"{c.Action.Label}×{c.UnavailableReason}"));
+                    string target = d.Chosen.Target != null ? "（" + d.Chosen.Target.Name + "）" : "";
+                    sb.Append($"| {GameTime.FormatWithWeekday(d.Time)} | {WeatherPlan.Name(t.Weather.At(d.Time))} | {d.Chosen.Action.Label}{target} {d.Chosen.Total:0.00} | {d.TriggerText} | {d.Chosen.TopTerms(3)} | {string.Join("、", others)} |\n");
+                }
+                sb.Append('\n');
+            }
+            System.IO.File.WriteAllText(path, sb.ToString(), new System.Text.UTF8Encoding(false));
+            return $"1週間の記録：{path}（判断 {t.Sim.Log.Count}、行き先 {st.Destinations}、バスに乗った {st.BusBoardings}、5人：{string.Join("・", picks.Select(p => p.Name))}）";
+        }
+
         /// <summary>信号の黄の点いた灯り（光って見える素材）。無ければ、青の点いた灯りを写して色を変える。</summary>
         static Material EnsureYellowOn()
         {
