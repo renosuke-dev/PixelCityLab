@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊C。乗用車の色違い（blue）：side の図の、車体の緑の画素だけ色を変える（色相 217°、彩度×1.2、明るさ×1.14）
+  "name": "car_sedan_c2_blue_side", "description": "乗用車（blue）の side の図",
+  "source": "Assets/PixelCity/Art/Textures/Vehicles/car_sedan_c2_side.png", "kind": "sprite",
+  "expect": { "width": 0, "height": 0 }, "sizeException": "車の図は、原案の縦横比から決めた大きさ",
+  "steps": [ { "op": "tintGreen", "hue": 217, "sat": 1.2, "val": 1.14 } ]
+}

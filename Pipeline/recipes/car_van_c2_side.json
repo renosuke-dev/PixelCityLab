@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 光の反映と街角の作り込み 塊C。車（van）の三面図の原案から、side の図を切り出し、1マス256ドットに読み取る（背景は透明）
+  "name": "car_van_c2_side", "description": "車（van）の side の図（1マス256ドット）",
+  "source": "SourceArt/テクスチャ原案/car-van-c2-codex-20261208.png", "kind": "sprite",
+  "expect": { "width": 296, "height": 130 }, "sizeException": "車の図は、原案の縦横比から決めた大きさ（4ドットの倍数にしない）",
+  "steps": [ { "op": "pickPart", "index": 0 }, { "op": "fit", "dots": 296, "dotsY": 130, "colors": 96, "key": "wide" }, { "op": "bleed", "times": 8 } ]
+}

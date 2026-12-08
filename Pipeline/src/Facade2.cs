@@ -196,6 +196,22 @@ public static class Facade2
     /// 色違い（今の絵から計算で作る）：画素ごとに色相を hue（0〜1）にそろえ、彩度を sat 倍、明るさを val 倍にする。
     /// 明暗の並び（瓦の段、すき間、色むら）は元の絵のまま残る。屋根の瓦の赤茶・緑がかった灰色に使う。
     /// </summary>
+    /// <summary>2026-12-08 塊C：車体の緑（色相 90〜180°、彩度 0.15 以上）の画素だけ、色相を hue に、彩度と明るさに倍率を掛ける（色違い）。</summary>
+    public static Img TintGreen(Img src, double hue, double sat, double val)
+    {
+        var o = src.Clone();
+        for (int p = 0; p < src.W * src.H; p++)
+        {
+            int i = p * 4;
+            // 透明な画素も変える（車の殻の縁で拾う、広げた色のため）
+            var (h, s, v) = Hsv.FromRgb(src.P[i] / 255.0, src.P[i + 1] / 255.0, src.P[i + 2] / 255.0);
+            if (h * 360 < 90 || h * 360 > 180 || s < 0.15) continue; // h は 0〜1、hue は度
+            var (r, g, b) = Hsv.ToRgb(hue / 360.0, Math.Min(1, s * sat), Math.Min(1, v * val));
+            o.P[i] = Img.Clamp(r * 255); o.P[i + 1] = Img.Clamp(g * 255); o.P[i + 2] = Img.Clamp(b * 255);
+        }
+        return o;
+    }
+
     public static Img Recolor(Img src, double hue, double sat, double val)
     {
         var o = src.Clone();

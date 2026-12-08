@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊C。乗用車の色違い（white）：back の図の、車体の緑の画素だけ色を変える（色相 45°、彩度×0.08、明るさ×1.8）
+  "name": "car_sedan_c2_white_back", "description": "乗用車（white）の back の図",
+  "source": "Assets/PixelCity/Art/Textures/Vehicles/car_sedan_c2_back.png", "kind": "sprite",
+  "expect": { "width": 0, "height": 0 }, "sizeException": "車の図は、原案の縦横比から決めた大きさ",
+  "steps": [ { "op": "tintGreen", "hue": 45, "sat": 0.08, "val": 1.8 } ]
+}

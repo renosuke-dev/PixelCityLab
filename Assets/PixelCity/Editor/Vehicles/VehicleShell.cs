@@ -22,7 +22,7 @@ namespace PixelCity.EditorTools
     public static class VehicleShell
     {
         public const int Dpu = 256;
-        const int STEP = 3, LEVELS = 8, TOPSEG = 6;
+        const int STEP = 3, LEVELS = 5, TOPSEG = 4; // 2026-12-08：段を減らして、平らな面の帯を太く（8・6 では細い帯の縞が出た）
         public const string TexFolder = PixelAssetUtil.TextureFolder + "/Vehicles";
         public const string MeshFolder = PixelAssetUtil.ModelFolder + "/Vehicles";
 
@@ -40,7 +40,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>車を作る。kind：絵の名前（car_sedan など。{kind}_c2_side.png ほか4枚）。name：Prefab の名前。tint：車体の色を変えた絵の頭（null なら元の絵）。</summary>
-        public static string Build(string kind, string name, string tint = null)
+        public static string Build(string kind, string name, string tint = null, int tireRadiusDots = 19)
         {
             string pre = $"{TexFolder}/{kind}_c2" + (tint != null ? "_" + tint : "");
             var side = Load(pre + "_side.png"); var top = Load(pre + "_top.png"); var front = Load(pre + "_front.png"); var back = Load(pre + "_back.png");
@@ -57,7 +57,7 @@ namespace PixelCity.EditorTools
             var wheels = new List<(float cx, float r)>();
             for (int x = 0; x < side.w;)
             {
-                if (botRow[x] >= side.h - 2) { int x0 = x; while (x < side.w && botRow[x] >= side.h - 2) x++; int x1 = x - 1; if (x1 - x0 >= 8) wheels.Add(((x0 + x1) * 0.5f, (x1 - x0 + 1) * 0.5f)); }
+                if (botRow[x] >= side.h - 2) { int x0 = x; while (x < side.w && botRow[x] >= side.h - 2) x++; int x1 = x - 1; if (x1 - x0 >= 4) wheels.Add(((x0 + x1) * 0.5f, tireRadiusDots)); /* 位置は接地の列のまとまりの中心、半径は実物の大きさから（引数） */ }
                 else x++;
             }
             // 敷居（車体の下の端）：タイヤのあいだの列の、下の端の中央値
@@ -76,21 +76,37 @@ namespace PixelCity.EditorTools
                 }
                 return b;
             }
-            float Top(float xImg) { int xi = Mathf.Clamp(Mathf.RoundToInt(xImg), 0, side.w - 1); return topRow[xi] >= 0 ? (side.h - topRow[xi]) * D : sillY; }
-            // ---- 上の図：列ごとの幅（半分）----
-            float HalfW(float xImg)
+            // 屋根の高さは、前後2列の平均でならす（1ドットの段で、断面ごとに高さが揺れないように）
+            float Top(float xImg) { int xi = Mathf.Clamp(Mathf.RoundToInt(xImg), 0, side.w - 1); float s = 0; int n = 0; for (int k = -2; k <= 2; k++) { int xx = xi + k; if (xx < 0 || xx >= side.w || topRow[xx] < 0) continue; s += (side.h - topRow[xx]) * D; n++; } return n > 0 ? s / n : sillY; }
+            // ---- 上の図：列ごとの、車体の幅の範囲（ドアミラーの出っぱりを除くため、前後 7列の中央値）----
+            var tc = new float[top.w]; var th = new float[top.w];
             {
-                int xi = Mathf.Clamp(Mathf.RoundToInt(xImg * top.w / (float)side.w), 0, top.w - 1);
-                int y0 = -1, y1 = -1; for (int y = 0; y < top.h; y++) if (top.On(xi, y)) { if (y0 < 0) y0 = y; y1 = y; }
-                return y0 < 0 ? 0f : (y1 - y0 + 1) * 0.5f * D;
+                var y0s = new float[top.w]; var y1s = new float[top.w];
+                for (int x = 0; x < top.w; x++) { int a = -1, c = -1; for (int y = 0; y < top.h; y++) if (top.On(x, y)) { if (a < 0) a = y; c = y; } y0s[x] = a; y1s[x] = c; }
+                for (int x = 0; x < top.w; x++)
+                {
+                    var wa = new List<float>(); var wb = new List<float>();
+                    for (int k = -7; k <= 7; k++) { int xx = x + k; if (xx < 0 || xx >= top.w || y0s[xx] < 0) continue; wa.Add(y0s[xx]); wb.Add(y1s[xx]); }
+                    if (wa.Count == 0) { tc[x] = top.h * 0.5f; th[x] = 0f; continue; }
+                    wa.Sort(); wb.Sort(); float a0 = Mathf.Max(wa[wa.Count / 2], y0s[x] < 0 ? wa[wa.Count / 2] : y0s[x]), a1 = Mathf.Min(wb[wb.Count / 2], y1s[x] < 0 ? wb[wb.Count / 2] : y1s[x]);
+                    tc[x] = (a0 + a1 + 1f) * 0.5f; th[x] = Mathf.Max(0f, (a1 - a0 + 1f) * 0.5f);
+                }
             }
-            // ---- 前の図：高さごとの幅の割合（いちばん広い所＝1）。ドアミラーの出っぱりを除くため、上下3行の中央値 ----
-            var fw = new float[front.h];
-            for (int y = 0; y < front.h; y++) { int x0 = -1, x1 = -1; for (int x = 0; x < front.w; x++) if (front.On(x, y)) { if (x0 < 0) x0 = x; x1 = x; } fw[y] = x0 < 0 ? 0 : x1 - x0 + 1; }
-            var fwm = new float[front.h];
-            for (int y = 0; y < front.h; y++) { var win = new List<float>(); for (int k = -3; k <= 3; k++) if (y + k >= 0 && y + k < front.h) win.Add(fw[y + k]); win.Sort(); fwm[y] = win[win.Count / 2]; }
-            float fmax = Mathf.Max(1f, fwm.Max());
-            float Taper(float y) { int row = Mathf.Clamp(Mathf.RoundToInt(front.h - 1 - y / D * front.h / (float)side.h), 0, front.h - 1); return Mathf.Clamp(fwm[row] / fmax, 0.55f, 1f); }
+            int TopCol(float xImg) => Mathf.Clamp(Mathf.RoundToInt(xImg * top.w / (float)side.w), 0, top.w - 1);
+            float HalfW(float xImg) => th[TopCol(xImg)] * D;
+            // ---- 前・後ろの図：高さごとの幅（ミラーを除くため上下5行の中央値）。いちばん広い所＝1 ----
+            (float[] fwm, float fmax, float fcen, float fhalf) Rows(View v)
+            {
+                var fw = new float[v.h]; var fcs = new float[v.h];
+                for (int y = 0; y < v.h; y++) { int x0 = -1, x1 = -1; for (int x = 0; x < v.w; x++) if (v.On(x, y)) { if (x0 < 0) x0 = x; x1 = x; } fw[y] = x0 < 0 ? 0 : x1 - x0 + 1; fcs[y] = x0 < 0 ? v.w * 0.5f : (x0 + x1 + 1) * 0.5f; }
+                var m = new float[v.h];
+                for (int y = 0; y < v.h; y++) { var win = new List<float>(); for (int k = -5; k <= 5; k++) if (y + k >= 0 && y + k < v.h) win.Add(fw[y + k]); win.Sort(); m[y] = win[win.Count / 2]; }
+                int best = 0; for (int y = 1; y < v.h; y++) if (m[y] > m[best]) best = y;
+                return (m, Mathf.Max(1f, m[best]), fcs[best], m[best] * 0.5f);
+            }
+            var fr = Rows(front); var bk = Rows(back);
+            float Taper(float y) { int row = Mathf.Clamp(Mathf.RoundToInt(front.h - 1 - y / H * front.h), 0, front.h - 1); return Mathf.Clamp(fr.fwm[row] / fr.fmax, 0.55f, 1f); }
+            float maxHw = 0f; for (int x = 0; x < side.w; x++) maxHw = Mathf.Max(maxHw, HalfW(x));
 
             // ---- 断面をつなぐ ----
             var b = new PixelMeshBuilder(5); // 0 横、1 上、2 前、3 後ろ、4 タイヤの接地面
@@ -113,14 +129,17 @@ namespace PixelCity.EditorTools
                 switch (sub)
                 {
                     case 0: return new Vector2((L * 0.5f - p.z) / L, p.y / H);                          // 横：前が左
-                    case 1: return new Vector2((L * 0.5f - p.z) / L, (p.x + W * 0.5f) / W);             // 上：前が左
-                    case 2: return new Vector2((p.x + front.w * D * 0.5f) / (front.w * D), p.y / (front.h * D)); // 前
-                    default: return new Vector2((-p.x + back.w * D * 0.5f) / (back.w * D), p.y / (back.h * D));  // 後ろ
+                    case 1: { float xImg = (L * 0.5f - p.z) / D; int c = TopCol(xImg); float hw = Mathf.Max(D, th[c] * D); return new Vector2((L * 0.5f - p.z) / L, 1f - (tc[c] + p.x / hw * th[c]) / top.h); } // 上：前が左。列ごとの車体の幅に合わせる
+                    case 2: return new Vector2((fr.fcen - p.x / maxHw * fr.fhalf) / front.w, p.y / H); // 前：いちばん広い所の幅を、車体の幅に合わせる
+                    default: return new Vector2((bk.fcen + p.x / maxHw * bk.fhalf) / back.w, p.y / H);  // 後ろ
                 }
             }
             int Pick(Vector3 n)
             {
+                // 横の図をやや優先（横の図は窓・ドア・肩の線まで描かれていて、いちばん情報が多い）。前・後ろの図は、ほぼ垂直な面（格子、ライト、バンパー）だけ
                 float ax = Mathf.Abs(n.x), ay = n.y, az = Mathf.Abs(n.z);
+                if (ax >= 0.45f && ax * 1.3f >= ay && ax * 1.3f >= az) return 0;
+                if (az >= 0.6f && az >= ay * 1.2f) return n.z > 0 ? 2 : 3;
                 if (ay >= ax && ay >= az) return 1;
                 if (az > ax) return n.z > 0 ? 2 : 3;
                 return 0;

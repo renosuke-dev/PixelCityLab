@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 光の反映と街角の作り込み 塊C。車（sedan）の三面図の原案から、side の図を切り出し、1マス256ドットに読み取る（背景は透明）
+  "name": "car_sedan_c2_side", "description": "車（sedan）の side の図（1マス256ドット）",
+  "source": "SourceArt/テクスチャ原案/car-sedan-c2-codex-20261208.png", "kind": "sprite",
+  "expect": { "width": 288, "height": 89 }, "sizeException": "車の図は、原案の縦横比から決めた大きさ（4ドットの倍数にしない）",
+  "steps": [ { "op": "pickPart", "index": 0 }, { "op": "fit", "dots": 288, "dotsY": 89, "colors": 96, "key": "wide" }, { "op": "bleed", "times": 8 } ]
+}

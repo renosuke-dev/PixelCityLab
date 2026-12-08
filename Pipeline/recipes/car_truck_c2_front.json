@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 光の反映と街角の作り込み 塊C。車（truck）の三面図の原案から、front の図を切り出し、1マス256ドットに読み取る（背景は透明）
+  "name": "car_truck_c2_front", "description": "車（truck）の front の図（1マス256ドット）",
+  "source": "SourceArt/テクスチャ原案/car-truck-c2-codex-20261208.png", "kind": "sprite",
+  "expect": { "width": 153, "height": 160 }, "sizeException": "車の図は、原案の縦横比から決めた大きさ（4ドットの倍数にしない）",
+  "steps": [ { "op": "pickPart", "index": 2 }, { "op": "fit", "dots": 153, "dotsY": 160, "colors": 96, "key": "wide" }, { "op": "bleed", "times": 8 } ]
+}

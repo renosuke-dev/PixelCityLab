@@ -141,6 +141,9 @@ public sealed class Recipe
                 case "paintBase":
                     img = Facade2.PaintBase(I(step, "size", 64), (ulong)I(step, "seed", 1));
                     break;
+                case "tintGreen":
+                    img = Facade2.TintGreen(img, D(step, "hue", 0), D(step, "sat", 1), D(step, "val", 1));
+                    break;
                 case "recolor":
                     img = Facade2.Recolor(img, D(step, "hue", 0), D(step, "sat", 1), D(step, "val", 1));
                     break;
@@ -216,6 +219,9 @@ public sealed class Recipe
                     img = t;
                     break;
                 }
+                case "bleed":
+                    img = Detail.Bleed(img, I(step, "times", 8));
+                    break;
                 case "pickPart":
                     img = Detail.PickPart(img, I(step, "index"), out var pnote); notes.Add(pnote);
                     break;

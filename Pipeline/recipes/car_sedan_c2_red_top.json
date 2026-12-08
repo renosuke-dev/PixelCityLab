@@ -1,0 +1,7 @@
+{
+  // 2026-12-08 塊C。乗用車の色違い（red）：top の図の、車体の緑の画素だけ色を変える（色相 4°、彩度×1.3、明るさ×1.45）
+  "name": "car_sedan_c2_red_top", "description": "乗用車（red）の top の図",
+  "source": "Assets/PixelCity/Art/Textures/Vehicles/car_sedan_c2_top.png", "kind": "sprite",
+  "expect": { "width": 0, "height": 0 }, "sizeException": "車の図は、原案の縦横比から決めた大きさ",
+  "steps": [ { "op": "tintGreen", "hue": 4, "sat": 1.3, "val": 1.45 } ]
+}

@@ -1,0 +1,31 @@
+{
+  // 注文書（2026-12-08、光の反映と街角の作り込み 塊C）。1つの殻の車の三面図（今ある車は残す。採否は本人）
+  "id": "car_bus_c2",
+  "date": "2026-12-08",
+  "title": "バスの三面図（1つの殻の車。試験用）",
+  "type": "sprite",
+  "target": "car_bus_c2",
+  "dots": {
+    "perTile": 256
+  },
+  "colors": {
+    "direction": "昼の白い光の下の色。車体は緑（色違いは計算で緑の画素だけ変える）"
+  },
+  "rules": [
+    "横・上・前・後ろの図を、マゼンタの上に並べる",
+    "1マス256ドット",
+    "車体の面の明暗、窓の映り込み、縁の線は描いてよい"
+  ],
+  "candidateCount": 1,
+  "generator": "codex",
+  "candidates": [
+    {
+      "id": "A",
+      "note": "Codexの原案 car-bus-c2-codex-20261208 から、4つの図を切り出して整形",
+      "tool": "codex＋Pipeline（pickPart・fit・bleed）",
+      "source": "SourceArt/テクスチャ原案/car-bus-c2-codex-20261208.png",
+      "prompt": "Pipeline/orders/prompts/c2/car-bus.txt",
+      "recipe": "car_bus_c2_side・_top・_front・_back"
+    }
+  ]
+}

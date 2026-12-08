@@ -14,6 +14,37 @@ public static class Detail
     static void Fill(Img img, int x0, int y0, int x1, int y1, string hex) { for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) Put(img, x, y, hex); }
 
     /// <summary>画像の一部を切り出す。x・y・w・h は画像の幅・高さに対する割合（0〜1。左上から）。</summary>
+    /// <summary>
+    /// 2026-12-08 塊C：透明な画素に、となりの不透明な画素の色を広げる（times 回。アルファは0のまま）。
+    /// 車の殻の縁で、絵の外（透明＝黒）を拾って暗い線が出ないようにするため。
+    /// </summary>
+    public static Img Bleed(Img src, int times)
+    {
+        var o = src.Clone();
+        var has = new bool[o.W * o.H];
+        for (int p = 0; p < has.Length; p++) has[p] = o.P[p * 4 + 3] >= 128;
+        for (int t = 0; t < times; t++)
+        {
+            var prev = (bool[])has.Clone();
+            for (int y = 0; y < o.H; y++)
+                for (int x = 0; x < o.W; x++)
+                {
+                    if (prev[y * o.W + x]) continue;
+                    int r = 0, g = 0, b = 0, n = 0;
+                    foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                    {
+                        int xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= o.W || yy >= o.H) continue;
+                        if (!prev[yy * o.W + xx]) continue;
+                        int k = (yy * o.W + xx) * 4; r += o.P[k]; g += o.P[k + 1]; b += o.P[k + 2]; n++;
+                    }
+                    if (n == 0) continue;
+                    int i = (y * o.W + x) * 4; o.P[i] = (byte)(r / n); o.P[i + 1] = (byte)(g / n); o.P[i + 2] = (byte)(b / n); // アルファは0のまま
+                    has[y * o.W + x] = true;
+                }
+        }
+        return o;
+    }
+
     /// <summary>2026-12-08 光の反映と街角の作り込み 塊B：マゼンタの余白を除いた、部品の外枠で切り出す（inset 画素だけ内へ）。</summary>
     /// <summary>
     /// 2026-12-08 塊C：マゼンタの上に並べた部品（車の横・上・前・後ろの図）のうち、index 番目を切り出す。
