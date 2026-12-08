@@ -7,8 +7,9 @@ namespace PixelCity.EditorTools
     /// <summary>
     /// 車の設定値（2026-12-08 まとめ作業 塊C）。VehicleBuilder がこの値から形を作る。原点は車の中心の地面、前は +Z（向き yaw が進む向き）。
     /// 寸法はマス（1マス＝4m＝128ドット）。4ドットの倍数を基本にする（タイヤの半径などは、見た目に合わせた2ドット単位を許す）。
-    /// 形：車体（下の箱）、客室（窓のある上の部分。前と後ろは斜め）、窓（客室の面の中に、柱を残してガラス）、タイヤ（10角柱）とホイール、
+    /// 形：車体（下の箱）、客室（窓のある上の部分。前と後ろは斜め）、窓（客室の面の中に、柱を残してガラス）、タイヤとホイール、
     /// 前のライト・後ろのライト・格子（前の面の部品）、ナンバーの板、バンパー、ドアの継ぎ目の線、ミラー。
+    /// 2026-12-08 塊C：車体の四隅と上の縁、屋根と窓のつなぎ目を丸め、屋根にわずかな丸みを付けた（VehicleShapes）。タイヤは16角。
     /// </summary>
     [CreateAssetMenu(menuName = "PixelCity/Vehicle Spec", fileName = "Vehicle_Spec")]
     public class VehicleSpec : ScriptableObject
@@ -30,5 +31,14 @@ namespace PixelCity.EditorTools
         public Color cabinColor = Color.clear;
         public Color cargoColor = new Color32(0xC4, 0xC6, 0xC8, 0xFF);
         [Tooltip("バス：左の横（−X）の前の乗り口（Z の中心、幅）")] public Vector2 door = Vector2.zero;
+
+        // 2026-12-08 重さの対策と作り込みの見本 塊C：形をなめらかにする値（マス）
+        [Tooltip("上から見た車体の四隅の丸みの半径")] public float cornerRadius = 6f / 128f;
+        [Tooltip("車体の上の縁（ボンネットの先、フェンダーの上）の丸みの半径")] public float edgeRadius = 4f / 128f;
+        [Tooltip("屋根のまん中を持ち上げる量（屋根のわずかな丸み）。屋根と窓のつなぎ目の丸みの半径は windowFrame.x（窓の上の縁の太さ）")] public float roofCrown = 2f / 128f;
+        [Tooltip("タイヤの角の数")] public int tireSides = 16;
+
+        // 2026-12-08 塊D：作り込みの見本（Car01_Detail だけ ON）
+        [Tooltip("ON：塗装・ガラス・タイヤ・ホイール・ライト・格子・ナンバーに作り込んだ絵を使い、タイヤまわりの暗い縁、窓のゴムの縁、ドアの取っ手、ボンネットとトランクの継ぎ目、横の線を足す")] public bool detail;
     }
 }

@@ -19,7 +19,7 @@ MonoBehaviour:
   cabinTop: {x: 0.34375, y: 0.671875}
   cabinHalfWidth: {x: 0.2421875, y: 0.234375}
   wheel: {x: 0.09375, y: 0.0625, z: 0.90625}
-  windowFrame: {x: 0.03125, y: 0.046875, z: 0.0234375}
+  windowFrame: {x: 0.046875, y: 0.046875, z: 0.0234375}
   sidePillars: []
   panelSides: 0
   cargo: {x: -0.75, y: 0.3125, z: 0.6875}
@@ -29,3 +29,8 @@ MonoBehaviour:
   cabinColor: {r: 0, g: 0, b: 0, a: 0}
   cargoColor: {r: 0.76862746, g: 0.7764706, b: 0.78431374, a: 1}
   door: {x: 0, y: 0}
+  cornerRadius: 0.046875
+  edgeRadius: 0.03125
+  roofCrown: 0.0078125
+  tireSides: 16
+  detail: 0

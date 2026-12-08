@@ -29,4 +29,9 @@ MonoBehaviour:
   stripe: 0
   cabinColor: {r: 0.9019608, g: 0.8784314, b: 0.8, a: 1}
   cargoColor: {r: 0.76862746, g: 0.7764706, b: 0.78431374, a: 1}
-  door: {x: 1.1875, y: 0.25}
+  door: {x: 1.15625, y: 0.25}
+  cornerRadius: 0.078125
+  edgeRadius: 0.03125
+  roofCrown: 0.015625
+  tireSides: 16
+  detail: 0
