@@ -1,0 +1,12 @@
+{
+  // 2026-12-08 描き込みと車と街の直し 塊A：外壁のレンガを作り直した原案（brick-wall-c3）を、細部を残す組み直し（regrid、中央値にいちばん近い実際の色）で。1個16×8ドット。目地も原案の画素から読む。1024色に減色
+  "name": "wall_brick_c3",
+  "description": "外壁のレンガ（作り直し）。1個16×8ドット",
+  "source": "SourceArt/テクスチャ原案/brick-wall-c3-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 128, "height": 128 },
+  "pattern": { "brickW": 16, "brickH": 8, "shift": 8 },
+  "steps": [
+    { "op": "regrid", "brickW": 16, "brickH": 8, "mortar": 1, "columns": 8, "rows": 16, "rowGap": 50, "colGap": 100, "rowDarkPercent": 22, "colDarkPercent": 20, "lightMortar": true, "sample": "medoid", "colors": 1024 }
+  ]
+}

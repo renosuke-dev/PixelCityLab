@@ -1,0 +1,9 @@
+{
+  // 2026-12-08 描き込みと車と街の直し 塊A（_c3）。住宅の窓（作り直した原案：カーテン、部屋の暗がり、映り込み）
+  "name": "window_c3",
+  "description": "住宅の窓（作り直した原案：カーテン、部屋の暗がり、映り込み）",
+  "source": "SourceArt/テクスチャ原案/window-c3-codex-20261208.png",
+  "kind": "sprite",
+  "expect": { "width": 32, "height": 48 },
+  "steps": [ { "op": "trimKey", "inset": 2, "loose": true }, { "op": "fit", "dots": 32, "dotsY": 48, "colors": 256, "key": "none" } ]
+}

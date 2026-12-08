@@ -1,0 +1,9 @@
+{
+  // 2026-12-08 描き込みと車と街の直し 塊A（_c3）。縁石（前回の原案を、細部を残す組み直しで）。1個64×32ドット
+  "name": "curb_c3",
+  "description": "縁石（前回の原案を、細部を残す組み直しで）。1個64×32ドット",
+  "source": "SourceArt/テクスチャ原案/curb-c2-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 256, "height": 256 }, "pattern": { "brickW": 64, "brickH": 32, "shift": 32 },
+  "steps": [ { "op": "regrid", "brickW": 64, "brickH": 32, "mortar": 1, "columns": 4, "rows": 8, "rowGap": 100, "colGap": 200, "rowDarkPercent": 22, "colDarkPercent": 20, "sample": "medoid", "colors": 1024 } ]
+}

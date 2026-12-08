@@ -92,6 +92,32 @@ public sealed class Recipe
                     notes.Add($"組み直し：見つけた段 {info.RowsFound}、段ごとの個数 {string.Join(",", info.CellsPerRow.Distinct())}、目地の色 ({info.Mortar.r},{info.Mortar.g},{info.Mortar.b})");
                     break;
                 }
+                case "regrid":
+                {
+                    // 2026-12-08 描き込みと車と街の直し 塊A（Regrid.cs）
+                    var p = new Regrid.Params
+                    {
+                        BrickW = I(step, "brickW"),
+                        BrickH = I(step, "brickH"),
+                        Columns = I(step, "columns"),
+                        Rows = step.TryGetProperty("rows", out var rows2) ? rows2.GetInt32() : null,
+                        Mortar = I(step, "mortar", 1),
+                        RowGap = I(step, "rowGap"),
+                        ColGap = I(step, "colGap", 10),
+                        RowDarkPercent = D(step, "rowDarkPercent", 15),
+                        ColDarkPercent = D(step, "colDarkPercent", 12),
+                        LightMortar = step.TryGetProperty("lightMortar", out var lm2) && lm2.GetBoolean(),
+                        SrcMortarY = step.TryGetProperty("srcMortarY", out var smy) ? smy.GetDouble() : null,
+                        SrcMortarX = step.TryGetProperty("srcMortarX", out var smx) ? smx.GetDouble() : null,
+                        Shift = step.TryGetProperty("shift", out var sh2) ? sh2.GetInt32() : null,
+                        Sample = S(step, "sample") ?? "medoid",
+                        Colors = I(step, "colors", 0),
+                        FindColumns = !step.TryGetProperty("findColumns", out var fc) || fc.GetBoolean(),
+                    };
+                    img = Regrid.Run(img, p, out var rinfo);
+                    notes.Add($"組み直し（細部を残す）：見つけた段 {rinfo.RowsFound}、段ごとの個数 {string.Join(",", rinfo.CellsPerRow.Distinct())}");
+                    break;
+                }
                 case "cutout":
                     img = Ops.Cutout(img, I(step, "dots"), I(step, "colors", 20), Ops.KeyRule(S(step, "key") ?? "wide"), I(step, "cell"), S(step, "align") ?? "center", notes);
                     break;
@@ -225,8 +251,17 @@ public sealed class Recipe
                 case "pickPart":
                     img = Detail.PickPart(img, I(step, "index"), out var pnote); notes.Add(pnote);
                     break;
+                case "dropKey":
+                {
+                    // 2026-12-08 描き込みと車と街の直し 塊A：細い部品（鉄の格子・腕・管）の縁に残った、マゼンタの混ざった画素を透明にする（r−g と b−g が 60 より大きい画素と、検査で背景色とみなす色＝KeyNarrow か、色相がマゼンタの範囲）
+                    var o2 = img.Clone(); int dropped = 0;
+                    for (int y = 0; y < o2.H; y++) for (int x = 0; x < o2.W; x++) { var (r, g, b, a) = o2.Get(x, y); if (a == 0) continue; var (hh, ss, vv) = Hsv.FromRgb(r / 255.0, g / 255.0, b / 255.0); if ((r - g > 60 && b - g > 60) || Ops.KeyNarrow(r, g, b) || (hh > 0.78 && hh < 0.92 && ss > 0.35 && vv > 0.35)) { o2.Set(x, y, 0, 0, 0, 0); dropped++; } }
+                    notes.Add($"マゼンタの混ざった画素を透明に：{dropped}");
+                    img = o2;
+                    break;
+                }
                 case "trimKey":
-                    img = Detail.TrimKey(img, I(step, "inset", 2));
+                    img = Detail.TrimKey(img, I(step, "inset", 2), step.TryGetProperty("loose", out var lo) && lo.GetBoolean());
                     break;
                 case "verticalShade":
                     img = Detail.VerticalShade(img, step.GetProperty("stops").EnumerateArray()

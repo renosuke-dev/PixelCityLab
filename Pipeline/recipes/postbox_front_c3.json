@@ -1,0 +1,9 @@
+{
+  // 2026-12-08 描き込みと車と街の直し 塊A（_c3）。角形の郵便ポストの正面（前回の原案を、色を減らさずに）
+  "name": "postbox_front_c3",
+  "description": "角形の郵便ポストの正面（前回の原案を、色を減らさずに）",
+  "source": "SourceArt/テクスチャ原案/postbox-c2-codex-20261208.png",
+  "kind": "sprite",
+  "expect": { "width": 24, "height": 40 },
+  "steps": [ { "op": "trimKey", "inset": 2 }, { "op": "fit", "dots": 24, "dotsY": 40, "colors": 256, "key": "none" } ]
+}

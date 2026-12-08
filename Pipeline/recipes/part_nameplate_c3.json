@@ -1,0 +1,9 @@
+{
+  // 2026-12-08 描き込みと車と街の直し 塊A（_c3）。壁の小物（部品の表 wall-parts-c3 の 2 番目：nameplate）。3×3 の区画を切り出し、マゼンタの余白を除いて、20×10ドットに読み取る
+  "name": "part_nameplate_c3",
+  "description": "壁の小物：nameplate",
+  "source": "SourceArt/テクスチャ原案/wall-parts-c3-codex-20261208.png",
+  "kind": "sprite",
+  "expect": { "width": 20, "height": 10, "sizeException": "部品の表の指定どおりのドット数（4の倍数でない）" },
+  "steps": [ { "op": "crop", "x": 0.33333, "y": 0, "w": 0.33333, "h": 0.33333 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 20, "dotsY": 10, "colors": 128, "key": "wide" } ]
+}

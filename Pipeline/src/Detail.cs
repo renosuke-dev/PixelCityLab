@@ -109,6 +109,31 @@ public static class Detail
         return o;
     }
 
+    /// <summary>
+    /// 2026-12-08 描き込みと車と街の直し 塊A：loose＝背景のマゼンタに、少し暗いマゼンタの格子の線が描かれた原案（window-c3）のため。
+    /// マゼンタの見分けを色の差（r−g と b−g が 70 より大きい）にし、外枠は「マゼンタでない画素が、その行・列の 5% 以上ある」行と列で決める。
+    /// </summary>
+    public static Img TrimKey(Img src, int inset, bool loose)
+    {
+        if (!loose) return TrimKey(src, inset);
+        var rowN = new int[src.H]; var colN = new int[src.W];
+        for (int y = 0; y < src.H; y++)
+            for (int x = 0; x < src.W; x++)
+            {
+                var (r, g, b, a) = src.Get(x, y);
+                bool key = r - g > 70 && b - g > 70;
+                if (key || a < 128) continue;
+                rowN[y]++; colN[x]++;
+            }
+        int y0 = Array.FindIndex(rowN, n => n >= src.W * 0.05), y1 = Array.FindLastIndex(rowN, n => n >= src.W * 0.05);
+        int x0 = Array.FindIndex(colN, n => n >= src.H * 0.05), x1 = Array.FindLastIndex(colN, n => n >= src.H * 0.05);
+        if (x1 < 0 || y1 < 0) return src;
+        x0 += inset; y0 += inset; x1 -= inset; y1 -= inset;
+        var o = new Img(x1 - x0 + 1, y1 - y0 + 1);
+        for (int y = 0; y < o.H; y++) for (int x = 0; x < o.W; x++) { var (r, g, b, a) = src.Get(x0 + x, y0 + y); o.Set(x, y, r, g, b, a); }
+        return o;
+    }
+
     public static Img Crop(Img src, double fx, double fy, double fw, double fh)
     {
         int x0 = (int)Math.Round(src.W * fx), y0 = (int)Math.Round(src.H * fy), w = (int)Math.Round(src.W * fw), h = (int)Math.Round(src.H * fh);

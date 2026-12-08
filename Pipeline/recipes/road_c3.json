@@ -1,0 +1,9 @@
+{
+  // 2026-12-08 描き込みと車と街の直し 塊A（_c3）。車道（前回の原案を、色を減らさずに読み取る）。256を2×2に並べた
+  "name": "road_c3",
+  "description": "車道（前回の原案を、色を減らさずに読み取る）。256を2×2に並べた",
+  "source": "SourceArt/テクスチャ原案/road-c2-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 512, "height": 512 },
+  "steps": [ { "op": "fit", "dots": 256, "colors": 512, "key": "none" }, { "op": "tile", "nx": 2, "ny": 2 } ]
+}

@@ -1,0 +1,12 @@
+{
+  // 2026-12-08 描き込みと車と街の直し 塊A-1 の試し：前回の原案（brick-wall-c2）を、細部を残す組み直し（regrid）で 1個16×8ドットに
+  "name": "wall_brick_c3t_mean",
+  "description": "外壁のレンガ（前回の原案を regrid、平均で）。1個16×8ドット",
+  "source": "SourceArt/テクスチャ原案/brick-wall-c2-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 128, "height": 128 },
+  "pattern": { "brickW": 16, "brickH": 8, "shift": 8 },
+  "steps": [
+    { "op": "regrid", "brickW": 16, "brickH": 8, "mortar": 1, "columns": 8, "rows": 16, "rowGap": 50, "colGap": 100, "rowDarkPercent": 22, "colDarkPercent": 20, "lightMortar": true, "sample": "mean", "colors": 1024 }
+  ]
+}

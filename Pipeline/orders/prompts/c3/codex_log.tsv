@@ -1,0 +1,14 @@
+name	start	end	sec	5h_before	week_before	5h_after	week_after	source	dest	status
+brick-wall	23:36:26	23:38:57	151	11	17	11	17	/c/Users/zgmfx/.codex/generated_images/01a25615-a7fa-7942-bdee-0850ac990893/exec-951e79c7-5b3f-4989-bfdd-74d71b09748c.png	SourceArt/テクスチャ原案/brick-wall-c3-codex-20261208.png	保存
+roof-slate	23:39:00	23:40:38	98	11	17	12	17	/c/Users/zgmfx/.codex/generated_images/01a25617-ff70-76d0-a755-6aa929478fde/exec-0bffa730-b0fd-4eb5-a6e2-bde0b31bdddb.png	SourceArt/テクスチャ原案/roof-slate-c3-codex-20261208.png	保存
+window	23:40:40	23:42:16	96	12	17	12	17	/c/Users/zgmfx/.codex/generated_images/01a25619-8609-7440-aea1-1af14ce2c1f9/exec-a40ccbf4-807c-4a0a-903e-09ed01f00d8e.png	SourceArt/テクスチャ原案/window-c3-codex-20261208.png	保存
+door	23:42:20	23:43:47	87	12	17	13	17	/c/Users/zgmfx/.codex/generated_images/01a2561b-0ae6-7421-910c-7478e04e1cd5/exec-2e15f2ab-e451-4a11-b401-6e3cee17c235.png	SourceArt/テクスチャ原案/door-c3-codex-20261208.png	保存
+wall-parts	23:43:50	23:45:54	124	13	17	14	17	/c/Users/zgmfx/.codex/generated_images/01a2561c-6b69-7e33-a14a-656b1b6aa5dd/exec-1b76fd7d-94d1-414b-8321-1d4d2a716956.png	SourceArt/テクスチャ原案/wall-parts-c3-codex-20261208.png	保存
+person-2x	23:45:58	23:47:32	95	14	17	14	17	/c/Users/zgmfx/.codex/generated_images/01a2561e-5d2d-7943-b47c-20b5c6d1f9c7/exec-f154e99a-3d01-4057-94c6-c1788b413a05.png	SourceArt/テクスチャ原案/person-2x-c3-codex-20261208.png	保存
+stucco-light	23:47:36	23:49:01	85	14	17	14	18	/c/Users/zgmfx/.codex/generated_images/01a2561f-de8a-7ef1-a9d6-9c8f55314156/exec-83c592c4-3d27-4c93-a480-443e93d2ab35.png	SourceArt/テクスチャ原案/stucco-light-c3-codex-20261208.png	保存
+stucco-dark	23:49:04	23:50:45	101	15	18	15	18	/c/Users/zgmfx/.codex/generated_images/01a25621-3513-7d43-9720-30bc9e2a6826/exec-b9971342-61f3-49d9-9331-2f963bb0ea28.png	SourceArt/テクスチャ原案/stucco-dark-c3-codex-20261208.png	保存
+wood-siding	23:50:48	23:52:31	103	15	18	16	18	/c/Users/zgmfx/.codex/generated_images/01a25622-ca86-7020-9bab-acbec8b09a18/exec-6b94f111-b0b4-4d63-864d-203177527eb2.png	SourceArt/テクスチャ原案/wood-siding-c3-codex-20261208.png	保存
+roof-flat	23:52:34	23:54:00	86	16	18	16	18	/c/Users/zgmfx/.codex/generated_images/01a25624-6a57-7c93-836c-74dcf5382de3/exec-8bade0e8-81de-42ff-973a-e20714dbbfb4.png	SourceArt/テクスチャ原案/roof-flat-c3-codex-20261208.png	保存
+concrete	23:54:04	23:55:52	108	16	18	17	18	/c/Users/zgmfx/.codex/generated_images/01a25625-c8ac-7f90-bbb5-45a023a9bece/exec-a4720d2f-f235-4349-b619-8b7e5619af34.png	SourceArt/テクスチャ原案/concrete-c3-codex-20261208.png	保存
+corrugated	23:55:55	23:57:31	96	17	18	17	18	/c/Users/zgmfx/.codex/generated_images/01a25627-7dfe-7022-9a6b-62dee92175ec/exec-a5a8f56c-ec4f-4ce7-b2d9-7a64cf04a3f1.png	SourceArt/テクスチャ原案/corrugated-c3-codex-20261208.png	保存
+field-soil	23:57:34	23:59:02	88	17	18	18	18	/c/Users/zgmfx/.codex/generated_images/01a25628-fe11-7d10-a37d-dac56e0a1ffb/exec-9edc4ff2-e663-4fcd-a21e-38f53bc09e37.png	SourceArt/テクスチャ原案/field-soil-c3-codex-20261208.png	保存

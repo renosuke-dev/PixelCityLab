@@ -1,0 +1,9 @@
+{
+  // 2026-12-08 描き込みと車と街の直し 塊A（_c3）。スレート瓦（作り直した原案）。1枚32×16ドット。細部を残す組み直し
+  "name": "roof_slate_c3",
+  "description": "スレート瓦（作り直した原案）。1枚32×16ドット。細部を残す組み直し",
+  "source": "SourceArt/テクスチャ原案/roof-slate-c3-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 256, "height": 256 }, "pattern": { "brickW": 32, "brickH": 16, "shift": 16 },
+  "steps": [ { "op": "regrid", "brickW": 32, "brickH": 16, "mortar": 1, "columns": 8, "rows": 16, "rowGap": 50, "colGap": 100, "rowDarkPercent": 22, "colDarkPercent": 20, "sample": "medoid", "colors": 1024 } ]
+}

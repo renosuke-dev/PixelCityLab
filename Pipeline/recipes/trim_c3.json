@@ -1,0 +1,9 @@
+{
+  // 2026-12-08 描き込みと車と街の直し 塊A（_c3）。窓台・破風板・笠石の縁取り（前回の原案を、色を減らさずに）
+  "name": "trim_c3",
+  "description": "窓台・破風板・笠石の縁取り（前回の原案を、色を減らさずに）",
+  "source": "SourceArt/テクスチャ原案/trim-stone-c2-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 128, "height": 128 },
+  "steps": [ { "op": "fit", "dots": 128, "colors": 512, "key": "none" } ]
+}

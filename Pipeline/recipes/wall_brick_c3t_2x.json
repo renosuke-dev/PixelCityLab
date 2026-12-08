@@ -1,0 +1,12 @@
+{
+  // 2026-12-08 塊A-1 の試し：前回の原案を regrid で 1個32×16ドット（原案の描いたドットのまま）
+  "name": "wall_brick_c3t_2x",
+  "description": "外壁のレンガ（前回の原案を regrid で、2倍）。1個32×16ドット",
+  "source": "SourceArt/テクスチャ原案/brick-wall-c2-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 256, "height": 256 },
+  "pattern": { "brickW": 32, "brickH": 16, "shift": 16 },
+  "steps": [
+    { "op": "regrid", "brickW": 32, "brickH": 16, "mortar": 2, "columns": 8, "rows": 16, "rowGap": 50, "colGap": 100, "rowDarkPercent": 22, "colDarkPercent": 20, "lightMortar": true, "sample": "medoid", "colors": 1024 }
+  ]
+}

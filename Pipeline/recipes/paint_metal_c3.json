@@ -1,0 +1,9 @@
+{
+  // 2026-12-08 描き込みと車と街の直し 塊A（_c3）。塗装した金属（前回の原案を、色を減らさずに）
+  "name": "paint_metal_c3",
+  "description": "塗装した金属（前回の原案を、色を減らさずに）",
+  "source": "SourceArt/テクスチャ原案/metal-paint-c2-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 64, "height": 64 },
+  "steps": [ { "op": "fit", "dots": 64, "colors": 256, "key": "none" } ]
+}

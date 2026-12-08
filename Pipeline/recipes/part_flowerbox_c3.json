@@ -1,0 +1,9 @@
+{
+  // 2026-12-08 描き込みと車と街の直し 塊A（_c3）。壁の小物（部品の表 wall-parts-c3 の 4 番目：flowerbox）。3×3 の区画を切り出し、マゼンタの余白を除いて、32×14ドットに読み取る
+  "name": "part_flowerbox_c3",
+  "description": "壁の小物：flowerbox",
+  "source": "SourceArt/テクスチャ原案/wall-parts-c3-codex-20261208.png",
+  "kind": "sprite",
+  "expect": { "width": 32, "height": 14, "sizeException": "部品の表の指定どおりのドット数（4の倍数でない）" },
+  "steps": [ { "op": "crop", "x": 0, "y": 0.33333, "w": 0.33333, "h": 0.33333 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 32, "dotsY": 14, "colors": 128, "key": "wide" } ]
+}
