@@ -70,9 +70,72 @@ namespace PixelCity.Behavior
 
         public static Built Build(TownSpec spec) => Build(spec, false);
 
+        /// <summary>
+        /// 2026-12-08 塊E：格子でない街（定義に歩く網がある街）。網の点と線、建物の入口・席・バス停の点は、定義のとおり（エディタが道路の形から作った）。
+        /// 建物・席・バス停の扱い（休みの曜日、買い物、席の種類）は、格子の街と同じ。
+        /// </summary>
+        static Built BuildNetwork(TownSpec spec, bool townLife)
+        {
+            var built = new Built { Spec = spec, World = new World(), TownLife = townLife };
+            var w = built.World; var g = w.Graph;
+            foreach (var p in spec.WalkNodes) g.AddNode(p);
+            foreach (var e in spec.WalkEdges) { g.Connect(e.a, e.b); if (e.cross) built.Crosswalks.Add((e.a, e.b)); }
+            for (int i = 0; i < spec.Places.Count; i++)
+            {
+                var ps = spec.Places[i];
+                var place = new Place
+                {
+                    Name = ps.Name, Kind = ps.Kind, Center = ps.Center, Size = ps.Size, Height = ps.Height,
+                    Door = ps.Door, Outward = ps.Outward, Hours = TownSpec.ParseHours(ps.Hours),
+                };
+                if (townLife)
+                {
+                    var closed = ClosedDays(ps.Prefab);
+                    if (closed.Length > 0) (place.Hours ?? (place.Hours = new OpeningHours().Add(0, 0, 24, 0))).ClosedOn(closed);
+                    place.Shop = IsShop(ps.Prefab);
+                }
+                place.DoorNode = spec.PlaceNodes[i];
+                w.AddPlace(place);
+                if (ps.Kind == PlaceKind.Home) built.Homes.Add(place);
+                else if (ps.Kind == PlaceKind.Work) built.Workplaces.Add(place);
+                else built.Restaurants.Add(place);
+            }
+            w.Restaurant = built.Restaurants.FirstOrDefault();
+            if (townLife)
+            {
+                w.Restaurants.AddRange(built.Restaurants);
+                foreach (var p in w.Places) if (p.Shop) w.Shops.Add(p);
+                for (int i = 0; i < spec.Spots.Count; i++)
+                {
+                    var s = spec.Spots[i];
+                    var hours = string.IsNullOrEmpty(s.HoursOf) ? null : w.Places.FirstOrDefault(p => p.Name.StartsWith(s.HoursOf));
+                    var place = new Place
+                    {
+                        Name = s.Name, Kind = s.Kind == "park" ? PlaceKind.Park : PlaceKind.Seat, Center = s.Position, Size = new Vec2(0.4, 0.4), Height = 0,
+                        Door = s.Position, Outward = s.Facing, Hours = hours?.Hours, Seats = s.Seats, SeatSpacing = s.Spacing,
+                        Sitting = s.Kind != "park", FaceCenter = s.Kind == "cafe", Elevation = s.Elevation,
+                    };
+                    place.DoorNode = s.Elevation > 0 && hours != null ? hours.DoorNode : spec.SpotNodes[i];
+                    w.AddPlace(place);
+                    if (s.Kind == "cafe") w.CafeSeats.Add(place);
+                    else w.Parks.Add(place);
+                    if (s.Kind != "park" && !s.Name.Contains("公園の小道")) w.MeetSpots.Add(place);
+                }
+                foreach (var (name, pos, outward, node) in spec.BusStops)
+                {
+                    var stop = new Place { Name = name, Kind = PlaceKind.BusStop, Center = pos, Size = new Vec2(0.5, 0.3), Door = pos, Outward = outward, Seats = 4, SeatSpacing = 0.2, DoorNode = node };
+                    w.AddPlace(stop);
+                    w.BusStops.Add(stop);
+                    built.BusStopPositions.Add(pos);
+                }
+            }
+            return built;
+        }
+
         /// <summary>townLife（2026-12-08 塊E）：休みの曜日、買い物の店、席（spot）とバス停の場所を足す。false なら前と同じ。</summary>
         public static Built Build(TownSpec spec, bool townLife)
         {
+            if (spec.HasNetwork) return BuildNetwork(spec, townLife); // 2026-12-08 塊E：格子でない街
             var built = new Built { Spec = spec, World = new World(), TownLife = townLife };
             var w = built.World; var g = w.Graph;
             double o = SidewalkOffset;

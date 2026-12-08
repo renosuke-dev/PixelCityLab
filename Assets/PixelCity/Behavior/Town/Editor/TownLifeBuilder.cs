@@ -22,7 +22,7 @@ namespace PixelCity.BehaviorEditor
         public const string SpecPath = "Assets/PixelCity/Behavior/Town/TownSpec_StandardTown.txt";
 
         /// <summary>営業時間（2026-12-08 仮に決めた。E3：閉まっている時間がある店）。</summary>
-        static string Hours(string prefab)
+        public static string Hours(string prefab)
         {
             if (prefab == "Cafe01") return "7:00-10:30,11:30-14:30,17:00-21:30";
             if (prefab == "Shop02a") return "7:00-12:00,15:00-19:00";
@@ -105,7 +105,7 @@ namespace PixelCity.BehaviorEditor
 
         static string Inner(string label) { int a = label.IndexOf('（'), b = label.LastIndexOf('）'); return a >= 0 && b > a ? label.Substring(a + 1, b - a - 1) : label; }
 
-        static string ShortName(string prefab)
+        public static string ShortName(string prefab)
         {
             if (prefab.StartsWith("House")) return "住宅";
             if (prefab.StartsWith("Apartment")) return "アパート";
@@ -323,9 +323,9 @@ namespace PixelCity.BehaviorEditor
         /// 1週間の行動の記録（塊E-5 ①②）：同じ種で、ゲーム内の7日（1日目＝月曜）。住民30人のうち5人（外食好き・好奇心・夜型・勤勉がいちばん高い大人と、子ども1人）の判断をすべて。
         /// 集計：行動ごとの回数、場所ごとの訪れた回数、バス、晴れと雨の違い、足す前（1日分）との比較。
         /// </summary>
-        public static string WriteWeekRecord(string path, ulong seed)
+        public static string WriteWeekRecord(string path, ulong seed, string specPath = null, string townLabel = null) // 2026-12-08 塊E：街の定義を選べるようにした（T2 を直した街）
         {
-            var spec = TownSpec.Parse(System.IO.File.ReadAllText(SpecPath));
+            var spec = TownSpec.Parse(System.IO.File.ReadAllText(specPath ?? SpecPath));
             var t = new TownSimulation(spec, seed, 30, true, true);
             // 晴れと雨の違い：10分ごとに、その時の天気と、行動の種類を数える（9:00〜18:00）
             var byWeather = new Dictionary<WeatherKind, Dictionary<string, int>>(); var samplesByWeather = new Dictionary<WeatherKind, int>();
@@ -354,7 +354,7 @@ namespace PixelCity.BehaviorEditor
             var sb = new System.Text.StringBuilder();
             sb.Append("# 実験B Phase B-2 行動の記録 1週間（街の暮らしの追加のあと。2026-12-08）\n\n");
             sb.Append("- 作成：Claude Code（メニュー「PixelCity > 実験B > 1週間の行動の記録を書き出す（街の暮らしの追加のあと）」で作り直せる。同じ種なら同じ内容）\n");
-            sb.Append($"- 街：32棟の標準の街（`{SpecPath}`）。住民30人（うち子ども {res.Count(r => r.IsChild)}人）、車10台（バスは街の大回りで、バス停6つ）。乱数の種 {seed}。ゲーム内の1日目 0:00〜7日目 24:00（1日目＝月曜）。\n");
+            sb.Append($"- 街：{townLabel ?? "32棟の標準の街"}（`{specPath ?? SpecPath}`）。住民30人（うち子ども {res.Count(r => r.IsChild)}人）、車10台（バス停 {t.Town.World.BusStops.Count}つ）。乱数の種 {seed}。ゲーム内の1日目 0:00〜7日目 24:00（1日目＝月曜）。\n");
             sb.Append($"- 判断の数：{t.Sim.Log.Count}（30人・7日の合計）。\n\n");
             sb.Append("## 天気（種で決まる）\n\n| 日 | 曜日 | 天気 |\n| --- | --- | --- |\n");
             for (int d = 1; d <= 7; d++) sb.Append($"| {d}日目 | {GameTime.WeekdayNames[(d - 1) % 7]} | {t.Weather.ForDay(d)} |\n");
@@ -405,7 +405,7 @@ namespace PixelCity.BehaviorEditor
         }
 
         /// <summary>信号の黄の点いた灯り（光って見える素材）。無ければ、青の点いた灯りを写して色を変える。</summary>
-        static Material EnsureYellowOn()
+        public static Material EnsureYellowOn()
         {
             string path = $"{PixelAssetUtil.MaterialFolder}/M_LampYellowOn.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);

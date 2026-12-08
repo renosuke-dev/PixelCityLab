@@ -46,6 +46,18 @@ namespace PixelCity.EditorTools
             public Dictionary<int, ShapeJunction> junctions = new Dictionary<int, ShapeJunction>(); // 2026-12-08 塊D
         }
 
+        /// <summary>2026-12-08 塊E：シーンを作らずに、道路・交差点・建物・設備の配置だけを求める（街の暮らしの定義を書き出すため。乱数の使い方は Build と同じ）。</summary>
+        public static Built PrepareForLife(TownShapeLayout L)
+        {
+            var B = Prepare(L);
+            B.field = new ShapeField(0f, 0f, L.W, L.H, 0.125f);
+            FillField(B, B.field);
+            var log = new List<string>();
+            if (L.Junctions) PlaceBuildingsPacked(B, log); else PlaceBuildings(B, log);
+            PlaceProps(B, log);
+            return B;
+        }
+
         static Built Prepare(TownShapeLayout L)
         {
             L.nodes.Clear(); L.roads.Clear(); L.areas.Clear(); L.busStops.Clear(); L.eyeViews.Clear(); L.frontage.Clear();
@@ -361,6 +373,7 @@ namespace PixelCity.EditorTools
             BuildingsPlacements = root;
         }
         static List<NaturePlacement> BuildingsPlacements;
+        public static List<NaturePlacement> BuildingsPlacementsPublic => BuildingsPlacements; // 2026-12-08 塊E
 
         /// <summary>
         /// 2026-12-08 塊D：道に面して建物を続けて並べる（T2 を直した物）。道の優先の順（L.frontage。無ければ大通り→細い道）に、道の側ごとに、

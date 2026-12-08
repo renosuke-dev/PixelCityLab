@@ -29,7 +29,7 @@ namespace PixelCity.Behavior
             var settings = new SimulationSettings { Seed = seed, KeepLog = keepLog, MinHungerToEat = 35 };
             if (townLife) Weather = new WeatherPlan(Rng.DeriveSeed(seed, 9000));
             Sim = TownWorld.CreateSimulation(Town, settings, residents, Infos, Weather);
-            Traffic = Traffic.CreateStandard(spec, townLife ? Town.BusStopPositions : null);
+            Traffic = spec.Routes.Count > 0 ? Traffic.CreateFromSpec(spec, townLife ? Town.BusStopPositions : null) : Traffic.CreateStandard(spec, townLife ? Town.BusStopPositions : null); // 2026-12-08 塊E：格子でない街は定義の経路
             if (townLife)
             {
                 Bus = new BusLine(Traffic, Town.World.BusStops);

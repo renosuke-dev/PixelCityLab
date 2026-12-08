@@ -337,6 +337,7 @@ namespace PixelCity.Behavior
 
         bool OnRoad(Vec2 p)
         {
+            if (_spec.RoadSegs.Count > 0) return _spec.OnRoadNetwork(p); // 2026-12-08 塊E：格子でない街
             foreach (var cx in _spec.RoadX) if (Math.Abs(p.X - cx) < TownWorld.RoadHalf + 0.05) return true;
             foreach (var cz in _spec.RoadZ) if (Math.Abs(p.Z - cz) < TownWorld.RoadHalf + 0.05) return true;
             return false;
@@ -361,6 +362,42 @@ namespace PixelCity.Behavior
         /// 道路 S・M を通り抜ける4本、道路 B を南北に通り抜ける1本。車の種類は、乗用車4色、バン、トラック、バス。
         /// </summary>
         public static Traffic CreateStandard(TownSpec spec) => CreateStandard(spec, null);
+
+        /// <summary>
+        /// 2026-12-08 塊E：格子でない街。経路・停止線・車は、定義のとおり（エディタが道路の形から作った。左側通行の車線、交差点での曲がり方、信号機の組、一時停止）。
+        /// 信号機の灯りは、組 0 を「東西」、組 1 を「南北」の時間で切り替える（交わる組が同時に青にならないことは、格子の街と同じ）。
+        /// busStops があれば、バスの車（bus＝1）を、バス停（歩道の上の位置）にいちばん近い経路の位置で止める。
+        /// </summary>
+        public static Traffic CreateFromSpec(TownSpec spec, IList<Vec2> busStops)
+        {
+            var t = new Traffic(spec);
+            foreach (var (name, loop, pts) in spec.Routes)
+            {
+                var r = new CarRoute { Name = name, Loop = loop };
+                r.Points.AddRange(pts);
+                r.Finish();
+                t.Routes.Add(r);
+            }
+            foreach (var (route, s, signal, group, c) in spec.RouteStops)
+                t.Routes[route].Stops.Add(new StopPoint { S = s, Signal = signal, Ew = group == 0, Crossing = c });
+            foreach (var r in t.Routes) r.Stops.Sort((a, b) => a.S.CompareTo(b.S));
+            foreach (var (kind, route, s, length, bus) in spec.Cars)
+            {
+                var car = t.AddCar(kind, t.Routes[route], s, length);
+                if (bus && busStops != null)
+                {
+                    car.BusStopS = new List<double>();
+                    var rr = t.Routes[route];
+                    foreach (var p in busStops)
+                    {
+                        double bestS = 0, bestD = double.MaxValue;
+                        for (double q = 0; q < rr.Length; q += 0.02) { double d = Vec2.Distance(rr.PositionAt(q), p); if (d < bestD) { bestD = d; bestS = q; } }
+                        car.BusStopS.Add(bestS);
+                    }
+                }
+            }
+            return t;
+        }
 
         /// <summary>
         /// busStops があれば（2026-12-08 塊E）、バスを「道路 S を東へ」から「街の大回り」（左回り）へ移し、バス停（歩道の上の位置）に止める。
