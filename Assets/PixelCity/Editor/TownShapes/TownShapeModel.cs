@@ -10,7 +10,7 @@ namespace PixelCity.EditorTools
     /// </summary>
     public enum ShapeRoadKind { Main, Narrow }
     public enum ShapeZone { None, Commercial, Industrial, Residential }
-    public enum ShapeAreaKind { Plaza, Park }
+    public enum ShapeAreaKind { Plaza, Park, Parking, Field } // 2026-12-08 塊D：駐車場と畑を足した
 
     public class ShapeNode
     {
@@ -55,6 +55,10 @@ namespace PixelCity.EditorTools
         public List<ShapeRoad> roads = new List<ShapeRoad>();
         public List<ShapeArea> areas = new List<ShapeArea>();
         public abstract ShapeZone ZoneAt(Vector2 p);
+        /// <summary>2026-12-08 塊D：交差点を円で作らず、車道の縁どうしをつなぐ形にする（T2 を直した物だけ）。</summary>
+        public virtual bool Junctions => false;
+        /// <summary>2026-12-08 塊D：建物を続けて並べる道の順（道の番号、左の側か）。空なら大通り→細い道。</summary>
+        public List<(int road, bool left)> frontage = new List<(int, bool)>();
         /// <summary>カフェ：この道路の、この位置（a からの長さ）、この側に置く（角か広場に面する所）。</summary>
         public (int road, float s, bool left) cafe;
         /// <summary>バス停を置く道路と位置（2か所）。</summary>

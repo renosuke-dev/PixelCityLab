@@ -43,11 +43,12 @@ namespace PixelCity.EditorTools
             public ShapeField field; public List<(ShapeOBB box, string label, string prefab, ShapeZone zone)> buildings = new List<(ShapeOBB, string, string, ShapeZone)>();
             public List<NaturePlacement> props = new List<NaturePlacement>(), nature = new List<NaturePlacement>(), cars = new List<NaturePlacement>(), people = new List<NaturePlacement>();
             public Vector3 cafeFront; public float cafeYaw; public System.Random rng;
+            public Dictionary<int, ShapeJunction> junctions = new Dictionary<int, ShapeJunction>(); // 2026-12-08 塊D
         }
 
         static Built Prepare(TownShapeLayout L)
         {
-            L.nodes.Clear(); L.roads.Clear(); L.areas.Clear(); L.busStops.Clear(); L.eyeViews.Clear();
+            L.nodes.Clear(); L.roads.Clear(); L.areas.Clear(); L.busStops.Clear(); L.eyeViews.Clear(); L.frontage.Clear();
             L.Define();
             var B = new Built { L = L, rng = new System.Random(L.Seed) };
             int n = L.nodes.Count;
@@ -73,6 +74,16 @@ namespace PixelCity.EditorTools
                 float Cut(int node) => B.radius[node] > 0f ? Mathf.Sqrt(Mathf.Max(0f, B.radius[node] * B.radius[node] - h * h)) - 0.02f : 0f;
                 B.cut0[k] = Cut(r.a); B.cut1[k] = poly.Length - Cut(r.b);
             }
+            // 2026-12-08 塊D：交差点（腕が2本以上）は円にせず、車道の縁どうしをつなぐ形（ShapeJunction）。腕の帯は、角の丸みが終わる所から始める。行き止まりは円のまま
+            if (L.Junctions)
+                for (int i = 0; i < n; i++)
+                {
+                    if (L.nodes[i].edge || B.degree[i] < 2) continue;
+                    var J = ShapeJunction.Make(B, i);
+                    B.junctions[i] = J;
+                    foreach (var a in J.arms) { if (a.atA) B.cut0[a.k] = a.cut; else B.cut1[a.k] = B.polys[a.k].Length - a.cut; }
+                    B.radius[i] = J.arms.Max(a => a.cut);
+                }
             return B;
         }
 
@@ -80,7 +91,8 @@ namespace PixelCity.EditorTools
         {
             for (int k = 0; k < B.L.roads.Count; k++) { var r = B.L.roads[k]; f.StampRoad(B.polys[k], r.HalfLane, r.Side(true), r.Side(false)); }
             for (int i = 0; i < B.L.nodes.Count; i++)
-                if (B.radius[i] > 0f) f.StampDisc(B.L.nodes[i].p, B.radius[i] + T.Curb + 0.25f, B.radius[i] + T.Curb + T.Walk);
+                if (B.junctions.TryGetValue(i, out var J)) J.Stamp(f);
+                else if (B.radius[i] > 0f) f.StampDisc(B.L.nodes[i].p, B.radius[i] + T.Curb + 0.25f, B.radius[i] + T.Curb + T.Walk);
         }
 
         // ---- 地面 ----
@@ -89,8 +101,8 @@ namespace PixelCity.EditorTools
             var L = B.L;
             LabPropsBuilder.EnsureMaterials();
             Material Mat(string n) => AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{n}.mat");
-            var mats = new[] { Mat("M_Grass"), Mat("M_Sidewalk"), Mat("M_Road"), Mat("M_StoneBlock"), PixelAssetUtil.EnsureLitMaterial("M_Paving", "paving_stone_01.png") };
-            const int Grass = 0, Walk = 1, Road = 2, Curb = 3, Paving = 4;
+            var mats = new[] { Mat("M_Grass"), Mat("M_Sidewalk"), Mat("M_Road"), Mat("M_StoneBlock"), PixelAssetUtil.EnsureLitMaterial("M_Paving", "paving_stone_01.png"), Mat("M_Soil") }; // 2026-12-08 塊D：畑の土（M_Soil）を足した
+            const int Grass = 0, Walk = 1, Road = 2, Curb = 3, Paving = 4, Soil = 5;
             var b = new PixelMeshBuilder(mats.Length);
             for (int i = 0; i < mats.Length; i++) b.SetUvScale(i, PixelAssetUtil.UvScaleFor(mats[i]));
 
@@ -147,6 +159,7 @@ namespace PixelCity.EditorTools
             // 交差点・行き止まり：車道の円、縁石と歩道の輪（入ってくる道の所は切る）
             for (int i = 0; i < L.nodes.Count; i++)
             {
+                if (B.junctions.TryGetValue(i, out var Jn)) { Jn.Draw(b, Road, Walk, Curb, DiscY, RingY); continue; } // 2026-12-08 塊D
                 float R = B.radius[i]; if (R <= 0f) continue;
                 var c = L.nodes[i].p;
                 int seg = 48;
@@ -179,13 +192,23 @@ namespace PixelCity.EditorTools
                 }
             }
             // 広場の敷石（扇形に分ける。凸の形を前提）
-            foreach (var a in L.areas.Where(a => a.kind == ShapeAreaKind.Plaza))
+            foreach (var a in L.areas.Where(a => a.kind == ShapeAreaKind.Plaza || a.kind == ShapeAreaKind.Parking))
             {
                 var c = a.Center;
                 for (int q = 0; q < a.poly.Count; q++)
                 {
                     var p1 = a.poly[q]; var p2 = a.poly[(q + 1) % a.poly.Count];
                     b.AddTriangle(Paving, new Vector3(c.x, PlazaY, c.y), new Vector3(p2.x, PlazaY, p2.y), new Vector3(p1.x, PlazaY, p1.y), c, p2, p1, Vector3.up);
+                }
+            }
+            // 2026-12-08 塊D：畑の土（凸の形を前提）
+            foreach (var a in L.areas.Where(a => a.kind == ShapeAreaKind.Field))
+            {
+                var c = a.Center;
+                for (int q = 0; q < a.poly.Count; q++)
+                {
+                    var p1 = a.poly[q]; var p2 = a.poly[(q + 1) % a.poly.Count];
+                    b.AddTriangle(Soil, new Vector3(c.x, PlazaY, c.y), new Vector3(p2.x, PlazaY, p2.y), new Vector3(p1.x, PlazaY, p1.y), c, p2, p1, Vector3.up);
                 }
             }
             var mesh = PixelAssetUtil.SaveMesh(b, $"{ModelFolder}/{L.Id}_Ground_Mesh.asset");
@@ -280,6 +303,19 @@ namespace PixelCity.EditorTools
             foreach (var o in B.buildings) if (o.box.Overlaps(box, buildMargin)) return false;
             return true;
         }
+        /// <summary>置けない理由（数えるため。Free と同じ判定）。</summary>
+        static string Why(Built B, ShapeOBB box, float roadMargin, float buildMargin)
+        {
+            var L = B.L;
+            foreach (var p in box.Samples())
+            {
+                if (p.x < 0.3f || p.y < 0.3f || p.x > L.W - 0.3f || p.y > L.H - 0.3f) return "マップの外";
+                if (B.field.GAt(p) < roadMargin) return "道路";
+                foreach (var a in L.areas) if (a.Contains(p)) return "広場など";
+            }
+            foreach (var o in B.buildings) if (o.box.Overlaps(box, buildMargin)) return "建物";
+            return null;
+        }
 
         static void PlaceBuildings(Built B, List<string> log)
         {
@@ -325,6 +361,82 @@ namespace PixelCity.EditorTools
             BuildingsPlacements = root;
         }
         static List<NaturePlacement> BuildingsPlacements;
+
+        /// <summary>
+        /// 2026-12-08 塊D：道に面して建物を続けて並べる（T2 を直した物）。道の優先の順（L.frontage。無ければ大通り→細い道）に、道の側ごとに、
+        /// 切り口の先から順に、その場所の区域の、次の建物を置く（置けなければ 0.25 進める）。置いたら、建物の幅＋すき間（商業 0.06、工場 0.3、住宅 0.35）だけ進める。
+        /// カフェは決めた位置。全部を置き終えたら止める（残った道の側は、公園・広場・駐車場・畑の場所として残す）。
+        /// </summary>
+        static void PlaceBuildingsPacked(Built B, List<string> log)
+        {
+            var L = B.L;
+            var root = new List<NaturePlacement>();
+            var queues = new Dictionary<ShapeZone, Queue<int>>();
+            foreach (ShapeZone z in System.Enum.GetValues(typeof(ShapeZone))) queues[z] = new Queue<int>();
+            var whyCount = new Dictionary<string, int>();
+            for (int bi = 1; bi < BuildingList.Length; bi++) queues[BuildingList[bi].zone].Enqueue(bi);
+            int placed = 0; var failed = new List<string>();
+            Rect Local(int bi) => StandardTownBuilder.LocalFootprint(AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{BuildingList[bi].prefab}.prefab"), 0f);
+            bool TryPlace(int bi, int k, float s, bool left)
+            {
+                var (label, prefab, zone, setback) = BuildingList[bi];
+                var local = Local(bi);
+                var fit = Fit(B, k, s, left, local, setback);
+                if (bi != 0 && L.ZoneAt(fit.box.c) != zone) { whyCount["区域"] = whyCount.TryGetValue("区域", out var z0) ? z0 + 1 : 1; return false; }
+                var why = Why(B, fit.box, Mathf.Max(0f, setback - 0.2f), zone == ShapeZone.Residential ? 0.15f : 0.05f);
+                if (why != null) { whyCount[why] = whyCount.TryGetValue(why, out var w0) ? w0 + 1 : 1; return false; }
+                B.buildings.Add((fit.box, label, prefab, zone));
+                root.Add(new NaturePlacement { label = label, prefab = prefab, position = fit.origin, yaw = fit.yaw, scale = 1f });
+                if (bi == 0) { B.cafeFront = new Vector3(fit.slot.x, 0f, fit.slot.y); B.cafeYaw = fit.yaw; }
+                placed++; return true;
+            }
+            // カフェ
+            bool cafeOk = false;
+            for (int d = 0; d < 40 && !cafeOk; d++) foreach (float s in new[] { L.cafe.s + d * 0.25f, L.cafe.s - d * 0.25f }) if (!cafeOk && TryPlace(0, L.cafe.road, s, L.cafe.left)) cafeOk = true;
+            if (!cafeOk) failed.Add(BuildingList[0].label);
+            var order = L.frontage.Count > 0 ? L.frontage : Enumerable.Range(0, L.roads.Count).OrderBy(k => L.roads[k].kind == ShapeRoadKind.Main ? 0 : 1).SelectMany(k => new[] { (k, true), (k, false) }).ToList();
+            foreach (var (k, left) in order)
+            {
+                for (float s = B.cut0[k] + 0.3f; s < B.cut1[k] - 0.3f;)
+                {
+                    var c = B.polys[k].At(s); var n = ShapePoly.Left(B.polys[k].Dir(s)) * (left ? 1f : -1f);
+                    var probe = c + n * (L.roads[k].HalfLane + L.roads[k].Side(left) + 1.0f);
+                    var zone = L.ZoneAt(probe);
+                    if (queues[zone].Count == 0) { s += 0.25f; continue; }
+                    // 残っている建物を順に試し、建物の幅の半分だけ先を中心にして置ける物を置く（大きな建物で止まらないように）
+                    bool done = false;
+                    foreach (int bi in queues[zone].ToList())
+                    {
+                        var local = Local(bi);
+                        float sc = s + local.width * 0.5f;
+                        if (sc > B.cut1[k] - 0.3f) continue;
+                        if (!TryPlace(bi, k, sc, left)) continue;
+                        var rest = queues[zone].Where(x => x != bi).ToList(); queues[zone].Clear(); foreach (var x in rest) queues[zone].Enqueue(x);
+                        s = sc + local.width * 0.5f + (zone == ShapeZone.Commercial ? 0.06f : zone == ShapeZone.Industrial ? 0.3f : 0.25f);
+                        done = true; break;
+                    }
+                    if (!done) s += 0.25f;
+                }
+            }
+            // 残った建物：すべての道の側を 0.25 おきに試す（同じ区域の中で、置ける所を探す）
+            foreach (var zq in queues)
+                foreach (int bi in zq.Value.ToList())
+                {
+                    bool ok = false;
+                    for (int k = 0; k < L.roads.Count && !ok; k++)
+                        foreach (bool left in new[] { true, false })
+                        {
+                            for (float s = B.cut0[k] + 0.6f; s < B.cut1[k] - 0.6f && !ok; s += 0.25f) ok = TryPlace(bi, k, s, left);
+                            if (ok) break;
+                        }
+                    if (ok) { var rest = zq.Value.Where(x => x != bi).ToList(); zq.Value.Clear(); foreach (var x in rest) zq.Value.Enqueue(x); }
+                }
+            foreach (var q in queues.Values) while (q.Count > 0) failed.Add(BuildingList[q.Dequeue()].label);
+            B.nature.Clear();
+            log.Add("置けなかった試しの理由：" + string.Join("、", whyCount.Select(kv => kv.Key + " " + kv.Value)));
+            log.Add($"建物 {placed}棟（道に面して続けて並べた）" + (failed.Count > 0 ? "（置けなかった：" + string.Join("、", failed) + "）" : ""));
+            BuildingsPlacements = root;
+        }
 
         // ---- 設備・自然物・車・人物 ----
         static NaturePlacement P(string label, string prefab, Vector2 p, float yaw, float scale = 1f, float y = 0f) => new NaturePlacement { label = label, prefab = prefab, position = new Vector3(p.x, y, p.y), yaw = yaw, scale = scale };
@@ -479,7 +591,7 @@ namespace PixelCity.EditorTools
             B.field = new ShapeField(0f, 0f, L.W, L.H, 0.125f);
             FillField(B, B.field);
             BuildGround(B);
-            PlaceBuildings(B, log);
+            if (L.Junctions) PlaceBuildingsPacked(B, log); else PlaceBuildings(B, log);
             PlaceProps(B, log);
             AssetDatabase.SaveAssets();
 
@@ -490,6 +602,7 @@ namespace PixelCity.EditorTools
                 PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(p), scene);
             void Root(string name, List<NaturePlacement> list) { var r = new GameObject(name); foreach (var p in list) TownNatureBuilder.PlacePrefab(p, r.transform); }
             Root("建物", BuildingsPlacements); Root("設備", B.props); Root("自然物", B.nature); Root("車", B.cars); Root("人物", B.people);
+            if (L.Junctions) { log.Add(TownShapeDecor.Decorate(B, scene)); log.Add(LightPresets.SetupTownScene()); } // 2026-12-08 塊D：短い草・通路・柵・標識・畑・窓の明かり・煙、街の光（16:30）
 
             var rig = Object.FindFirstObjectByType<CameraRig>();
             // L2：カフェの表の前の道から、カフェの角を見る（StandardTown の L2 と同じ距離・俯角・画角）
@@ -497,6 +610,18 @@ namespace PixelCity.EditorTools
             var front = -cafe.az; var corner = cafe.c + front * cafe.hz + cafe.ax * cafe.hx;
             rig.homeFocus = new Vector3(corner.x, 0.75f, corner.y) + new Vector3(front.x, 0f, front.y) * 1.2f;
             rig.homeYaw = Mathf.Atan2(-front.x, -front.y) * Mathf.Rad2Deg - 25f;
+            if (L.Junctions)
+            {
+                // 2026-12-08 塊D：カメラと注視点のあいだに建物が入らない向きを、今の向きに近い順に探す（俯角25°、距離10。高さ3.5マスを超えるまで）
+                var f2 = new Vector2(rig.homeFocus.x, rig.homeFocus.z); float baseYaw = rig.homeYaw;
+                foreach (float dy in new[] { 0f, -10f, 10f, -20f, 20f, -30f, 30f, -40f, 40f, -50f, 50f, -60f, 60f })
+                {
+                    float yw = baseYaw + dy; var back = -new Vector2(Mathf.Sin(yw * Mathf.Deg2Rad), Mathf.Cos(yw * Mathf.Deg2Rad));
+                    bool hit = false;
+                    for (float t = 0.6f; t < 6.5f && !hit; t += 0.2f) { var q = f2 + back * t * Mathf.Cos(25f * Mathf.Deg2Rad); foreach (var bb in B.buildings) if (bb.box.Contains(q, 0.1f)) { hit = true; break; } }
+                    if (!hit) { rig.homeYaw = yw; log.Add($"L2 の向き：{yw:F0}°（はじめの向きから {dy:+0;-0;0}°）"); break; }
+                }
+            }
             rig.overview.distance = 108f * Mathf.Max(L.W, L.H) / 30f;
             rig.overviewFocusOffset = new Vector3(L.W * 0.5f, 0f, L.H * 0.5f) - rig.homeFocus;
             rig.ApplyStreet();
