@@ -44,6 +44,7 @@ namespace PixelCity.EditorTools
             public List<NaturePlacement> props = new List<NaturePlacement>(), nature = new List<NaturePlacement>(), cars = new List<NaturePlacement>(), people = new List<NaturePlacement>();
             public Vector3 cafeFront; public float cafeYaw; public System.Random rng;
             public Dictionary<int, ShapeJunction> junctions = new Dictionary<int, ShapeJunction>(); // 2026-12-08 塊D
+            public List<(int node, int k, bool atA)> deadEnds = new List<(int, int, bool)>(); public List<TownShapeOutskirts.Lot> lots; // 2026-12-09 塊C
         }
 
         /// <summary>2026-12-08 塊E：シーンを作らずに、道路・交差点・建物・設備の配置だけを求める（街の暮らしの定義を書き出すため。乱数の使い方は Build と同じ）。</summary>
@@ -69,6 +70,7 @@ namespace PixelCity.EditorTools
             for (int i = 0; i < n; i++)
             {
                 if (L.nodes[i].edge) { B.radius[i] = 0f; continue; }
+                if (L.StraightDeadEnds && B.degree[i] <= 1) { B.radius[i] = 0f; continue; } // 2026-12-09 塊C：行き止まりは円にしない
                 float h = L.roads.Where(r => r.a == i || r.b == i).Select(r => r.HalfLane).DefaultIfEmpty(1f).Max();
                 B.radius[i] = B.degree[i] <= 1 ? h + 0.5f : h + 0.375f;
             }
@@ -78,8 +80,9 @@ namespace PixelCity.EditorTools
                 var r = L.roads[k];
                 var pts = new List<Vector2>(r.pts);
                 // マップの端の道は、外へ 18 マス延ばす（俯瞰で、道が端で切れて見えないように）
-                if (L.nodes[r.a].edge) pts.Insert(0, pts[0] + (pts[0] - pts[1]).normalized * 18f);
-                if (L.nodes[r.b].edge) pts.Add(pts[pts.Count - 1] + (pts[pts.Count - 1] - pts[pts.Count - 2]).normalized * 18f);
+                float ext = L.StraightDeadEnds ? 26f : 18f; // 2026-12-09 塊C：T2c は芝生の升の外（マップ ±20）まで延ばす（18 では、道の先の芝生が丸く欠け、暗い円に見えた）
+                if (L.nodes[r.a].edge) pts.Insert(0, pts[0] + (pts[0] - pts[1]).normalized * ext);
+                if (L.nodes[r.b].edge) pts.Add(pts[pts.Count - 1] + (pts[pts.Count - 1] - pts[pts.Count - 2]).normalized * ext);
                 var poly = new ShapePoly(pts);
                 B.polys.Add(poly);
                 float h = r.HalfLane;
@@ -96,6 +99,15 @@ namespace PixelCity.EditorTools
                     foreach (var a in J.arms) { if (a.atA) B.cut0[a.k] = a.cut; else B.cut1[a.k] = B.polys[a.k].Length - a.cut; }
                     B.radius[i] = J.arms.Max(a => a.cut);
                 }
+            // 2026-12-09 塊C：まっすぐ終える行き止まりと、外周の畑・空き地
+            if (L.StraightDeadEnds)
+                for (int k = 0; k < L.roads.Count; k++)
+                    foreach (bool atA in new[] { true, false })
+                    {
+                        int nd = atA ? L.roads[k].a : L.roads[k].b;
+                        if (!L.nodes[nd].edge && B.degree[nd] <= 1) B.deadEnds.Add((nd, k, atA));
+                    }
+            if (L.Outskirts) B.lots = TownShapeOutskirts.AddAreas(B);
             return B;
         }
 
@@ -105,6 +117,13 @@ namespace PixelCity.EditorTools
             for (int i = 0; i < B.L.nodes.Count; i++)
                 if (B.junctions.TryGetValue(i, out var J)) J.Stamp(f);
                 else if (B.radius[i] > 0f) f.StampDisc(B.L.nodes[i].p, B.radius[i] + T.Curb + 0.25f, B.radius[i] + T.Curb + T.Walk);
+            foreach (var (nd, k, atA) in B.deadEnds) // 2026-12-09 塊C：突き当たりの縁石と歩道（または石の縁）
+            {
+                var r = B.L.roads[k]; var poly = B.polys[k];
+                var end = atA ? poly.At(0f) : poly.At(poly.Length); var d = atA ? -poly.Dir(0f) : poly.Dir(poly.Length);
+                float side = Mathf.Max(r.Side(true), r.Side(false));
+                f.StampRoad(new ShapePoly(new List<Vector2> { end - d * 0.05f, end + d * side }), r.HalfLane, r.Side(true), r.Side(false));
+            }
         }
 
         // ---- 地面 ----
@@ -167,6 +186,21 @@ namespace PixelCity.EditorTools
                         b.AddQuad(walk ? Walk : Curb, w0, w1, w2, w3, new Vector2(s0, 0f), new Vector2(s1, 0f), new Vector2(s1, side - T.Curb), new Vector2(s0, side - T.Curb), Vector3.up);
                     }
                 }
+            }
+            // 2026-12-09 塊C：まっすぐ終える行き止まり。車道の端に縁石（側面と上面）、その先に歩道（歩道のない路地は石の縁）を、道の幅いっぱいに
+            foreach (var (nd, k, atA) in B.deadEnds)
+            {
+                var r = L.roads[k]; var poly = B.polys[k]; float h = r.HalfLane;
+                var c = atA ? poly.At(0f) : poly.At(poly.Length); var d = atA ? -poly.Dir(0f) : poly.Dir(poly.Length); var nn = ShapePoly.Left(d);
+                float side = Mathf.Max(r.Side(true), r.Side(false)), Wd = h + side, hc = h + T.Curb; int mat = (r.walkL || r.walkR) ? Walk : Curb;
+                Vector3 Q(float lat, float dep, float y) { var p = c + nn * lat + d * dep; return new Vector3(p.x, y, p.y); }
+                Vector2 U(Vector3 p) => new Vector2(p.x, p.z);
+                var d3 = new Vector3(-d.x, 0f, -d.y);
+                b.AddQuad(Curb, Q(-h, 0f, RoadY), Q(h, 0f, RoadY), Q(h, 0f, WalkY), Q(-h, 0f, WalkY), new Vector2(0f, 0f), new Vector2(2f * h, 0f), new Vector2(2f * h, WalkY - RoadY), new Vector2(0f, WalkY - RoadY), d3);
+                void Top(int m, float l0, float l1, float e0, float e1) { var a0 = Q(l0, e0, WalkY); var a1 = Q(l1, e0, WalkY); var a2 = Q(l1, e1, WalkY); var a3 = Q(l0, e1, WalkY); b.AddQuadFacing(m, a0, a1, a2, a3, U(a0), U(a1), U(a2), U(a3), Vector3.up); }
+                Top(Curb, -hc, hc, 0f, T.Curb);
+                Top(mat, -Wd, Wd, T.Curb, side);
+                Top(r.walkR ? Walk : Curb, -Wd, -hc, 0f, T.Curb); Top(r.walkL ? Walk : Curb, hc, Wd, 0f, T.Curb);
             }
             // 交差点・行き止まり：車道の円、縁石と歩道の輪（入ってくる道の所は切る）
             for (int i = 0; i < L.nodes.Count; i++)
@@ -593,6 +627,22 @@ namespace PixelCity.EditorTools
                 B.people.Add(P("人物", people[B.people.Count], p, yaw, 1f, L.areas.Any(a => a.kind == ShapeAreaKind.Plaza && a.Contains(p)) ? PlazaY : WalkY));
             }
             log.Add($"街灯 {lamp}、街路樹 {street}、信号機 {sig}、生け垣 {hedge}、庭木 {tree}、空き地の木 {fill}、公園と広場の木 {parkTree}、植え込み {shrub}、ベンチ {bench}、車 {B.cars.Count}、人物 {B.people.Count}");
+            // 2026-12-09 塊C：まっすぐ終える行き止まりの先に生け垣、外周の畑・空き地・生け垣・木立
+            int endHedge = 0;
+            foreach (var (nd, k, atA) in B.deadEnds)
+            {
+                var r = L.roads[k]; var poly = B.polys[k];
+                var c = atA ? poly.At(0f) : poly.At(poly.Length); var d = atA ? -poly.Dir(0f) : poly.Dir(poly.Length); var nn = ShapePoly.Left(d);
+                float side = Mathf.Max(r.Side(true), r.Side(false)), Wd = r.HalfLane + side;
+                for (float lat = -Wd + 0.3f; lat <= Wd - 0.3f + 0.01f; lat += 0.6f)
+                {
+                    var p = c + d * (side + 0.35f) + nn * lat;
+                    if (!PointFree(B, p, 0.1f)) continue;
+                    B.nature.Add(P("行き止まりの生け垣", "Hedge01", p, Mathf.Atan2(nn.x, nn.y) * Mathf.Rad2Deg)); endHedge++;
+                }
+            }
+            if (B.deadEnds.Count > 0) log.Add($"行き止まり（まっすぐ終える）{B.deadEnds.Count}、その先の生け垣 {endHedge}");
+            if (L.Outskirts && B.lots != null) TownShapeOutskirts.Place(B, B.lots, log);
         }
 
         // ---- シーン ----

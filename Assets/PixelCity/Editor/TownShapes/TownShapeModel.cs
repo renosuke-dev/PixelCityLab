@@ -57,6 +57,10 @@ namespace PixelCity.EditorTools
         public abstract ShapeZone ZoneAt(Vector2 p);
         /// <summary>2026-12-08 塊D：交差点を円で作らず、車道の縁どうしをつなぐ形にする（T2 を直した物だけ）。</summary>
         public virtual bool Junctions => false;
+        /// <summary>2026-12-09 塊C：行き止まりを円にせず、同じ幅のまま、まっすぐ終える（突き当たりに縁石と歩道か石の縁。T2c）。</summary>
+        public virtual bool StraightDeadEnds => false;
+        /// <summary>2026-12-09 塊C：街の外周に、木立・生け垣・畑・柵で囲った空き地を置く（T2c）。</summary>
+        public virtual bool Outskirts => false;
         /// <summary>2026-12-08 塊D：建物を続けて並べる道の順（道の番号、左の側か）。空なら大通り→細い道。</summary>
         public List<(int road, bool left)> frontage = new List<(int, bool)>();
         /// <summary>カフェ：この道路の、この位置（a からの長さ）、この側に置く（角か広場に面する所）。</summary>
