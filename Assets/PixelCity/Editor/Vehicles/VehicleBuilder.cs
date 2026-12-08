@@ -159,8 +159,12 @@ namespace PixelCity.EditorTools
             };
         }
 
+        // 2026-12-08 見た目の上限テスト2 A-4：丸めの段の数（VehicleSpec.cornerSteps・edgeSteps。既定 3・2 は塊C の形と同じ）
+        static int _corner = 3, _edge = 2;
+
         public static string Build(VehicleSpec s, string name)
         {
+            _corner = Mathf.Max(1, s.cornerSteps); _edge = Mathf.Max(1, s.edgeSteps);
             var mats = Materials(s);
             var b = new PixelMeshBuilder(mats.Length);
             for (int i = 0; i < mats.Length; i++)
@@ -219,7 +223,7 @@ namespace PixelCity.EditorTools
                 new VehicleShapes.Slice(y0, hw + Dot, z0, z1, r),
                 new VehicleShapes.Slice(y0 + height, hw + Dot, z0, z1, r),
             };
-            VehicleShapes.Loft(b, slices, i => Trim, 3, Trim, Trim);
+            VehicleShapes.Loft(b, slices, i => Trim, _corner, Trim, Trim);
         }
 
         // ---- 乗用車・バン・トラック ----
@@ -230,7 +234,7 @@ namespace PixelCity.EditorTools
             bool truck = s.kind == VehicleKind.Truck;
             float bodyBack = truck ? s.cabinBottom.x - 2 * Dot : -hl;
             // 車体（下の箱）：四隅と上の縁を丸め、下の縁は2ドットの面取り
-            VehicleShapes.Loft(b, VehicleShapes.RoundedBox(y0, y1, hw, bodyBack, hl, rc, re, 2, 2 * Dot), i => Body, 3, Body, Trim);
+            VehicleShapes.Loft(b, VehicleShapes.RoundedBox(y0, y1, hw, bodyBack, hl, rc, re, _edge, 2 * Dot), i => Body, _corner, Body, Trim);
             // 車体の下（タイヤのあいだの暗い所）と、トラックの台枠
             Box(b, Trim, new Vector3(-hw + 4 * Dot, 2 * Dot, -hl + 8 * Dot), new Vector3(hw - 4 * Dot, y0 + Dot, hl - 8 * Dot), BoxFaces.Sides);
             if (truck) Box(b, Trim, new Vector3(-hw + 6 * Dot, y0 + 2 * Dot, -hl + 2 * Dot), new Vector3(hw - 6 * Dot, y0 + 10 * Dot, bodyBack + 4 * Dot), BoxFaces.All);
@@ -296,7 +300,7 @@ namespace PixelCity.EditorTools
             if (truck)
             {
                 float cz0 = s.cargo.x, cz1 = s.cargo.y, cy0 = y0 + 10 * Dot, cy1 = s.cargo.z, ce = 3 * Dot;
-                VehicleShapes.Loft(b, VehicleShapes.RoundedBox(cy0, cy1, hw, cz0, cz1, cargoR, ce, 2, 0f), i => Cargo, 3, Cargo, Trim);
+                VehicleShapes.Loft(b, VehicleShapes.RoundedBox(cy0, cy1, hw, cz0, cz1, cargoR, ce, _edge, 0f), i => Cargo, _corner, Cargo, Trim);
                 Decal(b, Trim, new Vector3(-Dot, cy0 + 2 * Dot, cz0), new Vector3(Dot, cy1 - ce - Dot, cz0), Vector3.back);
                 foreach (float sx in new[] { -1f, 1f })
                 {
@@ -337,8 +341,8 @@ namespace PixelCity.EditorTools
             VehicleShapes.Slice At(float y) => new VehicleShapes.Slice(y, Xh(y), Zb(y), Zf(y), rcab);
 
             var slices = new List<VehicleShapes.Slice> { At(y1 - s.edgeRadius), At(y1) }; // 下は車体の中へ埋める（車体の上の縁の丸みとのすき間をなくす）
-            VehicleShapes.AddTopRoundingSlanted(slices, At, g1, rr, 2);
-            VehicleShapes.Loft(b, slices, i => Cabin, 3, Cabin, -1, s.roofCrown);
+            VehicleShapes.AddTopRoundingSlanted(slices, At, g1, rr, _edge);
+            VehicleShapes.Loft(b, slices, i => Cabin, _corner, Cabin, -1, s.roofCrown);
 
             // 横の窓
             float off = 0.25f * Dot;
@@ -451,8 +455,8 @@ namespace PixelCity.EditorTools
             float hw = s.size.x * 0.5f, H = s.size.y, hl = s.size.z * 0.5f, y0 = s.body.x, y1 = s.body.y, rc = s.cornerRadius, re = s.edgeRadius;
             float wy0 = 48 * Dot, wy1 = H - 16 * Dot; // 窓の帯
             // 殻：四隅と屋根の縁を丸めた箱。下（緑）と上（生成り）を y1 で分ける。屋根はわずかに丸める
-            var shell = VehicleShapes.RoundedBox(y0, H, hw, -hl, hl, rc, re, 2, 2 * Dot, y1);
-            VehicleShapes.Loft(b, shell, i => shell[i + 1].y <= y1 + 1e-5f ? Body : Cabin, 3, Cabin, Trim, s.roofCrown);
+            var shell = VehicleShapes.RoundedBox(y0, H, hw, -hl, hl, rc, re, _edge, 2 * Dot, y1);
+            VehicleShapes.Loft(b, shell, i => shell[i + 1].y <= y1 + 1e-5f ? Body : Cabin, _corner, Cabin, Trim, s.roofCrown);
             Box(b, Trim, new Vector3(-hw + 6 * Dot, H - re, -hl + 12 * Dot), new Vector3(hw - 6 * Dot, H + 4 * Dot, -hl + 60 * Dot)); // 屋根の上の冷房の箱
             Box(b, Trim, new Vector3(-hw + 4 * Dot, 2 * Dot, -hl + 8 * Dot), new Vector3(hw - 4 * Dot, y0 + Dot, hl - 8 * Dot), BoxFaces.Sides);
             Bumper(b, hw, hl, true, rc, y0, 8 * Dot);

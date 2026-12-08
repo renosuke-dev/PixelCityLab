@@ -37,6 +37,9 @@ namespace PixelCity.EditorTools
         [Tooltip("車体の上の縁（ボンネットの先、フェンダーの上）の丸みの半径")] public float edgeRadius = 4f / 128f;
         [Tooltip("屋根のまん中を持ち上げる量（屋根のわずかな丸み）。屋根と窓のつなぎ目の丸みの半径は windowFrame.x（窓の上の縁の太さ）")] public float roofCrown = 2f / 128f;
         [Tooltip("タイヤの角の数")] public int tireSides = 16;
+        // 2026-12-08 見た目の上限テスト2 A-4：丸めの段の数（既定は塊C の形と同じ。ドット絵の車 Car01_Pixel だけ減らす）
+        [Tooltip("上から見た四隅の丸みを、いくつの面に分けるか")] public int cornerSteps = 3;
+        [Tooltip("上の縁の丸み（ボンネットの先、フェンダーの上、屋根と窓のつなぎ目）を、いくつの面に分けるか")] public int edgeSteps = 2;
 
         // 2026-12-08 塊D：作り込みの見本（Car01_Detail だけ ON）
         [Tooltip("ON：塗装・ガラス・タイヤ・ホイール・ライト・格子・ナンバーに作り込んだ絵を使い、タイヤまわりの暗い縁、窓のゴムの縁、ドアの取っ手、ボンネットとトランクの継ぎ目、横の線を足す")] public bool detail;
