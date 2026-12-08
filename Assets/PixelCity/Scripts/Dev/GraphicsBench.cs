@@ -20,6 +20,7 @@ namespace PixelCity.Dev
     /// 1回＝準備10秒のあと30秒。3回くり返す（回 → ボケ → 動作 の順に回し、時間による変化が条件の差に出にくいようにする）。
     /// 結果は -benchOut のフォルダ（省略時は persistentDataPath）に bench_results.csv と bench_env.txt を書き、終了する。
     /// 引数：-benchReps 回数、-benchPrep 秒、-benchMeasure 秒（試しに短く動かすとき用）。
+    /// 2026-12-08 重さの対策 塊B で追加：-benchActions 動作（カンマ区切り。名前か番号。例 L2静止,L1静止 または 0,3）、-benchDof on／off／both（省略時は both）。省略時は前と同じ。
     /// </summary>
     public class GraphicsBench : MonoBehaviour
     {
@@ -64,11 +65,17 @@ namespace PixelCity.Dev
             if (follow != null) follow.GetComponent<Volume>().profile.TryGet(out _dof);
             WriteEnv(Path.Combine(outDir, "bench_env.txt"));
 
+            var actions = ArgString("-benchActions", null)?.Split(',')
+                .Select(a => int.TryParse(a, out int i) && i >= 0 && i < Actions.Length ? Actions[i] : a).Where(a => Array.IndexOf(Actions, a) >= 0).ToArray();
+            if (actions == null || actions.Length == 0) actions = Actions;
+            string dofArg = ArgString("-benchDof", "both");
+            var dofs = dofArg == "on" ? new[] { true } : dofArg == "off" ? new[] { false } : new[] { true, false };
+
             var csv = new StringBuilder();
             csv.AppendLine("rep,dof,action,frames,seconds,avg_fps,p95_ms,p99_ms,max_ms,working_set_mb,private_mb,unity_allocated_mb,unity_reserved_mb,foreground_pct,screen");
             for (int rep = 1; rep <= reps; rep++)
-                foreach (bool dofOn in new[] { true, false })
-                    foreach (var action in Actions)
+                foreach (bool dofOn in dofs)
+                    foreach (var action in actions)
                     {
                         if (_dof != null) _dof.active = dofOn;
                         _action = action;
