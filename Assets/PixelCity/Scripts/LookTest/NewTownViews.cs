@@ -10,7 +10,7 @@ namespace PixelCity.LookTest
 
     /// <summary>
     /// 2026-12-09 塊E（新しい街の候補）：カメラの位置 K1〜K6（新しい街で決め直した）と、人物を写す位置 C1〜C3（指示の追加2-1）、ボケの候補。
-    /// - F1〜F9：K1〜K6・C1〜C3、R：基準（CameraRig）、B：ボケの候補を順に、V：位置ごとの仮の候補に戻す、P：今の人物 ↔ 2倍の細かさの人物（C1〜C3 の人物）、H：左上の表示。
+    /// - F1〜F9：K1〜K6・C1〜C3、N：次の位置（塊F のシーンの10番目より後も順に）、R：基準（CameraRig）、B：ボケの候補を順に、V：位置ごとの仮の候補に戻す、P：今の人物 ↔ 2倍の細かさの人物（C1〜C3 の人物）、H：左上の表示。
     /// - 位置ごとの仮の候補（defaultDof）：俯瞰と街角は「今の標準」、近景・目の高さ・人物を写す位置は「弱い」。
     /// - 焦点：位置に人物（target）があれば、カメラから人物までの距離（人物が動いても付いていく）。なければ注視点までの距離。
     /// - 候補の値：今の標準＝絞り 5.6、弱い＝絞り 22（遠くの背景だけ少しぼける）、中くらい＝絞り 9（数 m 後ろからぼけ始める）、強い＝絞り 2.8（人物だけはっきり。手前もぼける）。焦点距離は今の設定のまま。
@@ -103,13 +103,15 @@ namespace PixelCity.LookTest
             if (kb.vKey.wasPressedThisFrame && view >= 0 && view < defaultDof.Length) dof = defaultDof[view];
             if (kb.pKey.wasPressedThisFrame) SetPersons(!use2x);
             if (kb.hKey.wasPressedThisFrame) showLabel = !showLabel;
+            // 2026-12-09 塊F：10番目より後の位置（学校・川・丘・海の場所）は N で順に（最後の次は基準 R に戻る）
+            if (kb.nKey.wasPressedThisFrame && views.Length > 0) { if (view + 1 >= views.Length) { view = -1; dof = PersonDof.今の標準; ApplyView(); } else Set(view + 1); }
         }
 
         void OnGUI()
         {
             if (!showLabel || !Application.isPlaying) return;
             string v = view >= 0 && view < views.Length ? views[view].name : "CameraRig";
-            GUI.Label(new Rect(10, 10, 1000, 24), $"位置：{v}（F1〜F9、R）／ボケ：{dof}（B、V＝位置の仮の候補）／人物：{(use2x ? "2倍の細かさ" : "今の人物")}（P）／街灯：L 光源・O 光の輪・G 店の前の明かり");
+            GUI.Label(new Rect(10, 10, 1000, 24), $"位置：{v}（F1〜F9、N＝次、R）／ボケ：{dof}（B、V＝位置の仮の候補）／人物：{(use2x ? "2倍の細かさ" : "今の人物")}（P）／街灯：L 光源・O 光の輪・G 店の前の明かり");
         }
     }
 }

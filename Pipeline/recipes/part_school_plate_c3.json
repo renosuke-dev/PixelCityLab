@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 描き込みと車と街の直し 塊F（_c3）。校舎の名前の板（文字なし）（部品の表 school-parts の、その部品のある範囲を切り出す）
+  "name": "part_school_plate_c3",
+  "description": "校舎の名前の板（文字なし）（部品の表 school-parts の、その部品のある範囲を切り出す）",
+  "source": "SourceArt/テクスチャ原案/school-parts-c3-codex-20261209.png",
+  "kind": "sprite",
+  "expect": { "width": 64, "height": 16 },
+  "steps": [ { "op": "crop", "x": 0, "y": 0.6, "w": 0.62, "h": 0.3 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 64, "dotsY": 16, "colors": 256, "key": "wide" }, { "op": "dropKey" } ]
+}
