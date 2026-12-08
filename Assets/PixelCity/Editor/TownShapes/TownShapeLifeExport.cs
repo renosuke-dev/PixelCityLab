@@ -213,20 +213,22 @@ namespace PixelCity.EditorTools
             int curveW = RouteOf("曲がった大通りを南西へ", false, new[] { "B", "A" }, rl);
             int diagSE = RouteOf("斜めの大通りを南東へ", false, new[] { "D0", "E" }, rl);
             int diagNW = RouteOf("斜めの大通りを北西へ", false, new[] { "E", "D0" }, rl);
-            int west = RouteOf("細い道4から斜めの大通りを南東へ", false, new[] { "W", "D4", "X", "E" }, rl);
+            string n4 = L.nodes.Any(nd => nd.name.StartsWith("N4 ")) ? "N4" : "D4"; // 2026-12-09 塊E：T2c は細い道4が細い道1の途中（N4）から出る
+            int west = RouteOf("細い道4から斜めの大通りを南東へ", false, new[] { "W", n4, "X", "E" }, rl);
             int south = RouteOf("細い道5から曲がった大通りを北東へ", false, new[] { "S5", "C5", "X", "C2", "B" }, rl);
             log.Add("車の経路：" + string.Join("、", rl));
             double Len(int ri) { var p = spec.Routes[ri].pts; double s = 0; for (int i = 1; i < p.Count; i++) s += Vec2.Distance(p[i - 1], p[i]); return s; }
-            spec.Cars.Add(("Car01_Red", loop1, 0.5, 1.125, false));
-            spec.Cars.Add(("Car01_White", loop1, Len(loop1) * 0.5, 1.125, false));
-            spec.Cars.Add(("Van01", loop2, 2.0, 1.1875, false));
-            spec.Cars.Add(("Bus01", busLoop, Len(busLoop) * 0.25, 2.75, true));
-            spec.Cars.Add(("Car01_Blue", curveE, 14.0, 1.125, false));
-            spec.Cars.Add(("Car01_Silver", curveW, 22.0, 1.125, false));
-            spec.Cars.Add(("Truck01", diagSE, 18.0, 1.5, false));
-            spec.Cars.Add(("Car01_White", diagNW, 26.0, 1.125, false));
-            spec.Cars.Add(("Car01_Red", west, 16.0, 1.125, false));
-            spec.Cars.Add(("Car01_Silver", south, 15.0, 1.125, false));
+            string Car(string n) => L.Id != "T2c" ? n : n.StartsWith("Car01_") ? n.Replace("Car01_", "Car01_C3_") : n + "_C3"; // 2026-12-09 塊E：新しい街の候補は、今回の車（_C3）
+            spec.Cars.Add((Car("Car01_Red"), loop1, 0.5, 1.125, false));
+            spec.Cars.Add((Car("Car01_White"), loop1, Len(loop1) * 0.5, 1.125, false));
+            spec.Cars.Add((Car("Van01"), loop2, 2.0, 1.1875, false));
+            spec.Cars.Add((Car("Bus01"), busLoop, Len(busLoop) * 0.25, 2.75, true));
+            spec.Cars.Add((Car("Car01_Blue"), curveE, 14.0, 1.125, false));
+            spec.Cars.Add((Car("Car01_Silver"), curveW, 22.0, 1.125, false));
+            spec.Cars.Add((Car("Truck01"), diagSE, 18.0, 1.5, false));
+            spec.Cars.Add((Car("Car01_White"), diagNW, 26.0, 1.125, false));
+            spec.Cars.Add((Car("Car01_Red"), west, 16.0, 1.125, false));
+            spec.Cars.Add((Car("Car01_Silver"), south, 15.0, 1.125, false));
 
             // ---- バス停：バスの周回の左の歩道に4つ ----
             {
@@ -324,6 +326,17 @@ namespace PixelCity.EditorTools
             System.IO.File.WriteAllText(SpecPath, spec.ToText().Replace("# B-2 の街の定義（StandardTownLayout から書き出した。手で直さない）", "# T2 を直した街（T2b）の、街の暮らしの定義（TownShapeLifeExport が道路の形から書き出した。手で直さない）"), new System.Text.UTF8Encoding(false));
             AssetDatabase.ImportAsset(SpecPath);
             return string.Join("\n", log) + "\n保存：" + SpecPath;
+        }
+
+        /// <summary>2026-12-09 塊E：新しい街の候補（T2c の形、今回の建物と車）の、街の暮らしの定義。</summary>
+        public const string SpecPathT2c = "Assets/PixelCity/Behavior/Town/TownSpec_T2c.txt";
+        public static string WriteT2c()
+        {
+            var log = new List<string>();
+            var spec = Export(new TownShapeT2c(), out _, log);
+            System.IO.File.WriteAllText(SpecPathT2c, spec.ToText().Replace("# B-2 の街の定義（StandardTownLayout から書き出した。手で直さない）", "# 新しい街の候補（T2c の形）の、街の暮らしの定義（TownShapeLifeExport が道路の形から書き出した。手で直さない）"), new System.Text.UTF8Encoding(false));
+            AssetDatabase.ImportAsset(SpecPathT2c);
+            return string.Join("\n", log) + "\n保存：" + SpecPathT2c;
         }
     }
 }

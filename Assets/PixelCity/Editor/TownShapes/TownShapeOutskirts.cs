@@ -9,7 +9,7 @@ namespace PixelCity.EditorTools
     /// 塊C（2026-12-09 描き込みと車と街の直し）：街の外周（マップの外、0.5〜24マス）に、何もない芝生が画面いっぱいに写らないよう、
     /// 畑（土と作物の列）、柵で囲った空き地（草地。石・切り株・低木）、生け垣の列、木立を置く。塊F で地形を入れる前提の仮の物。
     /// - 置く場所は、外周に並べた候補の長方形（6×4マス）から、マップの外へ延ばした道の帯にかからない物を選ぶ（3つに2つを畑、1つを空き地。マップの外 4.2マスと 11.5マスの2列）。
-    /// - 木は 1.6マスおきの点を少しずらし、外ほど多く（35%〜75%）、道・畑・空き地から離して置く（上限110本）。
+    /// - 木は 1.6マスおきの点を少しずらし、外ほど多く（35%〜75%）、道・畑・空き地から離して置く（上限60本。110本では俯瞰が約10 fps 下がった）。
     /// - 乱数の種は街の種＋7（いつも同じ配置）。
     /// </summary>
     public static class TownShapeOutskirts
@@ -100,7 +100,7 @@ namespace PixelCity.EditorTools
             foreach (var (a, b2) in new[] { (new Vector2(2f, -0.9f), new Vector2(L.W - 2f, -0.9f)), (new Vector2(2f, L.H + 0.9f), new Vector2(L.W - 2f, L.H + 0.9f)), (new Vector2(-0.9f, 2f), new Vector2(-0.9f, L.H - 2f)), (new Vector2(L.W + 0.9f, 2f), new Vector2(L.W + 0.9f, L.H - 2f)) })
             {
                 var dir = (b2 - a).normalized; float len = Vector2.Distance(a, b2);
-                for (float s = 0f; s <= len; s += 0.9f)
+                for (float s = 0f; s <= len; s += 1.8f)
                 {
                     var p = a + dir * s;
                     if (!ClearOfRoads(B, p, 0.7f) || lots.Any(l => Vector2.Distance(l.c, p) < 4f)) continue;
@@ -119,7 +119,7 @@ namespace PixelCity.EditorTools
             for (int i = cand.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); var tmp = cand[i]; cand[i] = cand[j]; cand[j] = tmp; }
             foreach (var p in cand)
             {
-                if (trees >= 110) break;
+                if (trees >= 60) break;
                 {
                     float outDist = Mathf.Max(Mathf.Max(-p.x, p.x - L.W), Mathf.Max(-p.y, p.y - L.H));
                     if (outDist < 1.8f) continue;

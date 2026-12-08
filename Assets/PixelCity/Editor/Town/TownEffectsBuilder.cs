@@ -25,7 +25,9 @@ namespace PixelCity.EditorTools
         public const string WindowRoot = "窓の明かり", SmokeRoot = "煙突の煙";
         const int Seed = 20261208;
         static readonly string[] WindowMaterials = { "M_Window", "M_WindowModern", "M_WindowModernLarge", "M_WindowModernStrip", "M_WindowFactory", "M_ShopWindow", "M_ShopWindow02", "M_DoorBalcony", "M_DoorGlass", "M_DoorAuto",
-            "M_C2_Window", "M_C2_ShopWindow", "M_C2_ShopDoor" }; // 2026-12-08 街角の作り込み（試験用）の窓
+            "M_C2_Window", "M_C2_ShopWindow", "M_C2_ShopDoor", // 2026-12-08 街角の作り込み（試験用）の窓
+            "M_C3_Window", "M_C3_ShopWindow", "M_C3_ShopDoor", "M_C3_WindowModernLarge", "M_C3_WindowModernStrip", "M_C3_WindowModern", "M_C3_WindowFactory", // 2026-12-09 描き込みと車と街の直し（試験用。_C3）の窓
+            "M_C3_ShopWindowBakery", "M_C3_ShopWindowFlower", "M_C3_ShopWindowBooks", "M_C3_ShopWindowMarket", "M_C3_DoorBalcony", "M_C3_DoorGlass", "M_C3_DoorAuto", "M_C3_DoorShop2" };
         /// <summary>発光の色（窓の発光の絵の色に掛ける。HDR）。強すぎると色調整のあとで白くなる（記録あり）。</summary>
         public static readonly Color GlowIntensity = new Color(1.5f, 1.5f, 1.5f);
         public static readonly Color32 GlowColor = new Color32(255, 186, 104, 255);

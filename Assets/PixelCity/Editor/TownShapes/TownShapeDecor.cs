@@ -80,7 +80,7 @@ namespace PixelCity.EditorTools
             }
             // 畑の作物の列
             var hedge = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/Hedge01.prefab");
-            foreach (var f in L.areas.Where(a => a.kind == ShapeAreaKind.Field))
+            foreach (var f in L.areas.Where(a => a.kind == ShapeAreaKind.Field && !(L.Outskirts && a.name.StartsWith("外周の")))) // 2026-12-09 塊E：外周の畑は土の絵（畝）だけ（作物の列を置くと、俯瞰が 18.7 fps に下がった）
             {
                 float x0 = f.poly.Min(p => p.x) + 0.3f, x1 = f.poly.Max(p => p.x) - 0.3f, z0 = f.poly.Min(p => p.y) + 0.35f, z1 = f.poly.Max(p => p.y) - 0.35f;
                 for (float z = z0; z <= z1; z += 0.55f)

@@ -1,0 +1,10 @@
+{
+  // 2026-12-09 追加2-3：人物（大人の男性・会社員）を2倍の細かさで。全体256ドット、128ドット角のマス4つ（前・後ろ・左向き・右向き）の下端に足をそろえる。背丈は約108ドット（1.7m、1mあたり64ドット）
+  "name": "person_man_2x",
+  "description": "人物の板の絵（2倍）。512×128、マス128ドット",
+  "source": "SourceArt/テクスチャ原案/person-2x-c3-codex-20261208.png",
+  "kind": "sprite",
+  "expect": { "width": 512, "height": 128 },
+  "parts": 4, "cell": 128,
+  "steps": [ { "op": "cutout", "dots": 256, "colors": 48, "key": "wide", "cell": 128, "align": "bottom" } ]
+}

@@ -564,7 +564,7 @@ namespace PixelCity.EditorTools
             }
             // 公園と広場：木を格子に、ベンチ、花壇
             int bench = 0, parkTree = 0;
-            foreach (var a in L.areas)
+            foreach (var a in L.areas.Where(a => !(L.Outskirts && a.name.StartsWith("外周の")))) // 2026-12-09 塊E：外周の畑（マップの外）には、木・ベンチ・花壇を置かない
             {
                 var c = a.Center; float minX = a.poly.Min(p => p.x), maxX = a.poly.Max(p => p.x), minZ = a.poly.Min(p => p.y), maxZ = a.poly.Max(p => p.y);
                 float step = a.kind == ShapeAreaKind.Park ? 2.4f : 3.0f;
