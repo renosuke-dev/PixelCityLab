@@ -25,8 +25,8 @@ namespace PixelCity.LookTest
         S2_Palette = 12, // 塊B：画面全体の色の数を絞る
         S2_Dither = 13,  // 塊B：明暗の変わり目を点の並びに
         S2_Outline = 14, // 塊B：物の輪郭に1ドットの線
-        S3_A = 15,       // 塊B：組み合わせ A
-        S3_B = 16,       // 塊B：組み合わせ B
+        S3_A = 15,       // 塊B：組み合わせ A：P1＋P3＋P4_A＋S1（3段）＋S2 の輪郭
+        S3_B = 16,       // 塊B：組み合わせ B：S3_A＋P2（640×360）＋S2 の色の表
     }
 
     /// <summary>候補1つ分の中身。</summary>
@@ -68,8 +68,8 @@ namespace PixelCity.LookTest
                 case LookCandidate.S2_Palette: r.post = 1; break;
                 case LookCandidate.S2_Dither: r.post = 1 | 2; break;
                 case LookCandidate.S2_Outline: r.post = 4; break;
-                case LookCandidate.S3_A: Soft(); Flat(); r.art = 1; r.renderScale = 0.5f; r.toon = 3; r.post = 1 | 4; break;
-                case LookCandidate.S3_B: Soft(); Flat(); r.art = 1; r.renderScale = 0.5f; r.toon = 3; r.post = 4; break;
+                case LookCandidate.S3_A: Soft(); Flat(); r.art = 1; r.toon = 3; r.post = 4; break;                         // P5-A ＋ S1（3段）＋ S2 の輪郭
+                case LookCandidate.S3_B: Soft(); Flat(); r.art = 1; r.toon = 3; r.post = 1 | 4; r.renderScale = 0.5f; break; // S3-A を 640×360 で描き、S2 の色の表も掛ける
             }
             return r;
         }
@@ -416,10 +416,13 @@ namespace PixelCity.LookTest
             bool hasBump = m.IsKeywordEnabled("_NORMALMAP") && m.HasProperty("_BumpScale");
             if (toon <= 0 && !hasBump) return m;
             Material copy;
+            // 発光のある素材（街灯の灯具、窓の明かり）は、段の光にしない（S1 のシェーダーは発光を扱わない）
+            if (toon > 0 && m.IsKeywordEnabled("_EMISSION")) toon = 0;
+            if (toon <= 0 && !hasBump) return m;
             if (toon > 0 && toonTemplate != null)
             {
                 copy = new Material(toonTemplate) { name = m.name + "_Toon", hideFlags = HideFlags.HideAndDontSave };
-                foreach (var p in new[] { "_BaseMap", "_BumpMap" }) if (m.HasProperty(p) && copy.HasProperty(p)) { copy.SetTexture(p, m.GetTexture(p)); copy.SetTextureScale(p, m.GetTextureScale("_BaseMap")); copy.SetTextureOffset(p, m.GetTextureOffset("_BaseMap")); }
+                foreach (var p in new[] { "_BaseMap", "_BumpMap", "_EmissionMap" }) if (m.HasProperty(p) && copy.HasProperty(p)) { copy.SetTexture(p, m.GetTexture(p)); copy.SetTextureScale(p, m.GetTextureScale("_BaseMap")); copy.SetTextureOffset(p, m.GetTextureOffset("_BaseMap")); }
                 if (copy.HasProperty("_BaseColor")) copy.SetColor("_BaseColor", m.GetColor("_BaseColor"));
                 if (copy.HasProperty("_EmissionColor") && m.IsKeywordEnabled("_EMISSION")) copy.SetColor("_EmissionColor", m.GetColor("_EmissionColor"));
                 else if (copy.HasProperty("_EmissionColor")) copy.SetColor("_EmissionColor", Color.black);
