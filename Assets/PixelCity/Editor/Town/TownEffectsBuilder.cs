@@ -56,19 +56,25 @@ namespace PixelCity.EditorTools
         }
 
         // ---- 窓の明かり ----
+        /// <summary>窓の明かりの、点く順の組の数（2026-12-08 光の反映 塊A-3。夕方から夜にかけて、組の番号の順に点く。朝は逆の順に消える）。</summary>
+        public const int WindowGroups = 8;
+
         public static string BuildWindowLights(TownLayoutBase L)
         {
             var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
             var buildings = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "建物");
             if (buildings == null) return "建物がありません";
-            var verts = new List<Vector3>(); var norms = new List<Vector3>(); var uvs = new List<Vector2>();
-            var subs = new Dictionary<Material, List<int>>();
-            int total = 0, lit = 0;
+            // 組ごとの頂点と、マテリアルごとの面
+            var verts = new List<Vector3>[WindowGroups]; var norms = new List<Vector3>[WindowGroups]; var uvs = new List<Vector2>[WindowGroups];
+            var subs = new Dictionary<Material, List<int>>[WindowGroups];
+            for (int g = 0; g < WindowGroups; g++) { verts[g] = new List<Vector3>(); norms[g] = new List<Vector3>(); uvs[g] = new List<Vector2>(); subs[g] = new Dictionary<Material, List<int>>(); }
+            int total = 0, lit = 0; var perGroup = new int[WindowGroups];
             foreach (Transform b in buildings.transform)
             {
                 var src = PrefabUtility.GetCorrespondingObjectFromSource(b.gameObject);
                 string prefab = src != null ? src.name : b.name;
                 float rate = Rate(prefab);
+                bool shop = prefab.StartsWith("Cafe") || prefab.StartsWith("Shop");
                 foreach (var mr in b.GetComponentsInChildren<MeshRenderer>())
                 {
                     var mf = mr.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue;
@@ -79,7 +85,6 @@ namespace PixelCity.EditorTools
                         if (mats[s] == null || !WindowMaterials.Contains(mats[s].name)) continue;
                         var tris = mesh.GetTriangles(s);
                         var litMat = LitMaterial(mats[s]);
-                        if (!subs.TryGetValue(litMat, out var list)) subs[litMat] = list = new List<int>();
                         for (int t = 0; t + 5 < tris.Length; t += 6)
                         {
                             total++;
@@ -87,40 +92,60 @@ namespace PixelCity.EditorTools
                             if (idx.Length != 4) continue;
                             if (Hash(b.name + "/" + mr.name + "/" + s, t) >= rate) continue;
                             lit++;
-                            int baseIndex = verts.Count;
+                            // 点く順の組：店は早い半分の組（夕方に先に点く）、ほかは全部の組から
+                            float hg = Hash(b.name + "/" + mr.name + "/" + s + "/順", t);
+                            int g = Mathf.Min(WindowGroups - 1, (int)(hg * WindowGroups * (shop ? 0.5f : 1f)));
+                            perGroup[g]++;
+                            if (!subs[g].TryGetValue(litMat, out var list)) subs[g][litMat] = list = new List<int>();
                             var n = m2w.MultiplyVector(mn[idx[0]]).normalized;
                             var map = new Dictionary<int, int>();
                             foreach (int k in idx)
                             {
-                                map[k] = verts.Count;
-                                verts.Add(m2w.MultiplyPoint3x4(mv[k]) + n * (0.5f / PixelAssetUtil.DotsPerUnit));
-                                norms.Add(n); uvs.Add(mu[k]);
+                                map[k] = verts[g].Count;
+                                verts[g].Add(m2w.MultiplyPoint3x4(mv[k]) + n * (0.5f / PixelAssetUtil.DotsPerUnit));
+                                norms[g].Add(n); uvs[g].Add(mu[k]);
                             }
                             for (int q = 0; q < 6; q++) list.Add(map[tris[t + q]]);
                         }
                     }
                 }
             }
-            var keys = subs.Keys.Where(k => subs[k].Count > 0).ToList();
-            var outMesh = new Mesh { name = L.Prefix + "WindowLights_Mesh", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            outMesh.SetVertices(verts); outMesh.SetNormals(norms); outMesh.SetUVs(0, uvs);
-            outMesh.subMeshCount = keys.Count;
-            for (int i = 0; i < keys.Count; i++) outMesh.SetTriangles(subs[keys[i]], i);
-            outMesh.RecalculateBounds();
+            // 組ごとのメッシュは、1つのアセット（WindowLights_Mesh.asset）の中に入れる（組 0 が本体、ほかは中の物）
             string path = $"{PixelAssetUtil.ModelFolder}/{L.Prefix}WindowLights_Mesh.asset";
-            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (existing != null) { EditorUtility.CopySerialized(outMesh, existing); Object.DestroyImmediate(outMesh); outMesh = existing; }
-            else AssetDatabase.CreateAsset(outMesh, path);
+            var existing = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().ToList();
+            var meshes = new Mesh[WindowGroups]; var mats0 = new Material[WindowGroups][];
+            for (int g = 0; g < WindowGroups; g++)
+            {
+                var keys = subs[g].Keys.Where(k => subs[g][k].Count > 0).OrderBy(k => k.name).ToList();
+                string mname = g == 0 ? L.Prefix + "WindowLights_Mesh" : $"{L.Prefix}WindowLights_{g:00}";
+                var outMesh = new Mesh { name = mname, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                outMesh.SetVertices(verts[g]); outMesh.SetNormals(norms[g]); outMesh.SetUVs(0, uvs[g]);
+                outMesh.subMeshCount = keys.Count;
+                for (int i = 0; i < keys.Count; i++) outMesh.SetTriangles(subs[g][keys[i]], i);
+                outMesh.RecalculateBounds();
+                var old = existing.FirstOrDefault(m => m.name == mname);
+                if (old != null) { EditorUtility.CopySerialized(outMesh, old); old.name = mname; Object.DestroyImmediate(outMesh); outMesh = old; }
+                else if (g == 0 && existing.Count == 0) AssetDatabase.CreateAsset(outMesh, path);
+                else if (g == 0) { AssetDatabase.CreateAsset(outMesh, path); existing = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().ToList(); }
+                else AssetDatabase.AddObjectToAsset(outMesh, path);
+                meshes[g] = outMesh; mats0[g] = keys.ToArray();
+            }
+            AssetDatabase.SaveAssets();
 
             foreach (var old in scene.GetRootGameObjects().Where(g => g.name == WindowRoot).ToList()) Object.DestroyImmediate(old);
             var go = new GameObject(WindowRoot);
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
-            go.AddComponent<MeshFilter>().sharedMesh = outMesh;
-            var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterials = keys.ToArray();
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
-            go.SetActive(false); // 保存するときは表示しない（夜だけ表示）
-            return $"窓の明かり：窓・ガラスの戸の面 {total}、光らせた面 {lit}（{(total > 0 ? lit * 100 / total : 0)}%）、マテリアル {keys.Count}";
+            for (int g = 0; g < WindowGroups; g++)
+            {
+                var child = new GameObject($"{WindowRoot}_{g:00}");
+                child.transform.SetParent(go.transform, false);
+                child.AddComponent<MeshFilter>().sharedMesh = meshes[g];
+                var r = child.AddComponent<MeshRenderer>();
+                r.sharedMaterials = mats0[g];
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            }
+            go.SetActive(false); // 保存するときは表示しない（夜だけ表示。組の子は表示のまま保存し、根の表示で切り替える）
+            return $"窓の明かり：窓・ガラスの戸の面 {total}、光らせた面 {lit}（{(total > 0 ? lit * 100 / total : 0)}%）、点く順の組 {WindowGroups}（面の数 {string.Join("・", perGroup)}）";
         }
 
         /// <summary>窓のマテリアルの、夜に光る版（同じ絵、発光の絵つき）。無ければ作る。</summary>

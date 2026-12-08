@@ -96,7 +96,7 @@ namespace PixelCity
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = s.sky; RenderSettings.ambientEquatorColor = s.equator; RenderSettings.ambientGroundColor = s.ground;
             if (lampMaterial != null) lampMaterial.SetColor("_EmissionColor", lampEmission * s.lamps);
-            if (windowLights != null) windowLights.SetActive(s.windows >= 0.5f);
+            if (windowLights != null) TownSun.ApplyWindows(windowLights, s.windows); // 2026-12-08 光の反映：点く順の組があれば割合で
             if (colorAdjustments != null) colorAdjustments.postExposure.value = baseExposure + s.exposureDelta;
         }
     }

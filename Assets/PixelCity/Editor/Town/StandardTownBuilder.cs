@@ -99,6 +99,7 @@ namespace PixelCity.EditorTools
             Place($"{PixelAssetUtil.PrefabFolder}/{L.Prefix}Decor.prefab");
             log.Add(PlaceInOpenScene(L));
             if (L.HasEffects) log.Add(TownEffectsBuilder.BuildAll(L));
+            if (L.UsesTownSun) log.Add(LightPresets.SetupTownScene()); // 2026-12-08 光の反映 塊A：太陽を時刻から計算する街の光（夕方 16:30）
 
             var rig = Object.FindFirstObjectByType<CameraRig>();
             rig.homeFocus = L.HomeFocus;

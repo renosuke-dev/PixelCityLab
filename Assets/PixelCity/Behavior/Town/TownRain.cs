@@ -15,6 +15,9 @@ namespace PixelCity.Behavior
         public TownLifeDriver driver;
         [Tooltip("1秒あたりの粒の数（L2 の範囲）")] public float rate = 3500f;
         [Tooltip("落ちる速さ（マス／実時間の秒）")] public float speed = 9f;
+        [Tooltip("横に流れる速さ（風下の向きに。マス／実時間の秒）")] public float windDrift = 0.65f;
+        /// <summary>横の流れ（確認用）。</summary>
+        public Vector3 Drift { get; private set; }
 
         ParticleSystem _ps;
         Material _mat;
@@ -54,7 +57,10 @@ namespace PixelCity.Behavior
             main.scalingMode = ParticleSystemScalingMode.Hierarchy;
             var vel = _ps.velocityOverLifetime;
             vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
-            vel.x = new ParticleSystem.MinMaxCurve(-0.6f); vel.y = new ParticleSystem.MinMaxCurve(-speed); vel.z = new ParticleSystem.MinMaxCurve(-0.3f);
+            // 2026-12-08 光の反映 塊A-2：横の流れを、風（PixelWind の風下の向き）× windDrift にする（前は (-0.6, -0.3) で、風と逆だった）
+            Vector3 drift = (PixelWind.TryGet(out var wind) ? wind.Direction : new Vector3(Mathf.Cos(20f * Mathf.Deg2Rad), 0f, Mathf.Sin(20f * Mathf.Deg2Rad))) * windDrift;
+            Drift = drift;
+            vel.x = new ParticleSystem.MinMaxCurve(drift.x); vel.y = new ParticleSystem.MinMaxCurve(-speed); vel.z = new ParticleSystem.MinMaxCurve(drift.z);
             var shape = _ps.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
             shape.scale = new Vector3(16f, 0.1f, 16f);

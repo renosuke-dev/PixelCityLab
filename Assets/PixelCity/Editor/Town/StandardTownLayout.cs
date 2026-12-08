@@ -30,6 +30,7 @@ namespace PixelCity.EditorTools
         public override Vector3 CafePosition => new Vector3(7.90625f, 0f, 8.28125f);
         public override float OverviewDistance => 108f;
         public override bool HasEffects => true;
+        public override bool UsesTownSun => true;
         /// <summary>L1 は街の中心（地面の高さ）を見る。</summary>
         public override Vector3 OverviewFocusOffset => new Vector3(Width * 0.5f, 0f, Depth * 0.5f) - HomeFocus;
 

@@ -47,6 +47,8 @@ namespace PixelCity.EditorTools
         public virtual Vector3 OverviewFocusOffset => Vector3.zero;
         /// <summary>夜の窓の明かりと、煙突の煙を作るか（2026-12-08 塊D。32棟の街だけ）。</summary>
         public virtual bool HasEffects => false;
+        /// <summary>太陽を時刻から計算する街の光（TownSun。2026-12-08 光の反映 塊A。32棟の街だけ）。シーンには夕方 16:30 の光を保存する。</summary>
+        public virtual bool UsesTownSun => false;
         /// <summary>芝生の短い草の種。</summary>
         public virtual int DecorSeed => 3;
 

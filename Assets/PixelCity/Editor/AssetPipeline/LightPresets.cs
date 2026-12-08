@@ -21,6 +21,40 @@ namespace PixelCity.EditorTools
         /// <summary>2026-12-07 までの仮の昼（見本 Captures/見本_住宅01_* の昼の撮影の値。LightCandidates の昼A と同じ）。</summary>
         public const string DayOld = "昼（前の仮の値）";
 
+        /// <summary>
+        /// 2026-12-08 Phase 2 光の反映 塊A：街のシーン（太陽に TownSunLight の印がある）では、朝・昼・夕方・夜は TownSun の時刻（7:30、12:00、16:30、21:00）の光。
+        /// それまでの街の光（朝A・昼C・夕方の標準・夜A。太陽の向きは固定）は、次の名前で残す。GraphicsLab など印のないシーンの 朝・昼・夕方・夜 は、今までと同じ。
+        /// </summary>
+        public const string MorningPrev = "朝（前の値 朝A）", DayPrev = "昼（前の値 昼C）", EveningPrev = "夕方（前の標準）", NightPrev = "夜（前の値 夜A）";
+
+        /// <summary>開いているシーンが、時刻から太陽を計算する街か（太陽に TownSunLight の印がある）。</summary>
+        public static bool IsTownScene() { var s = FindSun(); return s != null && s.GetComponent<TownSunLight>() != null; }
+
+        /// <summary>
+        /// 開いている街のシーンの光を、TownSun の時刻（既定は夕方 16:30）の値にし、太陽に TownSunLight の印を付ける（シーンの保存は呼ぶ側）。
+        /// 明るさの補正は TownSun が強さに掛けているので、画面効果の設定は変えない。
+        /// </summary>
+        public static string SetupTownScene(float hour = TownSun.EveningHour)
+        {
+            var sun = FindSun();
+            if (sun == null) return "太陽がありません";
+            var mark = sun.GetComponent<TownSunLight>();
+            if (mark == null) mark = sun.gameObject.AddComponent<TownSunLight>();
+            mark.hour = hour;
+            mark.lampMaterial = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/PixelCity/Materials/" + StreetPropsBuilder.LampGlowMaterial + ".mat");
+            var st = TownSun.Evaluate(hour);
+            var s = st.setting;
+            Set(sun, s.sunEuler, s.kelvin, s.intensity, s.sky, s.equator, s.ground);
+            sun.shadowStrength = 1f;
+            UnityEditor.EditorUtility.SetDirty(sun); UnityEditor.EditorUtility.SetDirty(mark);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(sun.gameObject.scene);
+            mark.Refresh();
+            return $"街の光：{hour:F2}時（太陽 方位{st.sunAzimuth:F1}°・高さ{st.sunAltitude:F1}°、{s.kelvin:F0}K、強さ{s.intensity:F2}、街灯 {s.lamps:F2}、窓 {s.windows:F2}）";
+        }
+
+        /// <summary>街のシーンの、撮影の光の時刻。</summary>
+        public static float TownHour(string preset) => preset == Morning ? TownSun.MorningHour : preset == Day ? TownSun.DayHour : preset == Evening ? TownSun.EveningHour : TownSun.NightHour;
+
         public sealed class Saved
         {
             public Light sun;
@@ -31,6 +65,8 @@ namespace PixelCity.EditorTools
             public AmbientMode ambientMode;
             public Material lamp; public Color lampEmission; // 2026-12-07 建物と設備：街灯の灯具の発光（昼は消す）
             public GameObject windowLights; public bool windowLightsActive; // 2026-12-08 まとめ作業 塊D：夜の窓の明かり（夜だけ表示）
+            public bool[] windowGroupsActive; // 2026-12-08 光の反映 塊A：窓の明かりの、点く順の組（子）
+            public float shadowStrength;
             public IDisposable exposure; // 2026-12-08：明るさの補正を入れた画面効果の設定の複製（Restore で元に戻す）
         }
 
@@ -62,6 +98,8 @@ namespace PixelCity.EditorTools
                 ambientMode = RenderSettings.ambientMode,
                 lamp = lampMat, lampEmission = lampMat != null ? lampMat.GetColor("_EmissionColor") : Color.black,
                 windowLights = WindowLights(), windowLightsActive = WindowLights() != null && WindowLights().activeSelf,
+                windowGroupsActive = WindowLights() == null ? null : Enumerable.Range(0, WindowLights().transform.childCount).Select(i => WindowLights().transform.GetChild(i).gameObject.activeSelf).ToArray(),
+                shadowStrength = sun.shadowStrength,
             };
         }
 
@@ -78,14 +116,31 @@ namespace PixelCity.EditorTools
             RenderSettings.ambientEquatorColor = s.equator;
             RenderSettings.ambientGroundColor = s.ground;
             if (s.lamp != null) s.lamp.SetColor("_EmissionColor", s.lampEmission);
-            if (s.windowLights != null) s.windowLights.SetActive(s.windowLightsActive);
+            if (s.windowLights != null)
+            {
+                s.windowLights.SetActive(s.windowLightsActive);
+                for (int i = 0; s.windowGroupsActive != null && i < s.windowGroupsActive.Length && i < s.windowLights.transform.childCount; i++)
+                    s.windowLights.transform.GetChild(i).gameObject.SetActive(s.windowGroupsActive[i]);
+            }
+            s.sun.shadowStrength = s.shadowStrength;
             s.exposure?.Dispose();
             s.exposure = null;
+            // 街のシーン：編集中の街灯の上書き（TownSunLight）を戻す
+            TownSunLight.AllowEditOverride = true;
+            var mark = TownSunLight.Find(); if (mark != null) mark.Refresh();
         }
 
         /// <summary>名前の光の値（夕方は LightCandidates.Evening＝シーンの値と同じ）。</summary>
         public static LightSetting Setting(string preset)
         {
+            switch (preset)
+            {
+                case MorningPrev: return LightCandidates.StandardMorning;
+                case DayPrev: return LightCandidates.StandardDay;
+                case EveningPrev: return LightCandidates.Evening;
+                case NightPrev: return LightCandidates.StandardNight;
+            }
+            if (IsTownScene() && (preset == Morning || preset == Day || preset == Evening || preset == Night)) return TownSun.At(TownHour(preset));
             switch (preset)
             {
                 case Morning: return LightCandidates.StandardMorning;
@@ -101,9 +156,11 @@ namespace PixelCity.EditorTools
         public static void Apply(LightSetting s, Saved saved)
         {
             Restore(saved);
+            TownSunLight.AllowEditOverride = false;
+            var mark = TownSunLight.Find(); if (mark != null) mark.Refresh();
             Set(saved.sun, s.sunEuler, s.kelvin, s.intensity, s.sky, s.equator, s.ground);
             if (saved.lamp != null) saved.lamp.SetColor("_EmissionColor", saved.lampEmission * s.lamps);
-            if (saved.windowLights != null) saved.windowLights.SetActive(s.windows >= 0.5f);
+            if (saved.windowLights != null) TownSun.ApplyWindows(saved.windowLights, s.windows);
             if (Mathf.Abs(s.exposureDelta) > 1e-5f)
                 saved.exposure = SceneShot.OverrideProfile(p =>
                 {
@@ -118,7 +175,7 @@ namespace PixelCity.EditorTools
         /// <summary>光を当てる。夕方は、保存されている値（saved）に戻す。</summary>
         public static void Apply(string preset, Saved saved)
         {
-            if (preset == Evening) { Restore(saved); return; }
+            if (preset == Evening && !IsTownScene()) { Restore(saved); return; }
             // 朝・昼は街灯の発光を消し、夜は窓の明かりを表示する（LightSetting の lamps・windows）
             Apply(Setting(preset), saved);
         }
