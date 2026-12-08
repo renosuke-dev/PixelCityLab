@@ -1,0 +1,26 @@
+{
+  "order": "paint_metal_02",
+  "title": "設備の見本の金属の塗装（色はマテリアルで掛ける）",
+  "target": "paint_metal_02",
+  "type": "tile",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "Codexの原案 metal-paint-codex-20261208",
+      "file": "A.png",
+      "normal": null,
+      "width": 64,
+      "height": 64,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

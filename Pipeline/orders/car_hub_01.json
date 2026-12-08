@@ -1,0 +1,9 @@
+{
+  // 注文書（2026-12-08、重さの対策と作り込みの見本 塊D）。作り込みの見本の新しい素材（差し替える相手はない。採否は本人）
+  "id": "car_hub_01", "date": "2026-12-08", "title": "乗用車の見本のホイール", "type": "sprite", "target": "car_hub_01",
+  "dots": { "width": 12, "height": 12, "perTile": 128 },
+  "colors": { "direction": "昼の白い光の下の、素材そのものの色。住宅01と同じ街の物に見えるドットの細かさ・色の鮮やかさ。写真のように細かくしすぎない" },
+  "rules": ["光と影を描かない（上下の明暗だけ）", "寸法は4ドットの倍数", "1マス128ドット、Point"],
+  "candidateCount": 1, "generator": "procedural",
+  "candidates": [ { "id": "A", "note": "計算で描いた（規則的な線・格子・円）", "tool": "計算（Pipeline/src/Detail.cs）", "prompt": "Pipeline/recipes/car_hub_01.json", "recipe": "car_hub_01" } ]
+}

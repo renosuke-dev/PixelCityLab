@@ -1,0 +1,11 @@
+{
+  // 注文書（2026-12-08、重さの対策と作り込みの見本 塊D）。作り込みの見本の新しい素材（差し替える相手はない。採否は本人）
+  "id": "wall_wood_02", "date": "2026-12-08", "title": "モダンな家（H4）の見本の板張り", "type": "tile", "target": "wall_wood_02",
+  "dots": { "width": 128, "height": 112, "perTile": 128 },
+  "unit": { "w": 128, "h": 8 },
+  "normal": { "kind": "brick", "strength": 0.8 },
+  "colors": { "direction": "昼の白い光の下の、素材そのものの色。住宅01と同じ街の物に見えるドットの細かさ・色の鮮やかさ。写真のように細かくしすぎない" },
+  "rules": ["光と影を描かない（上下の明暗だけ）", "寸法は4ドットの倍数", "1マス128ドット、Point"],
+  "candidateCount": 1, "generator": "codex",
+  "candidates": [ { "id": "A", "note": "Codexの原案 wood-siding-codex-20261208", "tool": "codex", "source": "SourceArt/テクスチャ原案/wood-siding-codex-20261208.png", "prompt": "Pipeline/orders/prompts/wood-siding.txt", "recipe": "wall_wood_02" } ]
+}

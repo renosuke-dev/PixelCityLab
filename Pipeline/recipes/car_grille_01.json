@@ -1,0 +1,8 @@
+{
+  // 2026-12-08 塊D。乗用車の見本の 格子。計算で描く（規則的な線・区切り）。面に 0〜1 で貼る
+  "name": "car_grille_01",
+  "description": "格子。16×8ドット",
+  "kind": "single",
+  "expect": { "width": 16, "height": 8 },
+  "steps": [ { "op": "carPart", "kind": "grille", "width": 16, "height": 8 } ]
+}

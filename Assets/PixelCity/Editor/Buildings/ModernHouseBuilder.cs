@@ -19,6 +19,7 @@ namespace PixelCity.EditorTools
     public static class ModernHouseBuilder
     {
         const int SubRender = 0, SubWood = 1, SubTrim = 2, SubRoof = 3, SubConcrete = 4, SubLarge = 5, SubStrip = 6, SubWindow = 7, SubDoor = 8, SubCanopy = 9;
+        const int SubMetal = 10, SubLight = 11; // 2026-12-08 塊D：作り込み（detail）の部品だけが使う
         const float Dot = 1f / PixelAssetUtil.DotsPerUnit;
         const float Eps = 1e-4f;
 
@@ -44,9 +45,10 @@ namespace PixelCity.EditorTools
         public static GameObject Build(ModernHouseSpec s)
         {
             EnsureMaterials(s);
-            var mats = new[] { s.renderMaterial, s.woodMaterial, s.trimMaterial, s.roofMaterial, s.concreteMaterial, s.largeWindowMaterial, s.stripWindowMaterial, s.windowMaterial, s.doorMaterial, s.canopyMaterial };
+            var mats = new[] { s.renderMaterial, s.woodMaterial, s.trimMaterial, s.roofMaterial, s.concreteMaterial, s.largeWindowMaterial, s.stripWindowMaterial, s.windowMaterial, s.doorMaterial, s.canopyMaterial,
+                s.detailMetalMaterial != null ? s.detailMetalMaterial : s.canopyMaterial, s.detailLightMaterial != null ? s.detailLightMaterial : s.trimMaterial };
             var b = new PixelMeshBuilder(mats.Length);
-            foreach (int i in new[] { SubRender, SubWood, SubTrim, SubRoof, SubConcrete, SubCanopy }) b.SetUvScale(i, PixelAssetUtil.UvScaleFor(mats[i]));
+            foreach (int i in new[] { SubRender, SubWood, SubTrim, SubRoof, SubConcrete, SubCanopy, SubMetal, SubLight }) b.SetUvScale(i, PixelAssetUtil.UvScaleFor(mats[i]));
 
             for (int i = 0; i < s.boxes.Count; i++) BuildBox(s, s.boxes[i], i == 0, b);
             foreach (var c in s.canopies) BuildCanopy(s, c, b);
@@ -160,7 +162,8 @@ namespace PixelCity.EditorTools
                     foreach (var (s0, s1) in Free(w.length, Covered(s, box, side)))
                         b.AddRect(baseSub, w.Point(s0, top), w.right * (s1 - s0), Vector3.up * s.parapet.x, new Vector2(w.uOffset + s0, top), w.normal);
             }
-            if (box.band) BuildBand(box, b);
+            if (s.detail && ground) DetailBase(s, box, floorY, b);
+            if (box.band) BuildBand(box, b, s.detail);
             if (box.slabRoof) BuildSlab(s, box, b); else BuildParapetRoof(s, box, baseSub, b);
         }
 
@@ -177,6 +180,7 @@ namespace PixelCity.EditorTools
             Vector3 p0 = w.Point(r.s0, r.y0) + inward;
             b.AddQuad(sub, p0, p0 + Vector3.up * height, p0 + Vector3.up * height + w.right * width, p0 + w.right * width,
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), w.normal);
+            if (s.detail) DetailOpening(s, w, o, r, b);
             if (o.kind == ModernOpeningKind.Door && ground)
             {
                 // ドアの前の段（コンクリート1段。基礎の外面から前へ）
@@ -188,10 +192,16 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>壁の上端の帯（濃い色。高さ8ドット、4ドット外へ出す）。上の箱との境目に回し、上下の箱をつなぐ。</summary>
-        static void BuildBand(ModernBox box, PixelMeshBuilder b)
+        static void BuildBand(ModernBox box, PixelMeshBuilder b, bool detail = false)
         {
             var c = box.bottomCenter; float hw = box.size.x * 0.5f, hd = box.size.z * 0.5f, top = c.y + box.size.y, h = 8 * Dot, p = 4 * Dot;
             float y0 = top - h;
+            if (detail)
+            {
+                // 水切り：帯の下の縁に、1ドット外へ出た2ドットの薄い板（帯の下に細い影の線ができ、帯が厚い板に見える）
+                float q = p + Dot;
+                b.AddBox(SubMetal, new Vector3(c.x - hw - q, y0 - Dot, c.z - hd - q), new Vector3(c.x + hw + q, y0 + Dot, c.z + hd + q), BoxFaces.All);
+            }
             b.AddBox(SubCanopy, new Vector3(c.x - hw - p, y0, c.z - hd - p), new Vector3(c.x + hw + p, top, c.z - hd), BoxFaces.All & ~BoxFaces.Back);
             b.AddBox(SubCanopy, new Vector3(c.x - hw - p, y0, c.z + hd), new Vector3(c.x + hw + p, top, c.z + hd + p), BoxFaces.All & ~BoxFaces.Front);
             b.AddBox(SubCanopy, new Vector3(c.x - hw - p, y0, c.z - hd), new Vector3(c.x - hw, top, c.z + hd), BoxFaces.Left | BoxFaces.Top | BoxFaces.Bottom);
@@ -220,15 +230,29 @@ namespace PixelCity.EditorTools
                     float ca = s0 <= Eps ? -o : s0, ce = s1 >= w.length - Eps ? w.length + o : s1;
                     Vector3 q0 = w.Point(ca, yTop) + w.normal * o, q1 = w.Point(ce, yTop + ct) - w.normal * (t + o);
                     b.AddBox(SubTrim, Vector3.Min(q0, q1), Vector3.Max(q0, q1));
-                    if (box.railing) Railing(b, w, ca + 2 * Dot, ce - 2 * Dot, yTop + ct, y + 36 * Dot, -t * 0.5f);
+                    if (box.railing) Railing(b, w, ca + 2 * Dot, ce - 2 * Dot, yTop + ct, y + 36 * Dot, -t * 0.5f, s.detail);
                 }
             }
         }
 
         /// <summary>金属の手すり：柱（2ドット角、32ドットごと）、上の横木（4ドット×2ドット）、中の横木（2ドット）。n＝壁の面からの位置（内側が負）。</summary>
-        static void Railing(PixelMeshBuilder b, Wall w, float s0, float s1, float y0, float y1, float n)
+        static void Railing(PixelMeshBuilder b, Wall w, float s0, float s1, float y0, float y1, float n, bool detail = false)
         {
             int posts = Mathf.Max(1, Mathf.RoundToInt((s1 - s0) / (32 * Dot)));
+            if (detail)
+            {
+                // 柱の台座（4ドット角、1ドット）、下の横木（2ドット）、上の横木の笠（6ドット幅）
+                for (int i = 0; i <= posts; i++)
+                {
+                    float sp = Mathf.Lerp(s0, s1, (float)i / posts);
+                    Vector3 p = w.Point(sp, y0) + w.normal * n;
+                    b.AddBox(SubMetal, p - new Vector3(2 * Dot, 0f, 2 * Dot), p + new Vector3(2 * Dot, Dot, 2 * Dot), BoxFaces.Sides | BoxFaces.Top);
+                }
+                Vector3 la = w.Point(s0, y0 + 4 * Dot) + w.normal * (n - Dot), lc = w.Point(s1, y0 + 6 * Dot) + w.normal * (n + Dot);
+                b.AddBox(SubMetal, Vector3.Min(la, lc), Vector3.Max(la, lc));
+                Vector3 ta = w.Point(s0 - Dot, y1) + w.normal * (n - 3 * Dot), tc = w.Point(s1 + Dot, y1 + Dot) + w.normal * (n + 3 * Dot);
+                b.AddBox(SubMetal, Vector3.Min(ta, tc), Vector3.Max(ta, tc));
+            }
             for (int i = 0; i <= posts; i++)
             {
                 float sp = Mathf.Lerp(s0, s1, (float)i / posts);
@@ -260,6 +284,62 @@ namespace PixelCity.EditorTools
             float y = box.bottomCenter.y + (cn.box == 0 ? s.plinth.x : 0f) + cn.height;
             Vector3 a = w.Point(cn.center - cn.size.x * 0.5f, y), c = w.Point(cn.center + cn.size.x * 0.5f, y + cn.size.z) + w.normal * cn.size.y;
             b.AddBox(SubCanopy, Vector3.Min(a, c), Vector3.Max(a, c), BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal));
+            if (s.detail)
+            {
+                // 庇の鼻先：前の縁の下に、2ドット下がった金属の縁（庇が厚く見える）と、左右の端の小さな受け
+                Vector3 fa = w.Point(cn.center - cn.size.x * 0.5f, y - 2 * Dot) + w.normal * (cn.size.y - Dot), fc = w.Point(cn.center + cn.size.x * 0.5f, y) + w.normal * cn.size.y;
+                b.AddBox(SubMetal, Vector3.Min(fa, fc), Vector3.Max(fa, fc));
+                foreach (float e in new[] { -1f, 1f })
+                {
+                    float sp = cn.center + e * (cn.size.x * 0.5f - Dot);
+                    Vector3 ba = w.Point(sp - Dot, y - 6 * Dot), bc = w.Point(sp + Dot, y) + w.normal * (4 * Dot);
+                    b.AddBox(SubMetal, Vector3.Min(ba, bc), Vector3.Max(ba, bc), BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal));
+                }
+            }
+        }
+
+        // ---- 作り込み（2026-12-08 重さの対策と作り込みの見本 塊D。detail が ON のときだけ） ----
+
+        /// <summary>
+        /// 窓とドアのまわり：外の面に1ドット出た2ドットの枠（上と左右。ドアと掃き出し窓は下を作らない）、窓の下に窓台（3ドット出す、左右へ3ドット長い、2ドット厚）。
+        /// ドア：右に表札（6×4ドット、明るい）と、灯り（3×5ドット、明るいかさ。光らせない）、左に郵便受け（6×8ドット、金属）。
+        /// </summary>
+        static void DetailOpening(ModernHouseSpec s, Wall w, ModernOpening o, R r, PixelMeshBuilder b)
+        {
+            bool floorLevel = o.kind == ModernOpeningKind.Door || o.kind == ModernOpeningKind.Sliding;
+            float f = 2 * Dot, out1 = Dot;
+            void Bar(float sa, float ya, float sb, float yb, float depth, int sub)
+            {
+                Vector3 a = w.Point(sa, ya), c = w.Point(sb, yb) + w.normal * depth;
+                b.AddBox(sub, Vector3.Min(a, c), Vector3.Max(a, c), BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal));
+            }
+            Bar(r.s0 - f, r.y1, r.s1 + f, r.y1 + f, out1, SubMetal);           // 上
+            Bar(r.s0 - f, r.y0, r.s0, r.y1, out1, SubMetal);                   // 左
+            Bar(r.s1, r.y0, r.s1 + f, r.y1, out1, SubMetal);                   // 右
+            if (!floorLevel) Bar(r.s0 - 3 * Dot, r.y0 - f, r.s1 + 3 * Dot, r.y0, 3 * Dot, SubMetal); // 窓台
+            if (o.kind == ModernOpeningKind.Door)
+            {
+                Bar(r.s1 + 6 * Dot, r.y0 + 40 * Dot, r.s1 + 12 * Dot, r.y0 + 44 * Dot, 0.5f * Dot, SubLight);   // 表札
+                Bar(r.s1 + 7 * Dot, r.y0 + 50 * Dot, r.s1 + 10 * Dot, r.y0 + 55 * Dot, 3 * Dot, SubLight);       // 灯りのかさ
+                Bar(r.s1 + 8 * Dot, r.y0 + 55 * Dot, r.s1 + 9 * Dot, r.y0 + 57 * Dot, 1.5f * Dot, SubMetal);     // 灯りの台
+                Bar(r.s0 - 12 * Dot, r.y0 + 28 * Dot, r.s0 - 6 * Dot, r.y0 + 36 * Dot, 3 * Dot, SubMetal);       // 郵便受け
+                Bar(r.s0 - 11 * Dot, r.y0 + 34 * Dot, r.s0 - 7 * Dot, r.y0 + 35 * Dot, 3.5f * Dot, SubLight);    // 郵便受けの口
+            }
+        }
+
+        /// <summary>
+        /// 1階の箱の足もと：壁の下端に、1ドット出た2ドットの金属の水切り（基礎と壁の境目の線）。
+        /// 雨どい：表から見て右の前の角に、縦の管（2ドット角）を、帯の下から基礎まで。上に受け口、下に曲がり。
+        /// </summary>
+        static void DetailBase(ModernHouseSpec s, ModernBox box, float floorY, PixelMeshBuilder b)
+        {
+            var c = box.bottomCenter; float hw = box.size.x * 0.5f, hd = box.size.z * 0.5f, q = Dot;
+            b.AddBox(SubMetal, new Vector3(c.x - hw - q, floorY, c.z - hd - q), new Vector3(c.x + hw + q, floorY + 2 * Dot, c.z + hd + q), BoxFaces.Sides | BoxFaces.Top);
+            float top = c.y + box.size.y - 8 * Dot; // 帯の下
+            float x = c.x + hw - 4 * Dot, z = c.z - hd - 3 * Dot;
+            b.AddBox(SubMetal, new Vector3(x - Dot, floorY + 4 * Dot, z - Dot), new Vector3(x + Dot, top, z + Dot), BoxFaces.Sides);
+            b.AddBox(SubMetal, new Vector3(x - 2 * Dot, top - 3 * Dot, z - 2 * Dot), new Vector3(x + 2 * Dot, top, z + 2 * Dot), BoxFaces.All);     // 受け口
+            b.AddBox(SubMetal, new Vector3(x - Dot, floorY, z - 4 * Dot), new Vector3(x + Dot, floorY + 4 * Dot, z + Dot), BoxFaces.All);         // 下の曲がり
         }
     }
 }

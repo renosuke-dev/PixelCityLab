@@ -1,0 +1,44 @@
+{
+  "order": "car_paint_02",
+  "title": "乗用車の見本の車体の塗装（色はマテリアルで掛ける。高さで明暗）",
+  "target": "car_paint_02",
+  "type": "tile",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "current",
+      "label": "今の採用品",
+      "file": "current.png",
+      "normal": null,
+      "width": 64,
+      "height": 64,
+      "pass": false,
+      "warnings": [
+        "継ぎ目：左右 5（内側の同じ位置の最大 7、0.70倍）、上下 197（33、6.06倍）"
+      ],
+      "failures": [
+        "色数：169色"
+      ],
+      "notes": []
+    },
+    {
+      "id": "A",
+      "label": "Codexの原案 car-paint-codex-20261208 に、計算で上下の明暗",
+      "file": "A.png",
+      "normal": null,
+      "width": 64,
+      "height": 64,
+      "pass": true,
+      "warnings": [
+        "継ぎ目：左右 5（内側の同じ位置の最大 7、0.75倍）、上下 189（50、3.75倍）"
+      ],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

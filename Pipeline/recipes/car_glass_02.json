@@ -1,0 +1,8 @@
+{
+  // 2026-12-08 重さの対策と作り込みの見本 塊D。乗用車の見本の窓ガラス（空と地面の映り込みの上下の差、斜めの筋）。計算で描く（規則的な線）
+  "name": "car_glass_02",
+  "description": "車の窓ガラス。64ドット。行は下からの高さ（窓 27〜44 ドット）",
+  "kind": "tile",
+  "expect": { "width": 64, "height": 64 },
+  "steps": [ { "op": "carGlass", "size": 64, "glassLow": 27, "glassHigh": 44, "seed": 3 } ]
+}

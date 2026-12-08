@@ -1,0 +1,8 @@
+{
+  // 2026-12-08 塊D。街灯の見本の灯具のガラス（乳白色、中の電球の形）。計算で描く。ガラスの箱の面に 0〜1 で貼る
+  "name": "lamp_glass_02",
+  "description": "街灯のガラス。12×16ドット",
+  "kind": "single",
+  "expect": { "width": 12, "height": 16 },
+  "steps": [ { "op": "lampGlass", "width": 12, "height": 16 } ]
+}

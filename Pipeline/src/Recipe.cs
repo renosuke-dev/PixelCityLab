@@ -201,6 +201,29 @@ public sealed class Recipe
                 case "modernDoor":
                     img = Facade2.ModernDoor(I(step, "width", 32), I(step, "height", 64), (ulong)I(step, "seed", 1));
                     break;
+                // 2026-12-08 重さの対策と作り込みの見本 塊D（Detail.cs）
+                case "crop":
+                    img = Detail.Crop(img, D(step, "x", 0), D(step, "y", 0), D(step, "w", 1), D(step, "h", 1));
+                    break;
+                case "verticalShade":
+                    img = Detail.VerticalShade(img, step.GetProperty("stops").EnumerateArray()
+                        .Select(a => a.EnumerateArray().Select(v => v.GetDouble()).ToArray()).Select(a => (a[0], a[1])).ToArray());
+                    break;
+                case "carGlass":
+                    img = Detail.CarGlass(I(step, "size", 64), I(step, "glassLow", 27), I(step, "glassHigh", 44), (ulong)I(step, "seed", 1));
+                    break;
+                case "carHub":
+                    img = Detail.CarHub(I(step, "size", 16));
+                    break;
+                case "tireTread":
+                    img = Detail.TireTread(I(step, "width", 8), I(step, "height", 64), (ulong)I(step, "seed", 1));
+                    break;
+                case "carPart":
+                    img = Detail.CarPart(S(step, "kind"), I(step, "width"), I(step, "height"));
+                    break;
+                case "lampGlass":
+                    img = Detail.LampGlass(I(step, "width", 12), I(step, "height", 16));
+                    break;
                 default:
                     throw new InvalidDataException($"{Name}：知らない処理 \"{op}\"");
             }

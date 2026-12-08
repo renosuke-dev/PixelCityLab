@@ -1,0 +1,26 @@
+{
+  "order": "wall_wood_02",
+  "title": "モダンな家（H4）の見本の板張り",
+  "target": "wall_wood_02",
+  "type": "tile",
+  "normalStrength": 0.8,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "A",
+      "label": "Codexの原案 wood-siding-codex-20261208",
+      "file": "A.png",
+      "normal": "A_n.png",
+      "width": 128,
+      "height": 112,
+      "pass": true,
+      "warnings": [],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

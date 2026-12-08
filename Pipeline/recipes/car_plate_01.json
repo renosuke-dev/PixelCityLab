@@ -1,0 +1,8 @@
+{
+  // 2026-12-08 塊D。乗用車の見本の ナンバー。計算で描く（規則的な線・区切り）。面に 0〜1 で貼る
+  "name": "car_plate_01",
+  "description": "ナンバー。12×4ドット",
+  "kind": "single",
+  "expect": { "width": 12, "height": 4 },
+  "steps": [ { "op": "carPart", "kind": "plate", "width": 12, "height": 4 } ]
+}

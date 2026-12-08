@@ -1,0 +1,8 @@
+{
+  // 2026-12-08 塊D。タイヤの溝。計算で描く（規則的な溝）。タイヤの周りに沿って 1マス128ドットで貼る
+  "name": "car_tire_01",
+  "description": "タイヤの面（横の溝4ドットおき、真ん中の縦の溝）。幅8×高さ64ドット",
+  "kind": "tile",
+  "expect": { "width": 8, "height": 64 },
+  "steps": [ { "op": "tireTread", "width": 8, "height": 64, "seed": 2 } ]
+}

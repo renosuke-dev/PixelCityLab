@@ -1,0 +1,9 @@
+{
+  // 2026-12-08 重さの対策と作り込みの見本 塊D。設備の見本の金属の塗装（すり傷、はがれ、むら）。Codexの原案から整形する。色はマテリアルで掛ける
+  "name": "paint_metal_02",
+  "description": "塗装した鉄板（屋外で数年）。64ドット（0.5マス）",
+  "source": "SourceArt/テクスチャ原案/metal-paint-codex-20261208.png",
+  "kind": "tile",
+  "expect": { "width": 64, "height": 64 },
+  "steps": [ { "op": "fit", "dots": 64, "colors": 16, "key": "none" } ]
+}

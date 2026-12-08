@@ -1,0 +1,8 @@
+{
+  // 2026-12-08 塊D。乗用車の見本の 前のライト。計算で描く（規則的な線・区切り）。面に 0〜1 で貼る
+  "name": "car_head_01",
+  "description": "前のライト。12×8ドット",
+  "kind": "single",
+  "expect": { "width": 12, "height": 8 },
+  "steps": [ { "op": "carPart", "kind": "head", "width": 12, "height": 8 } ]
+}

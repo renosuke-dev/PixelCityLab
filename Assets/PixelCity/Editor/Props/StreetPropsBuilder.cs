@@ -11,7 +11,7 @@ namespace PixelCity.EditorTools
     /// </summary>
     public static partial class StreetPropsBuilder
     {
-        const string SpecPath = PixelAssetUtil.ModelFolder + "/StreetProps_Spec.asset";
+        public const string SpecPath = PixelAssetUtil.ModelFolder + "/StreetProps_Spec.asset";
         const string MeshFolder = PixelAssetUtil.ModelFolder + "/Props";
         const float Dot = StreetPropsSpec.Dot;
 

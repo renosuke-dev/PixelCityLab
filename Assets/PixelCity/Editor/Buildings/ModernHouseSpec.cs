@@ -83,5 +83,10 @@ namespace PixelCity.EditorTools
         [Header("素材（空なら用意して入れる）")]
         public Material renderMaterial, woodMaterial, trimMaterial, roofMaterial, concreteMaterial;
         public Material largeWindowMaterial, stripWindowMaterial, windowMaterial, doorMaterial, canopyMaterial;
+
+        // 2026-12-08 重さの対策と作り込みの見本 塊D：作り込み（見本 House04_Detail だけ ON。House04 は OFF のまま）
+        [Tooltip("ON：窓の枠と窓台、玄関の枠・表札・灯り・郵便受け、帯の水切り、手すりの下の横木と台座、壁の下の水切り、雨どい、庇の鼻先を足す")] public bool detail;
+        [Tooltip("詳しい部品（金属）のマテリアル。空なら canopyMaterial")] public Material detailMetalMaterial;
+        [Tooltip("表札・灯りのかさなど、明るい部品のマテリアル。空なら trimMaterial")] public Material detailLightMaterial;
     }
 }

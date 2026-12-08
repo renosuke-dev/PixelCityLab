@@ -1,0 +1,42 @@
+{
+  "order": "car_glass_02",
+  "title": "乗用車の見本の窓ガラス（映り込みの上下の差と斜めの筋）",
+  "target": "car_glass_02",
+  "type": "tile",
+  "normalStrength": 0,
+  "previewMaterial": null,
+  "previewScene": null,
+  "previewObject": null,
+  "previewRegion": null,
+  "lights": [],
+  "entries": [
+    {
+      "id": "current",
+      "label": "今の採用品",
+      "file": "current.png",
+      "normal": null,
+      "width": 64,
+      "height": 64,
+      "pass": true,
+      "warnings": [
+        "継ぎ目：左右 25（内側の同じ位置の最大 31、0.79倍）、上下 186（139、1.34倍）"
+      ],
+      "failures": [],
+      "notes": []
+    },
+    {
+      "id": "A",
+      "label": "計算で描いた（規則的な線・格子・円）",
+      "file": "A.png",
+      "normal": null,
+      "width": 64,
+      "height": 64,
+      "pass": true,
+      "warnings": [
+        "継ぎ目：左右 8（内側の同じ位置の最大 13、0.59倍）、上下 190（34、5.63倍）"
+      ],
+      "failures": [],
+      "notes": []
+    }
+  ]
+}

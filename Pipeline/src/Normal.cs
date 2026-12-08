@@ -73,7 +73,8 @@ public static class Normal
     public static Img FromBrick(Img img, Params p)
     {
         int w = img.W, h = img.H;
-        var mortar = BrickMortar(img, p.BrickW, p.BrickH, out _, out _);
+        // 2026-12-08 重さの対策と作り込みの見本 塊D：幅0なら目地なし（塗り壁など、並びのない絵。明るさの偏りだけを高さにする）
+        var mortar = p.BrickW > 0 ? BrickMortar(img, p.BrickW, p.BrickH, out _, out _) : new bool[w * h];
         // 1個ごと（目地で区切られた連結した面）の平均の明るさ
         var label = new int[w * h];
         var sums = new List<double> { 0 };
