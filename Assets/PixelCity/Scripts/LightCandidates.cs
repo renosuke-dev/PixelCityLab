@@ -31,8 +31,8 @@ namespace PixelCity
     }
 
     /// <summary>
-    /// 朝・昼・夜の光の候補（2026-12-08 まとめ作業 塊E-2）。本人が選ぶための候補で、標準のシーンには保存しない（夕方の値だけが標準）。
-    /// 塊F の時間の変化は、Chosen（仮に選んだ候補）と夕方の標準を、時刻でつなぐ。
+    /// 朝・昼・夜の光の候補（2026-12-08 まとめ作業 塊E-2）。シーンには保存しない（シーンに保存するのは夕方の値だけ）。
+    /// 本人が 朝A・昼C・夜A を選んだ（2026-12-08）。街の暮らしの時間の変化は、Chosen と夕方の標準を、時刻でつなぐ。
     /// 絵柄仕様の決まり：テクスチャは昼の色のまま。時間帯の色は光（太陽の色温度・強さ・向き、環境光）と、明るさの補正だけで付ける。
     /// 太陽の向き（Y）は、光が進む向き。夕方の標準は (30, 330)：光は北北西へ進む（太陽は南南東の低い所）。
     /// </summary>
@@ -72,8 +72,16 @@ namespace PixelCity
                 new Color(0.22f, 0.27f, 0.40f), new Color(0.15f, 0.18f, 0.27f), new Color(0.07f, 0.07f, 0.10f), 0.3f, 1f, 1f),
         };
 
-        /// <summary>塊F の時間の変化に仮に使う候補（朝・昼・夜の番号）。本人が選んだら、ここを変える。</summary>
-        public static int ChosenMorning = 0, ChosenDay = 2, ChosenNight = 1;
+        /// <summary>
+        /// 街の標準の朝・昼・夜（番号）。本人が決定（2026-12-08）：朝A・昼C・夜A。
+        /// 街の暮らし（TownTimeOfDay）の時間の変化と、街の撮影の光（エディタの LightPresets の 朝・昼・夜）が使う。
+        /// GraphicsLab と見本（Captures/見本_住宅01_*）は変えていない（見本の昼と夜は、前の値で撮った物のまま）。
+        /// </summary>
+        public static int ChosenMorning = 0, ChosenDay = 2, ChosenNight = 0;
+
+        public static LightSetting StandardMorning => Morning[ChosenMorning];
+        public static LightSetting StandardDay => Day[ChosenDay];
+        public static LightSetting StandardNight => Night[ChosenNight];
 
         /// <summary>光を当てる。sun が null なら RenderSettings.sun。lampMaterial・windowLights・colorAdjustments・baseExposure は、あれば変える。</summary>
         public static void Apply(LightSetting s, Light sun, Material lampMaterial = null, Color lampEmission = default, GameObject windowLights = null,

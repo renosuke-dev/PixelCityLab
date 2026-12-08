@@ -192,7 +192,20 @@ namespace PixelCity.EditorTools
         /// ボケの焦点を一時的に変える（近景を撮るときに、注視点までの距離に合わせる）。
         /// シーンの Volume に複製した設定を入れ、終わったら元の設定に戻す（設定のアセットは変えない）。
         /// </summary>
-        public static IDisposable OverrideFocus(float distance)
+        public static IDisposable OverrideFocus(float distance) => OverrideProfile(copy =>
+        {
+            if (copy.TryGet<DepthOfField>(out var dof))
+            {
+                dof.focusDistance.overrideState = true;
+                dof.focusDistance.value = distance;
+            }
+        });
+
+        /// <summary>
+        /// シーンの Volume に、画面効果の設定の複製を入れ、edit で書き換える。終わったら元の設定に戻す（設定のアセットは変えない）。
+        /// 2026-12-08 重さの対策と作り込みの見本 塊A で OverrideFocus から分けた（時間帯の光の明るさの補正にも使う）。
+        /// </summary>
+        public static IDisposable OverrideProfile(Action<VolumeProfile> edit)
         {
             var volume = UnityEngine.Object.FindFirstObjectByType<Volume>();
             if (volume == null || volume.sharedProfile == null) return new Restore(null);
@@ -206,11 +219,7 @@ namespace PixelCity.EditorTools
                 cc.hideFlags = HideFlags.HideAndDontSave;
                 copy.components.Add(cc);
             }
-            if (copy.TryGet<DepthOfField>(out var dof))
-            {
-                dof.focusDistance.overrideState = true;
-                dof.focusDistance.value = distance;
-            }
+            edit(copy);
             volume.sharedProfile = copy;
             return new Restore(() =>
             {
