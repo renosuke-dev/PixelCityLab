@@ -167,7 +167,7 @@ namespace PixelCity.Behavior
                     // 座った絵：席の位置（屋上は高さも）。ベンチは前を、テーブルの席はテーブルを向く
                     var at = r.At; var sp = r.Position;
                     var face = at.FaceCenter ? at.Door - sp : at.Outward;
-                    sv.position = new Vector3((float)sp.X, (float)at.Elevation, (float)sp.Z);
+                    sv.position = new Vector3((float)sp.X, (float)at.Elevation + TownHeightField.Road(sp.X, sp.Z), (float)sp.Z); // 2026-12-09 塊G：高低差のある街では道の高さを足す
                     if (face.Length > 1e-6) sv.rotation = Quaternion.LookRotation(new Vector3((float)face.X, 0f, (float)face.Z), Vector3.up);
                     show = false;
                 }
@@ -182,14 +182,14 @@ namespace PixelCity.Behavior
                     facing = d.Length > 1e-6 ? new Vector3((float)d.X, 0f, (float)d.Z).normalized : v.forward;
                     // 歩道の中で、進む向きの横へ住民ごとに少しずらす
                     var side = new Vector3(facing.z, 0f, -facing.x) * (((r.Id % 5) - 2) * 0.08f);
-                    v.position = new Vector3((float)p.X, 0f, (float)p.Z) + side;
+                    v.position = new Vector3((float)p.X, TownHeightField.Road(p.X, p.Z), (float)p.Z) + side;
                 }
                 else
                 {
                     // 立って過ごす所（公園の小道）とバス停では、外向き（道路・小道の側）を向く。建物の前では建物を向く
                     bool outwardFacing = r.At != null && (r.At.Kind == PlaceKind.Park || r.At.Kind == PlaceKind.BusStop);
                     facing = r.At != null ? new Vector3((float)r.At.Outward.X, 0f, (float)r.At.Outward.Z) * (outwardFacing ? 1f : -1f) : Quaternion.Euler(0f, r.Id * 47f, 0f) * Vector3.forward;
-                    v.position = new Vector3((float)p.X, 0f, (float)p.Z);
+                    v.position = new Vector3((float)p.X, TownHeightField.Road(p.X, p.Z), (float)p.Z);
                 }
                 if (r.Bus == BusPhase.Waiting && r.BusFrom >= 0 && Town.Bus != null)
                 {
@@ -204,7 +204,8 @@ namespace PixelCity.Behavior
                 bool jumped = Vec2.Distance(_prevCar[i], c.Position) > 2.0; // 通り抜けの経路で始めへ戻った
                 var p = jumped ? c.Position : Vec2.Lerp(_prevCar[i], c.Position, t);
                 var d = jumped ? c.Direction : Vec2.Lerp(_prevCarDir[i], c.Direction, t);
-                _carViews[i].SetPositionAndRotation(new Vector3((float)p.X, 0f, (float)p.Z), Quaternion.LookRotation(new Vector3((float)d.X, 0f, (float)d.Z), Vector3.up));
+                var cp = new Vector3((float)p.X, TownHeightField.Road(p.X, p.Z), (float)p.Z); // 2026-12-09 塊G：道の高さと、坂の傾き
+                _carViews[i].SetPositionAndRotation(cp, TownHeightField.CarRotation(cp, new Vector3((float)d.X, 0f, (float)d.Z)));
             }
         }
     }

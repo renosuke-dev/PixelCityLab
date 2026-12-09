@@ -275,9 +275,13 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>2026-12-09 塊F：作り込んだ学校を置く（表は南。校舎の中心 (−10.5, 29.5)、体育館 (−3.4, 29.0)、前庭の塀は z 27.25、校門は x −10.5）。</summary>
+        /// <summary>true のとき、学校の Prefab を作り直さない（HeightsG が使う）。</summary>
+        public static bool ReusePrefabs;
+
         static string PlaceSchool2(Transform root)
         {
-            string log = SchoolC3.BuildPrefabs();
+            // 2026-12-09 塊G：高低差の候補から作るときは、今の Prefab を使う（作り直すと Prefab の中の番号が変わり、NewTown_F2 の置いた物のつながりが切れるため）
+            string log = ReusePrefabs && AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/School02_C3.prefab") != null ? "学校の Prefab は今のものを使う" : SchoolC3.BuildPrefabs();
             Put(root, "School02_C3", new Vector2(-10.5f, 29.5f), 0f, "校舎（今回）");
             Put(root, "Gym01_C3", new Vector2(-3.4f, 29.0f), 0f, "体育館");
             Put(root, "SchoolGate02_C3", new Vector2(-10.5f, 27.25f), 0f, "校門");
