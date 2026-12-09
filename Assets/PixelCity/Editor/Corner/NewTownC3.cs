@@ -92,6 +92,7 @@ namespace PixelCity.EditorTools
             PersonLightingSetup.BuildMaterials();
             log.Add(PersonLightingSetup.SetupScene(PersonLighting.P3_カメラ側と下限));
             LightPresets.SetupTownScene();
+            if (standard) log.Add(AirStandard.Apply(scene)); // 2026-12-10 塊B：かすみ F1・足元の小物 S2・色調整 T3（街の暮らしは、この静止の街の複製から作るので、同じ物が入る）
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();

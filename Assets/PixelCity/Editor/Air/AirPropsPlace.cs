@@ -33,13 +33,14 @@ namespace PixelCity.EditorTools
             { "mailbox", new PropDef("Prop_Mailboxes_Air", 32, 10, 28, true) }, { "pallet", new PropDef("Prop_Pallet_Air", 40, 36, 12, false) },
             { "drum", new PropDef("Prop_Drum_Air", 24, 24, 32, false) }, { "cone", new PropDef("Prop_Cone_Air", 16, 16, 24, true) },
             { "pot", new PropDef("Pot01_C3", 20, 20, 24, true) }, { "trash", new PropDef("TrashBin01_C3", 20, 20, 34, false) },
+            { "bicycle", new PropDef("Prop_Bicycle_Air", 56, 16, 36, true) }, // 2026-12-10 塊B：壁ぎわに止めた自転車
         };
 
         // 建物の種類ごとの、表と横・裏の候補（並びの順に引く。種でくり返し混ぜる）
         static (string[] front, string[] back) Set(BKind k) => k switch
         {
-            BKind.House => (new[] { "planter", "pot", "wcan", "pot" }, new[] { "aircon", "laundry", "wcan" }),
-            BKind.Apartment => (new[] { "mailbox", "planter", "pot" }, new[] { "aircon", "garbage", "aircon", "trash" }),
+            BKind.House => (new[] { "planter", "pot", "bicycle", "wcan", "pot" }, new[] { "aircon", "laundry", "bicycle", "wcan" }), // 2026-12-10 塊B：自転車を足した
+            BKind.Apartment => (new[] { "mailbox", "planter", "bicycle", "pot" }, new[] { "mailbox", "bicycle", "aircon", "garbage", "trash" }), // 2026-12-10 塊B：集合郵便受けを横・裏にも（表は柵の先に置けないため）、自転車を足した
             BKind.Shop => (new[] { "aboard", "planter", "umbrella", "boxes" }, new[] { "aircon", "boxes", "trash" }),
             _ => (new[] { "cone", "pallet", "drum" }, new[] { "drum", "pallet", "aircon", "cone" }),
         };

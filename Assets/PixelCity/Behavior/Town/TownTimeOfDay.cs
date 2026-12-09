@@ -66,7 +66,8 @@ namespace PixelCity.Behavior
                 _groupsWasActive = new bool[windowLights.transform.childCount];
                 for (int i = 0; i < _groupsWasActive.Length; i++) _groupsWasActive[i] = windowLights.transform.GetChild(i).gameObject.activeSelf;
             }
-            var vol = FindFirstObjectByType<Volume>();
+            // 2026-12-10 塊B：色調整の Volume（AirTone が足す、優先度 50）ではなく、標準の Volume を選ぶ（先に見つかると、その Profile を複製してしまい、色調整が効かなくなるため）
+            Volume vol = null; foreach (var v in FindObjectsByType<Volume>(FindObjectsSortMode.InstanceID)) if (v.GetComponent<PixelCity.Air.AirTone>() == null && (vol == null || v.priority < vol.priority)) vol = v;
             if (vol != null && Application.isPlaying && vol.profile.TryGet(out _ca)) _baseExposure = _ca.postExposure.value;
             _saved = true;
         }

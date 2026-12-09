@@ -93,6 +93,15 @@ namespace PixelCity.EditorTools
 
         public static readonly Spec[] Specs =
         {
+            // 2026-12-10 塊B：壁ぎわに止めた自転車（★真横の絵の両面の板 56×36ドット ＋ ハンドルの横の棒 16ドット。板は壁に沿わせる。Codex の原案から）
+            new Spec { name = "Prop_Bicycle_Air", label = "壁ぎわの自転車", tex = new[] { "prop_bicycle_air" }, size = new Vector3(56, 36, 16), build = (s, b) =>
+            {
+                var t = Tex(s.tex[0]); var all = R(t, 0, 0, t.width, t.height);
+                Card(b, 0, Vector3.zero, Vector3.right, t.width, t.height, all);
+                var d = Darkest(t, 0, 0, t.width, t.height); var dr = new Rr { u0 = d.x, u1 = d.x, v0 = d.y, v1 = d.y };
+                BoxArt(b, 0, new Vector3(-t.width * 0.5f + 14f, t.height - 4f, 0f), new Vector3(2f, 2f, 16f), dr, dr, dr); // ハンドル（絵の左＝前の上）
+                return "両面の板＋ハンドルの棒";
+            } },
             // ★基準の1種：A型の立て看板（店の前。街角でいちばん目に入る）。板 28×40ドット（約 0.9×1.25m）を、上で合わせた2枚の板に
             new Spec { name = "Prop_Aboard_Air", label = "立て看板", tex = new[] { "prop_aboard_air" }, size = new Vector3(28, 38, 14), build = (s, b) =>
             {

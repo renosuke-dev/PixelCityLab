@@ -1,0 +1,9 @@
+{
+  // 2026-12-10 塊B（空気感の標準入れ）：壁ぎわに止めた自転車（真横から。銀色の1台）
+  "name": "prop_bicycle_air",
+  "description": "壁ぎわに止めた自転車（真横から、前が左）",
+  "source": "SourceArt/テクスチャ原案/bicycle-car-codex-20261210.png",
+  "kind": "sprite",
+  "expect": { "width": 56, "height": 36 },
+  "steps": [ { "op": "crop", "x": 0, "y": 0, "w": 0.5, "h": 0.5 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 56, "dotsY": 36, "colors": 256, "key": "wide" }, { "op": "dropKey" } ]
+}
