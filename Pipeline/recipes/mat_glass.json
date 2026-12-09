@@ -1,0 +1,9 @@
+{
+  // 2026-12-10 車の作り直し 塊A（形を正にした車の、面に貼る素材と部品）
+  "name": "mat_glass",
+  "description": "車の素材・部品（形から決めた大きさ 80×48）",
+  "source": "SourceArt/テクスチャ原案/car-materials-car-codex-20261210.png",
+  "kind": "tile",
+  "expect": { "width": 80, "height": 48, "sizeException": "車の形の面の大きさ（ドット）に合わせたため" },
+  "steps": [ { "op": "crop", "x": 0.500000, "y": 0.000000, "w": 0.500000, "h": 0.500000 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 80, "dotsY": 48, "colors": 256, "key": "none" } ]
+}
