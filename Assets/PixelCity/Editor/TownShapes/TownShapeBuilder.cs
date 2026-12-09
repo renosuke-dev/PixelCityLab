@@ -258,6 +258,8 @@ namespace PixelCity.EditorTools
                 }
             }
             var mesh = PixelAssetUtil.SaveMesh(b, $"{ModelFolder}/{L.Id}_Ground_Mesh.asset");
+            // 2026-12-10 塊E：芝生の升の外まで延ばした端の道の所を、外の芝の板から切り抜く（車道だけが芝の板の下に隠れ、歩道は芝の上に出ていた）。道の先の端に芝の縁を足す
+            if (L.StraightDeadEnds) RoadEdgeClip.OpenOuterGrass(mesh, Grass, B, RoadEdgeClip.FieldRect(L), (x, z) => 0f, (x, z) => 0f);
             PixelAssetUtil.SavePrefab($"{PrefabFolder}/{L.Id}_Ground.prefab", mesh, b.KeepUsed(mats));
 
             // 道路の線：大通りの中央の破線、信号機のある交差点の横断歩道と停止線

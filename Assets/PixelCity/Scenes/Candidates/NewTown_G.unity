@@ -22372,6 +22372,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 40cd398106f5a25419658f5b128487cc, type: 2}
+  - {fileID: 2100000, guid: 6f63507a9cff84a448c521f6d8e33a56, type: 2}
   - {fileID: 2100000, guid: fc5f5e06b5d27b74088addf8602aae81, type: 2}
   - {fileID: 2100000, guid: 846e56319eb58b4478a7ce283018df5a, type: 2}
   - {fileID: 2100000, guid: f7915cb21cfdf7147a8618df83f7450d, type: 2}
@@ -49415,6 +49416,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 40cd398106f5a25419658f5b128487cc, type: 2}
+  - {fileID: 2100000, guid: 6f63507a9cff84a448c521f6d8e33a56, type: 2}
   - {fileID: 2100000, guid: fc5f5e06b5d27b74088addf8602aae81, type: 2}
   - {fileID: 2100000, guid: 846e56319eb58b4478a7ce283018df5a, type: 2}
   - {fileID: 2100000, guid: f7915cb21cfdf7147a8618df83f7450d, type: 2}

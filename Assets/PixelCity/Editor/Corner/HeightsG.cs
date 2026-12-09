@@ -103,6 +103,8 @@ namespace PixelCity.EditorTools
                     (s, c) => { if (s < mats.Length && mats[s] != null && mats[s].name.Contains("Soil") && System.Math.Abs(c.x - H.RiverX) < H.RiverHalf + H.BankW + 0.2) { int gi = System.Array.FindIndex(mats, mm => mm != null && mm.name == "M_Grass"); if (gi >= 0) return gi; } return s; },
                     cutZ, dropSlice);
                 tIn += a; tOut += b;
+                // 2026-12-10 塊E：道の帯の下にある芝の頂点を、少し下げる（坂では、芝と道で三角形の分け方が違い、道の縁の下の芝が、縁の上に 2mm ほど出た所があった）
+                if (r.name == "T2c_Ground") { int gi = System.Array.FindIndex(mats, mm => mm != null && mm.name == "M_Grass"); if (gi >= 0) RoadEdgeClip.SinkGrassUnderRoads(m, gi, TownShapeBuilder.PrepareForLife(new TownShapeT2c()), RoadEdgeClip.GrassSink); }
                 string path = $"{Folder}/{SafeName(r.transform)}_{meshes}_Mesh.asset";
                 var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
                 if (existing != null) { EditorUtility.CopySerialized(m, existing); Object.DestroyImmediate(m); m = existing; } else AssetDatabase.CreateAsset(m, path);
@@ -450,6 +452,8 @@ namespace PixelCity.EditorTools
         /// 道の橋（2026-12-09 車の窓とミラー 塊B で River から分けた。欄干と親柱を左右でそろえる直しを含む）。
         /// root の下の「橋{n}（道）」を作る（あれば、メッシュとマテリアルだけ差し替える）。メッシュは Bridge{n}_Mesh.asset に上書きする。
         /// </summary>
+        /// <summary>2026-12-10 塊E：橋の床の高さ（H.Road からの差）。街の車道は −0.0313、歩道は +0.002（縁石の高さ 0.0333）。</summary>
+        public const float DeckRoad = -0.029f, DeckWalk = 0.004f;
         public static string RoadBridges(Transform root, TownHeights H)
         {
             Material M(string n) => AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{n}.mat");
@@ -459,7 +463,7 @@ namespace PixelCity.EditorTools
             var post = PixelAssetUtil.EnsureCutoutMaterial("M_C3_BridgePost", $"{CornerC3.TexSub}/part_bridge_post_c3.png", 0.25f);
             var plate = PixelAssetUtil.EnsureCutoutMaterial("M_C3_BridgePlate", $"{CornerC3.TexSub}/part_bridge_plate_c3.png", 0.25f);
             var drain = PixelAssetUtil.EnsureCutoutMaterial("M_C3_BridgeDrain", $"{CornerC3.TexSub}/part_bridge_drain_c3.png", 0.25f);
-            var road = M("M_C3_Road_Town"); if (road == null) road = M("M_C3_Road"); var sidewalk = M("M_C3_Sidewalk");
+            var road = M("M_C3_Road_Town"); if (road == null) road = M("M_C3_Road"); var sidewalk = M("M_C3_Sidewalk"); var curb = M("M_C3_Curb");
             float rx = (float)H.RiverX;
             var log = new List<string>();
             int bi = 0;
@@ -486,8 +490,14 @@ namespace PixelCity.EditorTools
                         int s = bg.S(mat); var a0 = P(s0, o0, dy); var a1 = P(s1, o0, dy); var a2 = P(s1, o1, dy); var a3 = P(s0, o1, dy);
                         bg.b.AddQuadFacing(s, a0, a1, a2, a3, new Vector2(a0.x, a0.z), new Vector2(a1.x, a1.z), new Vector2(a2.x, a2.z), new Vector2(a3.x, a3.z), nrm);
                     }
-                    Q(road, -roadHalf, roadHalf, 0.004f, Vector3.up);
-                    Q(sidewalk, roadHalf, hw, 0.034f, Vector3.up); Q(sidewalk, -hw, -roadHalf, 0.034f, Vector3.up);
+                    // 2026-12-10 塊E：床の高さを、手前の道とそろえる（車道は街の車道 −0.0313 の 0.0023 上、歩道は街の歩道 0.002 の 0.002 上）。
+                    // 前は、車道 +0.004・歩道 +0.034 で、街の道より 0.035 高く、橋の両端に段があった。縁石（上の面と、車道の側の立ち上がりの面）を足した。
+                    // 前は、歩道の板が車道の端から始まり、車道との段の面がなく、すき間から下が見えた
+                    Q(road, -roadHalf, roadHalf, DeckRoad, Vector3.up);
+                    float cbw = roadHalf + TownLayoutBase.Curb;
+                    Q(curb, roadHalf, cbw, DeckWalk, Vector3.up); Q(curb, -cbw, -roadHalf, DeckWalk, Vector3.up);
+                    Q(sidewalk, cbw, hw, DeckWalk, Vector3.up); Q(sidewalk, -hw, -cbw, DeckWalk, Vector3.up);
+                    foreach (float sg in new[] { -1f, 1f }) { int sc = bg.S(curb); var c0 = P(s0, sg * roadHalf, DeckWalk); var c1 = P(s1, sg * roadHalf, DeckWalk); var c2 = P(s1, sg * roadHalf, DeckRoad); var c3 = P(s0, sg * roadHalf, DeckRoad); bg.b.AddQuadFacing(sc, c0, c1, c2, c3, new Vector2(s0, DeckWalk), new Vector2(s1, DeckWalk), new Vector2(s1, DeckRoad), new Vector2(s0, DeckRoad), new Vector3(-sg * N.x, 0f, -sg * N.y)); }
                     // 床の下面
                     Q(concBridge, -hw, hw, -0.16f, Vector3.down);
                     foreach (float sg in new[] { -1f, 1f })
@@ -495,7 +505,7 @@ namespace PixelCity.EditorTools
                         var (sa, sb) = Span(sg * hw);
                         if (s1 < sa || s0 > sb) continue;
                         // 床の側面（橋げたの面。コンクリートの絵）
-                        int s = bg.S(concBridge); var a0 = P(s0, sg * hw, 0.034f); var a1 = P(s1, sg * hw, 0.034f); var a2 = P(s1, sg * hw, -0.16f); var a3 = P(s0, sg * hw, -0.16f);
+                        int s = bg.S(concBridge); var a0 = P(s0, sg * hw, DeckWalk); var a1 = P(s1, sg * hw, DeckWalk); var a2 = P(s1, sg * hw, -0.16f); var a3 = P(s0, sg * hw, -0.16f);
                         bg.b.AddQuadFacing(s, a0, a1, a2, a3, new Vector2(s0, a0.y), new Vector2(s1, a1.y), new Vector2(s1, a2.y), new Vector2(s0, a3.y), new Vector3(sg * N.x, 0f, sg * N.y));
                     }
                 }
@@ -508,7 +518,7 @@ namespace PixelCity.EditorTools
                     for (int i = 0; i < tiles; i++)
                     {
                         float ta = Mathf.Lerp(rsA, rsB, (float)i / tiles), tb = Mathf.Lerp(rsA, rsB, (i + 1f) / tiles);
-                        var pa = P(ta, sg * (hw - 0.02f), 0.034f); var pb = P(tb, sg * (hw - 0.02f), 0.034f);
+                        var pa = P(ta, sg * (hw - 0.02f), DeckWalk); var pb = P(tb, sg * (hw - 0.02f), DeckWalk);
                         var mid = (pa + pb) * 0.5f; var right = pb - pa; var nn = new Vector3(sg * N.x, 0f, sg * N.y);
                         bg.Decal(railing, mid + Vector3.up * (18 * Dot), sg > 0 ? -right : right, Vector3.up * (36 * Dot), nn);
                         bg.Decal(railing, mid + Vector3.up * (18 * Dot) - nn * (2 * Dot), sg > 0 ? right : -right, Vector3.up * (36 * Dot), -nn);
@@ -531,7 +541,7 @@ namespace PixelCity.EditorTools
                     float sa = rsA, sb = rsB;
                     foreach (float se in new[] { sa, sb })
                     {
-                        var p = P(se, sg * (hw + 0.06f), 0.034f);
+                        var p = P(se, sg * (hw + 0.06f), DeckWalk);
                         var ax = new Vector3(D.x, 0, D.y); var ay = new Vector3(N.x, 0, N.y);
                         RotBox(bg, stone, new Vector3(p.x, 0, p.z), ax * 0.11f, ay * 0.11f, p.y - 0.3f, p.y + 0.5f);
                         var nn = ax * Mathf.Sign(se); // 橋の外（道の向きの先）へ向く

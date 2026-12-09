@@ -102,6 +102,7 @@ namespace PixelCity.EditorTools
             public Material track = L("M_C3_Track", "track_c3.png", Color.white);
             public Material paint = PixelAssetUtil.EnsureLitMaterial("M_RoadPaint", "road_paint_01.png");
             public Material grass = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_Grass.mat");
+            public Material curb = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Curb.mat"); // 2026-12-10 塊E：橋の縁石
             public Material render = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_WallRender.mat");
             public Material trim = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Trim.mat");
             public Material roof = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_RoofFlat.mat");
@@ -389,15 +390,18 @@ namespace PixelCity.EditorTools
             return $"川：幅 {RiverHalf * 2f}マス（水面 y {WaterY}）、堤防の高さ {LeveeH}、西の堤防の上に遊歩道、橋 {bridges}";
         }
 
+        /// <summary>2026-12-10 塊E：坂の端の車道の高さ（街の車道 −0.0313 の 0.0023 上。前は −0.02 で、0.011 の段）と、縁石の高さ（街と同じ 0.0333）。</summary>
+        public const float RampEndY = -0.029f, CurbH = 0.0333f;
         static void Bridge(Transform parent, Mats m, ShapeRoad r, ShapePoly poly, float sc, int no)
         {
             var g = new MB();
             float h = r.HalfLane, side = Mathf.Max(r.Side(true), r.Side(false)), W = h + side;
             // 橋の長さ：川の中心から、両側へ（堤防の外の斜面の端まで）＋取りつけの坂 1.4
             var dir = poly.Dir(sc); float dx = Mathf.Abs(dir.x) < 0.05f ? 0.05f : Mathf.Abs(dir.x);
-            float half = (RiverHalf + LeveeTop + 0.6f) / dx, ramp = 1.4f, deckY = LeveeH + 0.04f;
+            // 2026-12-10 塊E：平らな所は、堤防の外の斜面の足もと（＋0.05）まで。斜めに渡る道は、道の端（W）の分も足す（前は道の中心で決めていて、斜めの橋の片側で、堤防の斜面の芝が坂の床の上に出た）
+            float half = (RiverHalf + LeveeTop + 0.6f + 0.05f) / dx + W * Mathf.Abs(dir.y) / dx, ramp = 1.4f, deckY = LeveeH + 0.04f;
             float sA = sc - half - ramp, sB = sc + half + ramp;
-            float Y(float s) { float d = Mathf.Abs(s - sc); return d <= half ? deckY : Mathf.Lerp(deckY, -0.02f, (d - half) / ramp); }
+            float Y(float s) { float d = Mathf.Abs(s - sc); return d <= half ? deckY : Mathf.Lerp(deckY, RampEndY, (d - half) / ramp); }
             var st = new List<float>(); for (float s = sA; s < sB; s += 0.25f) st.Add(s); st.Add(sB);
             for (int i = 0; i + 1 < st.Count; i++)
             {
@@ -412,12 +416,16 @@ namespace PixelCity.EditorTools
                     g.b.AddQuadFacing(s, a0, a1, a2, a3, new Vector2(a0.x, a0.z), new Vector2(a1.x, a1.z), new Vector2(a2.x, a2.z), new Vector2(a3.x, a3.z), Vector3.up);
                 }
                 Q(m.road, -h, h, 0f);
-                Q(m.sidewalk, h, W, 0.03f); Q(m.sidewalk, -W, -h, 0.03f);
+                // 2026-12-10 塊E：縁石（上の面と、車道の側の立ち上がりの面）。歩道は車道の 0.0333 上（街と同じ縁石の高さ）。前は 0.03 で、車道と歩道の段の面がなく、すき間から下の川が見えた
+                float cb = h + TownLayoutBase.Curb;
+                Q(m.curb, h, cb, CurbH); Q(m.curb, -cb, -h, CurbH);
+                Q(m.sidewalk, cb, W, CurbH); Q(m.sidewalk, -W, -cb, CurbH);
+                foreach (float sg in new[] { -1f, 1f }) { int sq = g.S(m.curb); var k0 = P(c0, n0, sg * h, y0 + CurbH); var k1 = P(c1, n1, sg * h, y1 + CurbH); var k2 = P(c1, n1, sg * h, y1); var k3 = P(c0, n0, sg * h, y0); g.b.AddQuadFacing(sq, k0, k1, k2, k3, new Vector2(s0, CurbH), new Vector2(s1, CurbH), new Vector2(s1, 0f), new Vector2(s0, 0f), new Vector3(-sg * n0.x, 0f, -sg * n0.y)); }
                 // 側面（コンクリート）
                 foreach (float sg in new[] { -1f, 1f })
                 {
                     int s = g.S(m.concrete);
-                    var a0 = P(c0, n0, sg * W, y0 + 0.03f); var a1 = P(c1, n1, sg * W, y1 + 0.03f); var a2 = P(c1, n1, sg * W, Mathf.Min(y1, 0f) - 0.04f); var a3 = P(c0, n0, sg * W, Mathf.Min(y0, 0f) - 0.04f);
+                    var a0 = P(c0, n0, sg * W, y0 + CurbH); var a1 = P(c1, n1, sg * W, y1 + CurbH); var a2 = P(c1, n1, sg * W, Mathf.Min(y1, 0f) - 0.04f); var a3 = P(c0, n0, sg * W, Mathf.Min(y0, 0f) - 0.04f);
                     g.b.AddQuadFacing(s, a0, a1, a2, a3, new Vector2(s0, y0), new Vector2(s1, y1), new Vector2(s1, -0.04f), new Vector2(s0, -0.04f), new Vector3(sg * n0.x, 0f, sg * n0.y));
                 }
                 // 欄干（橋の平らな所と坂の上の半分）
