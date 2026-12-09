@@ -424,12 +424,55 @@ namespace PixelCity.EditorTools
                 if (Mathf.Abs((s0 + s1) * 0.5f - sc) < half + ramp * 0.5f)
                     foreach (float sg in new[] { -1f, 1f })
                     {
-                        var cm = (P(c0, n0, sg * (W - 0.02f), y0) + P(c1, n1, sg * (W - 0.02f), y1)) * 0.5f;
-                        g.Box(m.metalGray, cm + Vector3.up * 0.2f, new Vector3(Mathf.Abs(c1.x - c0.x) + 0.02f, 2 * Dot, Mathf.Abs(c1.y - c0.y) + 0.02f));
+                        // 2026-12-09 車の窓とミラー 塊B：上の横棒は、道の向きに沿った細い棒（前回は線分の外枠の大きさの箱で、斜めの道では太い板になり、真上からギザギザに見えた）
+                        Bar(g, m.metalGray, P(c0, n0, sg * (W - 0.02f), y0) + Vector3.up * 0.2f, P(c1, n1, sg * (W - 0.02f), y1) + Vector3.up * 0.2f, 2 * Dot, 2 * Dot);
                         if (i % 2 == 0) g.Box(m.metalGray, P(c0, n0, sg * (W - 0.02f), y0) + Vector3.up * 0.13f, new Vector3(2 * Dot, 0.18f, 2 * Dot));
                     }
             }
             g.Save(parent, $"橋{no}（{r.name}）");
+        }
+
+        /// <summary>向きのある細い棒（a→b の線の上。幅 w・高さ h。両端を 0.005 伸ばす）。</summary>
+        static void Bar(MB g, Material m, Vector3 a, Vector3 b, float w, float h)
+        {
+            int s = g.S(m); var d = b - a; var dir = new Vector3(d.x, 0f, d.z).normalized;
+            a -= d.normalized * 0.005f; b += d.normalized * 0.005f;
+            var n = new Vector3(-dir.z, 0f, dir.x) * (w * 0.5f); var up = Vector3.up * (h * 0.5f);
+            Vector3[] P = { a - n - up, a + n - up, a + n + up, a - n + up, b - n - up, b + n - up, b + n + up, b - n + up };
+            float L = d.magnitude;
+            void F(int i0, int i1, int i2, int i3, Vector3 hint) => g.b.AddQuadFacing(s, P[i0], P[i1], P[i2], P[i3], new Vector2(0, 0), new Vector2(L, 0), new Vector2(L, h), new Vector2(0, h), hint);
+            F(0, 4, 7, 3, -n); F(1, 2, 6, 5, n); F(3, 7, 6, 2, Vector3.up); F(0, 1, 5, 4, Vector3.down); F(0, 3, 2, 1, -d); F(4, 5, 6, 7, d);
+        }
+
+        /// <summary>2026-12-09 車の窓とミラー 塊B：NewTown_F2（平ら）の道の橋だけを作り直す（欄干の横棒を細い棒に）。ほかは変えない。前回の NewTown_F は作り直さない。</summary>
+        [MenuItem("PixelCity/街角の作り込み3/NewTown_F2 の道の橋だけを作り直す（2026-12-09 欄干の横棒）")]
+        public static void MenuRebuildBridgesF2() => Debug.Log("[PixelCity] " + RebuildBridgesF2());
+
+        public static string RebuildBridgesF2()
+        {
+            School2 = true;
+            var scene = EditorSceneManager.OpenScene(ScenePathF2, OpenSceneMode.Single);
+            var top = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "学校・川・丘・海・山");
+            var river = top == null ? null : top.transform.Find("川");
+            if (river == null) return "川が見つからない";
+            int removed = 0;
+            foreach (Transform t in river.Cast<Transform>().ToList()) if (t.name.StartsWith("橋")) { Object.DestroyImmediate(t.gameObject); removed++; }
+            var m = new Mats();
+            var B2 = TownShapeBuilder.PrepareForLife(new TownShapeT2c());
+            int bridges = 0;
+            for (int k = 0; k < B2.L.roads.Count; k++)
+            {
+                var r = B2.L.roads[k]; var poly = B2.polys[k];
+                for (int i = 1; i < poly.p.Count; i++)
+                {
+                    var a = poly.p[i - 1]; var bpt = poly.p[i];
+                    if ((a.x - RiverX) * (bpt.x - RiverX) > 0f) continue;
+                    float t = (RiverX - a.x) / (bpt.x - a.x); float sc = poly.s[i - 1] + (poly.s[i] - poly.s[i - 1]) * t;
+                    bridges++; Bridge(river, m, r, poly, sc, bridges);
+                }
+            }
+            EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
+            return $"NewTown_F2：道の橋 {removed} を外して {bridges} を作り直した";
         }
 
         // ---- 丘 ----

@@ -421,7 +421,47 @@ namespace PixelCity.EditorTools
             var rgo = new GameObject("川の水面と水辺の道"); rgo.transform.SetParent(root.transform, false);
             rgo.AddComponent<MeshFilter>().sharedMesh = rm; rgo.AddComponent<MeshRenderer>().sharedMaterials = rmats;
             var ws = top.GetComponent<WaterScroll>(); if (ws != null) ws.materials = new[] { water, shore };
-            // 道の橋：床（車道・歩道）は橋の長さ全体（斜めに渡る道では長い）。欄干・床の側面（橋げたの面）・下の桁・親柱は、川の溝の上（両側それぞれ、溝の幅＋0.4）だけ
+            string rbLog = RoadBridges(root.transform, H);
+            // 人だけが渡る橋（★ z＝12。両岸の土手の上を結ぶ、細い鉄の橋。西の岸の階段の近く）
+            {
+                var fg = new SchoolC3.MB(); float zf = 12f, w = 0.35f;
+                float xa = rx - (float)(H.RiverHalf + H.BankW) - 0.2f, xb = rx + (float)(H.RiverHalf + H.BankW) + 0.2f;
+                float ya = (float)H.Road(xa, zf), yb = (float)H.Road(xb, zf);
+                int n = 24;
+                for (int i = 0; i < n; i++)
+                {
+                    float t0 = (float)i / n, t1 = (i + 1f) / n, x0 = Mathf.Lerp(xa, xb, t0), x1 = Mathf.Lerp(xa, xb, t1);
+                    float arch(float t) => Mathf.Lerp(ya, yb, t) + 0.12f * Mathf.Sin(t * Mathf.PI);
+                    float y0 = arch(t0), y1 = arch(t1);
+                    var wood = M("M_C3_Wood"); int s = fg.S(wood != null ? wood : paving);
+                    fg.b.AddQuadFacing(s, new Vector3(x0, y0, zf - w), new Vector3(x0, y0, zf + w), new Vector3(x1, y1, zf + w), new Vector3(x1, y1, zf - w), new Vector2(x0, zf - w), new Vector2(x0, zf + w), new Vector2(x1, zf + w), new Vector2(x1, zf - w), Vector3.up);
+                    fg.Box(metal, new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f - 0.04f, zf - w), new Vector3(x1 - x0 + 0.01f, 0.08f, 2 * Dot));
+                    fg.Box(metal, new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f - 0.04f, zf + w), new Vector3(x1 - x0 + 0.01f, 0.08f, 2 * Dot));
+                    foreach (float sz in new[] { -w, w }) { fg.Box(metal, new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f + 0.24f, zf + sz), new Vector3(x1 - x0 + 0.01f, 2 * Dot, 2 * Dot)); if (i % 2 == 0) fg.Box(metal, new Vector3(x0, y0 + 0.12f, zf + sz), new Vector3(2 * Dot, 0.24f, 2 * Dot)); }
+                }
+                var (fm, fmats) = fg.Save($"{Folder}/FootBridge_Mesh.asset");
+                var fgo = new GameObject("人だけが渡る橋"); fgo.transform.SetParent(root.transform, false);
+                fgo.AddComponent<MeshFilter>().sharedMesh = fm; fgo.AddComponent<MeshRenderer>().sharedMaterials = fmats;
+            }
+            return $"川：水面（岸より {H.RiverDepth * 4:F1}m 低い。南へ下る）、西の岸の水辺の道、岸に下りる階段 {stairs}、道の橋 {H.Bridges.Count}、人だけが渡る橋 1（{rbLog}）";
+        }
+
+        /// <summary>
+        /// 道の橋（2026-12-09 車の窓とミラー 塊B で River から分けた。欄干と親柱を左右でそろえる直しを含む）。
+        /// root の下の「橋{n}（道）」を作る（あれば、メッシュとマテリアルだけ差し替える）。メッシュは Bridge{n}_Mesh.asset に上書きする。
+        /// </summary>
+        public static string RoadBridges(Transform root, TownHeights H)
+        {
+            Material M(string n) => AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{n}.mat");
+            var stone = M("M_C3_Stone");
+            var concBridge = CornerBuilder.Lit("M_C3_BridgeConcrete", $"{CornerC3.TexSub}/bridge_concrete_c3.png", Color.white, 0.1f);
+            var railing = PixelAssetUtil.EnsureCutoutMaterial("M_C3_BridgeRailing", $"{CornerC3.TexSub}/part_bridge_railing_c3.png", 0.25f);
+            var post = PixelAssetUtil.EnsureCutoutMaterial("M_C3_BridgePost", $"{CornerC3.TexSub}/part_bridge_post_c3.png", 0.25f);
+            var plate = PixelAssetUtil.EnsureCutoutMaterial("M_C3_BridgePlate", $"{CornerC3.TexSub}/part_bridge_plate_c3.png", 0.25f);
+            var drain = PixelAssetUtil.EnsureCutoutMaterial("M_C3_BridgeDrain", $"{CornerC3.TexSub}/part_bridge_drain_c3.png", 0.25f);
+            var road = M("M_C3_Road_Town"); if (road == null) road = M("M_C3_Road"); var sidewalk = M("M_C3_Sidewalk");
+            float rx = (float)H.RiverX;
+            var log = new List<string>();
             int bi = 0;
             float E = (float)(H.RiverHalf + H.BankW);
             foreach (var (c, d, half, width) in H.Bridges)
@@ -457,14 +497,22 @@ namespace PixelCity.EditorTools
                         // 床の側面（橋げたの面。コンクリートの絵）
                         int s = bg.S(concBridge); var a0 = P(s0, sg * hw, 0.034f); var a1 = P(s1, sg * hw, 0.034f); var a2 = P(s1, sg * hw, -0.16f); var a3 = P(s0, sg * hw, -0.16f);
                         bg.b.AddQuadFacing(s, a0, a1, a2, a3, new Vector2(s0, a0.y), new Vector2(s1, a1.y), new Vector2(s1, a2.y), new Vector2(s0, a3.y), new Vector3(sg * N.x, 0f, sg * N.y));
-                        // 欄干の板（絵。88×36ドットの区間を、長さに合わせて並べる）
-                        var mid = (P(s0, sg * (hw - 0.02f), 0.034f) + P(s1, sg * (hw - 0.02f), 0.034f)) * 0.5f;
-                        float len = Vector3.Distance(P(s0, 0, 0), P(s1, 0, 0));
-                        var right = new Vector3(D.x, 0f, D.y) * len; var nn = new Vector3(sg * N.x, 0f, sg * N.y);
+                    }
+                }
+                // 2026-12-09 車の窓とミラー 塊B：欄干の始まりと終わりを、左右で同じ s（道の向きに直角な線）にそろえる。
+                // 前回は、左右それぞれ「その側の線が溝にかかる範囲」で決めていて、斜めに渡る橋では左右で 1マス以上ずれていた。左右の長いほうに合わせて伸ばす（溝の端から端までを覆う）
+                var (rsA, rsB) = RailSpan(Span(-hw), Span(hw));
+                // 欄干の板：88×36ドットの絵を、標準の密度（1マス128ドット、1枚 0.6875マス）に近い同じ長さで、左右とも同じ s に並べる（絵の柱が左右で向かい合う）。坂に沿う
+                int tiles = RailTiles(rsA, rsB);
+                foreach (float sg in new[] { -1f, 1f })
+                    for (int i = 0; i < tiles; i++)
+                    {
+                        float ta = Mathf.Lerp(rsA, rsB, (float)i / tiles), tb = Mathf.Lerp(rsA, rsB, (i + 1f) / tiles);
+                        var pa = P(ta, sg * (hw - 0.02f), 0.034f); var pb = P(tb, sg * (hw - 0.02f), 0.034f);
+                        var mid = (pa + pb) * 0.5f; var right = pb - pa; var nn = new Vector3(sg * N.x, 0f, sg * N.y);
                         bg.Decal(railing, mid + Vector3.up * (18 * Dot), sg > 0 ? -right : right, Vector3.up * (36 * Dot), nn);
                         bg.Decal(railing, mid + Vector3.up * (18 * Dot) - nn * (2 * Dot), sg > 0 ? right : -right, Vector3.up * (36 * Dot), -nn);
                     }
-                }
                 // 下の桁（2本。床の下、溝の上だけ）
                 foreach (float og in new[] { -1f, 1f })
                 {
@@ -477,10 +525,10 @@ namespace PixelCity.EditorTools
                         RotBox(bg, concBridge, new Vector3(cm.x, 0, cm.z), new Vector3(D.x, 0, D.y) * ((s1 - s0) * 0.5f + 0.01f), new Vector3(N.x, 0, N.y) * 0.1f, yTop - 0.12f, yTop);
                     }
                 }
-                // 親柱（両側の溝の端、4本）と名前の板、橋脚（川の中に1本）、水抜き
+                // 親柱（欄干の両端、4本。道の中心線をはさんで向かい合う）と名前の板、橋脚（川の中に1本）、水抜き
                 foreach (float sg in new[] { -1f, 1f })
                 {
-                    var (sa, sb) = Span(sg * hw);
+                    float sa = rsA, sb = rsB;
                     foreach (float se in new[] { sa, sb })
                     {
                         var p = P(se, sg * (hw + 0.06f), 0.034f);
@@ -497,31 +545,41 @@ namespace PixelCity.EditorTools
                     var dpos = P(0, hw + Dot, -0.08f); bg.Decal(drain, dpos, new Vector3(D.x, 0, D.y) * (24 * Dot), Vector3.up * (24 * Dot), new Vector3(N.x, 0, N.y));
                 }
                 var (bm, bmats) = bg.Save($"{Folder}/Bridge{bi}_Mesh.asset");
-                var bgo = new GameObject($"橋{bi}（道）"); bgo.transform.SetParent(root.transform, false);
-                bgo.AddComponent<MeshFilter>().sharedMesh = bm; bgo.AddComponent<MeshRenderer>().sharedMaterials = bmats;
+                var bt = root.Find($"橋{bi}（道）"); GameObject bgo;
+                if (bt != null) bgo = bt.gameObject; else { bgo = new GameObject($"橋{bi}（道）"); bgo.transform.SetParent(root, false); }
+                var bmf = bgo.GetComponent<MeshFilter>(); if (bmf == null) bmf = bgo.AddComponent<MeshFilter>();
+                var bmr = bgo.GetComponent<MeshRenderer>(); if (bmr == null) bmr = bgo.AddComponent<MeshRenderer>();
+                bmf.sharedMesh = bm; bmr.sharedMaterials = bmats;
+                var (rR, rL) = (Span(-hw), Span(hw));
+                log.Add($"橋{bi}：欄干 s {rsA:F2}〜{rsB:F2}（前回の作り：右 {rR.a:F2}〜{rR.b:F2}、左 {rL.a:F2}〜{rL.b:F2}）、絵 {tiles}枚×2（1枚 {(rsB - rsA) / tiles:F3}マス）");
             }
-            // 人だけが渡る橋（★ z＝12。両岸の土手の上を結ぶ、細い鉄の橋。西の岸の階段の近く）
+            return string.Join("、", log);
+        }
+
+        /// <summary>欄干の始まりと終わり：右と左の範囲（その側の線が溝にかかる s の範囲）の和。道の向きに直角な線で、左右がそろう。</summary>
+        public static (float a, float b) RailSpan((float a, float b) right, (float a, float b) left) => (Mathf.Min(right.a, left.a), Mathf.Max(right.b, left.b));
+        /// <summary>欄干の絵 1枚の長さ（88ドット、1マス128ドット）。</summary>
+        public const float RailTileLen = 88f / 128f;
+        public static int RailTiles(float a, float b) => Mathf.Max(1, Mathf.RoundToInt((b - a) / RailTileLen));
+
+        /// <summary>2026-12-09 車の窓とミラー 塊B：道の橋だけを作り直す（静止の街と街の暮らしの、高低差の候補。ほかは変えない）。</summary>
+        [MenuItem("PixelCity/高低差の候補（塊G）/道の橋だけを作り直す（2026-12-09 欄干と親柱を左右でそろえる）")]
+        public static void MenuRebuildRoadBridges() => Debug.Log("[PixelCity] " + RebuildRoadBridges());
+
+        public static string RebuildRoadBridges()
+        {
+            var H = Heights(); var log = new List<string>();
+            foreach (var path in new[] { ScenePath, LifeScenePath })
             {
-                var fg = new SchoolC3.MB(); float zf = 12f, w = 0.35f;
-                float xa = rx - (float)(H.RiverHalf + H.BankW) - 0.2f, xb = rx + (float)(H.RiverHalf + H.BankW) + 0.2f;
-                float ya = (float)H.Road(xa, zf), yb = (float)H.Road(xb, zf);
-                int n = 24;
-                for (int i = 0; i < n; i++)
-                {
-                    float t0 = (float)i / n, t1 = (i + 1f) / n, x0 = Mathf.Lerp(xa, xb, t0), x1 = Mathf.Lerp(xa, xb, t1);
-                    float arch(float t) => Mathf.Lerp(ya, yb, t) + 0.12f * Mathf.Sin(t * Mathf.PI);
-                    float y0 = arch(t0), y1 = arch(t1);
-                    var wood = M("M_C3_Wood"); int s = fg.S(wood != null ? wood : paving);
-                    fg.b.AddQuadFacing(s, new Vector3(x0, y0, zf - w), new Vector3(x0, y0, zf + w), new Vector3(x1, y1, zf + w), new Vector3(x1, y1, zf - w), new Vector2(x0, zf - w), new Vector2(x0, zf + w), new Vector2(x1, zf + w), new Vector2(x1, zf - w), Vector3.up);
-                    fg.Box(metal, new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f - 0.04f, zf - w), new Vector3(x1 - x0 + 0.01f, 0.08f, 2 * Dot));
-                    fg.Box(metal, new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f - 0.04f, zf + w), new Vector3(x1 - x0 + 0.01f, 0.08f, 2 * Dot));
-                    foreach (float sz in new[] { -w, w }) { fg.Box(metal, new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f + 0.24f, zf + sz), new Vector3(x1 - x0 + 0.01f, 2 * Dot, 2 * Dot)); if (i % 2 == 0) fg.Box(metal, new Vector3(x0, y0 + 0.12f, zf + sz), new Vector3(2 * Dot, 0.24f, 2 * Dot)); }
-                }
-                var (fm, fmats) = fg.Save($"{Folder}/FootBridge_Mesh.asset");
-                var fgo = new GameObject("人だけが渡る橋"); fgo.transform.SetParent(root.transform, false);
-                fgo.AddComponent<MeshFilter>().sharedMesh = fm; fgo.AddComponent<MeshRenderer>().sharedMaterials = fmats;
+                var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                var top = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "学校・川・丘・海・山");
+                var root = top == null ? null : top.transform.Find("川（高低差の候補）");
+                if (root == null) { log.Add(path + "：川が見つからない"); continue; }
+                log.Add(path + "：" + RoadBridges(root, H));
+                EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
             }
-            return $"川：水面（岸より {H.RiverDepth * 4:F1}m 低い。南へ下る）、西の岸の水辺の道、岸に下りる階段 {stairs}、道の橋 {H.Bridges.Count}、人だけが渡る橋 1";
+            AssetDatabase.SaveAssets();
+            return string.Join("\n", log);
         }
 
         /// <summary>街の暮らし：高低差の候補の静止の街から作る（定義は T2c と同じ中身の TownSpec_G.txt）。バス停を置き直したら、道の高さへ。</summary>
