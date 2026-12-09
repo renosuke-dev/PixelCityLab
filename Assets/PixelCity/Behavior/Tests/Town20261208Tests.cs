@@ -5,11 +5,11 @@ using NUnit.Framework;
 namespace PixelCity.Behavior.Tests
 {
     /// <summary>
-    /// 実験B Phase B-2（2026-12-08 まとめ作業 塊F）：32棟の街（TownSpec_StandardTown.txt）で、E1〜E4・E6 と、信号機・車を確かめる。Edit Mode。
+    /// 実験B Phase B-2（2026-12-08 まとめ作業 塊F）：32棟の街（TownSpec_StandardTown_20261208.txt）で、E1〜E4・E6 と、信号機・車を確かめる。Edit Mode。
     /// </summary>
-    public class TownTests
+    public class Town20261208Tests // 2026-12-09 塊D：前の標準（2026-12-08 の32棟の街）のテスト。名前を前の標準に合わせた
     {
-        const string SpecPath = "Assets/PixelCity/Behavior/Town/TownSpec_StandardTown.txt";
+        const string SpecPath = "Assets/PixelCity/Behavior/Town/TownSpec_StandardTown_20261208.txt";
         static TownSpec Spec() => TownSpec.Parse(File.ReadAllText(SpecPath));
         static TownSimulation Town(ulong seed, int residents = 30, bool log = true) => new TownSimulation(Spec(), seed, residents, log);
 

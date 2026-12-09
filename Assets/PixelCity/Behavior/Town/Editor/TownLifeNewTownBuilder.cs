@@ -22,14 +22,25 @@ namespace PixelCity.BehaviorEditor
         [MenuItem("PixelCity/実験B/新しい街の候補の、街の暮らしのシーンを作り直す（塊E）")]
         static void Menu() => Debug.Log("[PixelCity] " + Rebuild());
 
-        public static string Rebuild()
+        public static string Rebuild() => Rebuild(NewTownC3.ScenePath, ScenePath, TownShapeLifeExport.SpecPathT2c);
+
+        /// <summary>
+        /// 2026-12-09 人物と車の直し 塊D：元の静止の街・作る先・街の定義の置き場所を選べるようにした（標準の街の暮らし Scenes/TownLife.unity も、この作り方で作る）。
+        /// 街の定義は T2c の道路の形から書き出し、specPath が TownSpec_T2c.txt でなければ、同じ中身を specPath にも書く。設備の光（塊C）は、バス停を置き直したあとで作り直す。
+        /// </summary>
+        public static string Rebuild(string sourceScene, string targetScene, string specPath)
         {
             var log = new List<string> { TownShapeLifeExport.WriteT2c() };
-            var spec = TownSpec.Parse(System.IO.File.ReadAllText(TownShapeLifeExport.SpecPathT2c));
+            if (specPath != TownShapeLifeExport.SpecPathT2c)
+            {
+                System.IO.File.WriteAllText(specPath, System.IO.File.ReadAllText(TownShapeLifeExport.SpecPathT2c).Replace("# 新しい街の候補（T2c の形）の、街の暮らしの定義", "# 標準の街（2026-12-09 から。T2c の形）の、街の暮らしの定義"), new System.Text.UTF8Encoding(false));
+                AssetDatabase.ImportAsset(specPath); log.Add("保存：" + specPath);
+            }
+            var spec = TownSpec.Parse(System.IO.File.ReadAllText(specPath));
             var L = new TownShapeT2c(); L.Define();
             var yellowOn = TownLifeBuilder.EnsureYellowOn();
-            TownLabBuilder.CopySceneKeepGuid(NewTownC3.ScenePath, ScenePath); // 新しい街の候補（静止の街）から
-            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            TownLabBuilder.CopySceneKeepGuid(sourceScene, targetScene); // 静止の街から
+            var scene = EditorSceneManager.OpenScene(targetScene, OpenSceneMode.Single);
             foreach (var go in scene.GetRootGameObjects().Where(g => g.name == "人物" || g.name == "車" || g.name == "街の暮らし" || g.name.StartsWith("人物を写す位置") || g.name == "新しい街の候補の位置").ToList()) Object.DestroyImmediate(go);
             var props = scene.GetRootGameObjects().First(g => g.name == "設備");
             foreach (var t in props.GetComponentsInChildren<Transform>(true).Where(t => t != null && t.name.StartsWith("バス停")).Select(t => t.gameObject).ToList()) Object.DestroyImmediate(t);
@@ -45,7 +56,7 @@ namespace PixelCity.BehaviorEditor
             var root = new GameObject("街の暮らし");
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
             var driver = root.AddComponent<TownLifeDriver>();
-            driver.townSpec = AssetDatabase.LoadAssetAtPath<TextAsset>(TownShapeLifeExport.SpecPathT2c);
+            driver.townSpec = AssetDatabase.LoadAssetAtPath<TextAsset>(specPath);
             foreach (var n in new[] { "Man", "Woman", "Elder", "Worker", "Child" })
                 foreach (var v in new[] { "A", "B", "C" })
                     driver.personPrefabs.Add(AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/Person_{n}_{v}.prefab"));
@@ -83,9 +94,10 @@ namespace PixelCity.BehaviorEditor
                 heads++;
             }
             log.Add($"信号機の灯り：{heads}基、バス停 {spec.BusStops.Count}");
+            log.Add(PropGlowsC3.Build(scene, true)); // 2026-12-09 塊C：バス停を置き直したので、設備の光を作り直す
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            log.Add("保存：" + ScenePath);
+            log.Add("保存：" + targetScene);
             return string.Join("\n", log);
         }
     }

@@ -32,13 +32,19 @@ namespace PixelCity.EditorTools
             { "Van01", "Van01_C3" }, { "Truck01", "Truck01_C3" }, { "Bus01", "Bus01_C3" },
         };
 
-        public static string Build()
+        public static string Build() => Build(ScenePath, false);
+
+        /// <summary>
+        /// 2026-12-09 人物と車の直し 塊D：作る先のシーンを選べるようにした（標準の街 Scenes/StandardTown.unity も、この作り方で作る）。
+        /// standard＝true：確かめ用の2倍の細かさの人物を置かない（標準には今の人物だけ）。
+        /// </summary>
+        public static string Build(string scenePath, bool standard)
         {
             var log = new List<string>();
             var L = new TownShapeT2c();
             var B = TownShapeBuilder.PrepareForLife(L);
-            TownLabBuilder.CopySceneKeepGuid(L.ScenePath, ScenePath);
-            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            TownLabBuilder.CopySceneKeepGuid(L.ScenePath, scenePath);
+            var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
             var map = DetailC3.PrefabMap(); foreach (var kv in Cars) map[kv.Key] = kv.Value;
             // ---- 入れ替え ----
             int swapped = 0; var missing = new HashSet<string>();
@@ -78,8 +84,10 @@ namespace PixelCity.EditorTools
             log.Add(TownEffectsBuilder.BuildWindowLights(StandardTownBuilder.Town, "NewTownC3"));
             // ---- 街灯の光源と光の輪 ----
             log.Add(Lamps(scene, B));
+            // ---- 設備の光の輪（2026-12-09 人物と車の直し 塊C） ----
+            log.Add(PropGlowsC3.Build(scene, true));
             // ---- カメラの位置と、人物を写す位置 ----
-            log.Add(Views(scene, L, B));
+            log.Add(Views(scene, L, B, standard));
             // ---- 人物の光の受け方（2026-12-09 人物と車の直し 塊A：★P3） ----
             PersonLightingSetup.BuildMaterials();
             log.Add(PersonLightingSetup.SetupScene(PersonLighting.P3_カメラ側と下限));
@@ -87,7 +95,7 @@ namespace PixelCity.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            log.Add("保存：" + ScenePath);
+            log.Add("保存：" + scenePath);
             return string.Join("\n", log);
         }
 
@@ -195,7 +203,7 @@ namespace PixelCity.EditorTools
         }
 
         // ---- カメラの位置と人物 ----
-        static string Views(UnityEngine.SceneManagement.Scene scene, TownShapeLayout L, TownShapeBuilder.Built B)
+        static string Views(UnityEngine.SceneManagement.Scene scene, TownShapeLayout L, TownShapeBuilder.Built B, bool standard)
         {
             var rig = Object.FindFirstObjectByType<CameraRig>();
             var cafe = B.buildings[0].box; var outward = -cafe.az;
@@ -213,6 +221,7 @@ namespace PixelCity.EditorTools
             var p1 = new List<GameObject>(); var p2 = new List<GameObject>(); var targets = new Transform[9];
             GameObject Person(string prefab, Vector2 p, float yaw, string label)
             {
+                if (standard && prefab.EndsWith("_2x")) return null; // 標準には2倍の細かさの人物を置かない
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{prefab}.prefab"), proot.transform);
                 go.transform.SetPositionAndRotation(V3(p, TownShapeBuilderY(p, L)), Quaternion.Euler(0f, yaw, 0f)); go.name = label; return go;
             }
@@ -233,7 +242,7 @@ namespace PixelCity.EditorTools
                 var g1 = Person(pa, p, yawC3 + 180f + off * 40f, $"C3 の人物（{pa}）");
                 if (pb != null) { c3main1 = g1; c3main2 = Person(pb, p, yawC3 + 180f + off * 40f, "C3 の人物（2倍の細かさ）"); }
             }
-            p1.AddRange(new[] { c1a, c2a, c3main1 }); p2.AddRange(new[] { c1b, c2b, c3main2 });
+            p1.AddRange(new[] { c1a, c2a, c3main1 }); p2.AddRange(new[] { c1b, c2b, c3main2 }.Where(g => g != null));
             foreach (var g in p2) g.SetActive(false);
             // 位置
             var eyeDir = (Vector2)(Quaternion.Euler(0, 0, 0) * Vector2.zero);
@@ -256,7 +265,8 @@ namespace PixelCity.EditorTools
             var nv = vgo.AddComponent<NewTownViews>();
             nv.rig = rig; nv.volume = Object.FindFirstObjectByType<UnityEngine.Rendering.Volume>();
             nv.views = views.ToArray(); nv.targets = targets;
-            nv.defaultDof = new[] { PersonDof.今の標準, PersonDof.今の標準, PersonDof.弱い, PersonDof.弱い, PersonDof.弱い, PersonDof.今の標準, PersonDof.弱い, PersonDof.弱い, PersonDof.弱い };
+            // 2026-12-09 人物と車の直し：人物を写す位置 C1〜C3 は「なし」（本人が決めた）。街を写す位置は前のまま
+            nv.defaultDof = new[] { PersonDof.今の標準, PersonDof.今の標準, PersonDof.弱い, PersonDof.弱い, PersonDof.弱い, PersonDof.今の標準, PersonDof.なし, PersonDof.なし, PersonDof.なし };
             nv.persons1x = p1.ToArray(); nv.persons2x = p2.ToArray();
             EditorUtility.SetDirty(nv);
             return $"位置 {views.Count}（K1〜K6、C1〜C3）。人物：C1 {walkC1}、C2 {walkC2}、C3 {walkC3}";

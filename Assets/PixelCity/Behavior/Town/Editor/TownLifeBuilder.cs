@@ -18,8 +18,8 @@ namespace PixelCity.BehaviorEditor
     /// </summary>
     public static class TownLifeBuilder
     {
-        public const string ScenePath = "Assets/PixelCity/Scenes/TownLife.unity";
-        public const string SpecPath = "Assets/PixelCity/Behavior/Town/TownSpec_StandardTown.txt";
+        public const string ScenePath = "Assets/PixelCity/Scenes/TownLife_20261208.unity"; // 2026-12-09 塊D：前の標準の名前に移した
+        public const string SpecPath = "Assets/PixelCity/Behavior/Town/TownSpec_StandardTown_20261208.txt";
 
         /// <summary>営業時間（2026-12-08 仮に決めた。E3：閉まっている時間がある店）。</summary>
         public static string Hours(string prefab)
@@ -125,7 +125,7 @@ namespace PixelCity.BehaviorEditor
             return "?";
         }
 
-        [MenuItem("PixelCity/実験B/街の暮らしのシーンを作り直す")]
+        [MenuItem("PixelCity/前の標準（2026-12-08）/街の暮らしのシーンを作り直す")]
         public static void Menu() => Debug.Log("[PixelCity] " + Rebuild());
 
         public static string Rebuild()

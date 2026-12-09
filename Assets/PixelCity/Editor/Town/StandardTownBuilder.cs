@@ -9,7 +9,7 @@ namespace PixelCity.EditorTools
 {
     /// <summary>
     /// 標準の街のシーンを作る（2026-12-07 街への配置。2026-12-08 まとめ作業 塊B で、街ごとの配置 TownLayoutBase を受け取るようにした）。
-    /// - 32棟の標準の街：StandardTownLayout → Scenes/StandardTown.unity（メニュー「PixelCity > 標準の街を作り直す」）
+    /// - 32棟の標準の街（2026-12-09 塊D で前の標準になった）：StandardTownLayout → Scenes/StandardTown_20261208.unity（メニュー「PixelCity > 前の標準（2026-12-08） > 標準の街を作り直す」）
     /// - 前回の13棟の街：StandardTown13Layout → Scenes/StandardTown13.unity（メニュー「PixelCity > 13棟の街（前回の標準の街）を作り直す」。重さを比べるために残した）
     /// TownLab と同じく、標準のシーン GraphicsLab の複製から始める（光、画面効果、カメラ、風は同じ設定）。GraphicsLab の庭の物（地面、草花、樹木、植え込み、住宅01）は外す。
     /// 配置は設定値（Art/Models の（頭）Buildings_Spec・（頭）Props_Spec：TownPlacementSpec、（頭）Nature_Spec：TownNatureSpec）から置く。
@@ -33,7 +33,7 @@ namespace PixelCity.EditorTools
         public static string VehiclesSpecPath(T L) => $"{M}/{L.Prefix}Vehicles_Spec.asset";
         public static string PeopleSpecPath(T L) => $"{M}/{L.Prefix}People_Spec.asset";
 
-        [MenuItem("PixelCity/標準の街を作り直す")]
+        [MenuItem("PixelCity/前の標準（2026-12-08）/標準の街を作り直す")]
         public static void RebuildMenu() => RebuildMenuFor(Town);
         [MenuItem("PixelCity/13棟の街（前回の標準の街）を作り直す")]
         public static void Rebuild13Menu() => RebuildMenuFor(Town13);
@@ -44,7 +44,7 @@ namespace PixelCity.EditorTools
             Debug.Log("[PixelCity] " + Rebuild(L, true));
         }
 
-        [MenuItem("PixelCity/標準の街の配置を、コードの値で入れ直す")]
+        [MenuItem("PixelCity/前の標準（2026-12-08）/標準の街の配置を、コードの値で入れ直す")]
         public static void ResetMenu() => Debug.Log("[PixelCity] " + ResetSpecs(Town));
         [MenuItem("PixelCity/13棟の街の配置を、コードの値で入れ直す")]
         public static void Reset13Menu() => Debug.Log("[PixelCity] " + ResetSpecs(Town13));

@@ -18,7 +18,7 @@ namespace PixelCity.EditorTools
     public class StandardTownLayout : TownLayoutBase
     {
         public override string Prefix => "StandardTown";
-        public override string ScenePath => "Assets/PixelCity/Scenes/StandardTown.unity";
+        public override string ScenePath => "Assets/PixelCity/Scenes/StandardTown_20261208.unity"; // 2026-12-09 塊D：標準を入れ替えたので、前の標準の名前に移した
         public override string Title => "標準の街（32棟）";
         public override float Width => 29.875f;
         public override float Depth => 29.625f;

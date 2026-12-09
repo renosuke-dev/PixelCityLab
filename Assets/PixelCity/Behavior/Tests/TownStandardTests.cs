@@ -6,10 +6,10 @@ using NUnit.Framework;
 namespace PixelCity.Behavior.Tests
 {
     /// <summary>
-    /// 街の暮らしの追加（2026-12-08 重さの対策と作り込みの見本 塊E）：曜日、子ども、買い物・公園・カフェ・人に会う、バス、雨。
-    /// E1〜E4・E6 を、足したあとの街（townLife）で確かめる。7日分の動きは1回だけ作って使い回す（1回 約9秒）。Edit Mode。
+    /// 2026-12-09 人物と車の直し 塊D：標準の街（2026-12-09 から。T2c の形。TownSpec_StandardTown.txt。TownT2cTests と同じ確かめ。道路の形から自動で作った歩く網・車の経路・信号機の組・バス）で、街の暮らしを確かめる。
+    /// 中身は TownLifeTests と同じ（E1〜E4・E6）。ほかに、網のつながり、信号機の組、車が赤の停止線を越えないこと。Edit Mode。
     /// </summary>
-    public class TownLifeTests
+    public class TownStandardTests
     {
         const string SpecPath = "Assets/PixelCity/Behavior/Town/TownSpec_StandardTown.txt";
         static TownSpec Spec() => TownSpec.Parse(File.ReadAllText(SpecPath));
@@ -37,7 +37,7 @@ namespace PixelCity.Behavior.Tests
                 foreach (var r in t.Sim.Residents)
                 {
                     if (r.Bus == BusPhase.Riding && Vec2.Distance(r.Position, t.Bus.Car.Position) > 1e-6) w.RiderPositionMismatches++;
-                    if (r.IsChild && SchoolAction.SchoolTime(t.Time) && GameTime.HourOfDay(t.Time) >= 8.75 && !(r.At != null && r.At.Kind == PlaceKind.Home && !r.Traveling)) w.ChildrenOutsideOnSchoolTime++;
+                    if (r.IsChild && SchoolAction.SchoolTime(t.Time) && GameTime.HourOfDay(t.Time) >= 9.25 && /* T2b は街が広く、8:00 に遠くにいた子は家まで約65分かかる（いちばん遅い帰着 9:03）ので 9:15 から */ !(r.At != null && r.At.Kind == PlaceKind.Home && !r.Traveling)) w.ChildrenOutsideOnSchoolTime++;
                 }
                 if (t.Time % 600 == 0)
                 {
@@ -52,7 +52,7 @@ namespace PixelCity.Behavior.Tests
         }
 
         [Test]
-        public void Week_Weekdays_HaveMondayFirst_AndHolidaysOnSatSun()
+        public void Std_Week_Weekdays_HaveMondayFirst_AndHolidaysOnSatSun()
         {
             Assert.That(GameTime.Weekday(GameTime.At(1, 12)), Is.EqualTo(0));
             Assert.That(GameTime.IsHoliday(GameTime.At(6, 12)), Is.True);
@@ -62,7 +62,7 @@ namespace PixelCity.Behavior.Tests
         }
 
         [Test]
-        public void E1_TownLife_NewActionsAreChosen_AndEveryoneSleepsAndEats()
+        public void Std_E1_NewActionsAreChosen_AndEveryoneSleepsAndEats()
         {
             var w = GetWeek();
             var kinds = w.Rec.Decisions.Select(d => d.Chosen.Action.Kind).Distinct().ToList();
@@ -76,7 +76,7 @@ namespace PixelCity.Behavior.Tests
         }
 
         [Test]
-        public void E1_Holidays_FactoryAndWarehouseWorkersDoNotWork()
+        public void Std_E1_Holidays_FactoryAndWarehouseWorkersDoNotWork()
         {
             var w = GetWeek();
             var onHoliday = w.Rec.Decisions.Where(d => d.Chosen.Action.Kind == ActionKind.Work && GameTime.IsHoliday(d.Time)
@@ -87,16 +87,16 @@ namespace PixelCity.Behavior.Tests
         }
 
         [Test]
-        public void E1_Children_AreNotOutsideOnWeekdaySchoolTime()
+        public void Std_E1_Children_AreNotOutsideOnWeekdaySchoolTime()
         {
             var w = GetWeek();
             Assert.That(w.T.Sim.Residents.Count(r => r.IsChild), Is.GreaterThanOrEqualTo(3));
-            Assert.That(w.ChildrenOutsideOnSchoolTime, Is.EqualTo(0), "子どもは平日 8:45〜15:00 に家の外にいない（学校は家の中の扱い）");
+            Assert.That(w.ChildrenOutsideOnSchoolTime, Is.EqualTo(0), "子どもは平日 9:15〜15:00 に家の外にいない（学校は家の中の扱い。T2b は街が広いので、格子の街の 8:45 より遅くした）");
             Assert.That(w.Rec.Decisions.Any(d => d.Resident.IsChild && d.Chosen.Action.Kind == ActionKind.Work), Is.False, "子どもは働かない");
         }
 
         [Test]
-        public void E2_TownLife_SamePlaceAndTime_ResidentsDiffer()
+        public void Std_E2_SamePlaceAndTime_ResidentsDiffer()
         {
             var w = GetWeek();
             Assert.That(w.Rec.E2.Count, Is.GreaterThan(100));
@@ -111,7 +111,7 @@ namespace PixelCity.Behavior.Tests
         }
 
         [Test]
-        public void E3_TownLife_ClosedDays_AreRespected_AndChoicesChange()
+        public void Std_E3_ClosedDays_AreRespected_AndChoicesChange()
         {
             var w = GetWeek();
             // 定休日の店には、その日に誰も行かない（買い物・外食・カフェ・働く）
@@ -122,7 +122,7 @@ namespace PixelCity.Behavior.Tests
         }
 
         [Test]
-        public void E3_Rain_LessParkStrollAndCafe_ThanSunny()
+        public void Std_E3_Rain_LessParkStrollAndCafe_ThanSunny()
         {
             var w = GetWeek();
             double Rate(WeatherKind k)
@@ -137,7 +137,7 @@ namespace PixelCity.Behavior.Tests
         }
 
         [Test]
-        public void E3_Meet_FriendsMeetAtTheSamePlace()
+        public void Std_E3_Meet_FriendsMeetAtTheSamePlace()
         {
             var w = GetWeek();
             var done = w.Rec.Decisions.Where(d => d.TriggerDetail != null && d.TriggerDetail.StartsWith("会い終えた")).ToList();
@@ -147,7 +147,7 @@ namespace PixelCity.Behavior.Tests
         }
 
         [Test]
-        public void Bus_IsUsed_RidersMoveWithTheBus_AndGetOffAtTheirStop()
+        public void Std_Bus_IsUsed_RidersMoveWithTheBus_AndGetOffAtTheirStop()
         {
             var w = GetWeek();
             TestContext.WriteLine($"7日：バスを選んだ {w.T.Sim.BusChoices}、乗った {w.T.Bus.Boardings}、降りた {w.T.Sim.Residents.Sum(r => r.BusRides)}");
@@ -158,7 +158,7 @@ namespace PixelCity.Behavior.Tests
         }
 
         [Test]
-        public void E4_TownLife_ManySeeds_NoRapidSwitching_NobodyStuck()
+        public void Std_E4_ManySeeds_NoRapidSwitching_NobodyStuck()
         {
             foreach (ulong seed in new ulong[] { 1, 2, 3 })
             {
@@ -189,7 +189,7 @@ namespace PixelCity.Behavior.Tests
         }
 
         [Test]
-        public void E6_TownLife_SameSeed_SameDecisionsWeatherAndBus()
+        public void Std_E6_SameSeed_SameDecisionsWeatherAndBus()
         {
             var a = Town(11); var b = Town(11);
             a.RunUntil(GameTime.At(3, 0)); b.RunUntil(GameTime.At(3, 0));
@@ -199,6 +199,58 @@ namespace PixelCity.Behavior.Tests
             Assert.That(a.Bus.Boardings, Is.EqualTo(b.Bus.Boardings));
             var c = Town(12); c.RunUntil(GameTime.At(3, 0));
             Assert.That(c.Fingerprint(), Is.Not.EqualTo(a.Fingerprint()));
+        }
+
+        [Test]
+        public void Std_Network_EveryPlaceIsReachable_AndCrosswalksAtEveryJunction()
+        {
+            var t = Town(1);
+            var places = t.Town.World.Places;
+            Assert.That(t.Town.Spec.Places.Count, Is.EqualTo(32)); // T2c は32棟（T2b は31棟）
+            foreach (var a in places)
+                Assert.That(t.Town.World.Graph.FindPath(places[0].DoorNode, a.DoorNode), Is.Not.Null, a.Name + " へ行けない");
+            Assert.That(t.Town.Crosswalks.Count, Is.GreaterThanOrEqualTo(20), "交差点の腕ごとの横断歩道");
+            Assert.That(t.Town.World.BusStops.Count, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void Std_Signals_CrossingGroups_AreNeverGoAtTheSameTime()
+        {
+            var t = Town(1);
+            var sig = t.Traffic.Signals;
+            Assert.That(sig.Crossings.Count, Is.EqualTo(1));
+            for (long time = 0; time < Signals.Cycle * 3; time++)
+            {
+                var a = sig.Light(0, true, time); var b = sig.Light(0, false, time);
+                Assert.That(a != SignalLight.Red && b != SignalLight.Red, Is.False, $"{time}秒：組0 {a}・組1 {b}");
+            }
+            // 信号機の交差点に入る経路の停止線は、両方の組がある
+            var stops = t.Traffic.Routes.SelectMany(r => r.Stops).Where(s => s.Signal >= 0).ToList();
+            Assert.That(stops.Any(s => s.Ew) && stops.Any(s => !s.Ew), Is.True);
+        }
+
+        [Test]
+        public void Std_Cars_NeverPassARedStopLine_AndKeepTheirDistance()
+        {
+            var t = Town(20261208);
+            var tr = t.Traffic;
+            for (int step = 0; step < 6 * 360; step++) // 6時間
+            {
+                var before = tr.Cars.Select(c => (c.S, c.Route)).ToArray();
+                t.Step();
+                foreach (var car in tr.Cars)
+                {
+                    var (s0, route) = before[car.Id];
+                    double f0 = s0 + car.Length * 0.5, f1 = car.S + car.Length * 0.5;
+                    if (f1 < f0) continue;
+                    foreach (var st in route.Stops.Where(st => st.Signal >= 0))
+                        if (tr.Signals.Light(st.Signal, st.Ew, t.Time - 10) == SignalLight.Red && tr.Signals.Light(st.Signal, st.Ew, t.Time) == SignalLight.Red)
+                            Assert.That(f0 <= st.S + 0.01 && f1 > st.S + 0.05, Is.False, $"{car.Kind}（{route.Name}）が {GameTime.Clock(t.Time)} に赤の停止線を越えた");
+                }
+                foreach (var g in tr.Cars.GroupBy(c => c.Route))
+                    foreach (var a in g) foreach (var b in g)
+                        if (a != b) Assert.That(Vec2.Distance(a.Position, b.Position), Is.GreaterThan((a.Length + b.Length) * 0.5), $"{a.Kind} と {b.Kind} が重なった（{GameTime.Clock(t.Time)}）");
+            }
         }
     }
 }
