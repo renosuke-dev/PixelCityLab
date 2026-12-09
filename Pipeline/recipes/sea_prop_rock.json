@@ -1,0 +1,9 @@
+{
+  // 2026-12-10 海抜の地形（森の丘）：岩
+  "name": "sea_prop_rock",
+  "description": "岩",
+  "source": "SourceArt/テクスチャ原案/forest-props-sea-codex-20261210.png",
+  "kind": "sprite",
+  "expect": { "width": 80, "height": 48 },
+  "steps": [ { "op": "crop", "x": 0, "y": 0.5, "w": 0.5, "h": 0.5 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 80, "dotsY": 48, "colors": 256, "key": "wide" }, { "op": "dropKey" } ]
+}

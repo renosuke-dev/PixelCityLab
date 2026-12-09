@@ -148,11 +148,13 @@ namespace PixelCity.Behavior
             return 1 - Smooth(0, SchoolEdge, Math.Sqrt(dx * dx + dz * dz));
         }
 
-        /// <summary>⑤街の土地（川と海と丘を除いた、ゆるい傾きの土地。m）。道・建物の高さはこれ。</summary>
-        public double Land(double x, double z)
+        /// <summary>⑤街の土地（川と海と丘を除いた、ゆるい傾きの土地。m）。芝・建物の高さはこれ（学校の台地を含む）。</summary>
+        public double Land(double x, double z) => RoadLand(x, z) + SchoolRise * SchoolWeight(x, z);
+
+        /// <summary>道（車道・縁石・歩道）の高さ（m）：街の土地から、学校の台地を除いた物。学校のまわりの道に、台地の縁の坂が入らないように（2026-12-10 塊B）。</summary>
+        public double RoadLand(double x, double z)
         {
             double t = Lerp(TownLow, TownHigh, Smooth(-20, 130, x + z));
-            t = Lerp(t, t + SchoolRise, SchoolWeight(x, z));
             double c = x + z;
             // 街から離れた所は、ゆるい起伏（長いまっすぐな等高線にしない。街のまわり 12 マスと、海の近くは平らのまま）
             double away = Math.Max(0, Math.Sqrt((x - 18.5) * (x - 18.5) + (z - 18) * (z - 18)) - 26); // 街の真ん中からの距離（丸く）
@@ -177,26 +179,28 @@ namespace PixelCity.Behavior
         }
 
         /// <summary>川の横の断面の決まり（s の所）：護岸（街のそば）か、曲がりの外側か。</summary>
-        public bool TownReach(double s) => s > TownReachS0 && s < TownReachS1;
+        public bool TownReach(double s) => TownWeight(s) > 0.5;
+        /// <summary>街のそば（護岸）の重み。始まりと終わりの前後 4 マスで、なめらかに変わる（岸の形が段にならないように）。</summary>
+        public double TownWeight(double s) => Smooth(TownReachS0 - 4, TownReachS0 + 4, s) * (1 - Smooth(TownReachS1 - 4, TownReachS1 + 4, s));
 
         /// <summary>③川の谷を入れた地面（m）。land＝その所の、川がないときの地面。</summary>
         public double RiverGround(double land, double s, double d, double curve, double z)
         {
             var (water, half) = At(s); double ad = Math.Abs(d);
-            bool town = TownReach(s);
+            double tw = TownWeight(s);
             bool outer = Math.Abs(curve) > 0.12 && Math.Sign(d) == -Math.Sign(curve); // 曲がりの外側（左へ曲がるとき、右の岸）
-            double depth = town ? 0.9 : 0.6; depth += outer ? 0.5 * Smooth(0.12, 0.6, Math.Abs(curve)) : -0.3 * Smooth(0.12, 0.6, Math.Abs(curve));
+            double depth = Lerp(0.6, 0.9, tw); depth += (1 - tw) * (outer ? 0.5 * Smooth(0.12, 0.6, Math.Abs(curve)) : -0.3 * Smooth(0.12, 0.6, Math.Abs(curve)));
             double bed = water - Math.Max(0.2, depth) * (1 - Math.Pow(Math.Min(1, ad / half), 2)) - 0.1;
-            double bankTop = water + (town ? 1.6 : 1.0);
-            double bankW = town ? 0.12 : (outer ? 0.5 : 2.0);          // 護岸は立った壁、外側は急、内側はゆるい州
-            double valleyW = town ? 2.5 : 7.0 + 5.0 * Smooth(ForestStartZ, ForestStartZ + 40, z);
+            double bankTop = water + Lerp(1.0, 1.6, tw);
+            double bankW = Lerp(outer ? 0.5 : 2.0, 0.12, tw);          // 護岸は立った壁、外側は急、内側はゆるい州
+            double valleyW = Lerp(7.0 + 5.0 * Smooth(ForestStartZ, ForestStartZ + 40, z), 2.5, tw);
             if (ad <= half) return bed;
             if (ad <= half + bankW) return Lerp(water - 0.1, bankTop, Smooth(half, half + bankW, ad));
             return Lerp(bankTop, land, Smooth(half + bankW, half + bankW + valleyW, ad));
         }
 
         /// <summary>川の谷が地面を変える幅（中心の線から。マス）。</summary>
-        public double RiverReach(double s, double z) { var (_, half) = At(s); bool town = TownReach(s); return half + (town ? 0.12 : 2.0) + (town ? 2.5 : 12.0); }
+        public double RiverReach(double s, double z) { var (_, half) = At(s); double tw = TownWeight(s); return half + Lerp(2.0, 0.12, tw) + Lerp(12.0, 2.5, tw); }
 
         /// <summary>海抜（m）。地面（芝・土・砂・森の地面・川底・海底）の高さ。</summary>
         public double Ground(double x, double z)

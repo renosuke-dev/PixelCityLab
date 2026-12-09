@@ -28,6 +28,7 @@ namespace PixelCity.EditorTools
         static Cls ClassOf(Material m)
         {
             if (m == null) return Cls.Other; string n = m.name;
+            if (n.StartsWith("M_Sea_")) return n.Contains("Water") ? Cls.Water : Cls.Ground; // 2026-12-10 海抜の地形：地形の素材（M_Sea_…）は地面、水面だけ水
             if (n.Contains("Water") || n.Contains("Sea") || n.Contains("River")) return Cls.Water;
             if (n.Contains("Curb") || n.Contains("StoneBlock")) return Cls.Curb;
             if (n.Contains("Sidewalk") || n.Contains("Paving")) return Cls.Walk;
