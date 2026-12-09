@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 空気感と地面 塊C（足元の小物）。ごみ置き場（正面）
+  "name": "prop_garbage_air",
+  "description": "ごみ置き場（正面）",
+  "source": "SourceArt/テクスチャ原案/props-apt-air-codex-20261209.png",
+  "kind": "sprite",
+  "expect": { "width": 48, "height": 28 },
+  "steps": [ { "op": "crop", "x": 0, "y": 0, "w": 0.5, "h": 0.5 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 48, "dotsY": 28, "colors": 256, "key": "narrow" }, { "op": "dropKey" } ]
+}

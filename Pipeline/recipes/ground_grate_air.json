@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 空気感と地面 塊B（地面の足し物）。排水のふた（真上から）
+  "name": "ground_grate_air",
+  "description": "排水のふた（真上から）",
+  "source": "SourceArt/テクスチャ原案/ground-road-air-codex-20261209.png",
+  "kind": "sprite",
+  "expect": { "width": 32, "height": 12 },
+  "steps": [ { "op": "crop", "x": 0.5, "y": 0, "w": 0.5, "h": 0.5 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 32, "dotsY": 12, "colors": 256, "key": "wide" }, { "op": "dropKey" } ]
+}

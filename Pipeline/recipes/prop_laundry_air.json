@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 空気感と地面 塊C（足元の小物）。物干しスタンド（正面）
+  "name": "prop_laundry_air",
+  "description": "物干しスタンド（正面）",
+  "source": "SourceArt/テクスチャ原案/props-house-air-codex-20261209.png",
+  "kind": "sprite",
+  "expect": { "width": 48, "height": 40 },
+  "steps": [ { "op": "crop", "x": 0.5, "y": 0.5, "w": 0.5, "h": 0.5 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 48, "dotsY": 40, "colors": 256, "key": "narrow" }, { "op": "dropKey" } ]
+}

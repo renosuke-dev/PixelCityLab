@@ -36,6 +36,7 @@ namespace PixelCity.EditorTools
             try
             {
                 cam.targetTexture = rt;
+                PixelCity.Air.AirFog.Prepare(cam); // 2026-12-09：遠くのかすみの候補があるシーンでは、このカメラの位置で霧の値を入れてから描く
                 cam.Render();
                 RenderTexture.active = rt;
                 var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);

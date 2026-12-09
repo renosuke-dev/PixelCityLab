@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 空気感と地面 塊B（地面の足し物）。敷石の欠けとひび（真上から）
+  "name": "ground_chip_air",
+  "description": "敷石の欠けとひび（真上から）",
+  "source": "SourceArt/テクスチャ原案/ground-walk-air-codex-20261209.png",
+  "kind": "sprite",
+  "expect": { "width": 40, "height": 40 },
+  "steps": [ { "op": "crop", "x": 0.5, "y": 0, "w": 0.5, "h": 0.5 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 40, "dotsY": 40, "colors": 256, "key": "narrow" }, { "op": "dropKey" } ]
+}
