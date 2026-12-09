@@ -134,16 +134,37 @@ namespace PixelCity.EditorTools
             float D = 1f / Dpu;
             float L = side.w * D, H = side.h * D;
             // ---- 横の図：列ごとの上の端・下の端 ----
-            int[] topRow = new int[side.w], botRow = new int[side.w];
+            int[] topRow = new int[side.w], botRow = new int[side.w], runLen = new int[side.w];
             for (int x = 0; x < side.w; x++)
             {
                 topRow[x] = -1; botRow[x] = -1;
                 for (int y = 0; y < side.h; y++) if (side.On(x, y)) { if (topRow[x] < 0) topRow[x] = y; botRow[x] = y; }
             }
-            // 車体の範囲：縦の幅が最大の35%以上ある列（ドアミラーの腕など、細い出っ張りを除く）
-            int maxExt = 0; for (int x = 0; x < side.w; x++) if (topRow[x] >= 0) maxExt = Mathf.Max(maxExt, botRow[x] - topRow[x] + 1);
+            // 2026-12-09 塊B：屋根の高さは、列の中の「車体の中ほどの行を含む、ひと続きの画素」の上の端から拾う
+            // （トラックの前の端では、運転席の前に描かれたドアミラーが、バンパーと同じ列にあり、ミラーの上の端を屋根として拾っていた）
+            var lowRun = new bool[side.w];
+            {
+                var tops = topRow.Where(t => t >= 0).OrderBy(t => t).ToList(); var bots = botRow.Where(t => t >= 0).OrderBy(t => t).ToList();
+                int roofRow = tops[tops.Count / 4], sillRow0 = bots[bots.Count / 2];
+                int refRow = sillRow0 - (sillRow0 - roofRow) / 4; // 車体の下の4分の1（バンパーの高さ）
+                for (int x = 0; x < side.w; x++)
+                {
+                    if (topRow[x] < 0) continue;
+                    int best = -1, bestTop = -1, bestLen = 0, bestBot = -1;
+                    for (int y = 0; y < side.h;)
+                    {
+                        if (!side.On(x, y)) { y++; continue; }
+                        int y0 = y; while (y < side.h && (side.On(x, y) || side.On(x, y + 1) || side.On(x, y + 2))) y++; // 2ドットまでのすき間はつなぐ
+                        int d = refRow < y0 ? y0 - refRow : refRow >= y ? refRow - (y - 1) : 0;
+                        if (best < 0 || d < best) { best = d; bestTop = y0; bestLen = y - y0; bestBot = y - 1; }
+                    }
+                    topRow[x] = bestTop; runLen[x] = bestLen; lowRun[x] = bestBot >= refRow; // 車体の下の部分まで届くひと続き
+                }
+            }
+            // 車体の範囲：車体の下の部分まで届く列（バンパーを含む）か、ひと続きの縦の幅が最大の35%以上ある列。届かない細い物（ドアミラーとその腕）は除く
+            int maxExt = 0; for (int x = 0; x < side.w; x++) if (topRow[x] >= 0) maxExt = Mathf.Max(maxExt, runLen[x]);
             int bx0 = -1, bx1 = -1;
-            for (int x = 0; x < side.w; x++) if (topRow[x] >= 0 && botRow[x] - topRow[x] + 1 >= maxExt * 0.35f) { if (bx0 < 0) bx0 = x; bx1 = x; }
+            for (int x = 0; x < side.w; x++) if (topRow[x] >= 0 && (lowRun[x] || runLen[x] >= maxExt * 0.35f)) { if (bx0 < 0) bx0 = x; bx1 = x; }
             // タイヤ
             var wheels = new List<(float cx, float r)>();
             for (int x = bx0; x <= bx1;)
@@ -194,16 +215,28 @@ namespace PixelCity.EditorTools
             {
                 var fw = new float[v.h]; var fcs = new float[v.h];
                 for (int y = 0; y < v.h; y++) { int xa = -1, xb = -1; for (int x = 0; x < v.w; x++) if (v.On(x, y)) { if (xa < 0) xa = x; xb = x; } fw[y] = xa < 0 ? 0 : xb - xa + 1; fcs[y] = xa < 0 ? v.w * 0.5f : (xa + xb + 1) * 0.5f; }
+                // 2026-12-09 塊B：ドアミラーの行を除く。車体の下の半分（下から55%）の幅の中央値を車体の幅とし、それより2%以上広い行は車体の幅にそろえる
+                // （前回は、ミラーの行がいちばん広く、そこに合わせて絞りを決めたので、ミラーの高さだけ車体が外へ出っ張っていた）
+                var lower = new List<float>(); for (int y = Mathf.RoundToInt(v.h * 0.45f); y < v.h; y++) if (fw[y] > 0) lower.Add(fw[y]);
+                lower.Sort(); float body = lower.Count > 0 ? lower[lower.Count / 2] : 1f;
+                for (int y = 0; y < v.h; y++) if (fw[y] > body * 1.02f) fw[y] = body * 1.02f;
                 var m = new float[v.h];
-                for (int y = 0; y < v.h; y++) { var win = new List<float>(); for (int k = -5; k <= 5; k++) if (y + k >= 0 && y + k < v.h) win.Add(fw[y + k]); win.Sort(); m[y] = win[win.Count / 2]; }
+                for (int y = 0; y < v.h; y++) { var win = new List<float>(); for (int k = -2; k <= 2; k++) if (y + k >= 0 && y + k < v.h) win.Add(fw[y + k]); win.Sort(); m[y] = win[win.Count / 2]; }
                 int best = 0; for (int y = 1; y < v.h; y++) if (m[y] > m[best]) best = y;
                 return (m, Mathf.Max(1f, m[best]), fcs[best], m[best] * 0.5f);
             }
             var fr = Rows(front); var bk = Rows(back);
-            var taperRaw = new float[front.h]; for (int r = 0; r < front.h; r++) taperRaw[r] = Mathf.Clamp(fr.fwm[r] / fr.fmax, 0.55f, 1f);
-            var taperS = Spline(taperRaw, 0, front.h - 1, 6);
-            float Taper(float yDots) => Mathf.Clamp(taperS(front.h - 1 - yDots / side.h * front.h), 0.55f, 1f);
+            Func<float, float> Prof((float[] fwm, float fmax, float fcen, float fhalf) p, int h)
+            {
+                var raw = new float[h]; for (int r = 0; r < h; r++) raw[r] = Mathf.Clamp(p.fwm[r] / p.fmax, 0.3f, 1f);
+                var s = Spline(raw, 0, h - 1, 6);
+                return yDots => Mathf.Clamp(s(h - 1 - yDots / side.h * h), 0.3f, 1f);
+            }
+            var taperF = Prof(fr, front.h); var taperB = Prof(bk, back.h);
             float maxHw = 0f; for (int x = bx0; x <= bx1; x++) maxHw = Mathf.Max(maxHw, hwS(x));
+            // 断面の幅：上の図の幅、前の図の幅、後ろの図の幅の、いちばん狭いもの（3つの輪郭の重なり。前の図と後ろの図は、車体の幅を上の図のいちばん広い所に合わせる）
+            // 前回は「上の図の幅×前の図の絞り」で、トラックの荷台に運転席の絞りが掛かり、荷台の側面が波打っていた
+            float HalfW(float xImg, float yDots) => Mathf.Min(Mathf.Max(1f, hwS(xImg)), maxHw * Mathf.Min(taperF(yDots), taperB(yDots)));
 
             // ---- 断面 ----
             int R = 2 * (o.levels + 1) + (o.topSeg - 1);
@@ -212,27 +245,33 @@ namespace PixelCity.EditorTools
             {
                 if (xImg > bx1 + 0.5f) xImg = bx1 + 0.5f;
                 float z = L * 0.5f - xImg * D;
-                float y0 = Bottom(xImg), y1 = Mathf.Max(y0 + 1f, geomTop(xImg)), hw = Mathf.Max(1f, hwS(xImg));
+                float y0 = Bottom(xImg), y1 = Mathf.Max(y0 + 1f, geomTop(xImg));
                 var pts = new Vector3[R]; int k = 0;
-                for (int j = 0; j <= o.levels; j++) { float y = Mathf.Lerp(y0, y1, j / (float)o.levels); pts[k++] = new Vector3(-hw * Taper(y) * D, y * D, z); }
-                float topHw = hw * Taper(y1);
+                for (int j = 0; j <= o.levels; j++) { float y = Mathf.Lerp(y0, y1, j / (float)o.levels); pts[k++] = new Vector3(-HalfW(xImg, y) * D, y * D, z); }
+                float topHw = HalfW(xImg, y1);
                 for (int j = 1; j < o.topSeg; j++) { float t = j / (float)o.topSeg; pts[k++] = new Vector3(Mathf.Lerp(-topHw, topHw, t) * 0.92f * D, y1 * D, z); }
                 for (int j = o.levels; j >= 0; j--) { var p = pts[j]; pts[k++] = new Vector3(-p.x, p.y, z); }
                 secs.Add(pts); secX.Add(xImg);
                 if (xImg >= bx1 + 0.5f) break;
             }
             int S = secs.Count;
-            // 面の向き（外向き）
-            var F = new Vector3[S - 1, R - 1];
+            // 面の向き（外向き）。2026-12-09 塊B：断面の点は、どの断面も同じ順（左の下 → 上 → 右の下）に並ぶので、四角形の点の順の外積で向きが決まる。
+            // 前回は「車の中ほどの点から面の中心への向き」で表裏を決めていて、ボンネットの前の端などで、となりの面と表裏が食い違っていた（裏返った面）。
+            // 全体の向きは、まん中の断面の屋根のまん中の面が上を向くように、1回だけ決める。
+            var F = new Vector3[S - 1, R - 1]; float refSign = 1f;
             for (int s = 0; s + 1 < S; s++)
                 for (int k = 0; k + 1 < R; k++)
                 {
                     Vector3 a = secs[s + 1][k], bb = secs[s + 1][k + 1], c = secs[s][k + 1], d = secs[s][k];
                     var n = Vector3.Cross(bb - a, d - a); if (n.sqrMagnitude < 1e-14f) n = Vector3.Cross(c - bb, a - bb);
-                    var qc = (a + bb + c + d) * 0.25f; var outward = qc - new Vector3(0f, (sillDots * D + H) * 0.4f, qc.z);
-                    if (Vector3.Dot(n, outward) < 0f) n = -n;
-                    F[s, k] = n.sqrMagnitude > 1e-14f ? n.normalized : Vector3.up;
+                    F[s, k] = n;
                 }
+            {
+                var refN = F[(S - 1) / 2, o.levels + o.topSeg / 2];
+                float sign = refN.y >= 0f ? 1f : -1f; refSign = sign;
+                for (int s = 0; s + 1 < S; s++)
+                    for (int k = 0; k + 1 < R; k++) { var n = F[s, k] * sign; F[s, k] = n.sqrMagnitude > 1e-14f ? n.normalized : Vector3.up; }
+            }
             float cosC = Mathf.Cos(o.crease * Mathf.Deg2Rad);
             Vector3 VN(int s, int k, Vector3 self)
             {
@@ -269,23 +308,42 @@ namespace PixelCity.EditorTools
                 return k < sideA || k >= topA ? 0 : 1;
             }
             var b = new PixelMeshBuilder(5);
+            // 表裏：点の並び（断面の輪の順）で一律に決める（rev＝並びを逆にする）。面ごとの判定はしない
+            bool rev = refSign < 0f;
+            void Q(int sub, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 n0, Vector3 n1, Vector3 n2, Vector3 n3, Func<Vector3, Vector2> uv)
+            {
+                if (!rev) b.AddQuadOrdered(sub, p0, p1, p2, p3, uv(p0), uv(p1), uv(p2), uv(p3), n0, n1, n2, n3);
+                else b.AddQuadOrdered(sub, p3, p2, p1, p0, uv(p3), uv(p2), uv(p1), uv(p0), n3, n2, n1, n0);
+            }
+            void T(int sub, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 n, Func<Vector3, Vector2> uv)
+            {
+                if (!rev) b.AddTriangleOrdered(sub, p0, p1, p2, uv(p0), uv(p1), uv(p2), n, n, n);
+                else b.AddTriangleOrdered(sub, p2, p1, p0, uv(p2), uv(p1), uv(p0), n, n, n);
+            }
             for (int s = 0; s + 1 < S; s++)
                 for (int k = 0; k + 1 < R; k++)
                 {
                     Vector3 a = secs[s + 1][k], bb = secs[s + 1][k + 1], c = secs[s][k + 1], d = secs[s][k];
                     var f = F[s, k]; int sub = Pick(k, f);
-                    if (o.smoothNormals)
-                        b.AddQuad(sub, a, bb, c, d, UV(sub, a), UV(sub, bb), UV(sub, c), UV(sub, d), VN(s + 1, k, f), VN(s + 1, k + 1, f), VN(s, k + 1, f), VN(s, k, f), f);
-                    else
-                        b.AddQuad(sub, a, bb, c, d, UV(sub, a), UV(sub, bb), UV(sub, c), UV(sub, d), f);
+                    if (o.smoothNormals) Q(sub, a, bb, c, d, VN(s + 1, k, f), VN(s + 1, k + 1, f), VN(s, k + 1, f), VN(s, k, f), p => UV(sub, p));
+                    else Q(sub, a, bb, c, d, f, f, f, f, p => UV(sub, p));
                 }
+            // 前と後ろのふた：断面の点を、中心からの扇でふさぐ。2026-12-09 塊B：最後の点から最初の点へ戻る三角形（下の辺）が抜けていて、
+            // ふたの下の半分が三角形に切り抜かれていた。輪を閉じる（k の次は (k+1) % 点の数）。並びは、となりの側面と辺を逆にたどる向き
             void Cap(Vector3[] sec, bool isFront)
             {
                 var c = sec.Aggregate(Vector3.zero, (acc, v) => acc + v) / sec.Length;
                 int sub = isFront ? 2 : 3;
-                for (int k = 0; k + 1 < sec.Length; k++) b.AddTriangle(sub, c, sec[k], sec[k + 1], UV(sub, c), UV(sub, sec[k]), UV(sub, sec[k + 1]), isFront ? Vector3.forward : Vector3.back);
+                for (int k = 0; k < sec.Length; k++)
+                {
+                    var p0 = sec[k]; var p1 = sec[(k + 1) % sec.Length];
+                    if (isFront) T(sub, c, p0, p1, Vector3.forward, p => UV(sub, p)); else T(sub, c, p1, p0, Vector3.back, p => UV(sub, p));
+                }
             }
             Cap(secs[0], true); Cap(secs[S - 1], false);
+            // 底（2026-12-09 塊B）：断面の右下と左下を、となりの断面とつなぐ（前回は底が開いていた）。色はタイヤと同じ暗い色
+            for (int s = 0; s + 1 < S; s++)
+                Q(4, secs[s + 1][0], secs[s][0], secs[s][R - 1], secs[s + 1][R - 1], Vector3.down, Vector3.down, Vector3.down, Vector3.down, p => new Vector2(p.x, p.z));
             // タイヤ（前回と同じ）
             float tireW = 26 * D;
             foreach (var wh in wheels)
@@ -303,6 +361,8 @@ namespace PixelCity.EditorTools
                         b.AddTriangle(0, c0, e0, e1, UVSide(c0), UVSide(e0), UVSide(e1), new Vector3(sx, 0f, 0f));
                         var i0 = P(xi, a0); var i1 = P(xi, a1);
                         float am = (a0 + a1) * 0.5f; b.AddQuad(4, e0, e1, i1, i0, new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1), new Vector3(0f, Mathf.Sin(am), Mathf.Cos(am)));
+                        // 内側の面（2026-12-09 塊B：タイヤも閉じた形にする）
+                        var ci = new Vector3(xi, r, z); b.AddTriangle(4, ci, i0, i1, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.right, new Vector3(-sx, 0f, 0f));
                     }
                 }
             }
@@ -316,6 +376,94 @@ namespace PixelCity.EditorTools
             var mesh = PixelAssetUtil.SaveMesh(b, $"{VehicleShell.MeshFolder}/{name}_Mesh.asset");
             PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{name}.prefab", mesh, mats);
             return $"{name}（{o.label}）：長さ {(bx1 - bx0 + 1) * D * 4f:F2}m（絵 {side.w}ドットのうち車体 {bx0}〜{bx1}）、断面 {S}、タイヤ {wheels.Count}、三角形 {mesh.triangles.Length / 3}";
+        }
+
+        /// <summary>2026-12-09 塊B：今の _C3 の車（候補A で広げた7つ）。絵の名前、Prefab の名前、色、タイヤの半径（ドット）。</summary>
+        public static readonly (string kind, string name, string tint, int tire)[] C3Cars =
+        {
+            ("car_sedan", "Car01_C3_Red", "red", 19), ("car_sedan", "Car01_C3_Blue", "blue", 19), ("car_sedan", "Car01_C3_White", "white", 19), ("car_sedan", "Car01_C3_Silver", "silver", 19),
+            ("car_van", "Van01_C3", null, 19), ("car_truck", "Truck01_C3", null, 22), ("car_bus", "Bus01_C3", null, 24),
+        };
+
+        [MenuItem("PixelCity/車/_C3 の車を作り直す（候補A。2026-12-09 形の直し）")]
+        public static void MenuBuildC3() => Debug.Log("[PixelCity] " + BuildC3());
+
+        public static string BuildC3()
+        {
+            var log = new List<string>();
+            foreach (var c in C3Cars)
+            {
+                log.Add(Build(c.kind, c.name, c.tint, c.tire, A));
+                var mesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{VehicleShell.MeshFolder}/{c.name}_Mesh.asset");
+                log.Add("  点検：" + CheckMesh(mesh).Text);
+            }
+            AssetDatabase.SaveAssets();
+            return string.Join("\n", log);
+        }
+
+        public struct MeshCheck
+        {
+            public int triangles, shells, openEdges, nonManifoldEdges, flippedEdges, windingVsNormal, inwardShells;
+            public string Text => $"三角形 {triangles}、閉じた形 {shells}、穴（開いた辺）{openEdges}、3枚以上の面が付く辺 {nonManifoldEdges}、向きが食い違う辺（裏返った面）{flippedEdges}、法線と表裏が逆の面 {windingVsNormal}、内向きの形 {inwardShells}";
+        }
+
+        /// <summary>
+        /// メッシュの点検（2026-12-09 塊B）：同じ位置の頂点をつなぎ、辺ごとに付く面を数える。
+        /// 穴＝面が1枚しか付かない辺、裏返った面＝となりの面と同じ向きに辺をたどる辺（表裏が食い違う）。
+        /// あわせて、面の表裏（頂点の並び）と陰影の法線が逆の面、体積が負になる（内向きの）ひと続きの形を数える。
+        /// </summary>
+        public static MeshCheck CheckMesh(Mesh mesh)
+        {
+            var v = mesh.vertices; var nrm = mesh.normals;
+            var id = new int[v.Length]; var map = new Dictionary<Vector3Int, int>();
+            for (int i = 0; i < v.Length; i++)
+            {
+                var key = new Vector3Int(Mathf.RoundToInt(v[i].x * 100000f), Mathf.RoundToInt(v[i].y * 100000f), Mathf.RoundToInt(v[i].z * 100000f));
+                if (!map.TryGetValue(key, out int w)) { w = map.Count; map[key] = w; }
+                id[i] = w;
+            }
+            var tris = new List<int>(); for (int s = 0; s < mesh.subMeshCount; s++) tris.AddRange(mesh.GetTriangles(s));
+            var edges = new Dictionary<(int, int), (int fwd, int back)>();
+            var r = new MeshCheck { triangles = tris.Count / 3 };
+            var parent = Enumerable.Range(0, map.Count).ToArray();
+            int Find(int a) { while (parent[a] != a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
+            for (int t = 0; t < tris.Count; t += 3)
+            {
+                int[] q = { id[tris[t]], id[tris[t + 1]], id[tris[t + 2]] };
+                if (q[0] == q[1] || q[1] == q[2] || q[0] == q[2]) continue; // 潰れた面は数えない
+                for (int e = 0; e < 3; e++)
+                {
+                    int a = q[e], b = q[(e + 1) % 3];
+                    var k = a < b ? (a, b) : (b, a);
+                    edges.TryGetValue(k, out var c);
+                    if (a < b) c.fwd++; else c.back++;
+                    edges[k] = c;
+                    parent[Find(a)] = Find(b);
+                }
+                Vector3 p0 = v[tris[t]], p1 = v[tris[t + 1]], p2 = v[tris[t + 2]];
+                var fn = Vector3.Cross(p1 - p0, p2 - p0);
+                var vn = nrm[tris[t]] + nrm[tris[t + 1]] + nrm[tris[t + 2]];
+                if (fn.sqrMagnitude > 1e-16f && Vector3.Dot(fn, vn) < 0f) r.windingVsNormal++;
+            }
+            foreach (var c in edges.Values)
+            {
+                int n = c.fwd + c.back;
+                if (n == 1) r.openEdges++;
+                else if (n > 2) r.nonManifoldEdges++;
+                else if (c.fwd != 1) r.flippedEdges++;
+            }
+            var vol = new Dictionary<int, double>();
+            for (int t = 0; t < tris.Count; t += 3)
+            {
+                Vector3 p0 = v[tris[t]], p1 = v[tris[t + 1]], p2 = v[tris[t + 2]];
+                int root = Find(id[tris[t]]);
+                vol.TryGetValue(root, out double acc);
+                vol[root] = acc + Vector3.Dot(p0, Vector3.Cross(p1, p2)) / 6.0;
+            }
+            r.shells = vol.Count;
+            // 表＝外積の向き（PixelMeshBuilder と同じ）。表が外を向いた閉じた形は、この和が正になる（Unity の立方体で確かめた）。負の形を内向きと数える
+            r.inwardShells = vol.Values.Count(x => x < 0);
+            return r;
         }
 
         static Material Mat(string name, string texPath)

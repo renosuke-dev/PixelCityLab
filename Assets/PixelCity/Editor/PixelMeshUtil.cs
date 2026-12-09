@@ -115,6 +115,35 @@ namespace PixelCity.EditorTools
             _normals[i + 3] = Xn(n3).normalized;
         }
 
+        /// <summary>
+        /// 2026-12-09 塊B（車）：点の並びのまま、表裏の判定をしないで追加する（p0→p1→p2 の外積の側が表）。
+        /// ゆがんだ四角形では、面ごとの外積の判定が、となりの面と食い違うことがあるため、並びで表裏を決めたいときに使う。
+        /// </summary>
+        public void AddQuadOrdered(int submesh, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3,
+            Vector2 uv0, Vector2 uv1, Vector2 uv2, Vector2 uv3, Vector3 n0, Vector3 n1, Vector3 n2, Vector3 n3)
+        {
+            int i = _vertices.Count;
+            var s = _uvScales[submesh];
+            _vertices.Add(Xp(p0)); _vertices.Add(Xp(p1)); _vertices.Add(Xp(p2)); _vertices.Add(Xp(p3));
+            _uvs.Add(uv0 * s); _uvs.Add(uv1 * s); _uvs.Add(uv2 * s); _uvs.Add(uv3 * s);
+            _normals.Add(Xn(n0).normalized); _normals.Add(Xn(n1).normalized); _normals.Add(Xn(n2).normalized); _normals.Add(Xn(n3).normalized);
+            var tris = _triangles[submesh];
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+            tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
+        }
+
+        /// <summary>AddQuadOrdered の3点の版。</summary>
+        public void AddTriangleOrdered(int submesh, Vector3 p0, Vector3 p1, Vector3 p2, Vector2 uv0, Vector2 uv1, Vector2 uv2, Vector3 n0, Vector3 n1, Vector3 n2)
+        {
+            int i = _vertices.Count;
+            var s = _uvScales[submesh];
+            _vertices.Add(Xp(p0)); _vertices.Add(Xp(p1)); _vertices.Add(Xp(p2));
+            _uvs.Add(uv0 * s); _uvs.Add(uv1 * s); _uvs.Add(uv2 * s);
+            _normals.Add(Xn(n0).normalized); _normals.Add(Xn(n1).normalized); _normals.Add(Xn(n2).normalized);
+            var tris = _triangles[submesh];
+            tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+        }
+
         /// <summary>3点の面を、頂点ごとの法線を指定して追加する。表裏は faceNormal の側を表にする。</summary>
         public void AddTriangle(int submesh, Vector3 p0, Vector3 p1, Vector3 p2,
             Vector2 uv0, Vector2 uv1, Vector2 uv2,
