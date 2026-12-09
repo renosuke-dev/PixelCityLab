@@ -15,6 +15,7 @@ namespace PixelCity.Air
         public AirFog fog;
         public AirMotes motes;
         public AirTone tone;
+        [Tooltip("2026-12-10 塊D：空中の粒の候補 Q1〜Q3（4 キーで P0 → P1 → P2 → Q1 → Q2 → Q3）。標準には付けない")] public AirGlowQ glowQ;
         [Tooltip("地面の足し物：G1・G2・G3 の親（今＝全部を隠す）")] public GameObject[] ground = new GameObject[0];
         [Tooltip("足元の小物：S1・S2 の親（今＝全部を隠す）")] public GameObject[] props = new GameObject[0];
         public int groundLevel, propLevel;
@@ -30,7 +31,7 @@ namespace PixelCity.Air
         /// <summary>5つをまとめて（かすみ・粒・地面・小物・色調整）。</summary>
         public void SetAll(int f, int p, int g, int s, int t)
         {
-            if (fog != null) fog.level = (AirFog.Level)f; if (motes != null) motes.level = (AirMotes.Level)p;
+            if (fog != null) fog.level = (AirFog.Level)f; if (motes != null) motes.level = (AirMotes.Level)p; if (glowQ != null && p == 0) glowQ.level = AirGlowQ.Level.Q0;
             SetGround(g); SetProps(s); if (tone != null) tone.level = (AirTone.Level)t;
         }
         public int[] Levels() => new[] { fog != null ? (int)fog.level : 0, motes != null ? (int)motes.level : 0, groundLevel, propLevel, tone != null ? (int)tone.level : 0 };
@@ -48,7 +49,7 @@ namespace PixelCity.Air
             if (!Application.isPlaying) return;
             var kb = Keyboard.current; if (kb == null) return;
             if (kb.digit3Key.wasPressedThisFrame && fog != null) fog.level = (AirFog.Level)(((int)fog.level + 1) % 3);
-            if (kb.digit4Key.wasPressedThisFrame && motes != null) motes.level = (AirMotes.Level)(((int)motes.level + 1) % 3);
+            if (kb.digit4Key.wasPressedThisFrame) { if (glowQ == null) { if (motes != null) motes.level = (AirMotes.Level)(((int)motes.level + 1) % 3); } else SetAirState((AirState() + 1) % 6); }
             if (kb.digit5Key.wasPressedThisFrame) SetGround((groundLevel + 1) % (ground.Length + 1));
             if (kb.digit6Key.wasPressedThisFrame) SetProps((propLevel + 1) % (props.Length + 1));
             if (kb.digit7Key.wasPressedThisFrame && tone != null) tone.level = (AirTone.Level)(((int)tone.level + 1) % 4);
@@ -61,13 +62,16 @@ namespace PixelCity.Air
             if (kb.hKey.wasPressedThisFrame) showLabel = !showLabel;
         }
 
-        static string G(int lv) => lv == 0 ? "今" : "G" + lv;
+        static string G(int lv) => lv == 0 ? "今" : lv <= 3 ? "G" + lv : "H" + (lv - 3); // 2026-12-10 塊C：G1〜G3 の後に H1〜H3
+        /// <summary>2026-12-10 塊D：空中の粒の状態（0〜2＝P0〜P2、3〜5＝Q1〜Q3）。</summary>
+        public int AirState() => glowQ != null && glowQ.level != AirGlowQ.Level.Q0 ? 2 + (int)glowQ.level : (motes != null ? (int)motes.level : 0);
+        public void SetAirState(int s) { if (motes != null) motes.level = s <= 2 ? (AirMotes.Level)s : AirMotes.Level.P0; if (glowQ != null) glowQ.level = s >= 3 ? (AirGlowQ.Level)(s - 2) : AirGlowQ.Level.Q0; }
         static string S(int lv) => lv == 0 ? "今" : "S" + lv;
 
         void OnGUI()
         {
             if (!showLabel || !Application.isPlaying) return;
-            string t = $"かすみ {(fog != null ? fog.level.ToString() : "-")}（3）／粒 {(motes != null ? motes.level.ToString() : "-")}（4）／地面 {G(groundLevel)}（5）／足元の小物 {S(propLevel)}（6）／色調整 {(tone != null ? tone.level.ToString() : "-")}（7）／全部入り⇔標準（8）";
+            string t = $"かすみ {(fog != null ? fog.level.ToString() : "-")}（3）／粒 {(glowQ != null && glowQ.level != AirGlowQ.Level.Q0 ? glowQ.level.ToString() : motes != null ? motes.level.ToString() : "-")}（4）／地面 {G(groundLevel)}（5）／足元の小物 {S(propLevel)}（6）／色調整 {(tone != null ? tone.level.ToString() : "-")}（7）／全部入り⇔標準（8）";
             GUI.Label(new Rect(10, Screen.height - 54, 1200, 24), t);
         }
     }

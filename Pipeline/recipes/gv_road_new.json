@@ -1,0 +1,9 @@
+{
+  // 2026-12-10 塊C（地面の足し物の候補 H2）：地面の種類違い（数マスの区画に重ねる）。128×128、繰り返す
+  "name": "gv_road_new",
+  "description": "地面の種類違い（H2）",
+  "source": "SourceArt/テクスチャ原案/ground-variants-car-codex-20261210.png",
+  "kind": "tile",
+  "expect": { "width": 128, "height": 128 },
+  "steps": [ { "op": "crop", "x": 0.500, "y": 0.000, "w": 0.5, "h": 0.5 }, { "op": "trimKey", "inset": 2, "loose": true }, { "op": "fit", "dots": 128, "dotsY": 128, "colors": 256, "key": "none" } ]
+}
