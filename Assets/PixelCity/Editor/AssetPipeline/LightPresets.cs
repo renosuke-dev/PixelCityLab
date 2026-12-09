@@ -129,6 +129,7 @@ namespace PixelCity.EditorTools
             s.sun.shadowStrength = s.shadowStrength;
             s.exposure?.Dispose();
             s.exposure = null;
+            PixelCity.TownClock.ShotHour = null;
             // 街のシーン：編集中の街灯の上書き（TownSunLight）を戻す
             TownSunLight.AllowEditOverride = true;
             var mark = TownSunLight.Find(); if (mark != null) mark.Refresh();
@@ -183,6 +184,8 @@ namespace PixelCity.EditorTools
             if (preset == Evening && !IsTownScene()) { Restore(saved); return; }
             // 朝・昼は街灯の発光を消し、夜は窓の明かりを表示する（LightSetting の lamps・windows）
             Apply(Setting(preset), saved);
+            // 2026-12-09 塊C：街の時刻（校舎の時計など）は、撮影の光の時刻を指す。Apply(LightSetting) の始めの Restore で外れるので、そのあとに入れる（Restore で外す）
+            if (IsTownScene()) PixelCity.TownClock.ShotHour = TownHour(preset);
         }
 
         static void Set(Light sun, Vector3 euler, float kelvin, float intensity, Color sky, Color equator, Color ground)
