@@ -22,6 +22,8 @@ namespace PixelCity.Behavior
         // ---- 海 ----
         public double CoastLine = -30;                       // x＋z の値（この線より南西が海）
         public double PromLine = -18.5;                      // 遊歩道の内の縁（x＋z）
+        /// <summary>2026-12-10 塊D：堤防の線と、遊歩道の内の縁（海岸線からの距離。マス）。</summary>
+        public const double WallDc = 6.8, PromDc = 8.4;
         public double BeachTop = 1.5, PromHeight = 3.0;      // 砂浜のいちばん上、遊歩道の高さ（m）
 
         // ---- 街の土地 ----
@@ -212,13 +214,10 @@ namespace PixelCity.Behavior
             var (s, d, curve, _, _) = Nearest(x, z);
             if (Math.Abs(d) < RiverReach(s, z)) g = RiverGround(g, s, d, curve, z);
             // ①海：海岸線から沖へ深く。陸の側は、砂浜（0 → BeachTop）、そのあと堤防の坂で遊歩道の高さへ
+            // 2026-12-10 塊D：砂浜（波打ち際 0m → 砂浜のいちばん上 1.5m）、堤防（海岸線から WallDc。石の壁）、遊歩道（WallDc〜PromDc、3m）
             double dc = CoastDistance(x, z);
-            if (dc < 8.5)
-            {
-                double sea = dc < 0 ? -0.5 - Math.Min(6, -dc * 0.3) : BeachTop * Smooth(0, 6.0, dc);
-                double w = Smooth(5.5, 8.5, dc);
-                g = Math.Min(g, Lerp(sea, g, w));
-            }
+            if (dc < WallDc) g = Math.Min(g, dc < 0 ? -0.5 - Math.Min(6, -dc * 0.3) : BeachTop * Smooth(0, WallDc - 0.4, dc));
+            else if (dc < PromDc) g = Math.Min(g, PromHeight + Math.Max(0, g - PromHeight) * Smooth(PromDc - 0.6, PromDc, dc));
             return g;
         }
 

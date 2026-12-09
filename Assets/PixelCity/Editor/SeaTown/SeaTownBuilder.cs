@@ -43,19 +43,20 @@ namespace PixelCity.EditorTools
         public static float Hg(float x, float z) => (float)SeaElevation.UnityY(E.Ground(x, z));
 
         // ================= 地面の種類 =================
-        public enum Cls { Lawn, Meadow, ForestFloor, ForestSoil, Rock, Sand, WetSand, Gravel, WetBank, RiverBed, Wall }
-        static readonly string[] TexName = { null, "sea_meadow", "sea_forest_floor", "sea_forest_soil", "sea_rock", "sea_sand", "sea_wetsand", "sea_gravel", "sea_wetbank", "sea_riverbed", null };
+        public enum Cls { Lawn, Meadow, ForestFloor, ForestSoil, Rock, Sand, WetSand, Gravel, WetBank, RiverBed, Wall, Paving }
+        static readonly string[] TexName = { null, "sea_meadow", "sea_forest_floor", "sea_forest_soil", "sea_rock", "sea_sand", "sea_wetsand", "sea_gravel", "sea_wetbank", "sea_riverbed", null, null };
         /// <summary>仮の色（Codex の原案がないとき）。</summary>
-        static readonly Color32[] Placeholder = { new Color32(96, 132, 64, 255), new Color32(104, 130, 62, 255), new Color32(110, 86, 54, 255), new Color32(90, 70, 50, 255), new Color32(124, 120, 114, 255), new Color32(214, 198, 158, 255), new Color32(166, 150, 120, 255), new Color32(140, 132, 120, 255), new Color32(94, 84, 68, 255), new Color32(100, 96, 80, 255), new Color32(130, 126, 118, 255) };
+        static readonly Color32[] Placeholder = { new Color32(96, 132, 64, 255), new Color32(104, 130, 62, 255), new Color32(110, 86, 54, 255), new Color32(90, 70, 50, 255), new Color32(124, 120, 114, 255), new Color32(214, 198, 158, 255), new Color32(166, 150, 120, 255), new Color32(140, 132, 120, 255), new Color32(94, 84, 68, 255), new Color32(100, 96, 80, 255), new Color32(130, 126, 118, 255), new Color32(180, 170, 150, 255) };
         public static readonly List<string> PlaceholderUsed = new List<string>();
 
-        static Material grassMat, wallMat;
+        static Material grassMat, wallMat, pavingMat;
         static readonly Dictionary<(Cls, int), Material> matCache = new Dictionary<(Cls, int), Material>();
 
         static string TexPath(Cls c)
         {
             if (c == Cls.Lawn) { var t = grassMat.GetTexture("_BaseMap"); return t != null ? AssetDatabase.GetAssetPath(t) : null; }
             if (c == Cls.Wall) { var t = wallMat.GetTexture("_BaseMap"); return t != null ? AssetDatabase.GetAssetPath(t) : null; }
+            if (c == Cls.Paving) { var t = pavingMat.GetTexture("_BaseMap"); return t != null ? AssetDatabase.GetAssetPath(t) : null; }
             string p = $"{TexDir}/{TexName[(int)c]}.png";
             if (!File.Exists(p))
             {
@@ -76,12 +77,12 @@ namespace PixelCity.EditorTools
             if (matCache.TryGetValue((c, density), out var m) && m != null) return m;
             if (density == 0)
             {
-                if (c == Cls.Lawn) m = grassMat; else if (c == Cls.Wall) m = wallMat;
+                if (c == Cls.Lawn) m = grassMat; else if (c == Cls.Wall) m = wallMat; else if (c == Cls.Paving) m = pavingMat;
                 else { string p = TexPath(c); m = CornerBuilder.Lit($"M_Sea_{TexName[(int)c]}", p.Substring(PixelAssetUtil.TextureFolder.Length + 1), c == Cls.Meadow ? new Color(0.82f, 1.0f, 0.72f) : Color.white, 0.05f); } // 草地は、街の芝の色へ寄せる（★）
             }
             else
             {
-                string src = TexPath(c); string name = $"{(c == Cls.Lawn ? "sea_lawn" : c == Cls.Wall ? "sea_wall" : TexName[(int)c])}_d{density}";
+                string src = TexPath(c); string name = $"{(c == Cls.Lawn ? "sea_lawn" : c == Cls.Wall ? "sea_wall" : c == Cls.Paving ? "sea_paving" : TexName[(int)c])}_d{density}";
                 string dst = $"{TexDir}/{name}.png";
                 var t = new Texture2D(2, 2, TextureFormat.RGBA32, false); t.LoadImage(File.ReadAllBytes(src)); var px = t.GetPixels32(); int w = t.width, h = t.height; Object.DestroyImmediate(t);
                 int[] bayer = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
@@ -97,11 +98,16 @@ namespace PixelCity.EditorTools
         /// <summary>その所の地面の種類の重み（川の溝の帯の外。地形の格子が使う）。</summary>
         public static float[] Weights(float x, float z)
         {
-            var w = new float[11];
+            var w = new float[12];
             double dc = E.CoastDistance(x, z);
-            float wet = 1f - (float)SeaElevation.Smooth(1.2, 2.2, dc);
-            float sand = (float)(SeaElevation.Smooth(1.2, 2.2, dc) * (1 - SeaElevation.Smooth(5.0, 6.8, dc)));
-            float land = 1f - wet - sand;
+            // 2026-12-10 塊D：波打ち際の濡れた砂 → 乾いた砂 → 草の生えた砂（砂に草地を重ねる）→ 堤防 → 遊歩道（敷石）→ 陸
+            float wet = 1f - (float)SeaElevation.Smooth(1.0, 2.6, dc);
+            float sandAll = dc < SeaElevation.WallDc ? (float)SeaElevation.Smooth(1.0, 2.6, dc) : 0f;
+            float grassOnSand = sandAll * 0.48f * (float)SeaElevation.Smooth(4.2, 6.6, dc + 0.8 * (Noise(x * 0.4f, z * 0.4f) - 0.5));
+            float sand = sandAll - grassOnSand;
+            float prom = dc >= SeaElevation.WallDc && dc < SeaElevation.PromDc - 0.15 ? 1f : 0f;
+            float land = Mathf.Max(0f, 1f - wet - sandAll - prom);
+            w[(int)Cls.Paving] = prom;
             float hills = (float)E.Hills(x, z);
             float forest = (float)SeaElevation.Smooth(1.0, 4.0, hills);
             float gx = Hg(x + 0.5f, z) - Hg(x - 0.5f, z), gz = Hg(x, z + 0.5f) - Hg(x, z - 0.5f); float slope = Mathf.Sqrt(gx * gx + gz * gz);
@@ -114,7 +120,7 @@ namespace PixelCity.EditorTools
             float rest = land * (1 - rock);
             w[(int)Cls.Rock] = land * rock;
             w[(int)Cls.ForestFloor] = rest * forest * (1 - soil); w[(int)Cls.ForestSoil] = rest * forest * soil;
-            w[(int)Cls.Lawn] = rest * (1 - forest) * lawnW; w[(int)Cls.Meadow] = rest * (1 - forest) * (1 - lawnW);
+            w[(int)Cls.Lawn] = rest * (1 - forest) * lawnW; w[(int)Cls.Meadow] = rest * (1 - forest) * (1 - lawnW) + grassOnSand;
             return w;
         }
         /// <summary>なめらかな乱数（格子の点の乱数を、なめらかにつなぐ。0〜1）。</summary>
@@ -226,6 +232,7 @@ namespace PixelCity.EditorTools
             foreach (var g in AssetDatabase.FindAssets("t:Mesh", new[] { Folder })) AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(g));
             grassMat = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_Grass.mat");
             wallMat = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Stone.mat");
+            pavingMat = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Paving.mat");
             // ---- 土台：標準の静止の街に、塊F の学校（NewTown_F2 と同じ）。TerrainF の川・丘・海・山は外す ----
             TerrainF.ReusePrefabs = true;
             try { log.Add(TerrainF.Build(StandardTownC3.ScenePath, ScenePath, true).Split('\n').Last()); } finally { TerrainF.ReusePrefabs = false; }
@@ -282,6 +289,7 @@ namespace PixelCity.EditorTools
             log.Add(BuildWater(root.transform));
             log.Add(SeaTownRiver.BuildWater(root.transform, Folder));
             log.Add(SeaTownRiver.BuildBridges(root.transform, Folder));
+            log.Add(SeaTownCoast.Build(root.transform, Folder, scene, E));
 
             // ---- 建物・物・視点を、高さに合わせる ----
             log.Add(LiftObjects(scene, top.transform));
@@ -317,6 +325,7 @@ namespace PixelCity.EditorTools
                     var (s, d, _, _, _) = E.Nearest(x, z); float ad = (float)Math.Abs(d); var (_, half) = E.At(s);
                     float strip = StripReach(s);
                     if (ad < strip && s > 0.3 && s < E.MouthS + 7.7) y -= 0.04f; // 川の溝の帯の下（帯が覆う）
+                    else { double dcv = E.CoastDistance(x, z); if (dcv < SeaTownCoast.BeachOut && dcv > SeaTownCoast.BeachIn) y -= 0.03f; } // 砂浜の帯の下
                     if (Field.Contains(new Vector2(x, z)))
                     {
                         float reach = (float)E.RiverReach(s, z); double dc = E.CoastDistance(x, z);
@@ -333,6 +342,7 @@ namespace PixelCity.EditorTools
                         {
                             float mx = x + 0.5f, mz = z + 0.5f; var cen = new Vector2(mx, mz);
                             double dc = E.CoastDistance(mx, mz); if (dc < -10) continue; // 深い海の底（水面が覆う）
+                            if (dc < SeaTownCoast.BeachOut - 0.4 && dc > SeaTownCoast.BeachIn + 0.4 && !SeaTownCoast.RiverStripAt(E, mx, mz, 1.2f)) continue; // 砂浜の帯が覆う（川の溝の帯のそばは、格子も残す（すき間をふさぐ））
                             var (s, d, _, _, _) = E.Nearest(mx, mz); float ad = (float)Math.Abs(d);
                             if (ad < StripReach(s) - 0.7f && s > 0.3 && s < E.MouthS + 7.7) continue; // 川の溝の帯が覆う（線の両端の先は、帯がない）
                             if (Field.Contains(cen) && !(ad < E.RiverReach(s, mz) + 0.3 || dc < 8.8))
