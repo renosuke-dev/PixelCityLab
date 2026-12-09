@@ -194,6 +194,9 @@ namespace PixelCity.Behavior
             double bankTop = water + Lerp(1.0, 1.6, tw);
             double bankW = Lerp(outer ? 0.5 : 2.0, 0.12, tw);          // 護岸は立った壁、外側は急、内側はゆるい州
             double valleyW = Lerp(7.0 + 5.0 * Smooth(ForestStartZ, ForestStartZ + 40, z), 2.5, tw);
+            // 河口の砂の州（左の岸寄り。水面から 15cm ほど出る）
+            double bar = Smooth(MouthS - 10, MouthS - 6, s) * (1 - Smooth(MouthS - 1.5, MouthS + 1, s)); double u = d / half - 0.45;
+            if (bar > 0 && Math.Abs(u) < 0.32) bed = Math.Max(bed, water - 0.35 + 0.5 * bar * (1 - (u / 0.32) * (u / 0.32)));
             if (ad <= half) return bed;
             if (ad <= half + bankW) return Lerp(water - 0.1, bankTop, Smooth(half, half + bankW, ad));
             return Lerp(bankTop, land, Smooth(half + bankW, half + bankW + valleyW, ad));

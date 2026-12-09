@@ -234,7 +234,7 @@ namespace PixelCity.EditorTools
             foreach (var n in new[] { "川", "丘", "海", "山" }) { var t = top.transform.Find(n); if (t != null) Object.DestroyImmediate(t.gameObject); }
             foreach (var ws in top.GetComponents<PixelCity.LookTest.WaterScroll>()) Object.DestroyImmediate(ws);
             top.name = "学校と運動場（塊F）";
-            var B = TownShapeBuilder.PrepareForLife(new TownShapeT2c()); PrepareRoads(B);
+            var B = TownShapeBuilder.PrepareForLife(new TownShapeT2c()); PrepareRoads(B); SeaTownRiver.Prepare(E, B);
             bool InCorridor(float x, float z, float extra) { var (s, d, _, _, _) = E.Nearest(x, z); return Math.Abs(d) < E.RiverReach(s, z) + extra; }
             // 川の谷・海岸にかかる、外周の物を外す
             int removed = 0;
@@ -264,7 +264,7 @@ namespace PixelCity.EditorTools
                 var mats = r.sharedMaterials;
                 bool RoadLike(int s) => s < mats.Length && mats[s] != null && RoadLikeName(mats[s].name);
                 var m = HeightMesh.Displace(mf.sharedMesh, r.transform.localToWorldMatrix, s => RoadLike(s) ? (Func<float, float, float>)Hr : Hgrass, 1f, cutX,
-                    (s, c) => RoadLike(s) ? false : (!Field.Contains(new Vector2(c.x, c.z)) || InCorridor(c.x, c.z, -0.3f) || E.CoastDistance(c.x, c.z) < 8.2),
+                    (s, c) => RoadLike(s) ? SeaTownRiver.UnderDeck(c.x, c.z, 0.3f) : (!Field.Contains(new Vector2(c.x, c.z)) || InCorridor(c.x, c.z, -0.3f) || E.CoastDistance(c.x, c.z) < 8.2),
                     out int a, out int b, null, cutZ, null);
                 tIn += a; tOut += b;
                 string path = $"{Folder}/{SafeName(r.transform)}_{meshes}_Mesh.asset";
@@ -280,6 +280,8 @@ namespace PixelCity.EditorTools
             log.Add(BuildTerrain(root.transform));
             log.Add(BuildRiverBed(root.transform));
             log.Add(BuildWater(root.transform));
+            log.Add(SeaTownRiver.BuildWater(root.transform, Folder));
+            log.Add(SeaTownRiver.BuildBridges(root.transform, Folder));
 
             // ---- 建物・物・視点を、高さに合わせる ----
             log.Add(LiftObjects(scene, top.transform));
@@ -406,7 +408,7 @@ namespace PixelCity.EditorTools
         static Material BandMat(double s, double off, Vector3 p)
         {
             var (_, half) = E.At(s); double ad = Math.Abs(off); bool town = E.TownReach(s);
-            if (ad < half - 0.01) return Mat(Cls.RiverBed);
+            if (ad < half - 0.01) return p.y > SeaElevation.UnityY(E.At(s).water) + 0.004f ? Mat(Cls.Sand) : Mat(Cls.RiverBed); // 河口の砂の州は砂
             if (town && ad < half + 0.16) return wallMat;
             if (ad < half + 0.3) return Mat(Cls.WetBank);
             if (!town)
@@ -441,7 +443,7 @@ namespace PixelCity.EditorTools
                 // UV：u＝横（マス）、v＝川に沿った距離（マス）
                 mb.Quad(riverMat, p0, p1, p2, p3, Vector3.up, new[] { new Vector2((float)-ea, (float)s), new Vector2((float)-eb, (float)sB), new Vector2((float)eb, (float)sB), new Vector2((float)ea, (float)s) });
             }
-            mb.Save(go.transform, "川の水面", $"{Folder}/RiverWater_Mesh.asset", false);
+            // 2026-12-10 塊C：川の水面は SeaTownRiver.BuildWater（区間ごとの流れ）で作る
             // 海：海岸線の向きにそろえた、大きな板（海面 0m）。岸の側は、陸の地面の下に入る
             var sb2 = new MB(); var dir = new Vector2(1, -1).normalized; var nrm = new Vector2(-1, -1).normalized; // nrm は沖の向き
             var c0 = new Vector2(-15, -15) + new Vector2(1, 1).normalized * (float)(E.CoastLine / Math.Sqrt(2) + 15 * Math.Sqrt(2)) * 0f;
@@ -455,7 +457,7 @@ namespace PixelCity.EditorTools
                     sb2.Quad(seaMat, Q(u, w), Q(u + 20, w), Q(u + 20, w1), Q(u, w1), Vector3.up);
                 }
             sb2.Save(go.transform, "海の水面", $"{Folder}/SeaWater_Mesh.asset", false);
-            return "水面：川（河口まで）、海（0m）";
+            return "水面：海（0m）";
         }
 
         static Material MakeWaterMat(string name, string tex, Color32 fallback)
