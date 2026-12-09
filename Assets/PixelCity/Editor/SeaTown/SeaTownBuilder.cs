@@ -109,7 +109,7 @@ namespace PixelCity.EditorTools
             float land = Mathf.Max(0f, 1f - wet - sandAll - prom);
             w[(int)Cls.Paving] = prom;
             float hills = (float)E.Hills(x, z);
-            float forest = (float)SeaElevation.Smooth(1.0, 4.0, hills);
+            float forest = (float)SeaElevation.Smooth(2.2, 7.0, hills + 2.5 * (Noise(x * 0.09f, z * 0.09f) - 0.5)); // 森の縁は、木が先に生え、地面の絵はゆっくり森の地面へ（線で切らない）
             float gx = Hg(x + 0.5f, z) - Hg(x - 0.5f, z), gz = Hg(x, z + 0.5f) - Hg(x, z - 0.5f); float slope = Mathf.Sqrt(gx * gx + gz * gz);
             float rock = (float)SeaElevation.Smooth(0.55, 0.9, slope) * Mathf.Max(forest, 0.3f);
             float dtown = Mathf.Sqrt((x - 18.5f) * (x - 18.5f) + (z - 18f) * (z - 18f));
@@ -183,6 +183,7 @@ namespace PixelCity.EditorTools
                 roads.Add((poly.p, poly.s, B.cut0[k], B.cut1[k], r.HalfLane + r.Side(true), r.HalfLane + r.Side(false), box));
             }
         }
+        public static float RoadDistPublic(float x, float z) => RoadDist(x, z);
         /// <summary>道の帯の外の端からの距離（帯の中は 0。近くに道がなければ 99）。</summary>
         static float RoadDist(float x, float z)
         {
@@ -290,6 +291,7 @@ namespace PixelCity.EditorTools
             log.Add(SeaTownRiver.BuildWater(root.transform, Folder));
             log.Add(SeaTownRiver.BuildBridges(root.transform, Folder));
             log.Add(SeaTownCoast.Build(root.transform, Folder, scene, E));
+            log.Add(SeaTownForest.Build(root.transform, Folder, scene, E));
 
             // ---- 建物・物・視点を、高さに合わせる ----
             log.Add(LiftObjects(scene, top.transform));
@@ -333,6 +335,7 @@ namespace PixelCity.EditorTools
                         y -= 0.02f * low; // 街の芝と重なる所は、少し下（街の芝が上）
                     }
                     float rdist = RoadDist(x, z); if (rdist < 1.2f) y = Mathf.Min(y, Hr(x, z) + RoadY - 0.012f + Mathf.Max(0f, rdist - 0.2f) * 0.05f); // 道の帯の下と、そのまわり 1.2（格子の線が道の端の上に出ないように）
+                    if (SeaTownForest.PathDistPublic(x, z) < 1.0f) y = Mathf.Min(y, Hg(x, z) - 0.04f); // 森の小道の下
                     hy[j * (nx + 1) + i] = y;
                 }
             for (float cx = GX0; cx < GX1; cx += Chunk) for (float cz = GZ0; cz < GZ1; cz += Chunk)

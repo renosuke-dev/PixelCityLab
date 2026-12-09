@@ -172,6 +172,7 @@ namespace PixelCity.EditorTools
             return string.Join("、", log);
         }
 
+        public static string AddLampLightsPublic(UnityEngine.SceneManagement.Scene scene, List<GameObject> lamps) => AddLampLights(scene, lamps);
         /// <summary>街灯の Prefab の、灯具の所に、光源と光の輪（街灯の光 LampLights と同じ作り）。</summary>
         static string AddLampLights(UnityEngine.SceneManagement.Scene scene, List<GameObject> lamps)
         {
