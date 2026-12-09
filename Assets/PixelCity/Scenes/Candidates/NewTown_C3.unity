@@ -31376,6 +31376,88 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4469139846313095314, guid: 277e782c1cd19304286a73d4e2e6c7fc, type: 3}
   m_PrefabInstance: {fileID: 1511654861}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1513592373
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1513592375}
+  - component: {fileID: 1513592374}
+  m_Layer: 0
+  m_Name: "\u4EBA\u7269\u306E\u5149\u306E\u53D7\u3051\u65B9"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1513592374
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1513592373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c6de6fadc643a94999db161a37cc76e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.PersonLightingMode
+  mode: 3
+  floor: 0.6
+  p3From:
+  - {fileID: 2100000, guid: 6a319664818a88543ba03d4f49a6f590, type: 2}
+  - {fileID: 2100000, guid: b198b514596e3d54ab56bea74b7a2243, type: 2}
+  - {fileID: 2100000, guid: 4c3f61147cc747141b8a642a7f1b7662, type: 2}
+  - {fileID: 2100000, guid: 16fd5c341cb132649a6862d68fa0ad19, type: 2}
+  - {fileID: 2100000, guid: 32ea47f6301bc7546bd3d69d9906ae89, type: 2}
+  - {fileID: 2100000, guid: 52a83bb3f88b23540a07b44be030bb8c, type: 2}
+  - {fileID: 2100000, guid: a00bbf020a641194d8654e9ad2f24cb0, type: 2}
+  - {fileID: 2100000, guid: 2f0933e5bf59f8546855b46f261b9b9d, type: 2}
+  - {fileID: 2100000, guid: 05a5b79ce8398e44cba5e18eae528c19, type: 2}
+  - {fileID: 2100000, guid: 29a3145c650ce1146af05ec2f9acb0d2, type: 2}
+  - {fileID: 2100000, guid: 7e7465ed110638b4fa92b15a4fba9c8f, type: 2}
+  - {fileID: 2100000, guid: b5a8a5ac8f5cede42b8c4d2e6174ee13, type: 2}
+  - {fileID: 2100000, guid: 4370e30f73f0cb444a7c80d46d77a2e0, type: 2}
+  - {fileID: 2100000, guid: 0848d5c483d2d0245a4d95b82b5081e9, type: 2}
+  - {fileID: 2100000, guid: 0a8fddfe7ea901940a2636ab3c50c2f2, type: 2}
+  - {fileID: 2100000, guid: de86c87d18775db49b1b1f362ac4328a, type: 2}
+  - {fileID: 2100000, guid: 1ed35d2b95d8cbb4987b1b15552e13c4, type: 2}
+  p3To:
+  - {fileID: 2100000, guid: 5b5c2f62ef0125e4c920bbdcb27176db, type: 2}
+  - {fileID: 2100000, guid: 5336921858d1a9a478b06e64b9a74ebe, type: 2}
+  - {fileID: 2100000, guid: a9daecb602395ec4691d12813fe0eb67, type: 2}
+  - {fileID: 2100000, guid: 1124186ae4b311448a6d038f9db59b34, type: 2}
+  - {fileID: 2100000, guid: 183abd47b8501234aaf4aab2e6e3484f, type: 2}
+  - {fileID: 2100000, guid: bd8c90820e27714408d99b83fb40d8e7, type: 2}
+  - {fileID: 2100000, guid: 4530df26ac3d66543b1ca45cf2a247bf, type: 2}
+  - {fileID: 2100000, guid: 9ecf9dcbeb0b1f3498f33fe8b892add7, type: 2}
+  - {fileID: 2100000, guid: 08545038d733c2a40b492e3cb183bd06, type: 2}
+  - {fileID: 2100000, guid: ab53066c71d2f2341aeda31a7c2bcdf7, type: 2}
+  - {fileID: 2100000, guid: 1858e7fb66debc74c8f587b9304a0fad, type: 2}
+  - {fileID: 2100000, guid: 918609279ded2f3439f0520047017fa7, type: 2}
+  - {fileID: 2100000, guid: 897cea46d67a47f4a8a4bdb1f3d2d6a6, type: 2}
+  - {fileID: 2100000, guid: e9abff252f9915b4b9b3534b87237a74, type: 2}
+  - {fileID: 2100000, guid: 423611d9a407e464daebbaf8bf289c2c, type: 2}
+  - {fileID: 2100000, guid: 790fd136b07ef1946885cc526218f134, type: 2}
+  - {fileID: 2100000, guid: 96754bcbed956764cb74a16fc80f6b72, type: 2}
+--- !u!4 &1513592375
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1513592373}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1514219942
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -53190,3 +53272,4 @@ SceneRoots:
   - {fileID: 599110978}
   - {fileID: 1023063787}
   - {fileID: 1720392286}
+  - {fileID: 1513592375}

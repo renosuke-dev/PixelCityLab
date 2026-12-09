@@ -103,6 +103,13 @@ namespace PixelCity.LookTest
             if (kb.vKey.wasPressedThisFrame && view >= 0 && view < defaultDof.Length) dof = defaultDof[view];
             if (kb.pKey.wasPressedThisFrame) SetPersons(!use2x);
             if (kb.hKey.wasPressedThisFrame) showLabel = !showLabel;
+            // 2026-12-09 人物と車の直し 塊A：人物の光の受け方の候補（今まで → P1 → P2 → P3）
+            if (kb.jKey.wasPressedThisFrame)
+            {
+                var plm = FindFirstObjectByType<PersonLightingMode>();
+                if (plm == null) plm = gameObject.AddComponent<PersonLightingMode>();
+                plm.Set((PersonLighting)(((int)PersonBillboard.Mode + 1) % 4));
+            }
             // 2026-12-09 塊F：10番目より後の位置（学校・川・丘・海の場所）は N で順に（最後の次は基準 R に戻る）
             if (kb.nKey.wasPressedThisFrame && views.Length > 0) { if (view + 1 >= views.Length) { view = -1; dof = PersonDof.今の標準; ApplyView(); } else Set(view + 1); }
         }
@@ -111,7 +118,7 @@ namespace PixelCity.LookTest
         {
             if (!showLabel || !Application.isPlaying) return;
             string v = view >= 0 && view < views.Length ? views[view].name : "CameraRig";
-            GUI.Label(new Rect(10, 10, 1000, 24), $"位置：{v}（F1〜F9、N＝次、R）／ボケ：{dof}（B、V＝位置の仮の候補）／人物：{(use2x ? "2倍の細かさ" : "今の人物")}（P）／街灯：L 光源・O 光の輪・G 店の前の明かり");
+            GUI.Label(new Rect(10, 10, 1000, 24), $"位置：{v}（F1〜F9、N＝次、R）／ボケ：{dof}（B、V＝位置の仮の候補）／人物：{(use2x ? "2倍の細かさ" : "今の人物")}（P）・光 {PersonBillboard.Mode}（J）／街灯：L 光源・O 光の輪・G 店の前の明かり");
         }
     }
 }

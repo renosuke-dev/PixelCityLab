@@ -80,6 +80,9 @@ namespace PixelCity.EditorTools
             log.Add(Lamps(scene, B));
             // ---- カメラの位置と、人物を写す位置 ----
             log.Add(Views(scene, L, B));
+            // ---- 人物の光の受け方（2026-12-09 人物と車の直し 塊A：★P3） ----
+            PersonLightingSetup.BuildMaterials();
+            log.Add(PersonLightingSetup.SetupScene(PersonLighting.P3_カメラ側と下限));
             LightPresets.SetupTownScene();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
