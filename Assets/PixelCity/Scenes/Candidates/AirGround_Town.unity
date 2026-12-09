@@ -28262,6 +28262,56 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1441888241797430540, guid: 2cc06ab30fa19a44eaa660f4c95ad2bc, type: 3}
   m_PrefabInstance: {fileID: 347594114}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &348193466
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 348193468}
+  - component: {fileID: 348193467}
+  m_Layer: 0
+  m_Name: "\u8272\u8ABF\u6574\uFF08\u584AD\uFF09"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &348193467
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 348193466}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0ff2e891f1f6644dabba1eb1c84fae4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.Air.AirTone
+  level: 0
+  midLift: 0.12
+  saturation: 15
+  splitShadows: {r: 0.42, g: 0.5, b: 0.62, a: 1}
+  splitHighlights: {r: 0.62, g: 0.52, b: 0.4, a: 1}
+  splitBalance: 0
+--- !u!4 &348193468
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 348193466}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1973959665}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &348862096
 GameObject:
   m_ObjectHideFlags: 0
@@ -96363,7 +96413,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PixelCity.Air.AirSwitcher
   fog: {fileID: 736202255}
   motes: {fileID: 131067047}
-  tone: {fileID: 0}
+  tone: {fileID: 348193467}
   ground:
   - {fileID: 1652171117}
   - {fileID: 447217766}
@@ -96394,6 +96444,7 @@ Transform:
   - {fileID: 1792091911}
   - {fileID: 1379510429}
   - {fileID: 1383440093}
+  - {fileID: 348193468}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1976418800
