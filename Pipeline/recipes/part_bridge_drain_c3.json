@@ -1,0 +1,9 @@
+{
+  // 2026-12-09 人物と車の直し 塊F・G（_c3）。橋の水抜きの管（部品の表から切り出す）
+  "name": "part_bridge_drain_c3",
+  "description": "橋の水抜きの管（部品の表から切り出す）",
+  "source": "SourceArt/テクスチャ原案/bridge-parts-c3-codex-20261209.png",
+  "kind": "sprite",
+  "expect": { "width": 24, "height": 24 },
+  "steps": [ { "op": "crop", "x": 0.5, "y": 0.5, "w": 0.5, "h": 0.5 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 24, "dotsY": 24, "colors": 256, "key": "wide" }, { "op": "dropKey" } ]
+}

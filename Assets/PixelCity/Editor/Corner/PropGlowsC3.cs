@@ -256,6 +256,23 @@ namespace PixelCity.EditorTools
                     }
                 }
             }
+            // 2026-12-09 塊F：学校の夜の明かり（昇降口と職員室）。子「夜の明かり」を夜だけ表示し、窓の前に四角い光の板と、昇降口の前に地面の明かり
+            var night = new List<Renderer>();
+            foreach (var rt in scene.GetRootGameObjects())
+                foreach (var r in rt.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.name == "夜の明かり"))
+                {
+                    night.Add(r);
+                    var mats = r.sharedMaterials; float gy = r.transform.root == r.transform ? r.transform.position.y : r.transform.parent.position.y;
+                    for (int i = 0; i < mats.Length; i++)
+                        foreach (var f in Faces(r, i, 0.02f, true))
+                        {
+                            bool ent = mats[i] != null && mats[i].name.Contains("Entrance");
+                            RectHalo(x, ent ? "学校の昇降口" : "学校の職員室の窓", r.transform.parent != null ? r.transform.parent.name : r.name, f, WarmCol * 0.4f, 1.25f);
+                            if (ent) { Floor(x, "学校の昇降口", r.transform.parent.name, new Vector3(f.c.x, gy, f.c.z), f.n, f.w * 1.6f, 0.9f, WarmCol * 0.5f, true, gy); if (withLights) PointLight(x, "学校の昇降口", new Vector3(f.c.x, gy + 0.2f, f.c.z) + f.n * 0.4f, WarmCol, 1.6f, 0.3f); }
+                            x.Count(ent ? "学校の昇降口" : "学校の職員室の窓");
+                        }
+                }
+            comp.nightOnly = night.ToArray();
             comp.lights = x.lights.ToArray(); comp.lightIntensity = x.li.ToArray(); comp.fixtures = x.fixtures.ToArray();
             // 前回の候補（G）の店の窓の前の明かりは消す（ここの店の窓の地面の明かりに置き換えた）
             var ll = Object.FindFirstObjectByType<LampLights>();

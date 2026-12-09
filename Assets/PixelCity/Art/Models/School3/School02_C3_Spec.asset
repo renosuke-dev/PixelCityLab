@@ -1,0 +1,183 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b53721e5f658984eb2d13e4b8a2a9ef, type: 3}
+  m_Name: School02_C3_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.ModernHouseSpec
+  boxes:
+  - bottomCenter: {x: 0, y: 0, z: 0}
+    size: {x: 9, y: 0.875, z: 2.25}
+    wood: 0
+    slabRoof: 0
+    openings:
+    - kind: 0
+      wall: 0
+      center: 0.55
+    - kind: 0
+      wall: 0
+      center: 1.55
+    - kind: 0
+      wall: 0
+      center: 2.55
+    - kind: 0
+      wall: 0
+      center: 6.45
+    - kind: 0
+      wall: 0
+      center: 7.45
+    - kind: 0
+      wall: 0
+      center: 8.45
+    - kind: 0
+      wall: 2
+      center: 0.55
+    - kind: 0
+      wall: 2
+      center: 1.55
+    - kind: 0
+      wall: 2
+      center: 2.55
+    - kind: 0
+      wall: 2
+      center: 3.55
+    - kind: 0
+      wall: 2
+      center: 5.45
+    - kind: 0
+      wall: 2
+      center: 6.45
+    - kind: 0
+      wall: 2
+      center: 7.45
+    - kind: 0
+      wall: 2
+      center: 8.45
+    - kind: 3
+      wall: 2
+      center: 4.5
+    - kind: 0
+      wall: 3
+      center: 1.125
+    - kind: 0
+      wall: 1
+      center: 1.125
+    woodZones: []
+    band: 1
+    railing: 0
+  - bottomCenter: {x: 0, y: 0.875, z: 0}
+    size: {x: 9, y: 0.875, z: 2.25}
+    wood: 0
+    slabRoof: 0
+    openings:
+    - kind: 0
+      wall: 0
+      center: 0.55
+    - kind: 0
+      wall: 2
+      center: 0.55
+    - kind: 0
+      wall: 0
+      center: 1.55
+    - kind: 0
+      wall: 2
+      center: 1.55
+    - kind: 0
+      wall: 0
+      center: 2.55
+    - kind: 0
+      wall: 2
+      center: 2.55
+    - kind: 0
+      wall: 0
+      center: 3.55
+    - kind: 0
+      wall: 2
+      center: 3.55
+    - kind: 0
+      wall: 0
+      center: 5.45
+    - kind: 0
+      wall: 2
+      center: 5.45
+    - kind: 0
+      wall: 0
+      center: 6.45
+    - kind: 0
+      wall: 2
+      center: 6.45
+    - kind: 0
+      wall: 0
+      center: 7.45
+    - kind: 0
+      wall: 2
+      center: 7.45
+    - kind: 0
+      wall: 0
+      center: 8.45
+    - kind: 0
+      wall: 2
+      center: 8.45
+    - kind: 0
+      wall: 3
+      center: 1.125
+    - kind: 0
+      wall: 1
+      center: 1.125
+    woodZones: []
+    band: 0
+    railing: 1
+  - bottomCenter: {x: 2.9, y: 1.75, z: 0.35}
+    size: {x: 1, y: 0.75, z: 1}
+    wood: 0
+    slabRoof: 0
+    openings:
+    - kind: 3
+      wall: 0
+      center: 0.5
+    woodZones: []
+    band: 0
+    railing: 0
+  - bottomCenter: {x: 0, y: 0, z: -1.4137499}
+    size: {x: 1.75, y: 0.875, z: 0.64}
+    wood: 0
+    slabRoof: 0
+    openings:
+    - kind: 4
+      wall: 0
+      center: 0.875
+    woodZones: []
+    band: 0
+    railing: 0
+  canopies:
+  - box: 3
+    wall: 0
+    center: 0.875
+    size: {x: 2.05, y: 0.45, z: 0.03125}
+    height: 0.62
+  plinth: {x: 0.0625, y: 0.03125}
+  recessDepth: 0.0625
+  parapet: {x: 0.0625, y: 0.03125}
+  coping: {x: 0.03125, y: 0.03125}
+  slab: {x: 0.0625, y: 0.09375}
+  doorStepDepth: 0.125
+  renderMaterial: {fileID: 2100000, guid: 7200a0dc5cb94d64fb2f480fce4174e5, type: 2}
+  woodMaterial: {fileID: 2100000, guid: 7200a0dc5cb94d64fb2f480fce4174e5, type: 2}
+  trimMaterial: {fileID: 2100000, guid: d54a39f9e713b024aa0a1c5d37c2a83f, type: 2}
+  roofMaterial: {fileID: 2100000, guid: 71772301159252b4b886a483e7f90a78, type: 2}
+  concreteMaterial: {fileID: 2100000, guid: cf23dd2789b554149865b9f614e929d0, type: 2}
+  largeWindowMaterial: {fileID: 2100000, guid: 70099eecee8f3254291f17a67d1f0e4f, type: 2}
+  stripWindowMaterial: {fileID: 2100000, guid: 35b744e97da16e340b521e53ceee4e74, type: 2}
+  windowMaterial: {fileID: 2100000, guid: 70099eecee8f3254291f17a67d1f0e4f, type: 2}
+  doorMaterial: {fileID: 2100000, guid: c120bd777497d6144b11c5ba15da030f, type: 2}
+  canopyMaterial: {fileID: 2100000, guid: 3c0413435e5ee79418c433b31242304c, type: 2}
+  detail: 1
+  detailMetalMaterial: {fileID: 2100000, guid: acbd3e293ed8387479a1717e661df69f, type: 2}
+  detailLightMaterial: {fileID: 2100000, guid: d54a39f9e713b024aa0a1c5d37c2a83f, type: 2}

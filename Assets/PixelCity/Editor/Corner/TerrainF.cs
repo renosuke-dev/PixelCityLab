@@ -20,17 +20,26 @@ namespace PixelCity.EditorTools
     public static class TerrainF
     {
         public const string ScenePath = "Assets/PixelCity/Scenes/Candidates/NewTown_F.unity";
+        /// <summary>2026-12-09 人物と車の直し 塊F：新しい標準の街に、作り込んだ学校（SchoolC3）と、学校・川・丘・海・山を足した試験用のシーン。</summary>
+        public const string ScenePathF2 = "Assets/PixelCity/Scenes/Candidates/NewTown_F2.unity";
+        /// <summary>作り込んだ学校（校舎 School02_C3・体育館・校門・塀・自転車置き場・運動場の設備の Prefab）を置くか。</summary>
+        public static bool School2;
         const string Folder = PixelAssetUtil.ModelFolder + "/Terrain";
         const float Dot = 1f / PixelAssetUtil.DotsPerUnit;
 
         [MenuItem("PixelCity/街角の作り込み3/学校・川・丘・海・山のシーンを作る（塊F）")]
         static void Menu() => Debug.Log("[PixelCity] " + Build());
 
+        [MenuItem("PixelCity/街角の作り込み3/学校を作り込んだ、学校・川・丘・海・山のシーンを作る（2026-12-09 塊F）")]
+        static void MenuF2() => Debug.Log("[PixelCity] " + BuildF2());
+
+        public static string BuildF2() => Build(StandardTownC3.ScenePath, ScenePathF2, true);
+
         // 置き場所
-        public static readonly Rect SchoolGround = new Rect(-18f, 29.6f, 15.5f, 10.8f);      // 運動場（x −18〜−2.5、z 29.6〜40.4。校舎の北。斜めの大通り1の手前まで）
-        public static readonly Vector2 TrackCenter = new Vector2(-10.25f, 35.0f);
+        public static Rect SchoolGround = new Rect(-18f, 29.6f, 15.5f, 10.8f);      // 運動場（x −18〜−2.5、z 29.6〜40.4。校舎の北。斜めの大通り1の手前まで）
+        public static Vector2 TrackCenter = new Vector2(-10.25f, 35.0f);
         public const float TrackStraightHalf = 3.5f, TrackR0 = 2.6f, LaneW = 0.25f; public const int Lanes = 4;
-        public static readonly Rect SchoolBuilding = new Rect(-14.75f, 27.55f, 9f, 1.5f);   // 校舎（細い道4の延長の北の縁。表は南の道を向く）
+        public static Rect SchoolBuilding = new Rect(-14.75f, 27.55f, 9f, 1.5f);   // 校舎（細い道4の延長の北の縁。表は南の道を向く）
         public const float RiverX = 44.6f, RiverHalf = 1.6f, LeveeTop = 0.8f, LeveeH = 0.2f, WaterY = 0.03f;
         public static readonly Vector2 HillCenter = new Vector2(24f, 47.5f); public const float HillR = 7.0f, HillH = 2.0f;
         public const float SeaLine = -23f, WallLine = -20f, PromLine = -18.5f; // x＋z の値
@@ -39,12 +48,18 @@ namespace PixelCity.EditorTools
         static string T(string f) => $"{CornerC3.TexSub}/{f}";
         static Material L(string n, string tex, Color c, float sm = 0.05f) => CornerBuilder.Lit(n, T(tex), c, sm);
 
-        public static string Build()
+        public static string Build() => Build(NewTownC3.ScenePath, ScenePath, false);
+
+        /// <summary>source の静止の街を target に複製して足す。school2：作り込んだ学校（運動場を北へ 1.4、校舎の奥行き 2.25、表に前庭）。</summary>
+        public static string Build(string source, string target, bool school2)
         {
+            School2 = school2;
+            if (school2) { SchoolGround = new Rect(-18f, 31.0f, 15.5f, 10.0f); TrackCenter = new Vector2(-10.25f, 36.0f); SchoolBuilding = new Rect(-15.6f, 27.15f, 14.4f, 3.75f); }
+            else { SchoolGround = new Rect(-18f, 29.6f, 15.5f, 10.8f); TrackCenter = new Vector2(-10.25f, 35.0f); SchoolBuilding = new Rect(-14.75f, 27.55f, 9f, 1.5f); }
             var log = new List<string>();
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, "Terrain");
-            TownLabBuilder.CopySceneKeepGuid(NewTownC3.ScenePath, ScenePath);
-            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            TownLabBuilder.CopySceneKeepGuid(source, target);
+            var scene = EditorSceneManager.OpenScene(target, OpenSceneMode.Single);
             // 置き場所と重なる外周の物を外す
             bool Reserved(Vector3 p)
             {
@@ -73,10 +88,11 @@ namespace PixelCity.EditorTools
             // 水面をゆっくりずらす
             var ws = top.AddComponent<WaterScroll>(); ws.materials = new[] { m.water, m.waterShore };
             log.Add(Views(scene));
+            if (school2) log.Add(PropGlowsC3.Build(scene, true)); // 学校の夜の明かりを足したので、設備の光を作り直す
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            log.Add("保存：" + ScenePath);
+            log.Add("保存：" + target);
             return string.Join("\n", log);
         }
 
@@ -130,7 +146,7 @@ namespace PixelCity.EditorTools
             public GameObject Save(Transform parent, string name, bool shadows = true)
             {
                 var used = b.KeepUsed(mats.ToArray());
-                var mesh = PixelAssetUtil.SaveMesh(b, $"{Folder}/{name}_Mesh.asset");
+                var mesh = PixelAssetUtil.SaveMesh(b, $"{Folder}/{name}{(School2 ? "_F2" : "")}_Mesh.asset"); // 2026-12-09 塊F：F2 は別の名前（前回の NewTown_F のメッシュを上書きしない）
                 var go = new GameObject(name); go.transform.SetParent(parent, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = used;
                 if (!shadows) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -222,6 +238,8 @@ namespace PixelCity.EditorTools
             // 門柱
             foreach (float x in new[] { TrackCenter.x - 0.85f, TrackCenter.x + 0.85f }) f.Box(m.concrete, new Vector3(x, 0.3f, R.yMin), new Vector3(0.14f, 0.6f, 0.14f));
             // 用具の小屋（波板の壁、シャッター）、水飲み場、鉄棒、サッカーのゴール
+            if (!School2)
+            {
             var shedC = new Vector2(R.xMax - 1.2f, R.yMax - 1.0f);
             f.Box(m.corrugated, new Vector3(shedC.x, 0.32f, shedC.y), new Vector3(1.2f, 0.64f, 0.8f));
             f.Box(m.roof, new Vector3(shedC.x, 0.66f, shedC.y), new Vector3(1.3f, 0.04f, 0.9f));
@@ -238,7 +256,9 @@ namespace PixelCity.EditorTools
                 foreach (float gz in new[] { -0.45f, 0.45f }) f.Box(m.white, new Vector3(gx, 0.15f, TrackCenter.y + gz), new Vector3(2 * Dot, 0.3f, 2 * Dot));
                 f.Box(m.white, new Vector3(gx, 0.3f, TrackCenter.y), new Vector3(2 * Dot, 2 * Dot, 0.92f));
             }
+            }
             f.Save(root.transform, "運動場の柵と用具");
+            if (School2) PlaceEquipment2(root.transform);
             // ベンチと人物
             float[] bx = { -3.2f, 1.8f, 3.6f }; for (int i = 0; i < 3; i++) Put(root.transform, "Bench01_C3", new Vector2(TrackCenter.x + bx[i], R.yMin + 0.45f), 0f, $"運動場のベンチ{i + 1}（走路を向く）");
             string[] runners = { "Person_Man_A", "Person_Woman_A", "Person_Child_A", "Person_Worker_A" };
@@ -248,10 +268,38 @@ namespace PixelCity.EditorTools
             Put(root.transform, "Person_Woman_B", new Vector2(TrackCenter.x - 2.6f, R.yMin + 0.95f), 0f, "ベンチの前の人物", 0.006f);
             Put(root.transform, "Person_Elder_A", new Vector2(TrackCenter.x + 2.4f, R.yMin + 0.95f), 340f, "ベンチの前の人物", 0.006f);
             // 校舎（Prefab School01_C3：2階建て、同じ窓の並び、玄関、時計、名前の板。平らな屋根と縁）
-            string sp = SchoolPrefab(m);
-            var sb = SchoolBuilding;
-            Put(root.transform, "School01_C3", new Vector2(sb.center.x, sb.center.y), 0f, "校舎");
+            string sp;
+            if (School2) sp = PlaceSchool2(root.transform);
+            else { sp = SchoolPrefab(m); var sb = SchoolBuilding; Put(root.transform, "School01_C3", new Vector2(sb.center.x, sb.center.y), 0f, "校舎"); }
             return $"学校と運動場：走路 4レーン（内側の半径 {TrackR0}、直線 {TrackStraightHalf * 2f}）、柵・門・小屋・水飲み場・鉄棒・ゴール、ベンチ3、人物6、{sp}";
+        }
+
+        /// <summary>2026-12-09 塊F：作り込んだ学校を置く（表は南。校舎の中心 (−10.5, 29.5)、体育館 (−3.4, 29.0)、前庭の塀は z 27.25、校門は x −10.5）。</summary>
+        static string PlaceSchool2(Transform root)
+        {
+            string log = SchoolC3.BuildPrefabs();
+            Put(root, "School02_C3", new Vector2(-10.5f, 29.5f), 0f, "校舎（今回）");
+            Put(root, "Gym01_C3", new Vector2(-3.4f, 29.0f), 0f, "体育館");
+            Put(root, "SchoolGate02_C3", new Vector2(-10.5f, 27.25f), 0f, "校門");
+            foreach (float cx in new[] { -14.6f, -12.6f, -8.4f, -6.4f, -4.4f, -2.4f }) Put(root, "SchoolWall02_C3", new Vector2(cx, 27.25f), 0f, "塀（表）");
+            foreach (float cz in new[] { 28.25f, 30.0f }) { Put(root, "SchoolWall02_C3", new Vector2(-15.6f, cz), 90f, "塀（西）"); Put(root, "SchoolWall02_C3", new Vector2(-1.2f, cz), 90f, "塀（東）"); }
+            Put(root, "BikeShelter02_C3", new Vector2(-13.3f, 27.92f), 0f, "自転車置き場");
+            Put(root, "FlagPole02_C3", new Vector2(-8.3f, 27.75f), 0f, "旗の竿");
+            for (float x = -7.8f; x <= -6.0f; x += 0.45f) Put(root, "Hedge01", new Vector2(x, 27.55f), 0f, "植え込み（前庭）");
+            foreach (var p in new[] { new Vector2(-11.9f, 27.75f), new Vector2(-9.1f, 27.75f), new Vector2(-15.1f, 28.9f) }) Put(root, "Shrub01", p, 0f, "植え込み（低木）");
+            foreach (var p in new[] { new Vector2(-1.7f, 27.8f), new Vector2(-15.2f, 27.7f) }) Put(root, "StreetTree01", p, 0f, "前庭の木");
+            Put(root, "Person_Child_C", new Vector2(-10.2f, 27.0f), 180f, "校門の前の人物", 0.002f);
+            return log;
+        }
+
+        /// <summary>2026-12-09 塊F：運動場の設備（Prefab。縁の線つき）。</summary>
+        static void PlaceEquipment2(Transform root)
+        {
+            var R = SchoolGround;
+            Put(root, "ToolShed02_C3", new Vector2(R.xMax - 1.2f, R.yMax - 1.0f), 180f, "用具の小屋");
+            Put(root, "Fountain02_C3", new Vector2(R.xMin + 1.2f, R.yMax - 0.7f), 180f, "水飲み場");
+            Put(root, "Bars02_C3", new Vector2(R.xMax - 1.0f, R.yMin + 1.0f), 0f, "鉄棒");
+            foreach (float sx in new[] { -1f, 1f }) Put(root, "Goal02_C3", new Vector2(TrackCenter.x + sx * (TrackStraightHalf + TrackR0 - 0.45f), TrackCenter.y), sx < 0 ? -90f : 90f, "ゴール");
         }
 
         static Vector3 Abs3(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
@@ -497,10 +545,10 @@ namespace PixelCity.EditorTools
             var crx = Crossings.OrderBy(c => c.p.y).First(); var crN = ShapePoly.Left(crx.dir); if (crN.y < 0f) crN = -crN; var cr = crx.p + crN * 1.45f; // 北の歩道の上
             // 海沿い：遊歩道（x＋z＝−19.2）の上から、海岸に沿って南東へ（右が海）
             var seaCam = new Vector2(-13.84f, -5.36f); var seaFwd = new Vector2(Mathf.Sin(160f * Mathf.Deg2Rad), Mathf.Cos(160f * Mathf.Deg2Rad));
-            Add(new LookView { name = "C1T 運動場：人物を動かす画面（斜め上）", focus = rp + Vector3.up * 0.22f, yaw = 20f, pitch = 30f, distance = 1.6f, fov = 30f }, runner, PersonDof.弱い);
-            Add(new LookView { name = "C2T 運動場：走路の直線を真横から（内側の芝から、後ろに柵と校舎）", focus = rp + Vector3.up * 0.2f, yaw = 180f, pitch = 4f, distance = 2.2f, fov = 30f }, runner, PersonDof.弱い);
-            Add(new LookView { name = "C3T 運動場：スタートの線の前の3人", focus = sp + Vector3.up * 0.22f, yaw = 300f, pitch = 16f, distance = 2.0f, fov = 30f }, startRunner, PersonDof.弱い);
-            Add(new LookView { name = "F 学校の前（目の高さ）", focus = new Vector3(SchoolBuilding.center.x, 0.2f, SchoolBuilding.yMin), yaw = 0f, pitch = 4f, distance = 4.5f, fov = 50f }, null, PersonDof.弱い);
+            Add(new LookView { name = "C1T 運動場：人物を動かす画面（斜め上）", focus = rp + Vector3.up * 0.22f, yaw = 20f, pitch = 30f, distance = 1.6f, fov = 30f }, runner, PersonDof.なし);
+            Add(new LookView { name = "C2T 運動場：走路の直線を真横から（内側の芝から、後ろに柵と校舎）", focus = rp + Vector3.up * 0.2f, yaw = 180f, pitch = 4f, distance = 2.2f, fov = 30f }, runner, PersonDof.なし);
+            Add(new LookView { name = "C3T 運動場：スタートの線の前の3人", focus = sp + Vector3.up * 0.22f, yaw = 300f, pitch = 16f, distance = 2.0f, fov = 30f }, startRunner, PersonDof.なし);
+            Add(new LookView { name = "F 学校の前（目の高さ）", focus = School2 ? new Vector3(-10.5f, 0.3f, 27.6f) : new Vector3(SchoolBuilding.center.x, 0.2f, SchoolBuilding.yMin), yaw = 0f, pitch = 4f, distance = 4.5f, fov = 50f }, null, PersonDof.弱い);
             Add(new LookView { name = "F 橋の上（目の高さ、川の上流へ）", focus = new Vector3(cr.x, LeveeH + 0.47f - 0.279f, cr.y + 3.99f), yaw = 0f, pitch = 4f, distance = 4.0f, fov = 50f }, null, PersonDof.弱い);
             Add(new LookView { name = "F 丘の上（目の高さ、街を見下ろす）", focus = new Vector3(HillCenter.x, HillH + 0.4f - 1.113f, HillCenter.y - 0.6f - 7.922f), yaw = 180f, pitch = 8f, distance = 8f, fov = 50f }, null, PersonDof.今の標準);
             Add(new LookView { name = "F 海沿い（遊歩道の目の高さ、右が海）", focus = new Vector3(seaCam.x + seaFwd.x * 4f, 0.2f, seaCam.y + seaFwd.y * 4f), yaw = 160f, pitch = 3f, distance = 4.0f, fov = 50f }, null, PersonDof.弱い);

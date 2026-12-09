@@ -34,6 +34,7 @@ namespace PixelCity.LookTest
         public List<Item> items = new List<Item>();
         public Light[] lights = new Light[0];
         [Tooltip("光の輪と一緒に入切する形（玄関の壁の灯り）")] public Renderer[] fixtures = new Renderer[0];
+        [Tooltip("夜だけ表示する物（学校の昇降口と職員室の明かり。2026-12-09 塊F）。点く時刻は街灯と同じ")] public Renderer[] nightOnly = new Renderer[0];
         public float[] lightIntensity = new float[0];
         public bool on = true;
         [Header("動く車のライト")]
@@ -97,6 +98,7 @@ namespace PixelCity.LookTest
                 l.intensity = (i < lightIntensity.Length ? lightIntensity[i] : 0.5f) * Level;
             }
             foreach (var f in fixtures) if (f != null) f.enabled = on;
+            foreach (var f in nightOnly) if (f != null) f.enabled = Level > 0.001f;
             foreach (var it in items)
             {
                 var h = it.halo; if (h == null) continue;
