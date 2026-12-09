@@ -31,6 +31,25 @@ namespace PixelCity.Dev
             var go = new GameObject("GraphicsBench");
             DontDestroyOnLoad(go);
             go.AddComponent<GraphicsBench>();
+            // 2026-12-09 人物と車の直し 塊E：-benchHour 時刻（例 21）。静止の街は、その時刻の光（TownSun）を当てる。街の暮らしは、2日目のその時刻から始める
+            float hour = ArgFloat("-benchHour", -1f);
+            if (hour >= 0f) ApplyHour(hour);
+        }
+
+        /// <summary>静止の街：TownSun の時刻の光（太陽・環境光・街灯の灯具の発光・窓の明かり）を当てる。エディタの LightPresets.Apply と同じ値。街の暮らし：始める時刻を2日目のその時刻にする。</summary>
+        static void ApplyHour(float hour)
+        {
+            var driver = FindFirstObjectByType<PixelCity.Behavior.TownLifeDriver>();
+            if (driver != null) { driver.startHour = 24f + hour; return; }
+            var mark = FindFirstObjectByType<TownSunLight>(); if (mark == null) return;
+            var sun = mark.GetComponent<Light>(); var st = TownSun.Evaluate(hour); var s = st.setting;
+            sun.transform.rotation = Quaternion.Euler(s.sunEuler); sun.useColorTemperature = true; sun.colorTemperature = s.kelvin; sun.color = Color.white; sun.intensity = s.intensity; sun.shadowStrength = st.shadowStrength;
+            RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = s.sky; RenderSettings.ambientEquatorColor = s.equator; RenderSettings.ambientGroundColor = s.ground;
+            var mats = new HashSet<Material>(); if (mark.lampMaterial != null) mats.Add(mark.lampMaterial);
+            var ll = FindFirstObjectByType<PixelCity.LookTest.LampLights>(); if (ll != null && ll.lampMaterial != null) mats.Add(ll.lampMaterial);
+            foreach (var m in mats) m.SetColor("_EmissionColor", m.GetColor("_EmissionColor") * s.lamps);
+            var w = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(g => g.name == "窓の明かり");
+            if (w != null) TownSun.ApplyWindows(w, s.windows);
         }
 
         static readonly string[] Actions = { "L2静止", "L2回転", "L2からL1へズーム", "L1静止" };

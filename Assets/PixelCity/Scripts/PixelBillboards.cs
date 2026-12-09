@@ -38,7 +38,7 @@ namespace PixelCity
     /// 2. 影を落とさない物は、頂点が届きうる範囲（板の大きさ・ふくらみ・風の揺れの最大を足した箱）が画面の外なら、作らず描かない。
     /// 3. カメラ・位置・風の揺れが前のフレームと同じなら、作り直さない（風が止まっていて、カメラも動いていないとき）。
     /// 4. 頂点の位置の計算は、前の作り方（BuildFull）と同じ式を同じ順番で、Vector3 を使わずに1つずつ計算する（同じ値＝ビットまで同じになることを確かめた）。
-    ///    Burst でコンパイルする切り替え（UseBurst）もあるが、値が最下位の桁で少し違うので、標準では使わない。
+    ///    Burst でコンパイルする切り替え（UseBurst）。2026-12-09 から標準で ON（値がビットまで同じことを確かめた）。
     /// 前の作り方は BuildFull に残す（drawWithRenderer、エディタの BuildDefaultMesh、切り替えを OFF にしたとき）。
     /// </summary>
     [ExecuteAlways]
@@ -471,10 +471,12 @@ namespace PixelCity
         public static bool FastBuild = true, SkipOffscreen = true, SkipUnchanged = true;
 
         /// <summary>
-        /// 頂点の位置の計算を Burst でコンパイルする（標準は OFF）。速いが、ふくらませた頂点の約2.5%で、値が最下位の桁だけ前の作り方と違う
-        /// （2026-12-08 確認。Burst の FloatMode.Strict でも同じ）。見た目を変えない条件のため、標準では使わない（比べるために残す）。
+        /// 頂点の位置の計算を Burst でコンパイルする。
+        /// 2026-12-08 の確認では、ふくらませた頂点の約2.5%で値が最下位の桁だけ違ったので、標準では OFF にしていた。
+        /// 2026-12-09 人物と車の直し 塊E：同じ確かめをし直すと、違う頂点は 0（新しい標準の街の再生中・風の時刻を固定して 316,700 頂点、編集中 87,725 頂点。
+        /// Burst を同期でコンパイルして確かめた）、K1〜K6 と GraphicsLab の画面も全画素一致だったので、標準を ON にした（俯瞰 L1 の fps 37 → 48.5、エディタ）。
         /// </summary>
-        public static bool UseBurst = false;
+        public static bool UseBurst = true;
 
         /// <summary>この描き方で、頂点の位置を計算して送った回数・作り直しを省いた回数・画面の外で省いた回数（確認用。再生のたびに 0 から）。</summary>
         public static int StatBuilt, StatUnchanged, StatOffscreen;
