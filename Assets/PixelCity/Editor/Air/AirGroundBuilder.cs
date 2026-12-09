@@ -36,9 +36,27 @@ namespace PixelCity.EditorTools
             log.Add(BuildGround(root.transform, sw));
             log.Add(AirPropsBuild.BuildProps(root.transform, sw));
             log.Add(BuildTone(root.transform, sw));
+            log.Add(ApplyAllIn(sw));
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             log.Add("保存：" + ScenePath);
             return string.Join("\n", log);
+        }
+
+        /// <summary>塊E：再生を始めたときの状態を、全部入りの仮の組み合わせ（F1・P1・G2・S1・T2）にする。8キーで新しい標準（全部を切る）と切り替える。</summary>
+        public static string ApplyAllIn(AirSwitcher sw)
+        {
+            var l = AirSwitcher.AllIn; sw.SetAll(l[0], l[1], l[2], l[3], l[4]);
+            var cull = sw.GetComponent<AirPropsOverviewCull>(); if (cull == null) cull = sw.gameObject.AddComponent<AirPropsOverviewCull>(); cull.switcher = sw; cull.enabled = true; EditorUtility.SetDirty(cull); // ★減らした版：俯瞰では足元の小物を描かない
+            EditorUtility.SetDirty(sw); if (sw.fog != null) EditorUtility.SetDirty(sw.fog); if (sw.motes != null) EditorUtility.SetDirty(sw.motes); if (sw.tone != null) EditorUtility.SetDirty(sw.tone);
+            return $"再生を始めたときの状態：全部入り（かすみ F{l[0]}・粒 P{l[1]}・地面 G{l[2]}・足元の小物 S{l[3]}・色調整 T{l[4]}。俯瞰では足元の小物を描かない）";
+        }
+
+        [MenuItem("PixelCity/空気感と地面（2026-12-09）/再生を始めたときの状態を全部入りにする（塊E）")]
+        public static void MenuAllIn()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var sw = Object.FindFirstObjectByType<AirSwitcher>(); Debug.Log("[PixelCity] " + ApplyAllIn(sw));
+            EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
         }
 
         // ---------------- 塊B：地面の足し物 ----------------

@@ -28291,7 +28291,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f0ff2e891f1f6644dabba1eb1c84fae4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PixelCity.Air.AirTone
-  level: 0
+  level: 2
   midLift: 0.12
   saturation: 15
   splitShadows: {r: 0.42, g: 0.5, b: 0.62, a: 1}
@@ -32605,7 +32605,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &447217767
 Transform:
   m_ObjectHideFlags: 0
@@ -69934,7 +69934,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1379510429
 Transform:
   m_ObjectHideFlags: 0
@@ -96392,6 +96392,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1973959665}
   - component: {fileID: 1973959664}
+  - component: {fileID: 1973959666}
   m_Layer: 0
   m_Name: "\u7A7A\u6C17\u611F\u3068\u5730\u9762\u306E\u5019\u88DC\uFF082026-12-09\uFF09"
   m_TagString: Untagged
@@ -96421,8 +96422,8 @@ MonoBehaviour:
   props:
   - {fileID: 1379510428}
   - {fileID: 1383440092}
-  groundLevel: 0
-  propLevel: 0
+  groundLevel: 2
+  propLevel: 1
   showLabel: 1
 --- !u!4 &1973959665
 Transform:
@@ -96447,6 +96448,20 @@ Transform:
   - {fileID: 348193468}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1973959666
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1973959663}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db530cc7597e9924a8fc8a8e14737d72, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.Air.AirPropsOverviewCull
+  switcher: {fileID: 1973959664}
+  overviewDistance: 30
 --- !u!1 &1976418800
 GameObject:
   m_ObjectHideFlags: 0

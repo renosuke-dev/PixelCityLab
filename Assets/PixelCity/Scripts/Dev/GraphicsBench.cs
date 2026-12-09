@@ -42,6 +42,7 @@ namespace PixelCity.Dev
             var driver = FindFirstObjectByType<PixelCity.Behavior.TownLifeDriver>();
             if (driver != null) { driver.startHour = 24f + hour; return; }
             var mark = FindFirstObjectByType<TownSunLight>(); if (mark == null) return;
+            TownClock.ShotHour = hour; // 2026-12-09 空気感 塊E：時刻で値を変える物（色調整・空中の粒・かすみの色・学校の時計）にも、その時刻を渡す
             var sun = mark.GetComponent<Light>(); var st = TownSun.Evaluate(hour); var s = st.setting;
             sun.transform.rotation = Quaternion.Euler(s.sunEuler); sun.useColorTemperature = true; sun.colorTemperature = s.kelvin; sun.color = Color.white; sun.intensity = s.intensity; sun.shadowStrength = st.shadowStrength;
             RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = s.sky; RenderSettings.ambientEquatorColor = s.equator; RenderSettings.ambientGroundColor = s.ground;
