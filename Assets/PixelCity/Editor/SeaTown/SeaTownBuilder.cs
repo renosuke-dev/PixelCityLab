@@ -183,6 +183,8 @@ namespace PixelCity.EditorTools
                 roads.Add((poly.p, poly.s, B.cut0[k], B.cut1[k], r.HalfLane + r.Side(true), r.HalfLane + r.Side(false), box));
             }
         }
+        /// <summary>点検のための準備（海抜の関数と道の帯）。</summary>
+        public static void PrepareForChecks(SeaElevation e, TownShapeBuilder.Built B) { E = e; PrepareRoads(B); }
         public static float RoadDistPublic(float x, float z) => RoadDist(x, z);
         /// <summary>道の帯の外の端からの距離（帯の中は 0。近くに道がなければ 99）。</summary>
         static float RoadDist(float x, float z)

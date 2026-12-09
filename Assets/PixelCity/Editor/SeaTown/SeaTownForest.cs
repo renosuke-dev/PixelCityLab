@@ -26,6 +26,9 @@ namespace PixelCity.EditorTools
         public static readonly List<Vector2> PathPts = new List<Vector2> { new Vector2(8, 57.5f), new Vector2(6.5f, 65), new Vector2(12, 72), new Vector2(6, 80), new Vector2(10, 88), new Vector2(3.5f, 96), new Vector2(0.5f, 104), new Vector2(-3, 111.5f) };
         const float Dot = 1f / 128f;
 
+        public const string TreesCsv = "Assets/PixelCity/Settings/SeaTown_Trees.csv";
+        /// <summary>点検用：作った時の木と小物の根元の位置（SeaTown_Trees.csv）。</summary>
+        public static List<(Vector3 p, string kind)> RecomputePlacedForChecks(SeaElevation e) { var l = new List<(Vector3, string)>(); if (!System.IO.File.Exists(TreesCsv)) return l; foreach (var line in System.IO.File.ReadAllLines(TreesCsv).Skip(1)) { var c = line.Split(','); l.Add((new Vector3(float.Parse(c[0]), float.Parse(c[1]), float.Parse(c[2])), c[3])); } return l; }
         public static float PathDistPublic(float x, float z) => PathDist(new Vector2(x, z));
         static float PathDist(Vector2 q)
         {
@@ -97,6 +100,8 @@ namespace PixelCity.EditorTools
             log.Add($"近い斜面の木（Prefab。風で揺れる）{near}、遠くの木の形 {farN}（区画のメッシュ {meshes}、三角形 {farTris}）、森の縁の低い木 {shrubs}");
             log.Add(Props(root.transform, folder, rng));
             log.Add(PathAndLookout(root.transform, folder, scene));
+            // 点検のため、木の根元の位置の一覧を書き出す（遠くの木の形はメッシュにまとめるため）
+            System.IO.File.WriteAllLines(TreesCsv, new[] { "x,y,z,kind" }.Concat(Placed.Select(p => $"{p.p.x:F3},{p.p.y:F3},{p.p.z:F3},{p.kind}")), new System.Text.UTF8Encoding(false)); AssetDatabase.ImportAsset(TreesCsv);
             return string.Join("、", log);
         }
 

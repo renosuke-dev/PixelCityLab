@@ -200,7 +200,7 @@ namespace PixelCity.Behavior
             double bar = Smooth(MouthS - 10, MouthS - 6, s) * (1 - Smooth(MouthS - 1.5, MouthS + 1, s)); double u = d / half - 0.45;
             if (bar > 0 && Math.Abs(u) < 0.32) bed = Math.Max(bed, water - 0.35 + 0.5 * bar * (1 - (u / 0.32) * (u / 0.32)));
             if (ad <= half) return bed;
-            if (ad <= half + bankW) return Lerp(water - 0.1, bankTop, Smooth(half, half + bankW, ad));
+            if (ad <= half + bankW) { double tb = (ad - half) / bankW; return Lerp(water - 0.1, bankTop, 1 - (1 - tb) * (1 - tb)); } // 水ぎわで、すぐ水面より上へ（水があふれない）
             return Lerp(bankTop, land, Smooth(half + bankW, half + bankW + valleyW, ad));
         }
 
