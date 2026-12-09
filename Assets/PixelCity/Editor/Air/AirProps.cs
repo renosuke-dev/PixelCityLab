@@ -40,12 +40,55 @@ namespace PixelCity.EditorTools
             Face(b, ts, c + new Vector3(-hx, s.y, -hz), Vector3.right * s.x, Vector3.forward * s.z, top, Vector3.up);
         }
 
-        /// <summary>両面の立てた板（切り抜きの絵。中心の下 c、幅 w・高さ h（ドット）、向き right）。</summary>
+        /// <summary>切り抜きの板と、絵で輪郭を描いた丸い面を入れる、縁の線を付けないメッシュ（Build の間だけ）。
+        /// 切り抜きの板の外枠に縁の線を付けると、絵のまわりに黒い四角の枠が出るため（2026-12-09 の近くの画像で確認）。</summary>
+        static PixelMeshBuilder _noEdge;
+
+        /// <summary>両面の立てた板（切り抜きの絵。中心の下 c、幅 w・高さ h（ドット）、向き right）。縁の線を付けないメッシュに入れる。</summary>
         static void Card(PixelMeshBuilder b, int sub, Vector3 c, Vector3 right, float w, float h, Rr r)
         {
+            if (_noEdge != null) b = _noEdge;
             c *= Dot; var rr = right.normalized * (w * Dot); var up = Vector3.up * (h * Dot); var n = Vector3.Cross(up, rr).normalized;
             Face(b, sub, c - rr * 0.5f, rr, up, r, -n);
             Face(b, sub, c + rr * 0.5f, -rr, up, new Rr { u0 = r.u1, u1 = r.u0, v0 = r.v0, v1 = r.v1 }, n);
+        }
+
+        /// <summary>まわりの筒・円すい（中心の下 c、下の半径 r0・上の半径 r1、高さ h、角 n。ドット）。絵は前から投影する：
+        /// 絵の横の位置 u ＝ cu ＋ x／texW（x は中心からの横のずれ）、縦は v0〜v1。後ろの半周は前の絵の鏡。</summary>
+        static void Round(PixelMeshBuilder b, int sub, Vector3 c, float r0, float r1, float h, int n, float cu, float texW, float v0, float v1)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;
+                Vector3 P(float a, float r, float y) => (c + new Vector3(Mathf.Sin(a) * r, y, -Mathf.Cos(a) * r)) * Dot;
+                float U(float a, float r) => cu + Mathf.Sin(a) * r / texW;
+                var nn = new Vector3(Mathf.Sin((a0 + a1) * 0.5f), (r0 - r1) / Mathf.Max(h, 0.01f), -Mathf.Cos((a0 + a1) * 0.5f)).normalized;
+                b.AddQuad(sub, P(a0, r0, 0), P(a0, r1, h), P(a1, r1, h), P(a1, r0, 0),
+                    new Vector2(U(a0, r0), v0), new Vector2(U(a0, r1), v1), new Vector2(U(a1, r1), v1), new Vector2(U(a1, r0), v0), nn);
+            }
+        }
+
+        /// <summary>絵の長方形（ドット。y は上から）の中で、いちばん暗い不透明な画素の中心の uv（筒のふたの色に使う）。</summary>
+        static Vector2 Darkest(Texture2D t, int x0, int y0, int x1, int y1)
+        {
+            var px = PixelCity.EditorTools.LookTestP4Builder.ReadPixels(t); int best = -1; float bl = 9f; Vector2 uv = new Vector2(0.5f, 0.5f);
+            for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++)
+            {
+                int i = (t.height - 1 - y) * t.width + x; if (i < 0 || i >= px.Length || px[i].a < 128) continue;
+                float l = (px[i].r * 0.3f + px[i].g * 0.59f + px[i].b * 0.11f) / 255f; if (l < bl) { bl = l; best = i; uv = new Vector2((x + 0.5f) / t.width, 1f - (y + 0.5f) / t.height); }
+            }
+            return uv;
+        }
+
+        /// <summary>上向きの丸いふた（中心 c、半径 r、角 n。ドット）。絵の1点（uv）の色で塗る。</summary>
+        static void Disc(PixelMeshBuilder b, int sub, Vector3 c, float r, int n, Vector2 uv)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;
+                var p0 = (c + new Vector3(Mathf.Sin(a0) * r, 0, -Mathf.Cos(a0) * r)) * Dot; var p1 = (c + new Vector3(Mathf.Sin(a1) * r, 0, -Mathf.Cos(a1) * r)) * Dot;
+                b.AddTriangle(sub, c * Dot, p1, p0, uv, uv, uv, Vector3.up);
+            }
         }
 
         public static readonly Spec[] Specs =
@@ -71,24 +114,19 @@ namespace PixelCity.EditorTools
                 var potR = R(t, 2, t.height - pot, t.width - 2, t.height); var potSide = R(t, t.width - 14, t.height - pot, t.width - 2, t.height); var leaf = R(t, 8, 4, 20, 10);
                 BoxArt(b, 0, new Vector3(0, 0, 0), new Vector3(t.width - 4, pot, 12), potR, potSide, leaf);
                 var flower = R(t, 0, 0, t.width, t.height - pot + 2);
-                foreach (float z in new[] { -3f, 3f }) Card(b, 0, new Vector3(0, pot - 2, z), Vector3.right, t.width, t.height - pot + 2, flower);
-                return "鉢の箱＋花の板2枚";
+                // 花の板は1枚（2枚を前後に並べると、すき間から後ろの花が二重に見えるため）
+                Card(b, 0, new Vector3(0, pot - 2, 0), Vector3.right, t.width, t.height - pot + 2, flower);
+                return "鉢の箱＋花の板1枚";
             } },
             new Spec { name = "Prop_UmbrellaStand_Air", label = "傘立て", tex = new[] { "prop_umbrella_air" }, size = new Vector3(16, 32, 16), build = (s, b) =>
             {
-                var t = Tex(s.tex[0]); float can = 17f; int n = 8; float r = 6f;
-                var canR = R(t, 3, t.height - can, t.width - 3, t.height);
-                for (int i = 0; i < n; i++)
-                {
-                    float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;
-                    var p0 = new Vector3(Mathf.Sin(a0) * r, 0, -Mathf.Cos(a0) * r) * Dot; var p1 = new Vector3(Mathf.Sin(a1) * r, 0, -Mathf.Cos(a1) * r) * Dot;
-                    float uA = Mathf.Lerp(canR.u0, canR.u1, (i % (n / 2)) / (n / 2f)), uB = Mathf.Lerp(canR.u0, canR.u1, (i % (n / 2) + 1) / (n / 2f));
-                    var nn = ((p0 + p1) * 0.5f).normalized;
-                    b.AddQuad(0, p0, p0 + Vector3.up * can * Dot, p1 + Vector3.up * can * Dot, p1, new Vector2(uA, canR.v0), new Vector2(uA, canR.v1), new Vector2(uB, canR.v1), new Vector2(uB, canR.v0), nn);
-                }
+                // 筒は12角（8角だと角に縁の線が付き、かごのように見えた）。絵は前から投影。上に暗いふた（中が地面に抜けないように）
+                var t = Tex(s.tex[0]); float can = 17f; float r = 6f;
+                Round(b, 0, Vector3.zero, r, r, can, 12, 0.5f, t.width, 0f, can / t.height);
+                Disc(b, 0, new Vector3(0, can - 1f, 0), r - 0.5f, 12, Darkest(t, 2, (int)(t.height - can), t.width - 2, (int)(t.height - can) + 4));
                 var umb = R(t, 0, 0, t.width, t.height - can + 3);
-                Card(b, 0, new Vector3(0, can - 3, 0), Vector3.right, t.width, t.height - can + 3, umb); Card(b, 0, new Vector3(0, can - 3, 0), Vector3.forward, t.width, t.height - can + 3, umb);
-                return "8角の筒＋傘の板（十字）";
+                Card(b, 0, new Vector3(0, can - 3, 0), Vector3.right, t.width, t.height - can + 3, umb); // 傘の板は1枚（十字だと斜めから二重に見えるため）
+                return "12角の筒＋傘の板1枚";
             } },
             new Spec { name = "Prop_Boxes_Air", label = "配達の箱", tex = new[] { "prop_boxes_air" }, size = new Vector3(32, 28, 14), build = (s, b) =>
             {
@@ -110,10 +148,15 @@ namespace PixelCity.EditorTools
             } },
             new Spec { name = "Prop_WateringCan_Air", label = "じょうろとバケツ", tex = new[] { "prop_wateringcan_air" }, size = new Vector3(32, 20, 12), build = (s, b) =>
             {
-                var t = Tex(s.tex[0]); var all = R(t, 0, 0, t.width, t.height);
-                Card(b, 0, new Vector3(0, 0, -2), Vector3.right, t.width, t.height, all); Card(b, 0, new Vector3(0, 0, 3), Vector3.right, t.width, t.height, all);
-                Card(b, 0, new Vector3(t.width * 0.28f, 0, 0), Vector3.forward, 10, t.height, R(t, t.width * 0.56f, 0, t.width * 0.56f + 10, t.height));
-                return "切り抜きの板3枚（前後と横）";
+                // じょうろは切り抜きの板1枚（絵の左 21ドット）。バケツは12角の筒（絵の右 11ドット、高さ 16）を前から投影し、取っ手は板、中は暗いふた。
+                // 前の作り（板3枚を前後と横に）は、すき間から後ろの板が二重に見えた
+                var t = Tex(s.tex[0]); float W = t.width, H = t.height; float bx0 = 21f, bx1 = W, bucketH = 16f; float bc = (bx0 + bx1) * 0.5f, br = (bx1 - bx0) * 0.5f;
+                Card(b, 0, new Vector3((bx0 * 0.5f) - W * 0.5f - 1f, 0, -1f), Vector3.right, bx0, H, R(t, 0, 0, bx0, H));
+                var bcen = new Vector3(bc - W * 0.5f, 0, 1f);
+                Round(b, 0, bcen, br, br, bucketH, 12, bc / W, W, 0f, bucketH / H);
+                Disc(b, 0, bcen + new Vector3(0, bucketH - 1f, 0), br - 0.5f, 12, Darkest(t, (int)bx0, (int)(H - bucketH), (int)bx1, (int)(H - bucketH) + 3));
+                Card(b, 0, bcen + new Vector3(0, bucketH, 0), Vector3.right, bx1 - bx0, H - bucketH, R(t, bx0, 0, bx1, H - bucketH));
+                return "じょうろの板＋バケツの12角の筒（取っ手の板）";
             } },
             new Spec { name = "Prop_Laundry_Air", label = "物干しスタンド", tex = new[] { "prop_laundry_air" }, size = new Vector3(48, 40, 16), build = (s, b) =>
             {
@@ -174,19 +217,13 @@ namespace PixelCity.EditorTools
             } },
             new Spec { name = "Prop_Cone_Air", label = "三角コーン", tex = new[] { "prop_cone_air" }, size = new Vector3(16, 24, 16), build = (s, b) =>
             {
-                var t = Tex(s.tex[0]); float baseH = 3f, H = t.height; int n = 8;
+                var t = Tex(s.tex[0]); float baseH = 3f, H = t.height;
                 BoxArt(b, 0, Vector3.zero, new Vector3(t.width, baseH, t.width), R(t, 0, H - baseH, t.width, H), R(t, 0, H - baseH, t.width, H), R(t, 1, H - baseH, t.width - 1, H - baseH + 1));
-                float r0 = t.width * 0.32f, r1 = 1.2f;
-                for (int i = 0; i < n; i++)
-                {
-                    float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n;
-                    var b0 = new Vector3(Mathf.Sin(a0) * r0, baseH, -Mathf.Cos(a0) * r0) * Dot; var b1 = new Vector3(Mathf.Sin(a1) * r0, baseH, -Mathf.Cos(a1) * r0) * Dot;
-                    var t0 = new Vector3(Mathf.Sin(a0) * r1, H, -Mathf.Cos(a0) * r1) * Dot; var t1 = new Vector3(Mathf.Sin(a1) * r1, H, -Mathf.Cos(a1) * r1) * Dot;
-                    float uA = 0.5f + Mathf.Sin(a0) * 0.3f, uB = 0.5f + Mathf.Sin(a1) * 0.3f; float vb = baseH / H, vt = 1f;
-                    var nn = ((b0 + b1) * 0.5f - new Vector3(0, b0.y, 0)).normalized + Vector3.up * 0.3f;
-                    b.AddQuad(0, b0, t0, t1, b1, new Vector2(uA, vb), new Vector2(uA, vt), new Vector2(uB, vt), new Vector2(uB, vb), nn.normalized);
-                }
-                return "台の箱＋8角の円すい（絵を前から貼る）";
+                // 円すいは12角（8角だと角に縁の線が付き、かごのように見えた）。絵は前から投影（高さごとに絵の幅に合わせる。前の作りは、
+                // 上の細い所でも絵の広い幅を貼ったので、透明な所が多く、縁の線だけが見えた）。絵の円すいの幅：下（行 19）半幅 6、上（行 0）半幅 1
+                float r0 = 6f, r1 = 0.9f;
+                Round(b, 0, new Vector3(0, baseH, 0), r0, r1, H - baseH, 12, 0.5f, t.width, baseH / H, 1f);
+                return "台の箱＋12角の円すい（絵を前から投影）";
             } },
         };
 
@@ -195,13 +232,35 @@ namespace PixelCity.EditorTools
         {
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, "AirGround");
             var b = new PixelMeshBuilder(s.tex.Length);
-            string how = s.build(s, b);
+            _noEdge = new PixelMeshBuilder(s.tex.Length);
+            string how; PixelMeshBuilder cards;
+            try { how = s.build(s, b); } finally { cards = _noEdge; _noEdge = null; }
             var mats = s.tex.Select(Mat).ToArray();
             var mesh = PixelAssetUtil.SaveMesh(b, $"{Folder}/{s.name}_Mesh.asset");
-            PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{s.name}.prefab", mesh, mats);
+            string prefabPath = $"{PixelAssetUtil.PrefabFolder}/{s.name}.prefab";
+            PixelAssetUtil.SavePrefab(prefabPath, mesh, mats);
             AssetDatabase.SaveAssets();
             string e = CornerC3.Edges(s.name);
-            return $"{s.label}（{s.name}）：{how}、三角形 {mesh.triangles.Length / 3}、{e}";
+            // 縁の線を付けない部分（切り抜きの板）を、子「切り抜きの板」に
+            var tmp = new Mesh(); cards.WriteTo(tmp); int cardTris = tmp.triangles.Length / 3; UnityEngine.Object.DestroyImmediate(tmp);
+            string cardPath = $"{Folder}/{s.name}_Cards.asset";
+            var root = PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                var old = root.transform.Find("切り抜きの板"); if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+                if (cardTris > 0)
+                {
+                    var cm = PixelAssetUtil.SaveMesh(cards, cardPath);
+                    var child = new GameObject("切り抜きの板"); child.transform.SetParent(root.transform, false);
+                    child.AddComponent<MeshFilter>().sharedMesh = cm;
+                    var mr = child.AddComponent<MeshRenderer>(); mr.sharedMaterials = mats; // 影は落とす（C-2 の 7）
+                }
+                else if (AssetDatabase.LoadAssetAtPath<Mesh>(cardPath) != null) AssetDatabase.DeleteAsset(cardPath);
+                PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+            AssetDatabase.SaveAssets();
+            return $"{s.label}（{s.name}）：{how}、三角形 {mesh.triangles.Length / 3 + cardTris}（うち縁の線を付けない切り抜きの板 {cardTris}）、{e}";
         }
 
         [MenuItem("PixelCity/空気感と地面（2026-12-09）/足元の小物の Prefab を作る（塊C）")]

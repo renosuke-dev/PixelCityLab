@@ -77,19 +77,21 @@ namespace PixelCity.EditorTools
             return $"足元の小物：{note}／{v}";
         }
 
-        /// <summary>置いた後の点検（S2 の全部）：小物の形の外枠が、ほかの物（建物の本体を除く設備・生け垣など）や小物どうしと重ならない、扉の前でない、外の縁から 0.3 が車道・縁石・塗装でない。CSV に書く（テストが読む）。</summary>
+        /// <summary>置いた後の点検（S2 の全部）：小物の向きの箱が、ほかの物の形（建物の本体を除く設備・柵・生け垣など。一時的な当たり判定）や小物どうしの向きの箱と重ならない、扉の前でない、外の縁から 0.3 が車道・縁石・塗装でない。CSV に書く（テストが読む）。</summary>
         public static string Verify(AirGroundDecor.ClassMap m, Transform airRoot, GameObject s2, List<AirPropsPlace.Placed> list)
         {
             var props = s2.GetComponentsInChildren<Transform>().Where(t => t.parent == s2.transform).ToList();
-            var obstacles = AirPropsPlace.Obstacles(airRoot);
+            using var obstacles = new AirPropsPlace.ObstacleSet(airRoot);
             var sb = new StringBuilder(); sb.AppendLine("kind,building,side,x,z,obstacle,door,walkway,overlapProps");
             int ob = 0, dr = 0, wk = 0, ov = 0;
             for (int i = 0; i < props.Count && i < list.Count; i++)
             {
                 var p = list[i]; var t = props[i];
-                var bb = t.GetComponentsInChildren<Renderer>().Where(r => r.gameObject.name != "縁の線").Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
-                bool o = obstacles.Any(b => b.Intersects(bb));
-                bool ovp = false; for (int j = 0; j < props.Count && j < list.Count; j++) if (j != i) { var b2 = props[j].GetComponentsInChildren<Renderer>().Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; }); var sh = new Bounds(bb.center, bb.size - Vector3.one * 0.01f); if (sh.Intersects(b2)) ovp = true; }
+                // 小物どうし：置いた物の向きの長方形（形から測る。縁の線・切り抜きの板を含む）が重ならない
+                Vector2 C(Transform x) => new Vector2(x.position.x, x.position.z); Vector2 A(Transform x) => new Vector2(x.right.x, x.right.z).normalized;
+                Vector2 Hf(int k) { var e = AirPropsPlace.HalfExtents(list[k].prefab); return new Vector2(e.x, e.z) - Vector2.one * 0.002f; }
+                bool o = obstacles.Hits(C(t), A(t), Hf(i), p.pos.y, AirPropsPlace.HalfExtents(p.prefab).y, 0f, out _); // ほかの物：その形（一時的な当たり判定）と、小物の向きの箱
+                bool ovp = false; for (int j = 0; j < props.Count && j < list.Count; j++) if (j != i && AirPropsPlace.ObbOverlap(C(t), A(t), Hf(i), C(props[j]), A(props[j]), Hf(j), 0f)) ovp = true;
                 bool d = p.doorDist < 0.45f;
                 // 外の縁から 0.3（小物の前の向き＝外）
                 var fwd = t.rotation * Vector3.back; var outer = p.pos + fwd * (p.size.y * 0.5f); bool w = false;
