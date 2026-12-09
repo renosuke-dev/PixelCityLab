@@ -28,12 +28,34 @@ namespace PixelCity.EditorTools
     public static class VehicleShell2
     {
         public enum Outline { Spline, Simplify }
+        /// <summary>2026-12-09 車の窓とミラー 塊A：前後の窓に貼る図（Auto＝窓の傾きが 45°以上なら前・後ろの図、それより寝ていれば上の図）。</summary>
+        public enum WindowImage { Auto, FrontBack, Top }
         public sealed class Opt
         {
             public Outline outline = Outline.Simplify;
             public bool smoothNormals;
             public float crease = 28f;
             public int step = 2, levels = 6, topSeg = 6;
+            public string label = "";
+            // ---- 2026-12-09 車の窓とミラー 塊A ----
+            /// <summary>窓の直し：横の面の傾きを maxIncline 度までにし（屋根の縁で横の図が引き伸ばされない）、屋根の帯（前の窓・屋根・後ろの窓）に貼る図を、面の向きではなく場所で決める。</summary>
+            public bool cabin;
+            public float maxIncline = 22f;
+            public WindowImage window = WindowImage.Auto;
+            /// <summary>屋根の上の設備（バスの冷房の箱）を、屋根の高さから外し、別の箱として置く。</summary>
+            public bool roofBox;
+            /// <summary>ドアミラー（別の部品。子 "ドアミラー"）。null なら付けない（子があれば消す）。</summary>
+            public MirrorSpec mirror;
+        }
+
+        /// <summary>
+        /// ドアミラーの形（ドット。1マス256ドット）。位置は絵から求める（前後：上の図でミラーが車体の外へ出ている列、高さ：前の図でミラーが車体の外へ出ている行の中ほど）。
+        /// h・w・d：鏡の箱の高さ・外への幅・前後の奥行き、arm：車体から箱までの腕の長さ、armH：腕の太さ、hang：腕を箱の上から出す（バス）。
+        /// </summary>
+        public sealed class MirrorSpec
+        {
+            public float h = 9f, w = 12f, d = 6f, arm = 3f, armH = 3f;
+            public bool hang;
             public string label = "";
         }
         public static Opt A => new Opt { outline = Outline.Spline, smoothNormals = true, crease = 40f, label = "A 曲線で決め直す" };
@@ -178,6 +200,29 @@ namespace PixelCity.EditorTools
             float sillDots = side.h - 1 - sillRow;
             // 屋根の高さ（ドット、下から）：絵の輪郭（imgTop）と、なめらかにした形（geomTop）
             var imgTop = new float[side.w]; for (int x = 0; x < side.w; x++) imgTop[x] = topRow[x] >= 0 ? side.h - topRow[x] : float.NaN;
+            // 2026-12-09 車の窓とミラー 塊A：屋根の上の設備（バスの冷房の箱）。屋根の高さ（車体の列の高さの中央値）より 3ドット以上高い、ひと続きの列を設備とし、
+            // 車体の屋根の高さからは外す（前回は、設備の高さを屋根として拾い、屋根のまん中が大きく盛り上がっていた）。設備は別の箱として置く
+            var equip = new List<(int a, int b)>(); float plateau = float.NaN;
+            var imgTopEq = imgTop;
+            if (o.roofBox)
+            {
+                var hs = new List<float>(); for (int x = bx0; x <= bx1; x++) if (!float.IsNaN(imgTop[x])) hs.Add(imgTop[x]);
+                hs.Sort(); plateau = hs[hs.Count / 2];
+                imgTop = (float[])imgTop.Clone();
+                for (int x = bx0; x <= bx1;)
+                {
+                    if (!float.IsNaN(imgTop[x]) && imgTop[x] > plateau + 3f)
+                    {
+                        int a = x; while (a - 1 >= bx0 && !float.IsNaN(imgTop[a - 1]) && imgTop[a - 1] > plateau + 1f) a--;
+                        while (x <= bx1 && !float.IsNaN(imgTop[x]) && imgTop[x] > plateau + 1f) x++;
+                        if (x - a >= 8) { equip.Add((a, x - 1)); for (int k = a; k < x; k++) imgTop[k] = plateau; }
+                    }
+                    else x++;
+                }
+                // 6列までのすき間（設備の輪郭のくぼみ）でつながる物は、1つの設備にまとめる
+                for (int i = equip.Count - 1; i > 0; i--)
+                    if (equip[i].a - equip[i - 1].b <= 7) { equip[i - 1] = (equip[i - 1].a, equip[i].b); equip.RemoveAt(i); }
+            }
             var geomTop = Smooth(o, imgTop, bx0, bx1);
             // 下の端：敷居の高さとタイヤの切り欠き（計算）、前後の端はバンパーの下（なめらかに）
             var imgBot = new float[side.w]; for (int x = 0; x < side.w; x++) imgBot[x] = botRow[x] >= 0 && botRow[x] < side.h - 2 ? side.h - 1 - botRow[x] : sillDots;
@@ -238,6 +283,80 @@ namespace PixelCity.EditorTools
             // 前回は「上の図の幅×前の図の絞り」で、トラックの荷台に運転席の絞りが掛かり、荷台の側面が波打っていた
             float HalfW(float xImg, float yDots) => Mathf.Min(Mathf.Max(1f, hwS(xImg)), maxHw * Mathf.Min(taperF(yDots), taperB(yDots)));
 
+            // ---- 2026-12-09 車の窓とミラー 塊A：前の窓と後ろの窓の範囲（横の図の、なめらかにした屋根の線から） ----
+            // 前の窓：前から見て、屋根の線が「いちばん高い所の 75%」に届き、傾きがゆるくなる所（屋根の始まり xWt）と、そこから前へ、傾きが 0.25 より急な間（xWb まで）。
+            // 後ろの窓：後ろから同じように（xRt・xRb）。傾き（水平からの角度）が 45°以上なら前・後ろの図、寝ていれば上の図を貼る（Auto）。
+            float xWb = bx0, xWt = bx0, xRt = bx1, xRb = bx1, angF = 90f, angB = 90f; bool frontWin = true, backWin = true;
+            if (o.cabin)
+            {
+                float maxTop = 0f; for (int x = bx0; x <= bx1; x++) maxTop = Mathf.Max(maxTop, geomTop(x));
+                float Slope(float x) => (geomTop(Mathf.Min(bx1, x + 2f)) - geomTop(Mathf.Max(bx0, x - 2f))) / Mathf.Max(1f, Mathf.Min(bx1, x + 2f) - Mathf.Max(bx0, x - 2f));
+                int xt = bx0; while (xt < bx1 && !(geomTop(xt) >= 0.75f * maxTop && Slope(xt) < 0.25f)) xt++;
+                int xb = xt; while (xb > bx0 && Slope(xb - 1) >= 0.25f) xb--;
+                int rt = bx1; while (rt > bx0 && !(geomTop(rt) >= 0.75f * maxTop && Slope(rt) > -0.25f)) rt--;
+                int rb = rt; while (rb < bx1 && Slope(rb + 1) <= -0.25f) rb++;
+                xWb = xb; xWt = xt; xRt = rt; xRb = rb;
+                angF = Mathf.Atan2(geomTop(xWt) - geomTop(xWb), Mathf.Max(0.5f, xWt - xWb)) * Mathf.Rad2Deg;
+                angB = Mathf.Atan2(geomTop(xRt) - geomTop(xRb), Mathf.Max(0.5f, xRb - xRt)) * Mathf.Rad2Deg;
+                frontWin = o.window == WindowImage.FrontBack || (o.window == WindowImage.Auto && angF >= 45f);
+                backWin = o.window == WindowImage.FrontBack || (o.window == WindowImage.Auto && angB >= 45f);
+            }
+            // 前の図・後ろの図の行ごとの車体の幅の半分（ミラーの行は車体の幅にそろえる）。前の窓・後ろの窓を前・後ろの図で貼るとき、帯の端を絵の輪郭に合わせるため
+            float[] RowHalf(View v, float body)
+            {
+                var hh = new float[v.h];
+                for (int y = 0; y < v.h; y++) { int xa = -1, xb2 = -1; for (int x = 0; x < v.w; x++) if (v.On(x, y)) { if (xa < 0) xa = x; xb2 = x; } hh[y] = xa < 0 ? 0f : Mathf.Min(xb2 - xa + 1, body) * 0.5f; }
+                // 行ごとの幅は、絵の輪郭の階段そのもの。前後 4行の平均にして、柱の線をなめらかにする（そのままでは、柱がジグザグに写った）
+                var sm = new float[v.h];
+                for (int y = 0; y < v.h; y++) { if (hh[y] <= 0f) continue; float s = 0f; int n = 0; for (int k = -4; k <= 4; k++) { int yy = y + k; if (yy >= 0 && yy < v.h && hh[yy] > 0f) { s += hh[yy]; n++; } } sm[y] = s / n; }
+                return sm;
+            }
+            var frRowHalf = RowHalf(front, fr.fhalf * 2f); var bkRowHalf = RowHalf(back, bk.fhalf * 2f);
+            float tanI = Mathf.Tan(o.maxIncline * Mathf.Deg2Rad);
+            // ガラスの画素（色の付いていない元の絵で調べる。色違いの乗用車も同じ形）：青みがあり（青 > 赤＋10、青 ≥ 緑−6）、暗い縁の線ではない
+            string basePre = $"{VehicleShell.TexFolder}/{kind}_c2";
+            var topCol = LoadColors(basePre + "_top.png", out int tcw, out int tch);
+            bool Glass(Color32 c) => c.a > 128 && c.b > c.r + 10 && c.b >= c.g - 6 && 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b > 45f;
+            // （試して取りやめた案：横の図の、前の窓・後ろの窓の範囲で、角から柱の色の行までを柱の色で埋める。列ごとに柱の色が違い、縦の筋になった）
+            // 前の図・後ろの図のガラスの上の端の高さ（ドット、下から）：前の窓を前の図で貼るのは、帯の高さがここまでの所だけ（屋根の縁の暗い線を、屋根の帯に引き伸ばさない）
+            float GlassTop(string file)
+            {
+                var col = LoadColors(file, out int w, out int h);
+                for (int y = 0; y < h; y++) { int n = 0, m = 0; for (int x = Mathf.RoundToInt(w * 0.2f); x < Mathf.RoundToInt(w * 0.8f); x++) { m++; if (Glass(col[y * w + x])) n++; } if (n >= m * 0.3f) return h - y; }
+                return h;
+            }
+            float glassTopF = o.cabin ? GlassTop(basePre + "_front.png") : 0f, glassTopB = o.cabin ? GlassTop(basePre + "_back.png") : 0f;
+            // 上の図：屋根の列で、横の窓のガラスの帯の内側の端（屋根の縁の絵）の、中心からの距離（上の図の画素）
+            float roofDrawnHalf = float.NaN;
+            if (o.cabin && tcw == top.w)
+            {
+                var halves = new List<float>();
+                for (float xs = xWt + 4; xs <= xRt - 4; xs += 1f)
+                {
+                    int c = TopCol(xs); float cen = tc[c] - 0.5f;
+                    foreach (int dir in new[] { 1, -1 })
+                    {
+                        int y = dir > 0 ? 0 : tch - 1; while (y >= 0 && y < tch && topCol[y * tcw + c].a < 128) y += dir;
+                        int steps = 0; while (y >= 0 && y < tch && !Glass(topCol[y * tcw + c]) && steps < 6) { y += dir; steps++; }
+                        if (steps >= 6) continue;
+                        int gl = 0; while (y >= 0 && y < tch && Glass(topCol[y * tcw + c])) { y += dir; gl++; }
+                        if (gl < 2) continue;
+                        halves.Add(Mathf.Abs(y - cen));
+                    }
+                }
+                halves.Sort(); if (halves.Count > 4) roofDrawnHalf = halves[halves.Count / 2];
+            }
+            // 上の図を屋根の帯に貼る倍率：屋根の帯の端が、上の図の屋根の縁の絵に来るようにする（前の窓・後ろの窓の範囲で 1 からなめらかに変える。ボンネットとトランクは 1）
+            float sRoof = 1f;
+            float TopScale(float x)
+            {
+                if (!o.cabin || sRoof == 1f) return 1f;
+                if (x <= xWb || x >= xRb) return 1f;
+                if (x < xWt) return Mathf.Lerp(1f, sRoof, (x - xWb) / Mathf.Max(1f, xWt - xWb));
+                if (x > xRt) return Mathf.Lerp(sRoof, 1f, (x - xRt) / Mathf.Max(1f, xRb - xRt));
+                return sRoof;
+            }
+
             // ---- 断面 ----
             int R = 2 * (o.levels + 1) + (o.topSeg - 1);
             var secs = new List<Vector3[]>(); var secX = new List<float>();
@@ -247,14 +366,27 @@ namespace PixelCity.EditorTools
                 float z = L * 0.5f - xImg * D;
                 float y0 = Bottom(xImg), y1 = Mathf.Max(y0 + 1f, geomTop(xImg));
                 var pts = new Vector3[R]; int k = 0;
-                for (int j = 0; j <= o.levels; j++) { float y = Mathf.Lerp(y0, y1, j / (float)o.levels); pts[k++] = new Vector3(-HalfW(xImg, y) * D, y * D, z); }
-                float topHw = HalfW(xImg, y1);
+                var lw = new float[o.levels + 1];
+                for (int j = 0; j <= o.levels; j++)
+                {
+                    float y = Mathf.Lerp(y0, y1, j / (float)o.levels); lw[j] = HalfW(xImg, y);
+                    // 2026-12-09 塊A：横の面の傾きを maxIncline 度までにする（前回は、前の図の屋根の角の丸みに合わせて、いちばん上の段が寝た面になり、横の図が引き伸ばされていた）
+                    if (o.cabin && j > 0) lw[j] = Mathf.Max(lw[j], lw[j - 1] - tanI * (y - Mathf.Lerp(y0, y1, (j - 1) / (float)o.levels)));
+                    pts[k++] = new Vector3(-lw[j] * D, y * D, z);
+                }
+                float topHw = lw[o.levels];
                 for (int j = 1; j < o.topSeg; j++) { float t = j / (float)o.topSeg; pts[k++] = new Vector3(Mathf.Lerp(-topHw, topHw, t) * 0.92f * D, y1 * D, z); }
                 for (int j = o.levels; j >= 0; j--) { var p = pts[j]; pts[k++] = new Vector3(-p.x, p.y, z); }
                 secs.Add(pts); secX.Add(xImg);
                 if (xImg >= bx1 + 0.5f) break;
             }
             int S = secs.Count;
+            if (o.cabin && !float.IsNaN(roofDrawnHalf))
+            {
+                var rs = new List<float>();
+                for (int s = 0; s < S; s++) { float x = secX[s]; if (x < xWt + 4 || x > xRt - 4) continue; float hw = Mathf.Max(0.5f, hwS(x)); rs.Add(roofDrawnHalf / (Mathf.Abs(secs[s][o.levels].x) / D / hw * th[TopCol(x)])); }
+                rs.Sort(); if (rs.Count > 0) sRoof = Mathf.Clamp(rs[rs.Count / 2], 0.6f, 1.2f);
+            }
             // 面の向き（外向き）。2026-12-09 塊B：断面の点は、どの断面も同じ順（左の下 → 上 → 右の下）に並ぶので、四角形の点の順の外積で向きが決まる。
             // 前回は「車の中ほどの点から面の中心への向き」で表裏を決めていて、ボンネットの前の端などで、となりの面と表裏が食い違っていた（裏返った面）。
             // 全体の向きは、まん中の断面の屋根のまん中の面が上を向くように、1回だけ決める。
@@ -297,7 +429,7 @@ namespace PixelCity.EditorTools
                         float yt = yD <= a ? yD : a + (yD - a) * (iT - a) / Mathf.Max(0.5f, gT - a);
                         return new Vector2(xImg / side.w, yt / side.h);
                     }
-                    case 1: { int c = TopCol(xImg); float hw = Mathf.Max(0.5f, hwS(xImg)); return new Vector2(xImg / side.w, 1f - (tc[c] + (p.x / D) / hw * th[c]) / top.h); }
+                    case 1: { int c = TopCol(xImg); float hw = Mathf.Max(0.5f, hwS(xImg)); return new Vector2(xImg / side.w, 1f - (tc[c] + (p.x / D) / hw * th[c] * TopScale(xImg)) / top.h); }
                     case 2: return new Vector2((fr.fcen - p.x / (maxHw * D) * fr.fhalf) / front.w, p.y / H);
                     default: return new Vector2((bk.fcen + p.x / (maxHw * D) * bk.fhalf) / back.w, p.y / H);
                 }
@@ -306,6 +438,31 @@ namespace PixelCity.EditorTools
             {
                 if (Mathf.Abs(n.z) > 0.8f) return n.z > 0 ? 2 : 3;
                 return k < sideA || k >= topA ? 0 : 1;
+            }
+            // 2026-12-09 車の窓とミラー 塊A：屋根の帯は、面の向きではなく場所で図を決める（前回は面ごとに「前を強く向くか」で決め、前の窓の中で上の図と前の図が入れ替わって、縁が段になっていた）。
+            // 横の面と、前の窓より前・後ろの窓より後ろ（鼻先と尻）は、前回のまま面の向きで決める
+            int PickCabin(int k, Vector3 n, float xc)
+            {
+                bool band = k >= sideA && k < topA;
+                // 寝た窓（45°より寝ている）を前・後ろの図で貼るのは、帯の高さが絵のガラスの上の端までの所だけ（その先の屋根の始まりは上の図）
+                if (band && xc >= xWb && xc <= xWt) return frontWin && (angF >= 45f || geomTop(xc) <= glassTopF + 0.5f) ? 2 : 1;
+                if (band && xc >= xRt && xc <= xRb) return backWin && (angB >= 45f || geomTop(xc) <= glassTopB + 0.5f) ? 3 : 1;
+                if (band && xc > xWt && xc < xRt) return 1;
+                return Pick(k, n);
+            }
+            // 前の窓・後ろの窓を前・後ろの図で貼るとき：帯の端（±bandHw）を、その高さの絵の輪郭（行ごとの幅）に合わせる（帯が絵の輪郭より広くても、絵の外の透明な所を貼らない）
+            int TopRow(View v) { for (int y = 0; y < v.h; y++) for (int x = 0; x < v.w; x++) if (v.On(x, y)) return y; return 0; }
+            int frTop = TopRow(front), bkTop = TopRow(back);
+            Vector2 UVBand(int sub, Vector3 p, float bandHw)
+            {
+                bool f = sub == 2; var v = f ? front : back; var rh = f ? frRowHalf : bkRowHalf; float cen = f ? fr.fcen : bk.fcen;
+                float yD = Mathf.Min(p.y / D, v.h - (f ? frTop : bkTop) - 0.5f);
+                // 行と行の間は、幅を直線でつなぐ（行ごとに幅が跳ばないように）
+                float fr0 = Mathf.Clamp(v.h - yD - 0.5f, 0f, v.h - 1f); int row = Mathf.FloorToInt(fr0), row1 = Mathf.Min(v.h - 1, row + 1);
+                while (row < v.h - 1 && rh[row] <= 0f) { row++; row1 = Mathf.Min(v.h - 1, row + 1); }
+                float half = rh[row1] > 0f ? Mathf.Lerp(rh[row], rh[row1], fr0 - Mathf.Floor(fr0)) : rh[row];
+                float t = p.x / Mathf.Max(1e-5f, bandHw);
+                return new Vector2((f ? cen - t * half : cen + t * half) / v.w, yD / v.h);
             }
             var b = new PixelMeshBuilder(5);
             // 表裏：点の並び（断面の輪の順）で一律に決める（rev＝並びを逆にする）。面ごとの判定はしない
@@ -324,9 +481,15 @@ namespace PixelCity.EditorTools
                 for (int k = 0; k + 1 < R; k++)
                 {
                     Vector3 a = secs[s + 1][k], bb = secs[s + 1][k + 1], c = secs[s][k + 1], d = secs[s][k];
-                    var f = F[s, k]; int sub = Pick(k, f);
-                    if (o.smoothNormals) Q(sub, a, bb, c, d, VN(s + 1, k, f), VN(s + 1, k + 1, f), VN(s, k + 1, f), VN(s, k, f), p => UV(sub, p));
-                    else Q(sub, a, bb, c, d, f, f, f, f, p => UV(sub, p));
+                    var f = F[s, k]; int sub = o.cabin ? PickCabin(k, f, (secX[s] + secX[s + 1]) * 0.5f) : Pick(k, f);
+                    Func<Vector3, Vector2> uvf = p => UV(sub, p);
+                    if (o.cabin && k >= sideA && k < topA && sub >= 2)
+                    {
+                        float h0 = Mathf.Abs(secs[s][o.levels].x), h1 = Mathf.Abs(secs[s + 1][o.levels].x), z0 = secs[s][0].z;
+                        uvf = p => UVBand(sub, p, Mathf.Abs(p.z - z0) < 1e-6f ? h0 : h1);
+                    }
+                    if (o.smoothNormals) Q(sub, a, bb, c, d, VN(s + 1, k, f), VN(s + 1, k + 1, f), VN(s, k + 1, f), VN(s, k, f), uvf);
+                    else Q(sub, a, bb, c, d, f, f, f, f, uvf);
                 }
             // 前と後ろのふた：断面の点を、中心からの扇でふさぐ。2026-12-09 塊B：最後の点から最初の点へ戻る三角形（下の辺）が抜けていて、
             // ふたの下の半分が三角形に切り抜かれていた。輪を閉じる（k の次は (k+1) % 点の数）。並びは、となりの側面と辺を逆にたどる向き
@@ -367,6 +530,51 @@ namespace PixelCity.EditorTools
                 }
             }
             Vector2 UVSide(Vector3 p) => new Vector2((L * 0.5f - p.z) / D / side.w, p.y / D / side.h);
+            // ---- 2026-12-09 車の窓とミラー 塊A：屋根の上の設備（別の箱。横の図の設備の輪郭に沿う。幅は前の図の、屋根より上の行の幅） ----
+            string equipLog = "";
+            if (o.roofBox && equip.Count > 0)
+            {
+                var ws2 = new List<float>();
+                for (int y = 0; y < front.h; y++)
+                {
+                    if (front.h - y < plateau + 3f) continue;
+                    int xa = -1, xb2 = -1; for (int x = 0; x < front.w; x++) if (front.On(x, y)) { if (xa < 0) xa = x; xb2 = x; }
+                    if (xa >= 0) ws2.Add((xb2 - xa + 1) * 0.5f);
+                }
+                ws2.Sort(); float eHw = (ws2.Count > 0 ? ws2[ws2.Count / 2] : fr.fhalf * 0.6f) / fr.fhalf * maxHw;
+                foreach (var (ea, eb) in equip)
+                {
+                    var topE = Smooth(o, imgTopEq, ea, eb);
+                    Vector2 UVE(Vector3 p)
+                    {
+                        float xImg = (L * 0.5f - p.z) / D, yD = p.y / D; int xi = Mathf.Clamp(Mathf.FloorToInt(xImg), ea, eb);
+                        float gT = topE(xImg), iT = float.IsNaN(imgTopEq[xi]) ? gT : imgTopEq[xi], a = gT - 4f;
+                        float yt = yD <= a ? yD : a + (yD - a) * (iT - a) / Mathf.Max(0.5f, gT - a);
+                        return new Vector2(xImg / side.w, yt / side.h);
+                    }
+                    var es = new List<Vector3[]>();
+                    for (float xImg = ea + 0.5f; ; xImg += o.step)
+                    {
+                        if (xImg > eb + 0.5f) xImg = eb + 0.5f;
+                        float z = L * 0.5f - xImg * D, yb = plateau - 1.5f, yt = Mathf.Max(yb + 1f, topE(xImg));
+                        es.Add(new[] { new Vector3(-eHw * D, yb * D, z), new Vector3(-eHw * D, yt * D, z), new Vector3(eHw * D, yt * D, z), new Vector3(eHw * D, yb * D, z) });
+                        if (xImg >= eb + 0.5f) break;
+                    }
+                    for (int s = 0; s + 1 < es.Count; s++)
+                    {
+                        for (int k = 0; k < 3; k++)
+                        {
+                            Vector3 a = es[s + 1][k], bb = es[s + 1][k + 1], c = es[s][k + 1], d = es[s][k];
+                            var n = Vector3.Cross(bb - a, d - a) * refSign; n = n.sqrMagnitude > 1e-14f ? n.normalized : Vector3.up;
+                            int sub = k == 1 ? 1 : 0;
+                            Q(sub, a, bb, c, d, n, n, n, n, p => sub == 1 ? UV(1, p) : UVE(p));
+                        }
+                        Q(4, es[s + 1][0], es[s][0], es[s][3], es[s + 1][3], Vector3.down, Vector3.down, Vector3.down, Vector3.down, p => new Vector2(p.x, p.z));
+                    }
+                    Cap(es[0], true); Cap(es[^1], false);
+                    equipLog += $"、屋根の設備 {ea}〜{eb}（{(eb - ea + 1) * D * 4f:F2}m、屋根から {(Enumerable.Range(ea, eb - ea + 1).Max(x => imgTopEq[x]) - plateau) * D * 4f:F2}m、幅 {eHw * 2f * D * 4f:F2}m）";
+                }
+            }
             if (!AssetDatabase.IsValidFolder(VehicleShell.MeshFolder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, "Vehicles");
             var mats = new[]
             {
@@ -374,9 +582,143 @@ namespace PixelCity.EditorTools
                 CornerBuilder.Lit("M_C2_Tire", "Corner/paint_metal_c2.png", new Color32(0x26, 0x27, 0x2A, 0xFF), 0.1f),
             };
             var mesh = PixelAssetUtil.SaveMesh(b, $"{VehicleShell.MeshFolder}/{name}_Mesh.asset");
-            PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{name}.prefab", mesh, mats);
-            return $"{name}（{o.label}）：長さ {(bx1 - bx0 + 1) * D * 4f:F2}m（絵 {side.w}ドットのうち車体 {bx0}〜{bx1}）、断面 {S}、タイヤ {wheels.Count}、三角形 {mesh.triangles.Length / 3}";
+
+            // ---- 2026-12-09 車の窓とミラー 塊A：ドアミラー（車体とは別の部品。子 "ドアミラー"） ----
+            Mesh mirrorMesh = null; Material[] mirrorMats = null; string mirrorLog = "";
+            if (o.mirror != null)
+            {
+                var ms = o.mirror;
+                // 前後の位置：上の図で、車体の外へ出ている列（まわりの中央値より 2.5ドット以上外、または車体の範囲の外）。前半分だけを見る
+                var tops0 = new int[top.w]; var tops1 = new int[top.w];
+                for (int x = 0; x < top.w; x++) { tops0[x] = -1; tops1[x] = -1; for (int y = 0; y < top.h; y++) if (top.On(x, y)) { if (tops0[x] < 0) tops0[x] = y; tops1[x] = y; } }
+                var mcols = new List<float>();
+                for (int x = 0; x < top.w / 2; x++)
+                {
+                    if (tops0[x] < 0) continue;
+                    float xs = x * side.w / (float)top.w;
+                    bool outside = xs < bx0 - 1 || xs > bx1 + 1;
+                    if (outside || (tops1[x] - tops0[x] + 1) * 0.5f > th[x] + 2.5f) mcols.Add(xs);
+                }
+                mcols.Sort();
+                float xm = mcols.Count > 0 ? mcols[mcols.Count / 2] : xWb + (xWt - xWb) * 0.3f;
+                // 高さ：前の図で、車体の幅より 3% 以上広い行のいちばん大きなまとまり（2行までのすき間はつなぐ）の中ほど。外への届き：その行の幅
+                int bestA = -1, bestB = -1; float rawMax = 0f;
+                {
+                    float body = fr.fhalf * 2f;
+                    var wide = new bool[front.h]; var rawHalf = new float[front.h];
+                    for (int y = 0; y < front.h; y++)
+                    {
+                        int xa = -1, xb2 = -1; for (int x = 0; x < front.w; x++) if (front.On(x, y)) { if (xa < 0) xa = x; xb2 = x; }
+                        rawHalf[y] = xa < 0 ? 0f : (xb2 - xa + 1) * 0.5f; wide[y] = xa >= 0 && xb2 - xa + 1 > body * 1.03f;
+                    }
+                    for (int y = 0; y < front.h;)
+                    {
+                        if (!wide[y]) { y++; continue; }
+                        int a = y, last = y; while (y < front.h && (wide[y] || (y + 1 < front.h && wide[y + 1]) || (y + 2 < front.h && wide[y + 2]))) { if (wide[y]) last = y; y++; }
+                        if (bestA < 0 || last - a > bestB - bestA) { bestA = a; bestB = last; rawMax = 0f; for (int yy = a; yy <= last; yy++) rawMax = Mathf.Max(rawMax, rawHalf[yy]); }
+                    }
+                }
+                float yc = bestA >= 0 ? front.h - (bestA + bestB + 1) * 0.5f : geomTop(xWb) - ms.h * 0.5f;
+                if (ms.hang && bestA >= 0) yc = front.h - bestA - ms.h * 0.5f; // バス：腕の高さ（まとまりの上の端）から下げる
+                float zc = L * 0.5f - xm * D;
+                float wBody = HalfW(Mathf.Clamp(xm, bx0, bx1), yc);
+                // 車体の色：横の図の、ミラーの前後 60ドットの、窓の下（高さの 45〜72%）で、色の変化が少ない 4×4 ドットの所のうち、
+                // その範囲の画素の中央の色（車体のいちばん多い色）にいちばん近い所（バスの帯の色や、トラックの荷台の色を拾わない）
+                var col = LoadColors(pre + "_side.png", out int cw, out int chh);
+                int r0 = Mathf.RoundToInt(chh * 0.45f), r1 = Mathf.RoundToInt(chh * 0.72f), c0 = Mathf.Clamp(Mathf.RoundToInt(xm) - 60, bx0, bx1), c1 = Mathf.Clamp(Mathf.RoundToInt(xm) + 60, bx0, bx1);
+                var rs0 = new List<int>(); var gs0 = new List<int>(); var bs0 = new List<int>();
+                for (int r = r0; r < r1; r++) for (int c = c0; c < c1; c++) { var p = col[r * cw + c]; if (p.a < 128) continue; rs0.Add(p.r); gs0.Add(p.g); bs0.Add(p.b); }
+                rs0.Sort(); gs0.Sort(); bs0.Sort(); var med = new Vector3(rs0[rs0.Count / 2], gs0[gs0.Count / 2], bs0[bs0.Count / 2]);
+                var cands = new List<(float vr, float dist, int r, int c)>();
+                for (int r = r0; r + 4 <= r1; r++)
+                    for (int c = c0; c + 4 <= c1; c++)
+                    {
+                        float sum = 0f, sum2 = 0f; var mc = Vector3.zero; bool ok = true;
+                        for (int dy = 0; dy < 4 && ok; dy++) for (int dx = 0; dx < 4; dx++) { var p = col[(r + dy) * cw + c + dx]; if (p.a < 128) { ok = false; break; } float l = 0.2126f * p.r + 0.7152f * p.g + 0.0722f * p.b; sum += l; sum2 += l * l; mc += new Vector3(p.r, p.g, p.b); }
+                        if (!ok) continue; float mean = sum / 16f, vr = sum2 / 16f - mean * mean;
+                        if (mean > 40f) cands.Add((vr, Vector3.Distance(mc / 16f, med), r, c));
+                    }
+                var calm = cands.OrderBy(t => t.vr).Take(Mathf.Max(1, cands.Count / 3)).OrderBy(t => t.dist).First();
+                int bestR = calm.r, bestC = calm.c;
+                var uv0 = new Vector2((bestC + 0.5f) / cw, (chh - bestR - 3.5f) / chh); var uv1 = new Vector2((bestC + 3.5f) / cw, (chh - bestR - 0.5f) / chh);
+                var mb = new PixelMeshBuilder(3);
+                void Box(int sub, Vector3 mn, Vector3 mx)
+                {
+                    Vector2 a0 = sub == 0 ? uv0 : new Vector2(0.45f, 0.45f), a1 = sub == 0 ? uv1 : new Vector2(0.55f, 0.55f); // 鏡と腕は、色の板（絵の小さな範囲）
+                    Vector2 q0 = a0, q1 = new Vector2(a1.x, a0.y), q2 = a1, q3 = new Vector2(a0.x, a1.y);
+                    mb.AddQuad(sub, new Vector3(mn.x, mn.y, mn.z), new Vector3(mn.x, mn.y, mx.z), new Vector3(mn.x, mx.y, mx.z), new Vector3(mn.x, mx.y, mn.z), q0, q1, q2, q3, Vector3.left);
+                    mb.AddQuad(sub, new Vector3(mx.x, mn.y, mn.z), new Vector3(mx.x, mx.y, mn.z), new Vector3(mx.x, mx.y, mx.z), new Vector3(mx.x, mn.y, mx.z), q0, q1, q2, q3, Vector3.right);
+                    mb.AddQuad(sub, new Vector3(mn.x, mn.y, mn.z), new Vector3(mx.x, mn.y, mn.z), new Vector3(mx.x, mn.y, mx.z), new Vector3(mn.x, mn.y, mx.z), q0, q1, q2, q3, Vector3.down);
+                    mb.AddQuad(sub, new Vector3(mn.x, mx.y, mn.z), new Vector3(mn.x, mx.y, mx.z), new Vector3(mx.x, mx.y, mx.z), new Vector3(mx.x, mx.y, mn.z), q0, q1, q2, q3, Vector3.up);
+                    mb.AddQuad(sub, new Vector3(mn.x, mn.y, mn.z), new Vector3(mn.x, mx.y, mn.z), new Vector3(mx.x, mx.y, mn.z), new Vector3(mx.x, mn.y, mn.z), q0, q1, q2, q3, Vector3.back);
+                    mb.AddQuad(sub, new Vector3(mn.x, mn.y, mx.z), new Vector3(mx.x, mn.y, mx.z), new Vector3(mx.x, mx.y, mx.z), new Vector3(mn.x, mx.y, mx.z), q0, q1, q2, q3, Vector3.forward);
+                }
+                Vector3 V(float x, float y, float z) => new Vector3(x * D, y * D, z);
+                float zFront = L * 0.5f - bx0 * D;
+                float reach = 0f;
+                foreach (float sx in new[] { -1f, 1f })
+                {
+                    float xin, xout, y0m = yc - ms.h * 0.5f, y1m = yc + ms.h * 0.5f;
+                    if (!ms.hang)
+                    {
+                        xin = wBody + ms.arm; xout = xin + ms.w;
+                        // 腕：車体の中から箱まで（箱の下寄り）
+                        float ax0 = wBody - 2f, ay0 = y0m + 1f;
+                        Box(2, Lo(V(sx * ax0, ay0, zc - (ms.d * 0.5f - 1.5f) * D), V(sx * (xin + 0.5f), ay0 + ms.armH, zc + (ms.d * 0.5f - 1.5f) * D)), Hi(V(sx * ax0, ay0, zc - (ms.d * 0.5f - 1.5f) * D), V(sx * (xin + 0.5f), ay0 + ms.armH, zc + (ms.d * 0.5f - 1.5f) * D)));
+                    }
+                    else
+                    {
+                        // バス：前の窓の上の角から、前へ出した腕の先に、縦に長い箱を下げる
+                        xout = Mathf.Max(rawMax / Mathf.Max(1f, fr.fhalf) * maxHw, wBody + ms.w * 0.5f); xin = xout - ms.w; // 前の図に描かれたミラーの張り出しまで
+                        float xcen = (xin + xout) * 0.5f, ay = y1m, zArm = Mathf.Max(zc, zFront + (ms.d * 0.5f + 2f) * D);
+                        zc = zArm;
+                        Box(2, Lo(V(sx * (wBody - 8f), ay, zFront - 3f * D), V(sx * xcen, ay + ms.armH, zFront - 3f * D + ms.armH * D)), Hi(V(sx * (wBody - 8f), ay, zFront - 3f * D), V(sx * xcen, ay + ms.armH, zFront - 3f * D + ms.armH * D)));
+                        Box(2, Lo(V(sx * (xcen - ms.armH * 0.5f), ay, zFront - 3f * D), V(sx * (xcen + ms.armH * 0.5f), ay + ms.armH, zc)), Hi(V(sx * (xcen - ms.armH * 0.5f), ay, zFront - 3f * D), V(sx * (xcen + ms.armH * 0.5f), ay + ms.armH, zc)));
+                        Box(2, Lo(V(sx * (xcen - ms.armH * 0.5f), y1m - 1f, zc - ms.armH * 0.5f * D), V(sx * (xcen + ms.armH * 0.5f), ay + 0.5f, zc + ms.armH * 0.5f * D)), Hi(V(sx * (xcen - ms.armH * 0.5f), y1m - 1f, zc - ms.armH * 0.5f * D), V(sx * (xcen + ms.armH * 0.5f), ay + 0.5f, zc + ms.armH * 0.5f * D)));
+                        y1m -= 1f; y0m -= 1f;
+                    }
+                    reach = xout;
+                    // 箱（車体の色）と、後ろ向きの鏡（暗い空の色。箱の後ろの面から 0.5ドット出した薄い板。縁を 1ドット残す）
+                    var bmn = Lo(V(sx * xin, y0m, zc - ms.d * 0.5f * D), V(sx * xout, y1m, zc + ms.d * 0.5f * D)); var bmx = Hi(V(sx * xin, y0m, zc - ms.d * 0.5f * D), V(sx * xout, y1m, zc + ms.d * 0.5f * D));
+                    Box(0, bmn, bmx);
+                    Box(1, new Vector3(bmn.x + D, bmn.y + D, bmn.z - 0.5f * D), new Vector3(bmx.x - D, bmx.y - D, bmn.z + 0.5f * D));
+                }
+                mirrorMesh = PixelAssetUtil.SaveMesh(mb, $"{VehicleShell.MeshFolder}/{name}_Mirror_Mesh.asset");
+                mirrorMats = new[] { mats[0], MirrorGlass(), mats[4] };
+                mirrorLog = $"、ミラー（{ms.label}）：前から {xm:F0}ドット、高さ {yc * D * 4f:F2}m、車体の外へ {(reach - wBody) * D * 4f * 100f:F0}cm、箱 {ms.h * D * 400f:F0}×{ms.w * D * 400f:F0}×{ms.d * D * 400f:F0}cm、三角形 {mirrorMesh.triangles.Length / 3}";
+            }
+            var mm = mirrorMesh; var mmats = mirrorMats;
+            PixelAssetUtil.SavePrefab($"{PixelAssetUtil.PrefabFolder}/{name}.prefab", mesh, mats, root =>
+            {
+                var child = root.transform.Find(MirrorChild);
+                if (mm == null) { if (child != null) UnityEngine.Object.DestroyImmediate(child.gameObject); return; }
+                if (child == null) { child = new GameObject(MirrorChild).transform; child.SetParent(root.transform, false); }
+                child.localPosition = Vector3.zero; child.localRotation = Quaternion.identity; child.localScale = Vector3.one;
+                var mf = child.GetComponent<MeshFilter>(); if (mf == null) mf = child.gameObject.AddComponent<MeshFilter>();
+                var mr = child.GetComponent<MeshRenderer>(); if (mr == null) mr = child.gameObject.AddComponent<MeshRenderer>();
+                mf.sharedMesh = mm; mr.sharedMaterials = mmats;
+                if (child.GetComponent<PixelCity.VehicleMirror>() == null) child.gameObject.AddComponent<PixelCity.VehicleMirror>();
+            });
+            string winLog = o.cabin ? $"、前の窓 {xWb:F0}〜{xWt:F0}（{angF:F0}°、{(frontWin ? "前の図" : "上の図")}）、後ろの窓 {xRt:F0}〜{xRb:F0}（{angB:F0}°、{(backWin ? "後ろの図" : "上の図")}）、屋根の帯に貼る上の図の倍率 {sRoof:F2}" : "";
+            return $"{name}（{o.label}）：長さ {(bx1 - bx0 + 1) * D * 4f:F2}m（絵 {side.w}ドットのうち車体 {bx0}〜{bx1}）、断面 {S}、タイヤ {wheels.Count}、三角形 {mesh.triangles.Length / 3}{winLog}{equipLog}{mirrorLog}";
         }
+
+        public const string MirrorChild = "ドアミラー";
+        static Vector3 Lo(Vector3 a, Vector3 b) => Vector3.Min(a, b);
+        static Vector3 Hi(Vector3 a, Vector3 b) => Vector3.Max(a, b);
+
+        static Color32[] LoadColors(string file, out int w, out int h)
+        {
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            t.LoadImage(File.ReadAllBytes(file));
+            var px = t.GetPixels32(); w = t.width; h = t.height; UnityEngine.Object.DestroyImmediate(t);
+            var o = new Color32[px.Length];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) o[y * w + x] = px[(h - 1 - y) * w + x]; // 上の行から
+            return o;
+        }
+
+        /// <summary>ドアミラーの鏡の面（暗い空の色。少しつやを持たせる）。</summary>
+        static Material MirrorGlass() => CornerBuilder.Lit("M_C3_MirrorGlass", "Corner/paint_metal_c2.png", new Color32(0x3A, 0x4C, 0x64, 0xFF), 0.7f);
 
         /// <summary>2026-12-09 塊B：今の _C3 の車（候補A で広げた7つ）。絵の名前、Prefab の名前、色、タイヤの半径（ドット）。</summary>
         public static readonly (string kind, string name, string tint, int tire)[] C3Cars =
@@ -385,7 +727,28 @@ namespace PixelCity.EditorTools
             ("car_van", "Van01_C3", null, 19), ("car_truck", "Truck01_C3", null, 22), ("car_bus", "Bus01_C3", null, 24),
         };
 
-        [MenuItem("PixelCity/車/_C3 の車を作り直す（候補A。2026-12-09 形の直し）")]
+        /// <summary>
+        /// 2026-12-09 車の窓とミラー 塊A：ドアミラーの形（★車種ごと。乗用車は小さく、バンは少し大きく、トラックとバスは縦に長い）。
+        /// 大きさ（ドット、1マス256ドット＝1ドット約1.6cm）：乗用車 高さ9・外へ12・奥行き6（約14×19×10cm）、バン 11・13・7、トラック 22・9・7、バス 26・9・8（腕の先に下げる）。
+        /// </summary>
+        public static MirrorSpec MirrorFor(string kind) => kind switch
+        {
+            "car_van" => new MirrorSpec { h = 11f, w = 13f, d = 7f, arm = 4f, armH = 3f, label = "バン" },
+            "car_truck" => new MirrorSpec { h = 22f, w = 9f, d = 7f, arm = 9f, armH = 3f, label = "トラック（縦に長い）" },
+            "car_bus" => new MirrorSpec { h = 26f, w = 9f, d = 8f, arm = 0f, armH = 3f, hang = true, label = "バス（腕の先に下げる、縦に長い）" },
+            _ => new MirrorSpec { h = 9f, w = 12f, d = 6f, arm = 3f, armH = 3f, label = "乗用車（小さい）" },
+        };
+
+        /// <summary>2026-12-09 車の窓とミラー 塊A：今の _C3 の作り方（候補A ＋ 窓の直し ＋ バスの屋根の設備を別の箱 ＋ ドアミラー）。</summary>
+        public static Opt A2(string kind, bool mirror = true)
+        {
+            var o = A; o.cabin = true; o.roofBox = kind == "car_bus"; o.mirror = mirror ? MirrorFor(kind) : null;
+            o.window = WindowImage.FrontBack; // ★前の窓・後ろの窓は、傾きによらず前・後ろの図（W1。窓の縁が、絵の横と縦の線のまま、まっすぐに写る）
+            o.label = "A 曲線で決め直す＋窓の直し" + (mirror ? "＋ミラー" : "");
+            return o;
+        }
+
+        [MenuItem("PixelCity/車/_C3 の車を作り直す（候補A。2026-12-09 形の直し、窓の直しとドアミラー）")]
         public static void MenuBuildC3() => Debug.Log("[PixelCity] " + BuildC3());
 
         public static string BuildC3()
@@ -393,9 +756,11 @@ namespace PixelCity.EditorTools
             var log = new List<string>();
             foreach (var c in C3Cars)
             {
-                log.Add(Build(c.kind, c.name, c.tint, c.tire, A));
+                log.Add(Build(c.kind, c.name, c.tint, c.tire, A2(c.kind)));
                 var mesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{VehicleShell.MeshFolder}/{c.name}_Mesh.asset");
-                log.Add("  点検：" + CheckMesh(mesh).Text);
+                log.Add("  点検（車体）：" + CheckMesh(mesh).Text);
+                var mm = AssetDatabase.LoadAssetAtPath<Mesh>($"{VehicleShell.MeshFolder}/{c.name}_Mirror_Mesh.asset");
+                if (mm != null) log.Add("  点検（ドアミラー）：" + CheckMesh(mm).Text);
             }
             AssetDatabase.SaveAssets();
             return string.Join("\n", log);

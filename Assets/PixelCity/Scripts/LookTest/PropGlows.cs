@@ -139,7 +139,7 @@ namespace PixelCity.LookTest
         {
             var rends = car.GetComponentsInChildren<MeshRenderer>();
             var b = new Bounds(car.position, Vector3.zero); bool first = true;
-            foreach (var r in rends) { var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue; var lb = mf.sharedMesh.bounds; var w = TransformBounds(car, r.transform, lb); if (first) { b = w; first = false; } else b.Encapsulate(w); }
+            foreach (var r in rends) { var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null || r.GetComponent<PixelCity.VehicleMirror>() != null) continue; /* 2026-12-09：ドアミラーは外枠に入れない */ var lb = mf.sharedMesh.bounds; var w = TransformBounds(car, r.transform, lb); if (first) { b = w; first = false; } else b.Encapsulate(w); }
             // b は車のローカル座標（前＝+Z）
             var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
             var list = new List<Renderer>();
