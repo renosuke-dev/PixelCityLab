@@ -38,7 +38,7 @@ namespace PixelCity.EditorTools
         public static Cls ClassOf(Material m)
         {
             if (m == null) return Cls.Other; string n = m.name;
-            if (n.Contains("Crossing") || n.Contains("RoadPaint") || n.Contains("StopLine") || n.Contains("Line")) return Cls.Paint;
+            if (n.Contains("Crossing") || n.Contains("RoadPaint") || n.Contains("StopLine") || n.Contains("RoadLine")) return Cls.Paint; // 縁の線（M_Line_*）は塗装ではない
             if (n.Contains("Road")) return Cls.Road;
             if (n.Contains("Sidewalk")) return Cls.Sidewalk;
             if (n.Contains("Curb")) return Cls.Curb;
@@ -50,7 +50,7 @@ namespace PixelCity.EditorTools
         /// <summary>地面の種類と高さを、0.25マスおきに調べる。障害物（建物など、地面から 0.25 以上の高さの物）の外枠の下は blocked。</summary>
         public static ClassMap Classify(Rect area, out string note)
         {
-            var temp = new List<GameObject>(); var map = new Dictionary<Collider, (Mesh mesh, Material[] mats)>();
+            var temp = new List<GameObject>(); var map = new Dictionary<Collider, (Mesh mesh, Material[] mats)>(); var obst = new HashSet<Collider>();
             int ground = 0, obstacles = 0;
             var m = new ClassMap { x0 = area.xMin, z0 = area.yMin, nx = Mathf.CeilToInt(area.width / Step), nz = Mathf.CeilToInt(area.height / Step) };
             m.c = new Cls[m.nx * m.nz]; m.y = new float[m.nx * m.nz]; m.blocked = new bool[m.nx * m.nz];
@@ -59,33 +59,36 @@ namespace PixelCity.EditorTools
                 foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.InstanceID))
                 {
                     var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null || !r.enabled || !r.gameObject.activeInHierarchy) continue;
-                    var mats = r.sharedMaterials;
-                    bool isGround = mats.Any(x => { var k = ClassOf(x); return k != Cls.Other; }) && r.bounds.size.y < 0.6f;
-                    var b = r.bounds;
-                    if (isGround)
-                    {
-                        var go = new GameObject("tmp_ground") { hideFlags = HideFlags.HideAndDontSave };
-                        go.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation); go.transform.localScale = r.transform.lossyScale;
-                        var mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = mf.sharedMesh; temp.Add(go); map[mc] = (mf.sharedMesh, mats); ground++;
-                    }
-                    else if (b.size.y > 0.25f && b.min.y < 0.3f && b.size.x < 40f && b.size.z < 40f)
-                    {
-                        // 障害物（建物・柵・塀など）：外枠の下を blocked に
-                        obstacles++;
-                        for (float x = b.min.x; x <= b.max.x; x += Step) for (float z = b.min.z; z <= b.max.z; z += Step) { int i = m.I(x, z); if (i >= 0 && b.size.x > 0.6f && b.size.z > 0.6f) m.blocked[i] = true; }
-                    }
+                    if (r.gameObject.name == "縁の線" || r.gameObject.name.StartsWith("地面の足し物") || (r.transform.parent != null && r.transform.parent.name.StartsWith("地面の足し物"))) continue;
+                    var mats = r.sharedMaterials; var b = r.bounds;
+                    bool isGround = mats.Any(x => { var k = ClassOf(x); return k != Cls.Other; }) && b.size.y < 0.6f;
+                    bool isObstacle = !isGround && b.size.y > 0.25f && b.min.y < 0.15f; // 地面まで届く物だけ（樹木の葉の芯のように浮いた物は除く）
+                    if (!isGround && !isObstacle) continue;
+                    var go = new GameObject("tmp_classify") { hideFlags = HideFlags.HideAndDontSave };
+                    go.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation); go.transform.localScale = r.transform.lossyScale;
+                    var mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = mf.sharedMesh; temp.Add(go);
+                    if (isGround) { map[mc] = (mf.sharedMesh, mats); ground++; } else { obst.Add(mc); obstacles++; }
                 }
                 Physics.SyncTransforms();
-                var scene = Physics.defaultPhysicsScene;
+                var hits = new RaycastHit[16];
                 for (int j = 0; j < m.nz; j++)
                     for (int i = 0; i < m.nx; i++)
                     {
                         float x = m.x0 + (i + 0.5f) * Step, z = m.z0 + (j + 0.5f) * Step; int k = j * m.nx + i;
-                        if (!scene.Raycast(new Vector3(x, 30f, z), Vector3.down, out var hit, 60f)) { m.c[k] = Cls.None; continue; }
-                        m.y[k] = hit.point.y;
-                        if (!map.TryGetValue(hit.collider, out var e)) { m.c[k] = Cls.Other; continue; }
-                        int sub = SubmeshOf(e.mesh, hit.triangleIndex);
-                        m.c[k] = sub >= 0 && sub < e.mats.Length ? ClassOf(e.mats[sub]) : Cls.Other;
+                        int n = Physics.RaycastNonAlloc(new Vector3(x, 40f, z), Vector3.down, hits, 80f);
+                        System.Array.Sort(hits, 0, n, Comparer<RaycastHit>.Create((a, bb) => a.distance.CompareTo(bb.distance)));
+                        m.c[k] = Cls.None;
+                        // 障害物（建物・柵・塀・生け垣など）の形が、地面より上にあれば blocked。地面の種類と高さは、いちばん上の地面
+                        for (int h = 0; h < n; h++)
+                        {
+                            var col = hits[h].collider;
+                            if (obst.Contains(col)) { m.blocked[k] = true; continue; }
+                            if (!map.TryGetValue(col, out var e)) continue;
+                            m.y[k] = hits[h].point.y;
+                            int sub = SubmeshOf(e.mesh, hits[h].triangleIndex);
+                            m.c[k] = sub >= 0 && sub < e.mats.Length ? ClassOf(e.mats[sub]) : Cls.Other;
+                            break;
+                        }
                     }
             }
             finally { foreach (var g in temp) Object.DestroyImmediate(g); }
@@ -159,7 +162,7 @@ namespace PixelCity.EditorTools
             var manholes = new List<Vector2>();
             foreach (var (pts, half, main) in roads)
             {
-                float gap = main ? 10f : 14f; var poly = new ShapePoly(pts.ToList());
+                float gap = main ? 8f : 10f; var poly = new ShapePoly(pts.ToList());
                 var sts = new List<float>(); for (float s = 2f + R() * 3f; s < poly.Length - 2f; s += gap * (0.8f + 0.4f * R())) sts.Add(s);
                 if (poly.Length > 6f) sts.Add(poly.Length - 3f);
                 foreach (float s in sts)
@@ -173,7 +176,7 @@ namespace PixelCity.EditorTools
             // ② 排水のふた：縁石沿い（車道の端から 0.12 内側）、大通り 6マス・細い道 8マスおき。道の向きにそろえる
             foreach (var (pts, half, main) in roads)
             {
-                var poly = new ShapePoly(pts.ToList()); float gap = main ? 6f : 8f;
+                var poly = new ShapePoly(pts.ToList()); float gap = main ? 4f : 5f;
                 foreach (float side in new[] { -1f, 1f })
                     for (float s = 1.5f + R() * 2f; s < poly.Length - 1.5f; s += gap)
                     {
@@ -184,7 +187,10 @@ namespace PixelCity.EditorTools
                     }
             }
             // ③ 面に散らす物：1マス四方ごとの確率（場所の種類で変える。外周＝街の範囲の外側 8マスは半分）
-            Rect town = new Rect(m.x0 + 8f, m.z0 + 8f, m.nx * Step - 16f, m.nz * Step - 16f);
+            // 街の範囲：建物など（障害物の下）の外枠＋4マス。その外（外周の野原）は密度を下げる
+            float bx0 = float.MaxValue, bz0 = float.MaxValue, bx1 = float.MinValue, bz1 = float.MinValue;
+            for (int jj = 0; jj < m.nz; jj++) for (int ii = 0; ii < m.nx; ii++) if (m.blocked[jj * m.nx + ii]) { float xx = m.x0 + ii * Step, zz = m.z0 + jj * Step; bx0 = Mathf.Min(bx0, xx); bz0 = Mathf.Min(bz0, zz); bx1 = Mathf.Max(bx1, xx); bz1 = Mathf.Max(bz1, zz); }
+            Rect town = bx0 < bx1 ? Rect.MinMaxRect(bx0 - 4f, bz0 - 4f, bx1 + 4f, bz1 + 4f) : new Rect(m.x0, m.z0, m.nx * Step, m.nz * Step);
             void Scatter(string kind, Cls[] on, float perUnit)
             {
                 int k = K(kind);
@@ -197,12 +203,12 @@ namespace PixelCity.EditorTools
                         Add(k, p, a); Count(kind);
                     }
             }
-            Scatter("patch", new[] { Cls.Road }, 0.04f);
-            Scatter("crack", new[] { Cls.Road }, 0.06f);
-            Scatter("stain", new[] { Cls.Sidewalk, Cls.Paving }, 0.35f);
-            Scatter("chip", new[] { Cls.Sidewalk, Cls.Paving }, 0.2f);
-            Scatter("flowers", new[] { Cls.Lawn }, 0.03f);
-            Scatter("dirt", new[] { Cls.Lawn }, 0.008f);
+            Scatter("patch", new[] { Cls.Road }, 0.10f);
+            Scatter("crack", new[] { Cls.Road }, 0.12f);
+            Scatter("stain", new[] { Cls.Sidewalk, Cls.Paving }, 0.6f);
+            Scatter("chip", new[] { Cls.Sidewalk, Cls.Paving }, 0.35f);
+            Scatter("flowers", new[] { Cls.Lawn }, 0.08f);
+            Scatter("dirt", new[] { Cls.Lawn }, 0.025f);
             // ④ 落ち葉：樹木の根元のまわり（半径 1.4）、歩道・敷石・芝の上に 2〜4枚と、根元に小さな山
             foreach (var t in trees)
             {
@@ -253,6 +259,8 @@ namespace PixelCity.EditorTools
         public static (GameObject[] levels, string note) BuildMeshes(Transform root, List<Item> items, string folder)
         {
             if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, Path.GetFileName(folder));
+            // 前に作ったまとまりのメッシュを消す（まとまりの数が変わっても、使われないメッシュが残らないように）
+            foreach (var g in AssetDatabase.FindAssets("AirGround_G t:Mesh", new[] { folder })) AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(g));
             var mats = Kinds.Select(Mat).ToArray();
             float[] cut = { 0.33f, 0.6f, 1.01f }; var levels = new GameObject[3]; int meshes = 0;
             for (int lv = 0; lv < 3; lv++)
@@ -291,6 +299,25 @@ namespace PixelCity.EditorTools
                 }
             }
             return (levels, $"メッシュ {meshes}（G1 {items.Count(i => i.rank < cut[0])}、G2 {items.Count(i => i.rank < cut[1])}、G3 {items.Count}）");
+        }
+
+        /// <summary>配置の図（真上から）：地面の種類の色の上に、置いた物の種類ごとの色の点。1マス＝4画素×scale。</summary>
+        public static void MapImage(ClassMap m, List<Item> items, string path, int scale = 2)
+        {
+            int W = m.nx * scale, H = m.nz * scale; var px = new Color32[W * H];
+            Color32 C(int i) { if (m.blocked[i]) return new Color32(110, 82, 74, 255); switch (m.c[i]) { case Cls.Road: return new Color32(58, 58, 62, 255); case Cls.Sidewalk: return new Color32(176, 150, 138, 255); case Cls.Curb: return new Color32(205, 205, 200, 255); case Cls.Paving: return new Color32(150, 140, 118, 255); case Cls.Lawn: return new Color32(84, 120, 66, 255); case Cls.Paint: return new Color32(245, 245, 245, 255); case Cls.Other: return new Color32(120, 100, 90, 255); default: return new Color32(24, 24, 24, 255); } }
+            for (int j = 0; j < m.nz; j++) for (int i = 0; i < m.nx; i++) { var c = C(j * m.nx + i); for (int y = 0; y < scale; y++) for (int x = 0; x < scale; x++) px[(j * scale + y) * W + i * scale + x] = c; }
+            var kc = new Dictionary<string, Color32> {
+                { "manhole", new Color32(0, 0, 0, 255) }, { "grate", new Color32(30, 60, 200, 255) }, { "patch", new Color32(255, 140, 0, 255) }, { "crack", new Color32(255, 0, 0, 255) },
+                { "stain", new Color32(255, 220, 0, 255) }, { "chip", new Color32(170, 0, 255, 255) }, { "leaves", new Color32(255, 255, 120, 255) }, { "leafpile", new Color32(140, 70, 20, 255) },
+                { "flowers", new Color32(255, 120, 200, 255) }, { "dirt", new Color32(200, 160, 110, 255) }, { "weed", new Color32(0, 255, 0, 255) }, { "weed2", new Color32(0, 255, 255, 255) } };
+            foreach (var it in items)
+            {
+                var col = kc[Kinds[it.kind].name]; int ci = Mathf.RoundToInt((it.p.x - m.x0) / Step * scale), cj = Mathf.RoundToInt((it.p.y - m.z0) / Step * scale);
+                for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { int xx = ci + x, yy = cj + y; if (xx >= 0 && yy >= 0 && xx < W && yy < H) px[yy * W + xx] = col; }
+            }
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, false); t.SetPixels32(px); t.Apply();
+            File.WriteAllBytes(path, t.EncodeToPNG()); Object.DestroyImmediate(t);
         }
 
         /// <summary>点検（テストが読む）：物ごとに、種類・位置・高さ・地面の高さ・4隅と中心の地面の種類を書き出す。</summary>

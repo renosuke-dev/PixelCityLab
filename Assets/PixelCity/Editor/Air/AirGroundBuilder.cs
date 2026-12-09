@@ -89,6 +89,7 @@ namespace PixelCity.EditorTools
             foreach (var l in levels) l.SetActive(false);
             sw.ground = levels; sw.groundLevel = 0;
             log.Add(AirGroundDecor.WriteCheck(map, items, CheckPath));
+            AirGroundDecor.MapImage(map, items, "Captures/20261209_空気感_B_地面の足し物_配置の図_真上から.png");
             return "地面の足し物：" + string.Join("／", log);
         }
 
