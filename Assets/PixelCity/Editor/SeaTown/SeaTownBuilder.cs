@@ -51,6 +51,15 @@ namespace PixelCity.EditorTools
 
         static Material grassMat, wallMat, pavingMat;
         static readonly Dictionary<(Cls, int), Material> matCache = new Dictionary<(Cls, int), Material>();
+        /// <summary>2026-12-10 海辺の町：地面の種類の素材（Mat）を、この候補を作らずに使うための準備（Build の中と同じ3つ）。</summary>
+        public static void InitMaterials()
+        {
+            matCache.Clear();
+            grassMat = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_Grass.mat");
+            wallMat = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Stone.mat");
+            pavingMat = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Paving.mat");
+        }
+        public static Material WallMaterial => wallMat;
 
         static string TexPath(Cls c)
         {
