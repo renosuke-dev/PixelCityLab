@@ -148,8 +148,8 @@ namespace PixelCity.Behavior
         /// <summary>海岸の曲線から内へ（m）：砂浜の終わりと堤防、遊歩道の内の縁（★遊歩道は、海岸の曲線を 22.5〜25.5m 内へずらした線。JSON の P06（海岸から約 26m）に近い）。</summary>
         public const double SandEndM = 22.0, WallTopM = 22.5, PromInM = 25.5;
 
-        /// <summary>森の小道・山道（type＝trail）は段3。段1では作らない（設計図にだけ描く）。</summary>
-        public static bool Stage1Path(Line p) => p.type != "trail";
+        /// <summary>段1で作る人の道：森の小道・山道（type＝trail）は段3（設計図にだけ描く）。海辺の遊歩道（P06）は砂浜の帯の一部。</summary>
+        public static bool Stage1Path(Line p) => p.type != "trail" && p.id != "P06"; // ★海辺の遊歩道（P06）は、海岸の曲線を内へずらした帯で作る（JSON の線は使わない）
     }
 
     /// <summary>小さな JSON の読み手（オブジェクト → Dictionary、配列 → List、数 → double、文字 → string、true/false、null）。</summary>
