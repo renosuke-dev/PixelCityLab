@@ -1,0 +1,252 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace PixelCity.EditorTools
+{
+    /// <summary>
+    /// 2026-12-10 Blenderで車を作る試し：比べる画像（塊E）と、車の数字。夕方（シーンに保存した光）、ボケなし。
+    /// 試験用のシーン（BlenderCar_Town）を、パスを決めて開いてから撮る。止めてある車（根「車」）と人物（根「人物」）と、試しの車の根は隠す。
+    /// 画像は ラベルなしで書き出す（ラベルは、あとで PowerShell で入れる）。
+    /// </summary>
+    public static class BlenderCarShots
+    {
+        static string Root => Path.GetDirectoryName(Application.dataPath).Replace('\\', '/');
+
+        public static void Open()
+        {
+            var a = EditorSceneManager.GetActiveScene();
+            if (a.isDirty) EditorSceneManager.SaveScene(a);
+            if (a.path != BlenderCarScene.ScenePath) EditorSceneManager.OpenScene(BlenderCarScene.ScenePath, OpenSceneMode.Single);
+            AssetDatabase.Refresh();
+        }
+
+        static IDisposable NoDof() => SceneShot.OverrideProfile(p => { if (p.TryGet<DepthOfField>(out var d)) d.active = false; });
+
+        static List<GameObject> HideTown()
+        {
+            var hidden = new List<GameObject>();
+            foreach (var g in EditorSceneManager.GetActiveScene().GetRootGameObjects())
+                if ((g.name == "車" || g.name.StartsWith("人物") || g.name == BlenderCarScene.RootName) && g.activeSelf) { g.SetActive(false); hidden.Add(g); }
+            return hidden;
+        }
+
+        static void Show(List<GameObject> h) { foreach (var g in h) if (g != null) g.SetActive(true); }
+
+        /// <summary>撮影の場所：L2 の並びの 2台目（Blender の乗用車）の位置と向き。</summary>
+        public static (Vector3 pos, Quaternion rot) Spot(string name = "L2：Car01_B_Red")
+        {
+            var root = EditorSceneManager.GetActiveScene().GetRootGameObjects().First(g => g.name == BlenderCarScene.RootName);
+            var t = root.transform.Find(name);
+            return (t.position, t.rotation);
+        }
+
+        static GameObject Place(string prefab, Vector3 pos, Quaternion rot)
+        {
+            var pf = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{prefab}.prefab");
+            var g = (GameObject)PrefabUtility.InstantiatePrefab(pf);
+            g.hideFlags = HideFlags.DontSave;
+            g.transform.SetPositionAndRotation(pos, rot);
+            return g;
+        }
+
+        public static readonly (string name, float az, float pitch, float dist)[] Six =
+        {
+            ("斜め前", 140f, 18f, 2.9f), ("真横", 90f, 4f, 3.0f), ("正面", 180f, 6f, 2.6f),
+            ("斜め後ろ", 40f, 18f, 2.9f), ("斜め上", 150f, 50f, 3.0f), ("真上", 0f, 89.5f, 3.4f),
+        };
+
+        /// <summary>車の向き h から、方位 az（カメラの位置。0＝車のうしろ、90＝車の右、180＝車の前）の、ShotView の yaw（カメラは車を向く）。</summary>
+        static float Yaw(Quaternion rot, float az) => rot.eulerAngles.y - az;
+
+        static Color32[] Render(Vector3 focus, float yaw, float pitch, float dist, float fov, int w, int h)
+        {
+            using (NoDof()) return SceneShot.ShotView(null, focus, yaw, pitch, dist, fov, w, h);
+        }
+
+        /// <summary>2台（a＝左の列、b＝右の列）を、同じ場所に1台ずつ置いて、6方向から撮り、3列×2段（各方向に a と b を並べる）にまとめる。</summary>
+        public static string SixViews(string a, string b, string outPath, int w = 400, int h = 300)
+        {
+            Open();
+            var hidden = HideTown();
+            var (pos, rot) = Spot();
+            var tiles = new List<Color32[]>();
+            try
+            {
+                foreach (var v in Six)
+                    foreach (var pf in new[] { a, b })
+                    {
+                        var g = Place(pf, pos, rot);
+                        try { tiles.Add(Render(pos + Vector3.up * 0.17f, Yaw(rot, v.az), v.pitch, v.dist, 25f, w, h)); }
+                        finally { UnityEngine.Object.DestroyImmediate(g); }
+                    }
+            }
+            finally { Show(hidden); }
+            // 3列 × 2段（1つの方向＝a と b の2枚）
+            int cols = 6, rows = 2;
+            var can = Grid(tiles, w, h, cols, rows);
+            SceneShot.SavePng(can, w * cols, h * rows, outPath);
+            return $"{outPath}（{w * cols}×{h * rows}）";
+        }
+
+        /// <summary>タイルを cols × rows に並べる（tiles は 左上から右へ。画素は左下から）。</summary>
+        public static Color32[] Grid(List<Color32[]> tiles, int w, int h, int cols, int rows)
+        {
+            int W = w * cols, H = h * rows; var can = new Color32[W * H];
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                int cx = i % cols, cy = rows - 1 - i / cols;
+                for (int y = 0; y < h; y++) Array.Copy(tiles[i], y * w, can, (cy * h + y) * W + cx * w, w);
+            }
+            return can;
+        }
+
+        /// <summary>車の数字（壁と同じ測り方。車の画素だけ）：90%を覆う色（5ビット）・明暗の段（明るさ8ずつ、2%以上）・平ら（となりとの差が2未満）。</summary>
+        public static string Metrics(string[] prefabs, string[] dirs)
+        {
+            Open();
+            var hidden = HideTown();
+            var (pos, rot) = Spot();
+            var lines = new List<string>();
+            try
+            {
+                foreach (var pf in prefabs)
+                    foreach (var dn in dirs)
+                    {
+                        var v = Six.First(s => s.name == dn);
+                        var g = Place(pf, pos, rot);
+                        var cam = SceneShot.MainCamera(); var go = UnityEngine.Object.Instantiate(cam.gameObject); go.hideFlags = HideFlags.HideAndDontSave;
+                        foreach (var l in go.GetComponents<AudioListener>()) UnityEngine.Object.DestroyImmediate(l);
+                        try
+                        {
+                            var c = go.GetComponent<Camera>(); var r = Quaternion.Euler(v.pitch, Yaw(rot, v.az), 0f);
+                            var focus = pos + Vector3.up * 0.17f;
+                            go.transform.SetPositionAndRotation(focus - r * Vector3.forward * v.dist, r); c.fieldOfView = 25f;
+                            Color32[] px; bool[] mask;
+                            using (NoDof())
+                            {
+                                px = SceneShot.Render(c);
+                                var rs = g.GetComponentsInChildren<MeshRenderer>(); var orig = rs.Select(x => x.sharedMaterials).ToArray();
+                                mask = SceneShot.Mask(c, m => { for (int i = 0; i < rs.Length; i++) rs[i].sharedMaterials = m == null ? orig[i] : Enumerable.Repeat(m, orig[i].Length).ToArray(); });
+                            }
+                            lines.Add($"{pf}・{dn}：{Count(px, mask)}");
+                        }
+                        finally { UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(g); }
+                    }
+            }
+            finally { Show(hidden); }
+            return string.Join("\n", lines);
+        }
+
+        static string Count(Color32[] px, bool[] mask)
+        {
+            int W = SceneShot.Width, H = SceneShot.Height;
+            var cnt = new Dictionary<int, int>(); var lum = new int[33]; int n = 0, flat = 0, pairs = 0;
+            for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
+            {
+                int i = y * W + x; if (!mask[i]) continue; n++;
+                var c = px[i]; int k = (c.r >> 3) << 10 | (c.g >> 3) << 5 | (c.b >> 3);
+                cnt[k] = cnt.TryGetValue(k, out var q) ? q + 1 : 1;
+                float L = SceneShot.Luma(c); lum[Mathf.Clamp((int)(L / 8f), 0, 32)]++;
+                if (x + 1 < W && mask[i + 1]) { pairs++; if (Mathf.Abs(L - SceneShot.Luma(px[i + 1])) < 2f) flat++; }
+                if (y + 1 < H && mask[i + W]) { pairs++; if (Mathf.Abs(L - SceneShot.Luma(px[i + W])) < 2f) flat++; }
+            }
+            if (n == 0) return "車の画素 0";
+            int acc = 0, cover = 0; foreach (var v in cnt.Values.OrderByDescending(v => v)) { acc += v; cover++; if (acc >= n * 0.9f) break; }
+            int steps = lum.Count(v => v >= n * 0.02f);
+            return $"車の画素 {n}、90%を覆う色 {cover}、明暗の段 {steps}、平ら {100f * flat / Mathf.Max(1, pairs):F0}%";
+        }
+
+        /// <summary>L2（街角）と K5（近景）を、ボケなしで撮る（試しの車の根は表示したまま。止めてある車と人物も、そのまま）。</summary>
+        public static string Street(string outL2, string outK5)
+        {
+            Open();
+            var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); var views = UnityEngine.Object.FindFirstObjectByType<PixelCity.LookTest.NewTownViews>();
+            var k5 = views.views[4];
+            using (NoDof())
+            {
+                SceneShot.ShotView(outL2, rig.homeFocus, rig.homeYaw, rig.street.pitch, rig.street.distance, rig.street.fieldOfView);
+                SceneShot.ShotView(outK5, k5.focus, k5.yaw, k5.pitch, k5.distance, k5.fov);
+            }
+            return outL2 + "\n" + outK5;
+        }
+
+        /// <summary>走る車の、0.1 秒おきの n コマ（近景。カメラは車について行く）。t0：走り始めからの時刻。</summary>
+        public static string WheelFrames(string outPath, float t0, int n = 6, float dt = 0.1f, int w = 360, int h = 270)
+        {
+            Open();
+            var root = EditorSceneManager.GetActiveScene().GetRootGameObjects().First(g => g.name == BlenderCarScene.RootName);
+            var car = root.transform.Find(BlenderCarScene.DriveName).gameObject;
+            var drv = car.GetComponent<VehicleTestDrive>(); var wh = car.GetComponent<VehicleWheels>();
+            var savedPos = car.transform.position; var savedRot = car.transform.rotation;
+            var tiles = new List<Color32[]>(); var info = new List<string>();
+            try
+            {
+                wh.Set(0f, 0f);
+                // 前の 1 秒をなぞって、前輪の向きを今の曲がり方に合わせる
+                drv.Pose(t0 - 1f, out var pp, out var pr);
+                for (float t = t0 - 1f + dt; t <= t0 + 1e-4f; t += dt)
+                {
+                    drv.Pose(t, out var p, out var r);
+                    wh.Advance(Vector3.Dot(p - pp, r * Vector3.forward), Mathf.DeltaAngle(pr.eulerAngles.y, r.eulerAngles.y), dt);
+                    pp = p; pr = r;
+                }
+                for (int i = 0; i < n; i++)
+                {
+                    float t = t0 + i * dt;
+                    drv.Pose(t, out var p, out var r);
+                    if (i > 0) wh.Advance(Vector3.Dot(p - pp, r * Vector3.forward), Mathf.DeltaAngle(pr.eulerAngles.y, r.eulerAngles.y), dt);
+                    pp = p; pr = r;
+                    car.transform.SetPositionAndRotation(p, r);
+                    tiles.Add(Render(p + Vector3.up * 0.1f, Yaw(r, 120f), 10f, 1.7f, 30f, w, h));
+                    info.Add($"{t:F1}秒：速さ {(i > 0 ? 0 : 0)}、回転 {wh.SpinAngle:F0}°、前輪 {wh.SteerAngle:F1}°");
+                }
+            }
+            finally { car.transform.SetPositionAndRotation(savedPos, savedRot); wh.Set(0f, 0f); }
+            var can = Grid(tiles, w, h, n, 1);
+            SceneShot.SavePng(can, w * n, h, outPath);
+            return outPath + "\n" + string.Join("\n", info);
+        }
+
+        /// <summary>絵の作りの3段（Pipeline/blender/out の途中の絵）を、同じ車に貼り替えて、斜め前と真横から撮る（3列×2段）。</summary>
+        public static string Stages(string prefab, string[] stagePngs, string outPath, int w = 420, int h = 300)
+        {
+            Open();
+            var hidden = HideTown();
+            var (pos, rot) = Spot();
+            var tiles = new List<Color32[]>();
+            var made = new List<UnityEngine.Object>();
+            try
+            {
+                var texs = stagePngs.Select(p =>
+                {
+                    var t = new Texture2D(2, 2, TextureFormat.RGBA32, true, false) { hideFlags = HideFlags.DontSave };
+                    t.LoadImage(File.ReadAllBytes(p)); t.filterMode = FilterMode.Point; t.wrapMode = TextureWrapMode.Clamp; t.mipMapBias = PixelTextureImporter.MipBias; t.Apply(true);
+                    made.Add(t); return t;
+                }).ToArray();
+                foreach (var dn in new[] { "斜め前", "真横" })
+                    foreach (var tex in texs)
+                    {
+                        var v = Six.First(s => s.name == dn);
+                        var g = Place(prefab, pos, rot);
+                        try
+                        {
+                            foreach (var r in g.GetComponentsInChildren<MeshRenderer>())
+                                r.sharedMaterials = r.sharedMaterials.Select(m => { var c = new Material(m) { hideFlags = HideFlags.DontSave }; c.SetTexture("_BaseMap", tex); c.SetTexture("_MainTex", tex); made.Add(c); return c; }).ToArray();
+                            tiles.Add(Render(pos + Vector3.up * 0.17f, Yaw(rot, v.az), v.pitch, v.dist * 0.62f, 25f, w, h));
+                        }
+                        finally { UnityEngine.Object.DestroyImmediate(g); }
+                    }
+            }
+            finally { Show(hidden); foreach (var o in made) UnityEngine.Object.DestroyImmediate(o); }
+            var can = Grid(tiles, w, h, 3, 2);
+            SceneShot.SavePng(can, w * 3, h * 2, outPath);
+            return outPath;
+        }
+    }
+}

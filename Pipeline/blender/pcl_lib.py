@@ -130,7 +130,7 @@ def mark_seams(ob, angle_deg=50.0):
         if len(lf) != 2:
             e.seam = True; continue
         a, b = lf
-        e.seam = (cls[a.index] != cls[b.index] or a.material_index != b.material_index or a.normal.angle(b.normal, 0.0) > lim)
+        e.seam = e.seam or (cls[a.index] != cls[b.index] or a.material_index != b.material_index or a.normal.angle(b.normal, 0.0) > lim)
     if lay is not None:
         # 接地面（X）は、輪を1か所だけ切る（y が最小の辺のうち1本）
         pass

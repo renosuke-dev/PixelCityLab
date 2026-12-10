@@ -1,0 +1,36 @@
+Car01_B（乗用車（Blender））：Blender 26.3 秒、終了コード 0
+  Blender：形 {"name": "Car01_B", "sections": 21, "cage_faces_half": 248, "after_subsurf_check": {"tris": 3968, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 6.38108, "shells": 1}, "after_subsurf_tris": 3968, "after_arch_check": {"tris": 4252, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 6.05921, "shells": 1}, "after_groove_check": {"tris": 5156, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 6.0585, "shells": 1}, "groove_points": 87, "build_s": 2.79, "tris_total": 7776, "dims_m": [1.697, 4.395, 1.227]}
+  Blender：点検 {"Body": {"tris": 6224, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 6.05805, "shells": 12}, "Mirror": {"tris": 112, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.00169, "shells": 4}, "Wheel_FR": {"tris": 360, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.0458, "shells": 1}, "Wheel_FL": {"tris": 360, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.0458, "shells": 1}, "Wheel_RR": {"tris": 360, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.0458, "shells": 1}, "Wheel_RL": {"tris": 360, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.0458, "shells": 1}, "Body_symmetry_missing": 24, "Mirror_symmetry_missing": 0}
+  Blender：UV 512 768 {"islands": 227, "mirrored": 2, "density_err_max": 0.0, "density_mean": 0.9999711545508515, "density_p05": 0.9871007043723481, "density_p95": 1.0115109200580203, "atlas": [512, 768]}
+  Blender：焼き付け {"bake_s": 6.4, "ao_s": 2.1} 覆った画素 123530
+  Blender：絵 Red #AA4034 部品の画素 19165
+  Blender：絵 Blue #38588C 部品の画素 19165
+  Blender：三角形（マテリアルごと） {"Body": {"Under": 1704, "Paint": 3198, "Trim": 646, "Glass": 256, "Bumper": 190, "Light": 64, "Chrome": 176}, "Mirror": {"Trim": 24, "Paint": 84, "Glass": 4}, "Wheel_FR": {"Wheel": 360}, "Wheel_FL": {"Wheel": 360}, "Wheel_RR": {"Wheel": 360}, "Wheel_RL": {"Wheel": 360}}
+  Blender：done 24.0 秒
+  Prefab：Car01_B_Red（絵 Car01_B_Red.png）
+  Prefab：Car01_B_Blue（絵 Car01_B_Blue.png）
+  Body：位置 (0.0000, 0.0000, 0.0000)、回転 なし、大きさ 1、外枠 x -0.2126〜0.2126 y 0.0500〜0.3568 z -0.5516〜0.5515（m で 1.701×1.227×4.412）
+    点検：三角形 6234、閉じた形 12、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）40
+    マテリアル（サブメッシュの順、三角形）：Under→Under 1704・Paint→Paint 3198・Trim→Trim 646・Glass→Glass 256・Bumper→Bumper 190・Light→Light 64・Chrome→Chrome 176
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 64.00・5% 63.30・95% 64.37、絵 512×768
+  Mirror：位置 (0.0000, 0.0000, 0.0000)、回転 なし、大きさ 1、外枠 x -0.2519〜0.2519 y 0.2350〜0.2594 z 0.2113〜0.2288（m で 2.015×0.098×0.070）
+    点検：三角形 112、閉じた形 4、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）0
+    マテリアル（サブメッシュの順、三角形）：Trim→Trim 24・Paint→Paint 84・Glass→Glass 4
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 63.96・5% 58.71・95% 69.69、絵 512×768
+  Wheel_FL：位置 (-0.1803, 0.0750, 0.3325)、回転 なし、大きさ 1、外枠 x -0.0253〜0.0253 y -0.0750〜0.0750 z -0.0739〜0.0739（m で 0.202×0.600×0.591）
+    点検：三角形 360、閉じた形 1、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）76
+    マテリアル（サブメッシュの順、三角形）：Wheel→Wheel 360
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 64.00・5% 63.02・95% 64.99、絵 512×768
+  Wheel_FR：位置 (0.1803, 0.0750, 0.3325)、回転 なし、大きさ 1、外枠 x -0.0253〜0.0253 y -0.0750〜0.0750 z -0.0739〜0.0739（m で 0.202×0.600×0.591）
+    点検：三角形 360、閉じた形 1、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）76
+    マテリアル（サブメッシュの順、三角形）：Wheel→Wheel 360
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 64.00・5% 63.02・95% 64.93、絵 512×768
+  Wheel_RL：位置 (-0.1811, 0.0750, -0.3150)、回転 なし、大きさ 1、外枠 x -0.0253〜0.0253 y -0.0750〜0.0750 z -0.0739〜0.0739（m で 0.202×0.600×0.591）
+    点検：三角形 360、閉じた形 1、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）76
+    マテリアル（サブメッシュの順、三角形）：Wheel→Wheel 360
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 64.00・5% 63.02・95% 64.99、絵 512×768
+  Wheel_RR：位置 (0.1811, 0.0750, -0.3150)、回転 なし、大きさ 1、外枠 x -0.0253〜0.0253 y -0.0750〜0.0750 z -0.0739〜0.0739（m で 0.202×0.600×0.591）
+    点検：三角形 360、閉じた形 1、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）76
+    マテリアル（サブメッシュの順、三角形）：Wheel→Wheel 360
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 64.00・5% 63.02・95% 64.93、絵 512×768
+  Unity の読み込みと Prefab：0.7 秒

@@ -1,0 +1,138 @@
+{
+ "name": "Car01_B",
+ "sections": 21,
+ "cage_faces_half": 248,
+ "after_subsurf_check": {
+  "tris": 3968,
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "flipped_edges": 0,
+  "volume_m3": 6.38108,
+  "shells": 1
+ },
+ "after_subsurf_tris": 3968,
+ "after_arch_check": {
+  "tris": 4252,
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "flipped_edges": 0,
+  "volume_m3": 6.05921,
+  "shells": 1
+ },
+ "after_groove_check": {
+  "tris": 5156,
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "flipped_edges": 0,
+  "volume_m3": 6.0585,
+  "shells": 1
+ },
+ "groove_points": 87,
+ "build_s": 2.79,
+ "tris_total": 7776,
+ "check": {
+  "Body": {
+   "tris": 6224,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 6.05805,
+   "shells": 12
+  },
+  "Mirror": {
+   "tris": 112,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.00169,
+   "shells": 4
+  },
+  "Wheel_FR": {
+   "tris": 360,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.0458,
+   "shells": 1
+  },
+  "Wheel_FL": {
+   "tris": 360,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.0458,
+   "shells": 1
+  },
+  "Wheel_RR": {
+   "tris": 360,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.0458,
+   "shells": 1
+  },
+  "Wheel_RL": {
+   "tris": 360,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.0458,
+   "shells": 1
+  },
+  "Body_symmetry_missing": 24,
+  "Mirror_symmetry_missing": 0
+ },
+ "dims_m": [
+  1.697,
+  4.395,
+  1.227
+ ],
+ "uv": {
+  "islands": 227,
+  "mirrored": 2,
+  "density_err_max": 0.0,
+  "density_mean": 0.9999711545508515,
+  "density_p05": 0.9871007043723481,
+  "density_p95": 1.0115109200580203,
+  "atlas": [
+   512,
+   768
+  ]
+ },
+ "bake_s": 6.4,
+ "ao_s": 2.1,
+ "textures": {
+  "Red": "Car01_B_Red.png",
+  "Blue": "Car01_B_Blue.png"
+ },
+ "paint_s": 20.7,
+ "role_tris": {
+  "Body": {
+   "Under": 1704,
+   "Paint": 3198,
+   "Trim": 646,
+   "Glass": 256,
+   "Bumper": 190,
+   "Light": 64,
+   "Chrome": 176
+  },
+  "Mirror": {
+   "Trim": 24,
+   "Paint": 84,
+   "Glass": 4
+  },
+  "Wheel_FR": {
+   "Wheel": 360
+  },
+  "Wheel_FL": {
+   "Wheel": 360
+  },
+  "Wheel_RR": {
+   "Wheel": 360
+  },
+  "Wheel_RL": {
+   "Wheel": 360
+  }
+ },
+ "total_s": 24.0
+}
