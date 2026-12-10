@@ -1,0 +1,46 @@
+{
+ "check": {
+  "Box": {
+   "tris": 36,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 1.016,
+   "shells": 3
+  },
+  "Wheel_FL": {
+   "tris": 60,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.00689,
+   "shells": 1
+  },
+  "Box_symmetry_missing": 8
+ },
+ "uv": {
+  "islands": 24,
+  "mirrored": 0,
+  "density_err_max": 0.0,
+  "density_mean": 0.9999999717232937,
+  "density_p05": 0.999995496581944,
+  "density_p95": 1.0000030350890516,
+  "atlas": [
+   256,
+   272
+  ]
+ },
+ "bake_ao_s": 0.18,
+ "expected_unity": {
+  "Box_bounds_size": [
+   0.3,
+   0.125,
+   0.575
+  ],
+  "Wheel_FL_localPosition": [
+   -0.1375,
+   0.0375,
+   0.175
+  ]
+ }
+}
