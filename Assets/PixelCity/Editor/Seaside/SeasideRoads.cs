@@ -68,7 +68,13 @@ namespace PixelCity.EditorTools
                         Vector3 P(Vector2 c, Vector2 n, float off, float y) => new Vector3(c.x + n.x * off, y, c.y + n.y * off);
                         Vector2 W(Vector3 p) => new Vector2(p.x, p.z);
                         var a0 = P(c0, n0, -h, RoadY); var a1 = P(c1, n1, -h, RoadY); var a2 = P(c1, n1, h, RoadY); var a3 = P(c0, n0, h, RoadY);
-                        b.AddQuad(Road, a0, a1, a2, a3, W(a0), W(a1), W(a2), W(a3), Vector3.up);
+                        if (SeasideCompact.On)
+                        {
+                            // ★段1b：車道を中央の線で 2つに分ける（道の横の傾きが曲がる所で、まん中が地面より下に写らないように）
+                            var m0 = P(c0, n0, 0f, RoadY); var m1 = P(c1, n1, 0f, RoadY);
+                            b.AddQuad(Road, a0, a1, m1, m0, W(a0), W(a1), W(m1), W(m0), Vector3.up); b.AddQuad(Road, m0, m1, a2, a3, W(m0), W(m1), W(a2), W(a3), Vector3.up);
+                        }
+                        else b.AddQuad(Road, a0, a1, a2, a3, W(a0), W(a1), W(a2), W(a3), Vector3.up);
                         foreach (bool left in new[] { true, false })
                         {
                             float sg = left ? 1f : -1f, side = r.Side(left); bool walk = left ? r.walkL : r.walkR;

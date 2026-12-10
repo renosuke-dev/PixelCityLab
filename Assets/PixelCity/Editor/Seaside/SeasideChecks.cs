@@ -21,8 +21,8 @@ namespace PixelCity.EditorTools
     {
         public const string CsvPath = "Assets/PixelCity/Settings/SeasideTown_Check.csv";
 
-        [MenuItem("PixelCity/海辺の町（段1）/点検（SeasideTown。結果は Settings/SeasideTown_Check.csv）")]
-        public static void Menu() => Debug.Log("[PixelCity] " + Run());
+        [MenuItem("PixelCity/海辺の町（段1b）/点検（SeasideTown。結果は Settings/SeasideTown_Check.csv）")]
+        public static void Menu() { SeasideCompact.On = true; Debug.Log("[PixelCity] " + Run()); }
 
         public static string Run()
         {
@@ -69,7 +69,7 @@ namespace PixelCity.EditorTools
                 }
                 rows.Add(("歩道と車道の重なり", overlap, "歩道の帯のまん中の点が、ほかの道の車道の帯の中"));
                 // ---- 2. 道の高さ・3. 橋のつなぎ目 ----
-                int buried = 0, step = 0, pts = 0, seam = 0; const float RoadY = -0.03125f, WalkY = 0.002f;
+                var where = new List<string>(); int buried = 0, step = 0, pts = 0, seam = 0; const float RoadY = -0.03125f, WalkY = 0.002f;
                 for (int k = 0; k < S.roads.Count; k++)
                 {
                     var r = S.roads[k]; var poly = B.polys[k];
@@ -81,12 +81,12 @@ namespace PixelCity.EditorTools
                         {
                             if (float.IsNaN(off)) continue; var q = c + n * off; pts++;
                             if (q.x < 0.2f || q.x > SeasideLayout.W - 0.2f || q.y < 0.2f || q.y > SeasideLayout.H - 0.2f) continue;
-                            var t = Top(q.x, q.y); if (t == null) { buried++; continue; }
+                            var t = Top(q.x, q.y); if (t == null) { buried++; if (where.Count < 6) where.Add($"埋{q.x:F0},{q.y:F0}"); continue; }
                             bool roadObj = t.Value.name.StartsWith("車道・縁石・歩道") || t.Value.name.StartsWith("白線") || t.Value.name.StartsWith("車道の橋");
-                            if (!roadObj) { buried++; continue; }
+                            if (!roadObj) { buried++; if (where.Count < 6) where.Add($"埋{q.x:F0},{q.y:F0}={t.Value.name}"); continue; }
                             float want = SeasidePlan.Hr(q.x, q.y) + (onBridge ? (isWalk ? 0.004f : -0.029f) : (isWalk ? WalkY : RoadY));
                             if (t.Value.name.StartsWith("白線")) want += 0.004f;
-                            if (Mathf.Abs(t.Value.y - want) > 0.006f) step++;
+                            if (Mathf.Abs(t.Value.y - want) > 0.006f) { step++; if (where.Count < 8) where.Add($"段{q.x:F0},{q.y:F0}({r.name}){t.Value.y - want:F3}"); }
                         }
                     }
                 }
@@ -95,8 +95,8 @@ namespace PixelCity.EditorTools
                     var poly = B.polys[SeasidePlan.BridgeRoad]; var c0 = poly.At(se - 0.08f); var c1 = poly.At(se + 0.08f);
                     var a = Top(c0.x, c0.y); var b = Top(c1.x, c1.y); if (a == null || b == null || Mathf.Abs(a.Value.y - b.Value.y) > 0.01f) seam++;
                 }
-                rows.Add(("道が芝に埋まる（車道・歩道の面がいちばん上に写らない）", buried, $"{pts}点"));
-                rows.Add(("車道と歩道の高さの差（決めた高さから 6mm 以上ずれる）", step, $"{pts}点"));
+                rows.Add(("道が芝に埋まる（車道・歩道の面がいちばん上に写らない）", buried, $"{pts}点 " + string.Join(" ", where)));
+                rows.Add(("車道と歩道の高さの差（決めた高さから 6mm 以上ずれる）", step, $"{pts}点 " + string.Join(" ", where.Where(w => w.StartsWith("段")))));
                 rows.Add(("橋のつなぎ目（道と橋の床の高さの差 1cm 以上）", seam, "車道の橋の両端"));
                 // ---- 4. 川を渡る所で、橋のない所 ----
                 int noBridge = 0;
@@ -170,9 +170,9 @@ namespace PixelCity.EditorTools
                             var w = t.TransformPoint(o * 0.9f); var h = Top(w.x, w.z); if (h == null) { fl = true; continue; }
                             if (h.Value.y < t.position.y - 0.012f) fl = true; if (h.Value.y > t.position.y + 0.012f) bu = true;
                         }
-                        if (fl) pf++; if (bu) pb++;
+                        if (fl) { pf++; if (where.Count < 12) where.Add($"浮{t.position.x:F0},{t.position.z:F0}({t.name})"); } if (bu) pb++;
                     }
-                rows.Add(("足元の小物が浮く（足元の地面が 1.2cm 以上低い）", pf, $"S2 の {pn}")); rows.Add(("足元の小物が埋まる（足元の地面が 1.2cm 以上高い）", pb, $"S2 の {pn}"));
+                rows.Add(("足元の小物が浮く（足元の地面が 1.2cm 以上低い）", pf, $"S2 の {pn} " + string.Join(" ", where.Where(w => w.StartsWith("浮"))))); rows.Add(("足元の小物が埋まる（足元の地面が 1.2cm 以上高い）", pb, $"S2 の {pn}"));
                 int bf = 0, bb = 0;
                 foreach (var b in SeasidePlan.Buildings)
                 {
@@ -183,6 +183,21 @@ namespace PixelCity.EditorTools
                         if (g < b.y - 0.05f) { bf++; break; }
                     }
                 }
+                // ---- 2026-12-11 段1b 塊A-3：つめたあとの重なり（機械の点検） ----
+                var bl = SeasidePlan.Buildings; int obb = 0, obr = 0, obf = 0, ofr = 0;
+                for (int i = 0; i < bl.Count; i++) for (int j = i + 1; j < bl.Count; j++) if (bl[i].box.Overlaps(bl[j].box, 0.05f)) obb++;
+                foreach (var b in bl) if (b.box.Corners().Concat(new[] { b.box.c }).Any(q => SeasideGround.RF.At(q.x, q.y) < 0.02f)) obr++;
+                foreach (var b in bl) if (SeasideLayout.Fields.Any(f => b.box.Corners().Any(q => q.x * 4 > f.x0 && q.x * 4 < f.x1 && q.y * 4 > f.z0 && q.y * 4 < f.z1))) obf++;
+                var siteRects = new List<(string n, Rect r)>();
+                foreach (var id in new[] { "S01", "S03", "S07", "S11", "S18" }) { var s = SeasidePlan.L.SiteOf(id); siteRects.Add((s.name, Rect.MinMaxRect((float)(s.pos.X - s.sx / 2), (float)(s.pos.Z - s.sz / 2), (float)(s.pos.X + s.sx / 2), (float)(s.pos.Z + s.sz / 2)))); }
+                { var sp2 = SeasideLayout.SeaParkingM; siteRects.Add(("海辺の駐車場", Rect.MinMaxRect((float)(sp2.c.X - sp2.sx / 2) / 4, (float)(sp2.c.Z - sp2.sz / 2) / 4, (float)(sp2.c.X + sp2.sx / 2) / 4, (float)(sp2.c.Z + sp2.sz / 2) / 4))); }
+                int oss = 0; for (int i = 0; i < siteRects.Count; i++) for (int j = i + 1; j < siteRects.Count; j++) if (siteRects[i].r.Overlaps(siteRects[j].r)) oss++;
+                foreach (var b in bl) if (siteRects.Any(sr => sr.n != "噴水広場" && b.kind != "学校" && b.box.Corners().Any(q => sr.r.Contains(q)))) obf++;
+                var lots = scene.GetRootGameObjects().FirstOrDefault(g => g.name.StartsWith("住宅のまわり"));
+                if (lots != null) foreach (Transform t in lots.transform) if (SeasideGround.RF.At(t.position.x, t.position.z) < 0.05f) ofr++;
+                rows.Add(("建物どうしの重なり", obb, $"建物 {bl.Count}")); rows.Add(("建物と道（車道・歩道の帯）の重なり", obr, "建物の角と中心"));
+                rows.Add(("建物と、畑・敷地（学校・競技場・駐車場・共同畑）の重なり", obf, "")); rows.Add(("敷地どうしの重なり", oss, $"敷地 {siteRects.Count}"));
+                rows.Add(("住宅のまわりの物（車・物置・花壇・生け垣・柵）が道の帯の上", ofr, ""));
                 rows.Add(("建物の足元が埋まる（地面が 1.2cm 以上高い）", bb, $"建物 {SeasidePlan.Buildings.Count}")); rows.Add(("建物の足元が浮く（地面が 5cm 以上低い）", bf, $"建物 {SeasidePlan.Buildings.Count}"));
             }
             finally { foreach (var g in temp) Object.DestroyImmediate(g); }

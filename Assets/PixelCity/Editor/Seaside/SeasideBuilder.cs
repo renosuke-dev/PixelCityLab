@@ -20,13 +20,16 @@ namespace PixelCity.EditorTools
     /// </summary>
     public static class SeasideBuilder
     {
-        public const string ScenePath = "Assets/PixelCity/Scenes/Candidates/SeasideTown.unity";
-        public const string Folder = PixelAssetUtil.ModelFolder + "/Seaside";
-        public const string Root = "海辺の町（段1。2026-12-10）";
+        // 2026-12-11 段1b：つめた形（SeasideCompact.On）が SeasideTown。段1の形は SeasideTown_Dan1（シーンと、作った形のフォルダを、名前を変えて残した。★）
+        public static string ScenePath => SeasideCompact.On ? "Assets/PixelCity/Scenes/Candidates/SeasideTown.unity" : "Assets/PixelCity/Scenes/Candidates/SeasideTown_Dan1.unity";
+        public static string Folder => PixelAssetUtil.ModelFolder + (SeasideCompact.On ? "/Seaside" : "/Seaside_Dan1");
+        public static string Root => SeasideCompact.On ? "海辺の町（段1b。2026-12-11）" : "海辺の町（段1。2026-12-10）";
         static readonly string[] RemoveRoots = { "T2c_Ground", "T2c_RoadLines", "建物", "設備", "自然物", "車", "人物", "玄関の通路", "T2cDecor", "煙突の煙", "窓の明かり", "人物を写す位置（C1〜C3）" };
 
-        [MenuItem("PixelCity/海辺の町（段1）/候補のシーンを作る（SeasideTown）")]
-        public static void Menu() => Debug.Log("[PixelCity] " + Build());
+        [MenuItem("PixelCity/海辺の町（段1b）/候補のシーンを作る（SeasideTown。つめた形）")]
+        public static void Menu() { SeasideCompact.On = true; Debug.Log("[PixelCity] " + Build()); }
+        [MenuItem("PixelCity/海辺の町（段1）/段1の形を作り直す（SeasideTown_Dan1）")]
+        public static void MenuDan1() { SeasideCompact.On = false; try { Debug.Log("[PixelCity] " + Build()); } finally { SeasideCompact.On = true; } }
 
         public static readonly Dictionary<string, double> Seconds = new Dictionary<string, double>();
 
@@ -35,7 +38,7 @@ namespace PixelCity.EditorTools
             var log = new List<string>(); var total = Stopwatch.StartNew(); Seconds.Clear();
             string Step(string name, Func<string> f) { var sw = Stopwatch.StartNew(); var r = f(); Seconds[name] = sw.Elapsed.TotalSeconds; log.Add($"{r}（{sw.Elapsed.TotalSeconds:F0}秒）"); return r; }
             SeasidePlan.Prepare(); SeaTownBuilder.InitMaterials(); SeasideGround.BuildField();
-            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, "Seaside");
+            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, Folder.Substring(PixelAssetUtil.ModelFolder.Length + 1));
             // 前に作ったメッシュは消してから作る（読み込み済みのメッシュへの上書きは、画面のデータが前のまま残ることがある）
             foreach (var g in AssetDatabase.FindAssets("t:Mesh", new[] { Folder })) AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(g));
             // ---- 土台：標準の静止の街の写し。今のシーンの変更は保存しないで閉じる（★作り直しの前に、開いているシーンは保存しない） ----

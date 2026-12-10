@@ -129,12 +129,12 @@ namespace PixelCity.Behavior
             int n = ax.Count; var s0 = new double[n]; for (int i = 1; i < n; i++) s0[i] = s0[i - 1] + Vec2.Distance(ax[i - 1], ax[i]);
             var half0 = new double[n]; for (int i = 0; i < n; i++) half0[i] = Vec2.Distance(wb[i], eb[i]) * 0.5;
             // ★ゆるい曲がりを足す：中心の線を横へ A·sin(2πs/λ) ずらす（橋の前後 8〜16マス・源と河口の近くは 0。街のそばは 1マス、森の中は 1.6マス）
-            double zB1 = 278 / MPU, zB2 = 474 / MPU, sEnd = s0[n - 1];
+            double zB1 = SeasideCompact.Zu(278), zB2 = SeasideCompact.Zu(474), sEnd = s0[n - 1]; // 段1b：もとの m を、つめた位置へ
             var off = new List<Vec2>();
             for (int i = 0; i < n; i++)
             {
                 var p = ax[i]; var d = ax[Math.Min(n - 1, i + 1)] - ax[Math.Max(0, i - 1)]; d = d * (1 / d.Length); var nn = new Vec2(-d.Z, d.X);
-                double amp = Lerp(1.0, 1.6, Smooth(150, 175, p.Z));
+                double amp = Lerp(1.0, 1.6, Smooth(SeasideCompact.Zu(600), SeasideCompact.Zu(700), p.Z));
                 double w = Smooth(8, 16, Math.Abs(p.Z - zB1)) * Smooth(8, 16, Math.Abs(p.Z - zB2)) * Smooth(0, 12, s0[i]) * (1 - Smooth(sEnd - 40, sEnd - 22, s0[i]));
                 off.Add(p + nn * (amp * w * Math.Sin(2 * Math.PI * s0[i] / 46.0 + 0.6)));
             }
@@ -169,16 +169,16 @@ namespace PixelCity.Behavior
         {
             MouthS = Length;
             for (int i = 0; i < Line.Count; i++) if (CoastDistance(Line[i].x, Line[i].z) < 0) { MouthS = LineS[i]; break; }
-            double sFall = SAtZ(763 / MPU);
+            double sFall = SAtZ(SeasideCompact.Zu(763));
             var pts = new List<(double s, double w)>
             {
-                (0, 27.0), (SAtZ(790 / MPU), 21.5), (sFall - 0.01, 20.5), (sFall + 0.01, 16.5), (SAtZ(720 / MPU), 13.4), (SAtZ(700 / MPU), 11.6),
-                (SAtZ(650 / MPU), 8.6), (SAtZ(600 / MPU), 6.0), (SAtZ(560 / MPU), 4.6), (SAtZ(474 / MPU), 3.2), (SAtZ(380 / MPU), 2.2), (SAtZ(278 / MPU), 1.4),
-                (SAtZ(150 / MPU), 0.6), (MouthS, 0.0), (Length + 1, 0.0),
+                (0, 27.0), (SAtZ(SeasideCompact.Zu(790)), 21.5), (sFall - 0.01, 20.5), (sFall + 0.01, 16.5), (SAtZ(SeasideCompact.Zu(720)), 13.4), (SAtZ(SeasideCompact.Zu(700)), 11.6),
+                (SAtZ(SeasideCompact.Zu(650)), 8.6), (SAtZ(SeasideCompact.Zu(600)), 6.0), (SAtZ(SeasideCompact.Zu(560)), 4.6), (SAtZ(SeasideCompact.Zu(474)), 3.2), (SAtZ(SeasideCompact.Zu(380)), 2.2), (SAtZ(SeasideCompact.Zu(278)), 1.4),
+                (SAtZ(SeasideCompact.Zu(150)), 0.6), (MouthS, 0.0), (Length + 1, 0.0),
             };
             Profile.Clear(); Profile.AddRange(pts.OrderBy(p => p.s));
             Steps.Clear(); Steps.Add((sFall, "滝（段3で作る。落差 4m を見込んだ段）"));
-            TownReachS0 = SAtZ(580 / MPU); TownReachS1 = SAtZ(230 / MPU);
+            TownReachS0 = SAtZ(SeasideCompact.Zu(580)); TownReachS1 = SAtZ(SeasideCompact.Zu(230));
         }
 
         public double HalfAt(double s)
@@ -241,7 +241,7 @@ namespace PixelCity.Behavior
             double tw = TownWeight(s);
             double bankTop = water + Lerp(1.0, 1.1, tw);
             double bankW = Lerp(outer ? 0.5 : 2.0, 0.1, tw);                                                // 護岸は立った壁、外側は急、内側はゆるい州
-            double valleyW = Lerp(4.0 + 7.0 * Smooth(160, 200, z), Math.Max(1.5, TownEdge - half - bankW), tw); // 街のそばは、河川敷の草の坂（川沿いの道まで）
+            double valleyW = Lerp(4.0 + 7.0 * Smooth(SeasideCompact.Zu(640), SeasideCompact.Zu(800), z), Math.Max(1.5, TownEdge - half - bankW), tw); // 街のそばは、河川敷の草の坂（川沿いの道まで）
             return (bankTop, bankW, valleyW);
         }
 
@@ -277,15 +277,17 @@ namespace PixelCity.Behavior
         }
         /// <summary>海岸通りの高さ（m）：3.6m のまわりを ±0.12m でゆるく。</summary>
         /// <summary>車道の橋（JSON の B1）の中心の x（マス）。</summary>
-        public const double BridgeX = (432.04 + 480.85) / 2 / 4.0;
+        public static double BridgeX => SeasideCompact.Xu((432.04 + 480.85) / 2); // 段1b：つめた位置
         public static double RoadLevel(double x) => 3.6 + 0.12 * Math.Sin(x * 0.05 + 0.4);
 
         /// <summary>海岸通りから北への距離（m）ごとの上がり方（m）。なめらかな単調の曲線（点の間は単調な3次）。</summary>
         static readonly (double zr, double h)[] RisePts = { (0, 0), (90, 0.6), (180, 1.4), (260, 2.9), (300, 4.2), (350, 7.1), (400, 8.6), (500, 10.4), (700, 12.0) };
+        /// <summary>★段1b：つめると、山の手の坂が 1.2〜1.5倍になるので、上がり方をなだらかに（登山口への道の坂 8% 以内。高さの目安は段1のまま：山の手 7〜9m、駐車場 10〜12m）。</summary>
+        static readonly (double zr, double h)[] RisePts1b = { (0, 0), (90, 0.6), (180, 1.4), (260, 2.9), (300, 4.4), (350, 6.6), (400, 8.4), (500, 10.2), (700, 12.0) };
         public static double Rise(double zr)
         {
             if (zr <= 0) return 0;
-            var P = RisePts; int n = P.Length;
+            var P = SeasideCompact.On ? RisePts1b : RisePts; int n = P.Length;
             if (zr >= P[n - 1].zr) return P[n - 1].h + 0.008 * (zr - P[n - 1].zr);
             int k = 0; while (zr > P[k + 1].zr) k++;
             double Sl(int i) => (P[i + 1].h - P[i].h) / (P[i + 1].zr - P[i].zr);
@@ -300,13 +302,14 @@ namespace PixelCity.Behavior
         /// <summary>道（車道・縁石・歩道）の高さ（m）：台と森の丘を含まない街の土地。海岸の近くは、遊歩道の高さへ下がる。</summary>
         public double RoadLand(double x, double z)
         {
-            double zr = (z - ZRoad(x)) * MPU, rl = RoadLevel(x), h;
+            double zr = SeasideCompact.ZmOrig(z) - SeasideCompact.ZmOrig(ZRoad(x)), rl = RoadLevel(x), h; // 段1b：上がり方は、もとの距離（m）で決める（つめても、同じ所は同じ高さ）
             if (zr >= 0) h = rl + Rise(zr) * (1 - 0.15 * EastWeight(x, z));
             else h = rl - 1.0 * Smooth(0, 200, -zr);
             // ★車道の橋のまわりは、海岸通りを 0.6m 高く（橋げたの下と水面の差を広げる。坂は 1% まで）。海岸通りから 20〜60m で元へ
             h += 0.6 * Math.Exp(-Math.Pow((x - BridgeX) / 14.0, 2)) * (1 - Smooth(20, 60, Math.Abs(zr)));
             double dc = CoastDistance(x, z);
-            if (dc < PromIn + 4.0) h = Lerp(PromLevel, h, Smooth(PromIn, PromIn + 4.0, dc));
+            double bw = SeasideCompact.On ? 1.5 : 4.0; // ★段1b：海岸通りの西の端が海岸に近い（33m）ので、遊歩道へ下がる草の坂を狭く（道は下げない）
+            if (dc < PromIn + bw) h = Lerp(PromLevel, h, Smooth(PromIn, PromIn + bw, dc));
             return h;
         }
 
@@ -314,15 +317,16 @@ namespace PixelCity.Behavior
         /// <summary>森の縁の z（マス）。森の縁は z 650〜700m のあたりで、ゆるく波打つ（西の学校の北は少し南へ）。</summary>
         public static double ForestEdge(double x)
         {
-            double xm = x * MPU;
-            return (690 + 12 * Math.Sin(xm * 0.011 + 0.7) + 8 * Math.Sin(xm * 0.027 + 2.0) - 26 * Math.Exp(-Math.Pow((xm - 190) / 95, 2))) / MPU;
+            double xm = SeasideCompact.XmOrig(x); // 段1b：もとの x（m）で決めて、つめた位置へ
+            return SeasideCompact.Zu(690 + 12 * Math.Sin(xm * 0.011 + 0.7) + 8 * Math.Sin(xm * 0.027 + 2.0) - 26 * Math.Exp(-Math.Pow((xm - 190) / 95, 2)));
         }
         /// <summary>④森の丘（m。土地に足す）：森の縁から北へ、地図の北の端で +16〜36m。南へ下る尾根と、その間の谷。</summary>
         public double Hills(double x, double z)
         {
             double v = z - ForestEdge(x); if (v <= 0) return 0;
-            double up = Smooth(0, 55, v);
-            double u = x - 0.25 * z;
+            v = (SeasideCompact.ZmOrig(z) - SeasideCompact.ZmOrig(ForestEdge(x))) / MPU; // 段1b：尾根と谷の形は、もとの距離で
+            double up = Smooth(0, 55, v) * (SeasideCompact.On ? 0.45 : 1.0); // ★段1b：奥行きが短いので、丘を 45% に（北の端の地面で 25〜30m）
+            double u = SeasideCompact.XmOrig(x) / MPU - 0.25 * SeasideCompact.ZmOrig(z) / MPU;
             double r1 = 1 - Math.Abs(Math.Sin(u * 0.075 + 0.8 * Math.Sin(v * 0.035)));
             double r2 = 1 - Math.Abs(Math.Sin(u * 0.16 + 1.3 + 0.6 * Math.Sin(v * 0.05)));
             return up * 36 * (0.45 + 0.4 * r1 + 0.15 * r2);
@@ -357,7 +361,7 @@ namespace PixelCity.Behavior
             AddPad("学校の敷地", new Vec2(s01.pos.X, s01.pos.Z + 0.5), 0, s01.sx, s01.sz - 1.0, 6.0, 1.5);
             AddPad("陸上競技場の敷地", new Vec2(s03.pos.X, s03.pos.Z - 0.5), 0, s03.sx, s03.sz - 1.0, 4.6, 1.5);
             var plaza = L.SiteOf("S07"); AddPad("噴水広場", plaza.pos, 0, plaza.sx, plaza.sz, RoadLand(plaza.pos.X + plaza.sx * 0.5, plaza.pos.Z), 1.2);
-            var park = L.SiteOf("S11"); AddPad("登山口の駐車場", park.pos, 0, park.sx, park.sz, RoadLand(340 / MPU, (park.pos.Z - park.sz * 0.5)), 1.5);
+            var park = L.SiteOf("S11"); AddPad("登山口の駐車場", park.pos, 0, park.sx, park.sz, RoadLand(SeasideCompact.Xu(340), (park.pos.Z - park.sz * 0.5)), 1.5);
             var sp = SeasideLayout.SeaParkingM; AddPad("海辺の駐車場", sp.c * (1 / MPU), 0, sp.sx / MPU, sp.sz / MPU, RoadLand(sp.c.X / MPU, (sp.c.Z + sp.sz * 0.5) / MPU), 1.5);
             // 段2の建物の敷地（商店・集会所・料金所・森の小屋・農具小屋）は、敷地の大きさで水平に
             foreach (var id in new[] { "S08", "S09", "S13", "S14", "S19" }) { var s = L.SiteOf(id); AddPad(s.name + "の敷地（段2）", s.pos, 0, s.sx, s.sz, Natural(s.pos.X, s.pos.Z), 1.5); }

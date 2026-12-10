@@ -15,6 +15,54 @@ namespace PixelCity.Behavior.Tests
     public class SeasideTownTests
     {
         const string CsvPath = "Assets/PixelCity/Settings/SeasideTown_Check.csv";
+        // 2026-12-11 段1b：つめる設定（SeasideCompact.On）は、エディタの作り方が切り替える。段1のテストは、つめない設定で動かす
+        bool _saved;
+        [SetUp] public void SetUp() { _saved = SeasideCompact.On; SeasideCompact.On = false; }
+        [TearDown] public void TearDown() { SeasideCompact.On = _saved; }
+        static SeasideElevation MakeCompact() { SeasideCompact.On = true; return new SeasideElevation(SeasideLayout.Parse(File.ReadAllText(SeasideLayout.JsonPath))); }
+
+        [Test]
+        public void Seaside1b_MapIsCompact_AndTheTrackFits()
+        {
+            var E = MakeCompact(); var L = E.L;
+            Assert.That(SeasideLayout.W * 4, Is.EqualTo(620).Within(1e-6)); Assert.That(SeasideLayout.H * 4, Is.EqualTo(510).Within(1e-6));
+            var s03 = L.SiteOf("S03"); Assert.That(s03.sx * 4, Is.GreaterThanOrEqualTo(168 + 10)); Assert.That(s03.sz * 4, Is.GreaterThanOrEqualTo(84 + 20));
+            Assert.That(s03.pos.X - s03.sx / 2, Is.GreaterThanOrEqualTo(0)); var s01 = L.SiteOf("S01");
+            Assert.That(s01.pos.Z - s01.sz / 2, Is.GreaterThanOrEqualTo(s03.pos.Z + s03.sz / 2 - 1e-6), "学校の敷地と競技場の敷地が重ならない");
+            Assert.That(L.Road("R2").width * 4, Is.EqualTo(6).Within(1e-6), "道の幅は縮めない");
+        }
+
+        [Test]
+        public void Seaside1b_RiverFlowsDown_BendsWest_AndIsWideEnough()
+        {
+            var E = MakeCompact(); double prev = double.MaxValue; int up = 0;
+            for (double s = 0; s <= E.MouthS + 6; s += 0.25) { double w = E.At(s).water; if (w > prev + 1e-9) up++; prev = w; }
+            Assert.That(up, Is.EqualTo(0), "水面が上る所");
+            var end = E.Line[E.Line.Count - 1]; Assert.That(E.CoastDistance(end.x, end.z), Is.LessThan(0), "川の線の終わりが海の中");
+            var (mx, mz) = E.PointAt(E.MouthS); Assert.That(mx * 4, Is.LessThan(SeasideElevation.BridgeX * 4 - 80), "河口は車道の橋より西");
+            Assert.That(mz, Is.GreaterThan(0), "河口は地図の中");
+            Assert.That(E.HalfAt(E.SAtZ(SeasideCompact.Zu(474))) * 8, Is.GreaterThanOrEqualTo(12), "街のそばの川の幅");
+            Assert.That(E.HalfAt(E.MouthS) * 8, Is.GreaterThanOrEqualTo(20), "河口の川の幅");
+        }
+
+        [Test]
+        public void Seaside1b_RoadSlopes_AndHeights()
+        {
+            var E = MakeCompact(); var L = E.L;
+            foreach (var r in L.Roads.Concat(new[] { new SeasideLayout.Line { id = "R5", pts = SeasideLayout.SeaRoadM.Select(q => q * 0.25).ToList() } }))
+            {
+                double mx = 0;
+                for (int i = 1; i < r.pts.Count; i++) { var a = r.pts[i - 1]; var b = r.pts[i]; double d = Vec2.Distance(a, b) * 4; if (d < 0.5) continue; mx = Math.Max(mx, Math.Abs(E.RoadLand(b.X, b.Z) - E.RoadLand(a.X, a.Z)) / d * 100); }
+                TestContext.WriteLine($"{r.id}：坂の最大 {mx:F2}%");
+                Assert.That(mx, Is.LessThanOrEqualTo(r.id == "R4" ? 8.0 : 3.0), r.id);
+            }
+            var pl = L.SiteOf("S07").pos; Assert.That(E.Land(pl.X, pl.Z), Is.InRange(4.0, 7.0), "噴水広場（街 4〜7m）");
+            Assert.That(E.RoadLand(SeasideCompact.Xu(200), SeasideCompact.Zu(330)), Is.InRange(3.0, 4.3), "海岸通り");
+            var s01 = L.SiteOf("S01").pos; Assert.That(E.Land(s01.X, s01.Z), Is.EqualTo(6.0).Within(0.01), "学校の敷地（水平）");
+            var pk = L.SiteOf("S11").pos; Assert.That(E.Land(pk.X, pk.Z), Is.InRange(9.0, 12.5), "登山口の駐車場");
+            double top = 0; for (double x = 2; x < SeasideLayout.W - 2; x += 2) top = Math.Max(top, E.Ground(x, SeasideLayout.H - 1));
+            Assert.That(top, Is.InRange(22, 31), "北の端の森の丘（25〜30m を目安。いちばん高い所）");
+        }
         static SeasideElevation Make() => new SeasideElevation(SeasideLayout.Parse(File.ReadAllText(SeasideLayout.JsonPath)));
 
         [Test]

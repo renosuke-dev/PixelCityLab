@@ -47,6 +47,77 @@ namespace PixelCity.EditorTools
             return true;
         }
 
+        static float YawAlong(Vector2 ax) => Mathf.Atan2(-ax.y, ax.x) * Mathf.Rad2Deg; // 部品のローカルの X を ax へ向ける
+
+        /// <summary>
+        /// ★2026-12-11 段1b 塊A-3：住宅のまわりを埋める。横の片方に車を止める所（車 1台）、もう片方に物置か花壇、裏に生け垣か柵（家の幅に沿って）。
+        /// ほかの物・道・人の道・川・砂浜と重ならない所だけ（FreeSpot）。
+        /// </summary>
+        static string FillLots(UnityEngine.SceneManagement.Scene scene, System.Random rng)
+        {
+            var root = RootOf(scene, "住宅のまわり（段1b）"); int parked = 0, sheds = 0, beds = 0, hedges = 0, fences = 0;
+            string[] cars = { "Car01_C3_Silver", "Car01_C3_White", "Car01_C3_Blue", "Car01_C3_Red", "Van01_C3" };
+            foreach (var b in SeasidePlan.Buildings.Where(b => b.kind.Contains("住宅") || b.kind == "アパート"))
+            {
+                var ax = b.box.ax; var fr = b.front; float hx = b.box.hx, hz = b.box.hz; int side = rng.Next(2) == 0 ? 1 : -1;
+                var drive = b.box.c + ax * side * (hx + 1.15f) + fr * (hz - 0.6f);
+                if (FreeSpot(drive, 0.25f)) { Put(root, Pf(cars[rng.Next(cars.Length)]), $"車を止める所（{b.lot}）", new Vector3(drive.x, SeasidePlan.Hl(drive.x, drive.y), drive.y), Mathf.Atan2(fr.x, fr.y) * Mathf.Rad2Deg); occupied.Add(drive); parked++; }
+                var other = b.box.c - ax * side * (hx + 0.9f) - fr * (hz * 0.25f);
+                if (FreeSpot(other, 0.3f))
+                {
+                    bool shed = rng.NextDouble() < 0.5;
+                    Put(root, Pf(shed ? "ToolShed02_C3" : "FlowerBed01_C3"), shed ? $"物置（{b.lot}）" : $"花壇（{b.lot}）", new Vector3(other.x, SeasidePlan.Hl(other.x, other.y), other.y), YawAlong(fr));
+                    occupied.Add(other); if (shed) sheds++; else beds++;
+                }
+                bool hedge = rng.NextDouble() < 0.6; var back = b.box.c - fr * (hz + 1.4f);
+                for (float u = -hx; u <= hx + 0.01f; u += hedge ? 2.0f : 1.0f)
+                {
+                    var q = back + ax * u; if (!FreeSpot(q, -0.45f)) continue;
+                    if (hedge) { Put(root, Pf("Hedge01"), $"生け垣（{b.lot}）", new Vector3(q.x, SeasidePlan.Hl(q.x, q.y), q.y), YawAlong(ax)); hedges++; }
+                    else { var q0 = q - ax * 0.5f; Put(root, Pf("Fence01_100_C3"), $"柵（{b.lot}）", new Vector3(q0.x, SeasidePlan.Hl(q0.x, q0.y), q0.y), YawAlong(ax)); fences++; }
+                    occupied.Add(q);
+                }
+            }
+            return $"住宅のまわり：車を止める所 {parked}、物置 {sheds}、花壇 {beds}、生け垣 {hedges}、柵 {fences}";
+        }
+
+        /// <summary>
+        /// ★2026-12-11 段1b 塊A-3：何もない芝を減らす。道から 10m 以上、建物から 18m 以上離れた芝で、ゆっくり変わる模様が濃い所に、木立（今ある樹木）を。
+        /// 残る広い芝は、草地（塊C の草）・畑・駐車場にする（草は塊C で生やす）。
+        /// </summary>
+        static string FillOpenLawn(Transform nRoot, System.Random rng)
+        {
+            int n = 0, pines = 0; string[] kinds = { "Tree01", "Conifer01", "Tree01", "BlossomTree01", "Conifer01" };
+            // ★海岸通りと砂浜の間：遊歩道の内の縁から陸へ、松のような木立（針葉樹）の帯（2〜4列）
+            var E = SeasidePlan.E;
+            for (double u = 0; u < E.CoastLength; u += 2.1)
+            {
+                var (q, inl) = E.CoastAt(u);
+                for (int k = 0; k < 4; k++)
+                {
+                    var pv = q + inl * (SeasideElevation.PromIn + 1.4 + k * 2.0 + (rng.NextDouble() - 0.5) * 0.8); var p = SeasidePlan.V(pv);
+                    if (p.x < 1 || p.y < 1 || p.x > SeasideLayout.W - 1 || p.y > SeasideLayout.H - 1) continue;
+                    if (SeasideGround.RF.At(p.x, p.y) < 1.4f || !FreeSpot(p, 0.2f)) continue;
+                    Put(nRoot, Pf("Conifer01"), "松のような木立（海岸通りと砂浜の間）", new Vector3(p.x, SeasidePlan.Hg(p.x, p.y), p.y), rng.Next(360), 0.9f + (float)rng.NextDouble() * 0.35f); occupied.Add(p); pines++;
+                }
+            }
+            for (float x = 1.5f; x < SeasideLayout.W - 1.5f; x += 1.7f)
+                for (float z = 1.5f; z < SeasideLayout.H - 1.5f; z += 1.7f)
+                {
+                    var p = new Vector2(x + (float)(rng.NextDouble() - 0.5) * 1.0f, z + (float)(rng.NextDouble() - 0.5) * 1.0f);
+                    if (z > SeasideElevation.ForestEdge(p.x) - 2.0) continue; // 森は森の作りが植える
+                    var w = SeasideGround.Weights(p.x, p.y); if (w[(int)Cls.Lawn] + w[(int)Cls.Meadow] < 0.7f) continue;
+                    if (SeasideGround.RF.At(p.x, p.y) < 2.5f) continue;
+                    if (SeasidePlan.Buildings.Any(b => b.box.Contains(p, 4.5f))) continue;
+                    if (SeasidePlan.E.PadAt(p.x, p.y, 0.8) != null) continue;
+                    if (SeasideLayout.Fields.Any(f => p.x * 4 > f.x0 - 6 && p.x * 4 < f.x1 + 6 && p.y * 4 > f.z0 - 6 && p.y * 4 < f.z1 + 6)) continue;
+                    if (SeasideGround.Noise(p.x * 0.05f + 3.1f, p.y * 0.05f + 7.7f) < 0.6f) continue; // ★かたまり（木立）に見えるよう、模様の濃い所だけに、間を詰めて
+                    if (!FreeSpot(p, 0.4f)) continue;
+                    Put(nRoot, Pf(kinds[rng.Next(kinds.Length)]), "木立（段1b。空いた芝を埋める）", new Vector3(p.x, SeasidePlan.Hg(p.x, p.y), p.y), rng.Next(360), 0.85f + (float)rng.NextDouble() * 0.35f); occupied.Add(p); n++;
+                }
+            return $"海岸の松のような木立 {pines}、空いた芝の木立 {n}";
+        }
+
         public static string Build(UnityEngine.SceneManagement.Scene scene, Transform worldRoot, string folder)
         {
             var log = new List<string>(); occupied.Clear(); var E = SeasidePlan.E; var rng = new System.Random(20261210);
@@ -101,6 +172,7 @@ namespace PixelCity.EditorTools
                     Put(nRoot, Pf(gardenTrees[rng.Next(gardenTrees.Length)]), $"庭木（{b.lot}）", new Vector3(cand.x, SeasidePlan.Hl(cand.x, cand.y), cand.y), rng.Next(360)); occupied.Add(cand); garden++;
                 }
             }
+            if (SeasideCompact.On) log.Add(FillLots(scene, rng) + "、" + FillOpenLawn(nRoot, rng));
             // 地図の端の木立：海岸通りの切り口のまわり（道の両側と、道の先の上に枝がかかる位置）
             foreach (float ex in new[] { 0f, (float)SeasideLayout.W })
             {
@@ -116,7 +188,7 @@ namespace PixelCity.EditorTools
             // 草地の木（東岸と、海岸通りの南の草地。かたまりで）
             for (int tries = 0; tries < 2000 && meadow < 70; tries++)
             {
-                var c = new Vector2((float)rng.NextDouble() * (float)SeasideLayout.W, 25f + (float)rng.NextDouble() * 140f);
+                var c = new Vector2((float)rng.NextDouble() * (float)SeasideLayout.W, (float)SeasideCompact.Zu(100) + (float)rng.NextDouble() * (float)(SeasideCompact.Zu(660) - SeasideCompact.Zu(100)));
                 var w = SeasideGround.Weights(c.x, c.y); if (w[(int)Cls.Meadow] < 0.5f) continue;
                 int k = 2 + rng.Next(4);
                 for (int j = 0; j < k && meadow < 70; j++)
@@ -232,6 +304,7 @@ namespace PixelCity.EditorTools
                     if (Overlap(c, dir, half)) continue;
                     if (SeasidePlan.Buildings.Any(o => o != b && o.box.Contains(c, Mathf.Max(half.x, half.y) + 0.05f))) continue;
                     var pad0 = SeasidePlan.E.PadAt(c.x, c.y); float y = SeasidePlan.UY(pad0.level);
+                    if (SeasideCompact.On) { bool flat = true; foreach (var q in new[] { c, c + dir * half.x + w.n * half.y, c - dir * half.x + w.n * half.y, c + dir * half.x - w.n * half.y, c - dir * half.x - w.n * half.y }) if (Mathf.Abs(SeasideGround.TerrainY(q.x, q.y) - y) > 0.01f) flat = false; if (!flat) continue; } // ★段1b：坂がきつくなった台の縁では、足元が平らな所だけ
                     placed.Add((c, dir, half)); list.Add((pf, new Vector3(c.x, y, c.y), Mathf.Atan2(-w.n.x, -w.n.y) * Mathf.Rad2Deg, here < 3 ? 1 : 2)); here++;
                 }
             }
@@ -298,6 +371,7 @@ namespace PixelCity.EditorTools
             SeasideBridges.Prepare(); var (fc, fd, fl, _) = SeasideBridges.FootBridge; var (rc, rd, rl, _) = SeasideBridges.RoadBridge;
             LookView L(string name, Vector2 f, float yaw, float pitch, float dist, float fov = 30, float lift = 0.5f) => new LookView { name = name, focus = new Vector3(f.x, SeasidePlan.Hl(f.x, f.y) + lift, f.y), yaw = yaw, pitch = pitch, distance = dist, fov = fov };
             var J2 = SeasidePlan.Shape.nodes[2].p;
+            Vector2 MU(float x, float z) => SeasidePlan.V(SeasideCompact.Mu(new Vec2(x, z))); // 段1b：段1の位置（マス）を、つめた位置へ
             Vector2 Prom(float xNear) { var E = SeasidePlan.E; double best = 0, bd = 1e9; for (double u = 0; u < E.CoastLength; u += 0.5) { var (q, inl) = E.CoastAt(u); var p = q + inl * ((SeasideElevation.WallTop + SeasideElevation.PromIn) * 0.5); if (Math.Abs(p.X - xNear) < bd) { bd = Math.Abs(p.X - xNear); best = u; } } var (q2, inl2) = E.CoastAt(best); return SeasidePlan.V(q2 + inl2 * ((SeasideElevation.WallTop + SeasideElevation.PromIn) * 0.5)); }
             v.views = new[]
             {
@@ -305,12 +379,12 @@ namespace PixelCity.EditorTools
                 new LookView { name = "F2 街角（噴水広場から、人の橋と東岸）", rigStreet = true },
                 L("F3 人の橋から、東岸を見る", fc + fd * (fl * 0.3f), Mathf.Atan2(fd.x, fd.y) * Mathf.Rad2Deg, 14, 12, 34, 0.6f),
                 L("F4 海岸通りの車道の橋", rc + new Vector2(-rd.y, rd.x) * 3.0f, Mathf.Atan2(-rd.x, -rd.y) * Mathf.Rad2Deg + 40, 20, 20),
-                L("F5 学校と競技場の前", new Vector2(56f, 127.5f), 270, 24, 34, 34),
-                L("F6 森の入口（登山口の駐車場）", new Vector2(88f, 158f), 5, 14, 26, 34),
+                L("F5 学校と競技場の前", MU(56f, 127.5f), 270, 24, 34, 34),
+                L("F6 森の入口（登山口の駐車場）", MU(88f, 158f), 5, 14, 26, 34),
                 L("F7 海辺（遊歩道に沿って、南東へ）", Prom(48), 125, 12, 14, 34, 0.4f),
-                L("F8 東岸の輪と畑", new Vector2(160f, 98f), 15, 28, 40, 30),
+                L("F8 東岸の輪と畑", MU(160f, 98f), 15, 28, 40, 30),
                 L("F9 信号の十字路", J2, 30, 28, 14),
-                L("（N）河口", new Vector2(97f, 14f), 15, 40, 40),
+                L("（N）河口", SeasideCompact.On ? SeasidePlan.V(SeasideCompact.Mouth + new Vec2(3, 9)) : new Vector2(97f, 14f), 15, 40, 40),
             };
             v.targets = new Transform[v.views.Length]; v.defaultDof = Enumerable.Repeat(PersonDof.今の標準, v.views.Length).ToArray(); v.view = -1; EditorUtility.SetDirty(v);
             return $"位置の切り替え {v.views.Length}（F1〜F9、N）";

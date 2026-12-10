@@ -185,6 +185,7 @@ namespace PixelCity.EditorTools
             float x0 = ci * Chunk, z0 = cj * Chunk, x1 = x0 + Chunk, z1 = z0 + Chunk;
             bool roads = false; for (float x = x0 - 2; x <= x1 + 2 && !roads; x += 1f) for (float z = z0 - 2; z <= z1 + 2 && !roads; z += 1f) if (RF.At(x, z) < 6f) roads = true;
             if (roads) return 0.5f;
+            if (SeasideCompact.On) { bool edge = false; for (float x = x0; x <= x1 + 0.01f && !edge; x += 2f) { float fe = (float)SeasideElevation.ForestEdge(x); if (fe > z0 - 6f && fe < z1 + 6f) edge = true; } if (edge) return 0.5f; } // ★段1b：森の縁は細かい格子（格子の階段に見えにくく）
             bool near = z0 < 185 || E.CoastDistance((x0 + x1) / 2, (z0 + z1) / 2) < 30;
             for (float x = x0; x <= x1 && !near; x += 5) for (float z = z0; z <= z1 && !near; z += 5) { var (s, d, _, _, _) = E.Nearest(x, z); if (Math.Abs(d) < E.RiverReach(s, z) + 4) near = true; }
             return near ? 1f : 2f;
@@ -262,7 +263,21 @@ namespace PixelCity.EditorTools
             var along = new Vector2((float)dx, (float)dz); var left = new Vector2(-(float)dz, (float)dx);
             var c = new Vector2((float)cx, (float)cz) + left * (float)(-0.42 * half);
             float ra = 3.6f, rb = (float)(0.27 * half); var mb = new MB(); var sand = SeaTownBuilder.Mat(Cls.Sand); float wy = SeasidePlan.UY(water);
-            Vector3 P(float t, float a) { var q = c + along * (Mathf.Cos(a) * ra * t) + left * (Mathf.Sin(a) * rb * t); float y = Mathf.Max(SeasidePlan.Hg(q.x, q.y) + 0.004f, wy + 0.02f); if (t >= 0.999f) y = wy + 0.02f; return new Vector3(q.x, y, q.y); }
+            if (SeasideCompact.On) { ra = 5.6f; rb = (float)(0.24 * half); } // ★段1b：流れに沿って長く（22m）、ふぞろいな形に
+            Vector3 P(float t, float a)
+            {
+                Vector2 q;
+                if (SeasideCompact.On)
+                {
+                    // 外形の半径を、角度でふぞろいに（なめらかな卵の形をやめる）。上流側は太く、下流側は細く尖る。川の曲がりに沿わせる
+                    float jag = 1f + 0.16f * Mathf.Sin(3f * a + 1.3f) + 0.09f * Mathf.Sin(7f * a + 0.4f) + 0.05f * Mathf.Sin(13f * a + 2.1f);
+                    float al = Mathf.Cos(a) * ra * t * jag, taper = 1f - 0.5f * Mathf.Clamp01((al / ra + 1f) * 0.5f);
+                    var (px, pz) = E.PointAt(sc + al); var (ddx, ddz) = E.DirAt(sc + al); var lf = new Vector2(-(float)ddz, (float)ddx);
+                    q = new Vector2((float)px, (float)pz) + lf * (float)(-0.42 * half + Mathf.Sin(a) * rb * t * jag * taper * 1.5f);
+                }
+                else q = c + along * (Mathf.Cos(a) * ra * t) + left * (Mathf.Sin(a) * rb * t);
+                float y = Mathf.Max(SeasidePlan.Hg(q.x, q.y) + 0.004f, wy + 0.02f); if (t >= 0.999f) y = wy + 0.02f; return new Vector3(q.x, y, q.y);
+            }
             const int R = 6, A = 32;
             for (int i = 0; i < R; i++) for (int k = 0; k < A; k++)
                 {
@@ -277,7 +292,9 @@ namespace PixelCity.EditorTools
         /// <summary>地図の外は作らない（指示）。そのままでは、俯瞰で地図の外に空の下の側（暗い茶色）が写るので、地図の端の土の側面の下の高さ（海抜 −6m）に、平らな台を 1枚置く。</summary>
         public static string BuildTable(Transform parent, string folder)
         {
-            var m = CornerBuilder.Lit("M_Seaside_Table", "SeaTown/sea_forest_soil.png", new Color(0.42f, 0.42f, 0.38f), 0.02f);
+            // ★段1b：夕方に暗い灰色に見えたので、ジオラマの台らしい、明るい木の色の台にした（段1の物と名前を分ける）
+            var m = SeasideCompact.On ? CornerBuilder.Lit("M_Seaside_Table_1b", "SeaTown/sea_forest_soil.png", new Color(0.74f, 0.58f, 0.40f), 0.08f)
+                                      : CornerBuilder.Lit("M_Seaside_Table", "SeaTown/sea_forest_soil.png", new Color(0.42f, 0.42f, 0.38f), 0.02f);
             var mb = new MB(); float y = SeasidePlan.UY(-6) - 0.01f;
             for (float x = -400; x < 600; x += 100) for (float z = -400; z < 600; z += 100) mb.Quad(m, new Vector3(x, y, z), new Vector3(x, y, z + 100), new Vector3(x + 100, y, z + 100), new Vector3(x + 100, y, z), Vector3.up);
             mb.Save(parent, "地図の外の台（ジオラマを置く台。1枚の平らな面）", $"{folder}/Table_Mesh.asset", false);

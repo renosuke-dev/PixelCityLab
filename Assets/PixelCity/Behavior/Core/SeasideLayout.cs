@@ -16,7 +16,8 @@ namespace PixelCity.Behavior
     public sealed class SeasideLayout
     {
         public const double MPU = 4.0;                 // 1マス＝4m
-        public const double W = 200, H = 225;          // 地図（マス）＝800m×900m
+        public static double W => SeasideCompact.On ? SeasideCompact.Wm / MPU : 200;   // 地図（マス）＝800m×900m（段1b のつめた地図は 620m×510m）
+        public static double H => SeasideCompact.On ? SeasideCompact.Hm / MPU : 225;
         public const string JsonPath = "Assets/PixelCity/Settings/SeasideTown_Layout_ChatGPT_20261210.json";
 
         public sealed class Line { public string id, name, type; public double width; public List<Vec2> pts = new List<Vec2>(); public double Length { get { double l = 0; for (int i = 1; i < pts.Count; i++) l += Vec2.Distance(pts[i - 1], pts[i]); return l; } } }
@@ -35,7 +36,7 @@ namespace PixelCity.Behavior
         public Line Path(string id) => Paths.First(r => r.id == id);
         public Site SiteOf(string id) => Sites.First(s => s.id == id);
 
-        static Vec2 U(List<object> p) => new Vec2(Convert.ToDouble(p[0], CultureInfo.InvariantCulture) / MPU, Convert.ToDouble(p[1], CultureInfo.InvariantCulture) / MPU);
+        static Vec2 U(List<object> p) => SeasideCompact.Mm(new Vec2(Convert.ToDouble(p[0], CultureInfo.InvariantCulture), Convert.ToDouble(p[1], CultureInfo.InvariantCulture))) * (1 / MPU); // 段1b：つめるときは、ここで位置を動かす
         static List<Vec2> Pts(object o) => ((List<object>)o).Select(p => U((List<object>)p)).ToList();
         static double D(object o) => Convert.ToDouble(o, CultureInfo.InvariantCulture);
 
@@ -69,13 +70,15 @@ namespace PixelCity.Behavior
             }
             var w = (Dictionary<string, object>)root["water"];
             L.RiverAxis.AddRange(Pts(w["river_axis_m"])); L.WestBank.AddRange(Pts(w["west_bank_m"])); L.EastBank.AddRange(Pts(w["east_bank_m"])); L.Coast.AddRange(Pts(w["coast_m"]));
+            SeasideCompact.Edit(L); // 段1b：川の南の部分・人の道・敷地を直す（つめないときは何もしない）
             return L;
         }
 
         // ================= 設計で足す物・変える物（★。数字はマス。m は ÷4） =================
 
         /// <summary>道の網の節（交差点・地図の端・行き止まり）。T字 4・十字（信号）1・地図の端 2・行き止まり 2（駐車場の入口）。</summary>
-        public static readonly (string name, Vec2 p, string kind)[] Nodes =
+        public static (string name, Vec2 p, string kind)[] Nodes => !SeasideCompact.On ? NodesD1 : NodesD1.Select((n, i) => (n.name, i == 8 ? new Vec2(SeasideCompact.ParkC.X, SeasideCompact.ParkC.Z + SeaParkingD1.sz / 8) * 4 : SeasideCompact.Mm(n.p * 4), n.kind)).Select(n => (n.name, n.Item2 * 0.25, n.kind)).ToArray(); // 段1b：つめた位置（海辺の駐車場の入口は決め直した所）
+        public static readonly (string name, Vec2 p, string kind)[] NodesD1 =
         {
             ("西の町外口（地図の西の端）", new Vec2(0, 385 / 4.0), "edge"),
             ("J1 海岸通りと西岸の輪（西）のT字路", new Vec2(114 / 4.0, 353 / 4.0), "T"),
@@ -89,9 +92,11 @@ namespace PixelCity.Behavior
         };
 
         /// <summary>★海辺へ下りる道（JSON にない。信号の十字路 J2 から南へ、海辺の小さな駐車場まで。m）。西岸の輪（東）の終わりの向きを、そのまま南へ延ばした形。</summary>
-        public static readonly Vec2[] SeaRoadM = { new Vec2(366, 294), new Vec2(363.5, 275), new Vec2(360, 256), new Vec2(355.5, 236), new Vec2(350.5, 214), new Vec2(346.5, 193), new Vec2(343, 169) };
+        public static Vec2[] SeaRoadM => !SeasideCompact.On ? SeaRoadMD1 : SeasideCompact.SeaRoadU.Select(q => q * 4).ToArray(); // 段1b：決め直した道（m）
+        public static readonly Vec2[] SeaRoadMD1 = { new Vec2(366, 294), new Vec2(363.5, 275), new Vec2(360, 256), new Vec2(355.5, 236), new Vec2(350.5, 214), new Vec2(346.5, 193), new Vec2(343, 169) };
         /// <summary>★海辺の小さな駐車場（m。中心、東西・南北の大きさ）。8台。</summary>
-        public static readonly (Vec2 c, double sx, double sz) SeaParkingM = (new Vec2(343, 156), 36, 26);
+        public static (Vec2 c, double sx, double sz) SeaParkingM => !SeasideCompact.On ? SeaParkingD1 : (SeasideCompact.ParkC * 4, SeaParkingD1.sx, SeaParkingD1.sz);
+        public static readonly (Vec2 c, double sx, double sz) SeaParkingD1 = (new Vec2(343, 156), 36, 26);
 
         /// <summary>道の種類ごとの幅（★）：車道の半分（マス）と、歩道の有無（a→b へ向かって左・右）。</summary>
         public static (double halfLane, bool walkL, bool walkR) RoadSpec(string id) => id switch
@@ -105,7 +110,8 @@ namespace PixelCity.Behavior
         };
 
         /// <summary>★今ある建物の置き場（m。中心、表（入口）の向き＝道へ向かう向きの角度（東から反時計回り、度））。住宅の置き場は JSON の住宅の中心と、道に出る位置から決める（HousePlan）。</summary>
-        public static readonly (string label, string prefab, Vec2 cM, double frontDeg, string zone)[] Buildings =
+        public static (string label, string prefab, Vec2 cM, double frontDeg, string zone)[] Buildings => !SeasideCompact.On ? BuildingsD1 : BuildingsD1.Select(b => (b.label, b.prefab, SeasideCompact.Mm(b.cM), b.frontDeg, b.zone)).ToArray();
+        public static readonly (string label, string prefab, Vec2 cM, double frontDeg, string zone)[] BuildingsD1 =
         {
             ("倉庫（海岸通りの西の端。搬入口を海岸通りへ）", "Warehouse02_C3", new Vec2(62, 344), 74.4, "Industrial"),
             ("工場（海岸通りの西の端。搬入口を海岸通りへ）", "Factory01_C3", new Vec2(104, 330), 73.0, "Industrial"),
@@ -120,7 +126,8 @@ namespace PixelCity.Behavior
         public static readonly string[] ApartmentLots = { "W02", "W03" };
 
         /// <summary>★学校の建物（m。中心、表の向き）。校舎は P16（校舎への道）の終わり（168,561）に入口。</summary>
-        public static readonly (string label, string prefab, Vec2 cM, double frontDeg)[] School =
+        public static (string label, string prefab, Vec2 cM, double frontDeg)[] School => !SeasideCompact.On ? SchoolD1 : SchoolD1.Select(b => (b.label, b.prefab, SeasideCompact.Mm(b.cM), b.frontDeg)).ToArray();
+        public static readonly (string label, string prefab, Vec2 cM, double frontDeg)[] SchoolD1 =
         {
             ("校舎（2階建て）", "School02_C3", new Vec2(118, 606), -90),
             ("校舎（平屋の棟）", "School01_C3", new Vec2(168, 572), -90),
@@ -128,7 +135,8 @@ namespace PixelCity.Behavior
         };
 
         /// <summary>★畑の区画（m。左下と右上）。共同畑（S18）と、農地と果樹園（農道 P18〜P21 の間）。kind：soil＝畑の土、orchard＝果樹（今ある樹木を仮に並べる）。</summary>
-        public static readonly (string name, string kind, double x0, double z0, double x1, double z1)[] Fields =
+        public static (string name, string kind, double x0, double z0, double x1, double z1)[] Fields => !SeasideCompact.On ? FieldsD1 : SeasideCompact.CompactFields();
+        public static readonly (string name, string kind, double x0, double z0, double x1, double z1)[] FieldsD1 =
         {
             ("共同畑（S18）", "soil", 609, 342, 673, 402),
             ("果樹園（西）", "orchard", 515, 150, 554, 206),

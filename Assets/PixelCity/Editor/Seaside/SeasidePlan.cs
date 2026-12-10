@@ -79,6 +79,7 @@ namespace PixelCity.EditorTools
 
         public static void Prepare()
         {
+            SetbackCount = 0;
             L = SeasideLayout.Parse(File.ReadAllText(SeasideLayout.JsonPath));
             E = new SeasideElevation(L);
             Shape = new SeasideShape { S = L };
@@ -89,6 +90,25 @@ namespace PixelCity.EditorTools
             var poly = B.polys[BridgeRoad]; BridgeS0 = Project(poly, V(br.a)); BridgeS1 = Project(poly, V(br.b));
             if (BridgeS0 > BridgeS1) { var t = BridgeS0; BridgeS0 = BridgeS1; BridgeS1 = t; }
             PlanBuildings();
+            if (SeasideCompact.On)
+            {
+                // ★2026-12-11 段1b 塊A-3：住宅を道の側へ寄せる（前庭 3m）。住宅の置き場（JSON の中心）を動かし、台を作り直すため海抜の関数を作り直す
+                Setback = 0; foreach (var b in Buildings.Where(x => x.lot != null)) Setback += SetbackHouse(b);
+                E = new SeasideElevation(L); PlanBuildings();
+            }
+        }
+
+        /// <summary>段1b：寄せた住宅の数と、寄せた距離の合計（m）。</summary>
+        public static float Setback; public static int SetbackCount;
+        /// <summary>入口から表の向きへ、道の帯（歩道の外の縁）まで測り、前庭が 3m（0.75マス）より広ければ、その分だけ住宅の置き場を道へ寄せる。返り値：寄せた距離（m）。</summary>
+        static float SetbackHouse(Bldg b)
+        {
+            float t = 0; bool hit = false;
+            for (; t < 10f; t += 0.05f) if (RoadDist(b.door.x + b.front.x * t, b.door.y + b.front.y * t) <= 0.02f) { hit = true; break; }
+            if (!hit || t <= 1.0f) return 0;
+            float sh = t - 0.75f; var h = L.Houses.First(x => x.id == b.lot);
+            h.center = h.center + new Vec2(b.front.x, b.front.y) * sh; SetbackCount++;
+            return sh * 4;
         }
 
         public static float Project(ShapePoly poly, Vector2 q)

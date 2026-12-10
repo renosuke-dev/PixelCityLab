@@ -124,7 +124,7 @@ namespace PixelCity.EditorTools
         {
             var go = new GameObject("川の水面（流れ）"); go.transform.SetParent(parent, false);
             var flow = go.AddComponent<RiverFlow>();
-            double sFall = E.Steps[0].s, sEdge = E.SAtZ(SeasideElevation.ForestEdge(140) + 2), sTown = E.TownReachS0, sBr = E.SAtZ(278 / 4.0);
+            double sFall = E.Steps[0].s, sEdge = E.SAtZ(SeasideElevation.ForestEdge(SeasideCompact.Xu(560)) + 2), sTown = E.TownReachS0, sBr = E.SAtZ(SeasideCompact.Zu(278));
             var secs = new List<(double a, double b, string tex, float speed, float alpha, string name)>
             {
                 (0, sFall, "sea_river_fast", 0.85f, 0.72f, "上流（森の谷）"),

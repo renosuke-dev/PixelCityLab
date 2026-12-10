@@ -169,7 +169,7 @@ namespace PixelCity.EditorTools
                 g.b.AddQuadFacing(sr, P(R, a0, -0.004f), P(R, a1, -0.004f), P(R, a1, 0.006f), P(R, a0, 0.006f), Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Vector3(Mathf.Cos((a0 + a1) / 2), Mathf.Sin((a0 + a1) / 2), 0));
                 g.b.AddTriangle(sr, P(0, 0, 0.006f), P(R, a0, 0.006f), P(R, a1, 0.006f), Vector2.zero, Vector2.zero, Vector2.zero, Vector3.forward);
             }
-            if (!AssetDatabase.IsValidFolder(SeasideBuilder.Folder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, "Seaside");
+            if (!AssetDatabase.IsValidFolder(SeasideBuilder.Folder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, SeasideBuilder.Folder.Substring(PixelAssetUtil.ModelFolder.Length + 1));
             if (!AssetDatabase.IsValidFolder(PixelAssetUtil.ModelFolder + "/SeasideProps")) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, "SeasideProps"); // 作り直しで消すフォルダ（Seaside）とは別
             var (mesh, mats) = g.Save($"{PixelAssetUtil.ModelFolder}/SeasideProps/CurveMirror01_Seaside_Mesh.asset");
             return PixelAssetUtil.SavePrefab(path, mesh, mats);

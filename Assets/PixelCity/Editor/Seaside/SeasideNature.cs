@@ -64,7 +64,7 @@ namespace PixelCity.EditorTools
                 return true;
             }
             for (float x = 1.2f; x < SeasideLayout.W - 0.6f; x += 2.2f)
-                for (float z = 150f; z < SeasideLayout.H - 0.6f; z += 2.2f)
+                for (float z = (float)SeasideCompact.Zu(600); z < SeasideLayout.H - 0.6f; z += 2.2f) // 段1b：森の始まりの目安（もとの 600m）
                 {
                     float px = x + (float)(rng.NextDouble() - 0.5) * 1.9f, pz = z + (float)(rng.NextDouble() - 0.5) * 1.9f;
                     float v = pz - (float)SeasideElevation.ForestEdge(px) + 7f * (SeasideGround.Noise(px * 0.09f, pz * 0.09f) - 0.5f);
