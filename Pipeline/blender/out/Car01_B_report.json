@@ -11,16 +11,8 @@
   "shells": 1
  },
  "after_subsurf_tris": 3968,
- "after_arch_check": {
-  "tris": 4252,
-  "open_edges": 0,
-  "nonmanifold_edges": 0,
-  "flipped_edges": 0,
-  "volume_m3": 6.05921,
-  "shells": 1
- },
- "after_groove_check": {
-  "tris": 5156,
+ "after_cut_check": {
+  "tris": 5154,
   "open_edges": 0,
   "nonmanifold_edges": 0,
   "flipped_edges": 0,
@@ -28,11 +20,11 @@
   "shells": 1
  },
  "groove_points": 87,
- "build_s": 2.79,
- "tris_total": 7776,
+ "build_s": 1.61,
+ "tris_total": 7774,
  "check": {
   "Body": {
-   "tris": 6224,
+   "tris": 6222,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "flipped_edges": 0,
@@ -91,25 +83,25 @@
   "islands": 227,
   "mirrored": 2,
   "density_err_max": 0.0,
-  "density_mean": 0.9999711545508515,
-  "density_p05": 0.9871007043723481,
-  "density_p95": 1.0115109200580203,
+  "density_mean": 0.9999719382495704,
+  "density_p05": 0.9870945092068211,
+  "density_p95": 1.0115009214918238,
   "atlas": [
    512,
-   768
+   764
   ]
  },
- "bake_s": 6.4,
- "ao_s": 2.1,
+ "bake_s": 6.3,
+ "ao_s": 2.0,
  "textures": {
   "Red": "Car01_B_Red.png",
   "Blue": "Car01_B_Blue.png"
  },
- "paint_s": 20.7,
+ "paint_s": 20.8,
  "role_tris": {
   "Body": {
-   "Under": 1704,
-   "Paint": 3198,
+   "Under": 1698,
+   "Paint": 3192,
    "Trim": 646,
    "Glass": 256,
    "Bumper": 190,
@@ -134,5 +126,5 @@
    "Wheel": 360
   }
  },
- "total_s": 24.0
+ "total_s": 22.8
 }

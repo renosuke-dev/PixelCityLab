@@ -1,0 +1,36 @@
+Sport01_B（スポーツ寄りの乗用車（Blender））：Blender 27.4 秒、終了コード 0
+  Blender：形 {"name": "Sport01_B", "sections": 20, "cage_faces_half": 237, "after_subsurf_check": {"tris": 3792, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 6.75994, "shells": 1}, "after_subsurf_tris": 3792, "after_cut_check": {"tris": 5290, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 6.40592, "shells": 1}, "groove_points": 87, "build_s": 1.63, "tris_total": 7706, "dims_m": [1.784, 4.62, 1.216]}
+  Blender：点検 {"Body": {"tris": 6154, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 6.38769, "shells": 13}, "Mirror": {"tris": 112, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.0014, "shells": 4}, "Wheel_FR": {"tris": 360, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.06514, "shells": 1}, "Wheel_FL": {"tris": 360, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.06514, "shells": 1}, "Wheel_RR": {"tris": 360, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.06514, "shells": 1}, "Wheel_RL": {"tris": 360, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.06514, "shells": 1}, "Body_symmetry_missing": 67, "Mirror_symmetry_missing": 0}
+  Blender：UV 512 856 {"islands": 242, "mirrored": 2, "density_err_max": 0.0, "density_mean": 0.9999740153502379, "density_p05": 0.9866313058052932, "density_p95": 1.00962267900282, "atlas": [512, 856]}
+  Blender：焼き付け {"bake_s": 6.8, "ao_s": 2.3} 覆った画素 127157
+  Blender：絵 Blue #244C94 部品の画素 13038
+  Blender：絵 White #E4E6E4 部品の画素 13038
+  Blender：三角形（マテリアルごと） {"Body": {"Under": 1823, "Paint": 3083, "Trim": 600, "Glass": 288, "Bumper": 84, "Light": 80, "Chrome": 196}, "Mirror": {"Trim": 24, "Paint": 84, "Glass": 4}, "Wheel_FR": {"Wheel": 360}, "Wheel_FL": {"Wheel": 360}, "Wheel_RR": {"Wheel": 360}, "Wheel_RL": {"Wheel": 360}}
+  Blender：done 25.0 秒
+  Prefab：Sport01_B_Blue（絵 Sport01_B_Blue.png）
+  Prefab：Sport01_B_White（絵 Sport01_B_White.png）
+  Body：位置 (0.0000, 0.0000, 0.0000)、回転 なし、大きさ 1、外枠 x -0.2229〜0.2229 y 0.0375〜0.3414 z -0.5810〜0.5782（m で 1.784×1.216×4.637）
+    点検：三角形 6154、閉じた形 13、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）46
+    マテリアル（サブメッシュの順、三角形）：Under→Under 1823・Paint→Paint 3083・Trim→Trim 600・Glass→Glass 288・Bumper→Bumper 84・Light→Light 80・Chrome→Chrome 196
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 64.00・5% 63.03・95% 64.43、絵 512×856
+  Mirror：位置 (0.0000, 0.0000, 0.0000)、回転 なし、大きさ 1、外枠 x -0.2584〜0.2584 y 0.2200〜0.2431 z 0.1969〜0.2138（m で 2.068×0.093×0.068）
+    点検：三角形 112、閉じた形 4、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）0
+    マテリアル（サブメッシュの順、三角形）：Trim→Trim 24・Paint→Paint 84・Glass→Glass 4
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 63.95・5% 57.08・95% 70.55、絵 512×856
+  Wheel_FL：位置 (-0.1942, 0.0800, 0.3450)、回転 なし、大きさ 1、外枠 x -0.0309〜0.0309 y -0.0800〜0.0800 z -0.0788〜0.0788（m で 0.247×0.640×0.630）
+    点検：三角形 360、閉じた形 1、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）94
+    マテリアル（サブメッシュの順、三角形）：Wheel→Wheel 360
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 64.02・5% 63.68・95% 64.72、絵 512×856
+  Wheel_FR：位置 (0.1942, 0.0800, 0.3450)、回転 なし、大きさ 1、外枠 x -0.0309〜0.0309 y -0.0800〜0.0800 z -0.0788〜0.0788（m で 0.247×0.640×0.630）
+    点検：三角形 360、閉じた形 1、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）94
+    マテリアル（サブメッシュの順、三角形）：Wheel→Wheel 360
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 64.01・5% 63.69・95% 64.71、絵 512×856
+  Wheel_RL：位置 (-0.1948, 0.0800, -0.3225)、回転 なし、大きさ 1、外枠 x -0.0309〜0.0309 y -0.0800〜0.0800 z -0.0788〜0.0788（m で 0.247×0.640×0.630）
+    点検：三角形 360、閉じた形 1、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）94
+    マテリアル（サブメッシュの順、三角形）：Wheel→Wheel 360
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 64.02・5% 63.69・95% 64.71、絵 512×856
+  Wheel_RR：位置 (0.1948, 0.0800, -0.3225)、回転 なし、大きさ 1、外枠 x -0.0309〜0.0309 y -0.0800〜0.0800 z -0.0788〜0.0788（m で 0.247×0.640×0.630）
+    点検：三角形 360、閉じた形 1、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）94
+    マテリアル（サブメッシュの順、三角形）：Wheel→Wheel 360
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 64.01・5% 63.69・95% 64.71、絵 512×856
+  Unity の読み込みと Prefab：1.1 秒

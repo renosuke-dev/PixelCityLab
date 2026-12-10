@@ -311,6 +311,11 @@ def boolean_diff(ob, cutter, transfer=True):
     mod.use_self = True; mod.use_hole_tolerant = True  # 切る形どうしが重なる（溝が交わる）ため
     L.apply_modifiers(ob)
     bpy.data.objects.remove(cutter, do_unlink=True)
+    # 切り口の後始末：同じ位置の頂点をつなぎ、潰れた面と辺を除く（3枚以上の面が付く辺が出ないように）
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=2e-5)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=2e-5)
+    bm.to_mesh(ob.data); bm.free()
 
 
 # ================================================================ 車輪
@@ -428,30 +433,32 @@ def build_car(S, log):
         _bm = bmesh.new(); _bm.from_mesh(body.data); bmesh.ops.reverse_faces(_bm, faces=_bm.faces[:]); _bm.to_mesh(body.data); _bm.free()
     log["after_subsurf_check"] = L.check_mesh(body)
     log["after_subsurf_tris"] = sum(len(p.vertices) - 2 for p in body.data.polygons)
-    # 車輪のまわりのくり抜き
-    cyl = []
+    # くり抜き（Boolean の差を1回で）：車輪のまわりの円柱・合わせ目の溝・口の切り欠きを、1つの切る形にまとめる
+    # （★別々に切ると、2回目の Boolean が1回目の切り口に「3枚以上の面が付く辺」を作った。1回にまとめて直した）
+    surf = Surface(body)
+    cbm = bmesh.new(); n = 0
     for (ya, r) in S["axles"]:
         hw = shape.f["hw"](ya) + shape.flare(ya)
         for sx in (1, -1):
             x0 = hw - S["arch_in"]; x1 = hw + 0.4
-            cyl.append(((sx * (x0 + x1) / 2, ya, S["wheel"]["r"] + S.get("arch_dz", 0.0)), S["arch_r"], x1 - x0))
-    boolean_diff(body, make_cutter_cylinders(cyl, "arch_cutter"))
-    log["after_arch_check"] = L.check_mesh(body)
-    # 合わせ目の溝
+            res = bmesh.ops.create_cone(cbm, cap_ends=True, cap_tris=False, segments=40, radius1=S["arch_r"], radius2=S["arch_r"], depth=x1 - x0)
+            vs = res["verts"]
+            bmesh.ops.rotate(cbm, verts=vs, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(90), 3, 'Y'))
+            bmesh.ops.translate(cbm, verts=vs, vec=(sx * (x0 + x1) / 2, ya, S["wheel"]["r"] + S.get("arch_dz", 0.0)))
+    for sm in S.get("seams", []):
+        path, ndir = sm[0], sm[1]
+        if len(sm) > 2 and sm[2] == "paint":
+            continue  # 絵の線だけ（形の溝は作らない）
+        n += groove_cutter(cbm, surf, path, ndir, S.get("groove_w", 0.012), S.get("groove_d", 0.008))
+    for (cc, sz) in S.get("cutouts", []):
+        r_ = bmesh.ops.create_cube(cbm, size=1.0); vv = r_["verts"]
+        bmesh.ops.scale(cbm, vec=sz, verts=vv); bmesh.ops.translate(cbm, vec=cc, verts=vv)
+    bmesh.ops.recalc_face_normals(cbm, faces=cbm.faces[:])
+    cob = L.mesh_object("cutter", cbm, mats=["Under"])
+    boolean_diff(body, cob)
+    log["after_cut_check"] = L.check_mesh(body)
+    log["groove_points"] = n
     surf = Surface(body)
-    if S.get("seams"):
-        gbm = bmesh.new(); n = 0
-        for sm in S["seams"]:
-            path, ndir = sm[0], sm[1]
-            if len(sm) > 2 and sm[2] == "paint":
-                continue  # 絵の線だけ（形の溝は作らない）
-            n += groove_cutter(gbm, surf, path, ndir, S.get("groove_w", 0.012), S.get("groove_d", 0.008))
-        bmesh.ops.recalc_face_normals(gbm, faces=gbm.faces[:])
-        gob = L.mesh_object("groove_cutter", gbm, mats=["Under"])
-        boolean_diff(body, gob)
-        log["after_groove_check"] = L.check_mesh(body)
-        log["groove_points"] = n
-        surf = Surface(body)
     # 窓
     inset_glass(body, S.get("glass_inset", 0.016), S.get("glass_depth", 0.008))
     # 面に沿わせる部品

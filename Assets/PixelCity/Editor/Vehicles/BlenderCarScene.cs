@@ -27,11 +27,11 @@ namespace PixelCity.EditorTools
         {
             var active = EditorSceneManager.GetActiveScene();
             if (active.isDirty) EditorSceneManager.SaveScene(active); // 確認の窓を出さない
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null) AssetDatabase.DeleteAsset(ScenePath);
-            if (!AssetDatabase.CopyAsset(SourcePath, ScenePath)) throw new System.Exception("シーンを写せません");
+            // 2回目からは、シーンを写し直さず、試しの車の根だけを作り直す（シーンの GUID が変わらないように）
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null && !AssetDatabase.CopyAsset(SourcePath, ScenePath)) throw new System.Exception("シーンを写せません");
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             var log = new List<string>();
-            foreach (var g in scene.GetRootGameObjects()) if (g.name == SportCarCandidate.RootName) Object.DestroyImmediate(g);
+            foreach (var g in scene.GetRootGameObjects()) if (g.name == SportCarCandidate.RootName || g.name == RootName) Object.DestroyImmediate(g);
             var root = new GameObject(RootName);
             var rig = Object.FindFirstObjectByType<CameraRig>(); var views = Object.FindFirstObjectByType<PixelCity.LookTest.NewTownViews>();
             var B = TownShapeBuilder.PrepareForLife(new TownShapeT2c());
