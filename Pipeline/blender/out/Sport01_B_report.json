@@ -40,7 +40,7 @@
  },
  "symmetry_before_asym": 0,
  "symmetry_before_asym_at": [],
- "build_s": 2.27,
+ "build_s": 2.31,
  "tris_total": 13226,
  "check": {
   "Body": {
@@ -135,7 +135,7 @@
   "islands": 919,
   "mirrored": 4,
   "density_err_max": 0.0,
-  "density_mean": 0.9999768493634795,
+  "density_mean": 0.9999768796325081,
   "density_p05": 0.9924880053214951,
   "density_p95": 1.0052602659883139,
   "atlas": [
@@ -143,13 +143,13 @@
    700
   ]
  },
- "bake_s": 10.4,
- "ao_s": 3.5,
+ "bake_s": 9.7,
+ "ao_s": 3.4,
  "textures": {
   "Blue": "Sport01_B_Blue.png",
   "White": "Sport01_B_White.png"
  },
- "paint_s": 34.1,
+ "paint_s": 34.6,
  "role_tris": {
   "Body": {
    "Under": 850,
@@ -202,5 +202,5 @@
    "Light": 44
   }
  },
- "total_s": 36.8
+ "total_s": 37.3
 }

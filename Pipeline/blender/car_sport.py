@@ -162,5 +162,51 @@ S["decals"] = [
 S["belt_molding"] = {"color": "#2A2C30", "dark": "#1E2024", "y": (0.80, -0.95)}   # ★スポーツ寄りは、窓の下の帯を黒にした
 S["rects"] = []
 
+# ---- 2026-12-10 スポーツ寄りの描き込み 塊C：高精細ドット絵（car_gloss.py。★数字はすべて自分で決めた）
+# 塗装のつや：面の向き（焼いた法線）と高さから、映り込みの帯を決める（太陽の向きは使わない）。値は明るさ（1＝塗装の色。1 より上は空の色へ、1.42 以上は白へ）
+S["gloss"] = {
+    "bend": 0.30,                     # 帯の高さを、面の上下の向き（法線の z）× 0.30m だけ曲げる（フェンダーのふくらみで帯が曲がる）
+    "crease": (0.050, 0.081),         # 窓の下の線から下へ 5.0〜8.1cm：肩の折れ目の、いちばん明るい線（2ドット）。その上は空の帯
+    "sky_band": 1.36, "crease_v": 1.60, "under_crease": 0.80,
+    "mid_edges": [0.115, 0.165, 0.225, 0.29], "mid_vals": [1.22, 1.13, 1.05, 0.98, 0.92],   # 中くらいの色を 4段（上ほど明るい。境目はディザ）
+    "horizon": 0.42,                  # 地平線の高さ（下の縁から窓の下の線までの 42%）。ここで急に暗い帯（地面の映り込み）
+    "ground_edges": [-0.13, -0.075, -0.03, 0.0], "ground_vals": [0.80, 0.72, 0.64, 0.56, 1.0], "ground_w": [0.05, 0.04, 0.03, 0.0],
+    "bot_line": (0.075, 0.105), "bot_v": 0.93, "under": 0.60,   # 下の縁の、少し明るい線（2ドット）と、その下へ回り込む暗い面
+    "top_nz": 0.62, "top_edges": [0.70, 0.79, 0.87, 0.935], "top_vals": [0.98, 1.05, 1.12, 1.19, 1.27],   # 上の面：端へ段で暗く
+    "press": [dict(z=0.40, y=(0.98, -0.95), hi=1.22, lo=0.76), dict(x=0.68, y=(2.10, 1.02), hi=1.18, lo=0.80), dict(x=0.66, y=(-1.78, -2.18), hi=1.18, lo=0.80)],
+    "edge": 0.18, "grain": 0.03, "flake": 0.006, "flake_amp": 0.08, "nrm_blur": 6,
+    "sky": "#C6D8EC", "white": "#F4F8FC", "deep": (0.94, 0.90, 1.10),
+    "env_up": "#A4C2EA", "env_front": "#E8D4BC", "env_back": "#A8BCDC", "env_side": "#C4CCD8", "env_ground": "#5C4E44", "ground_mix": 0.22,
+    "skyline_cols": ["#8A5A44", "#5E6A74", "#4E6A44", "#6E6258", "#7A8894"], "skyline_mix": 0.30,   # 映り込む物：れんが・灰色の建物・木・土色の建物・空に近い灰青
+    "glass": "#1C2634", "glass_haze": "#7E96B0", "glass_period": 46,
+    "glass_edges": [0.22, 0.42, 0.62, 0.82], "glass_vals": [0.0, 0.10, 0.19, 0.29, 0.40],   # 窓：上から下へ 5段で明るくなる映り込み
+}
+S["dirt"] = 0.38                       # 汚れは控えめ（前回 0.55）
+# 網目（グリルと開口の奥。Codex の網目の絵を並べる）。face＝前の面のおよその位置（それより 1.2cm 以上奥だけ）
+S["mesh_regions"] = [
+    dict(x=0.0, hw=0.29, z=0.46, hh=0.035, n=(0, 1, 0), face=2.29, mirror=False),
+    dict(x=0.0, hw=0.46, z=0.34, hh=0.065, n=(0, 1, 0), face=2.29, mirror=False),
+    dict(x=0.63, hw=0.10, z=0.34, hh=0.065, n=(0, 1, 0), face=2.28),
+]
+S["plates"] = [dict(hw=0.17, z=0.335, hh=0.07, n=(0, 1, 0), face=2.29), dict(hw=0.19, z=0.56, hh=0.095, n=(0, -1, 0), face=-2.285)]
+S["lenses"] = [dict(c=(0.672, YF, 0.548), r=0.022, n=(0, 1, 0), color="#DCE6EE"), dict(c=(0.592, YF, 0.540), r=0.020, n=(0, 1, 0), color="#D2DEE8"),
+                dict(c=(0.665, YF, 0.315), r=0.026, n=(0, 1, 0), color="#EEEBDA", ring="#6E747A")]
+S["light_lines"] = [dict(x=0.56, z=0.765, hw=0.25, hh=0.065, n=(0, -1, 0), color="#E8463E", color2="#FF7062")]
+S["spot_lights"] = [dict(c=(0.0, YR, 0.255), hw=0.055, hh=0.022, color="#B8282A", hi="#E85048")]
+S["handle_shadows"] = [dict(y=0.38, z=0.79, hw=0.06, hh=0.014), dict(y=-0.58, z=0.82, hw=0.06, hh=0.014)]
+F_ = dict(u=(-1, 0, 0), v=(0, 0, 1), n=(0, 1, 0)); B_ = dict(u=(-1, 0, 0), v=(0, 0, 1), n=(0, -1, 0)); RT_ = dict(u=(0, 1, 0), v=(0, 0, 1), n=(1, 0, 0)); TP_ = dict(u=(1, 0, 0), v=(0, 1, 0), n=(0, 0, 1))
+S["gloss_decals"] = [
+    dict(img="s2_head", c=(0.555, YF, 0.535), roles=["Light"], depth=0.15, **F_),
+    dict(img="s2_tail", c=(0.56, YR, 0.765), roles=["Light"], depth=0.12, **B_),
+    dict(img="s2_diffuser", c=(0.0, YR, 0.29), roles=["Bumper"], mirror=False, depth=0.03, **B_),
+    dict(img="s2_platebase", c=(0.0, YR, 0.56), roles=["Bumper"], mirror=False, depth=0.06, **B_),
+    dict(img="s2_scoop", c=(0.0, 1.775, 0.842), roles=["Bumper"], mirror=False, depth=0.03, **F_),
+    dict(img="s2_skirt", c=(0.90, 0.515, 0.215), roles=["Trim"], depth=0.06, **RT_),
+    dict(img="s2_skirt", c=(0.90, -0.425, 0.215), roles=["Trim"], depth=0.06, **RT_),
+    dict(img="ca_handle", c=(0.87, 0.38, 0.79), roles=["Chrome"], depth=0.08, **RT_),
+    dict(img="ca_handle", c=(0.87, -0.58, 0.82), roles=["Chrome"], depth=0.08, **RT_),
+    dict(img="dt_cowl", c=(0.0, Y_WSB + 0.035, 0.89), roles=["Trim"], mirror=False, depth=0.05, **TP_),
+]
+
 if __name__ == "__main__":
     C.run(S, __file__)

@@ -1,12 +1,12 @@
-Sport01_B（スポーツ寄りの乗用車（Blender））：Blender 39.3 秒、終了コード 0
-  Blender：形 {"name": "Sport01_B", "sections": 20, "cage_faces_half": 237, "after_subsurf_check": {"tris": 3792, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 6.75994, "shells": 1}, "after_subsurf_tris": 3792, "recess_points": 251, "cutter_check": {"tris": 2264, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 1.19441, "shells": 19}, "cutter_bad": [], "after_bool_bad": [], "after_cut_check": {"tris": 6946, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 6.38902, "shells": 1}, "after_cut_bad": [], "groove_points": 87, "extras": {"scoop": 76, "fins": 3, "exhausts": 4, "antenna": 1}, "symmetry_before_asym": 0, "symmetry_before_asym_at": [], "build_s": 2.27, "tris_total": 13226, "dims_m": [1.784, 4.62, 1.216]}
+Sport01_B（スポーツ寄りの乗用車（Blender））：Blender 39.5 秒、終了コード 0
+  Blender：形 {"name": "Sport01_B", "sections": 20, "cage_faces_half": 237, "after_subsurf_check": {"tris": 3792, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 6.75994, "shells": 1}, "after_subsurf_tris": 3792, "recess_points": 251, "cutter_check": {"tris": 2264, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 1.19441, "shells": 19}, "cutter_bad": [], "after_bool_bad": [], "after_cut_check": {"tris": 6946, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 6.38902, "shells": 1}, "after_cut_bad": [], "groove_points": 87, "extras": {"scoop": 76, "fins": 3, "exhausts": 4, "antenna": 1}, "symmetry_before_asym": 0, "symmetry_before_asym_at": [], "build_s": 2.31, "tris_total": 13226, "dims_m": [1.784, 4.62, 1.216]}
   Blender：点検 {"Body": {"tris": 10218, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 6.39914, "shells": 40}, "Mirror": {"tris": 112, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.0014, "shells": 4}, "Wheel_FR": {"tris": 604, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.04012, "shells": 12}, "Wheel_FL": {"tris": 604, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.04012, "shells": 12}, "Wheel_RR": {"tris": 604, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.04012, "shells": 12}, "Wheel_RL": {"tris": 604, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.04012, "shells": 12}, "Brake_FR": {"tris": 120, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.00353, "shells": 2}, "Brake_FL": {"tris": 120, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.00353, "shells": 2}, "Brake_RR": {"tris": 120, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.00353, "shells": 2}, "Brake_RL": {"tris": 120, "open_edges": 0, "nonmanifold_edges": 0, "flipped_edges": 0, "volume_m3": 0.00353, "shells": 2}, "Body_symmetry_missing": 126, "Mirror_symmetry_missing": 0}
-  Blender：UV 1024 700 {"islands": 919, "mirrored": 4, "density_err_max": 0.0, "density_mean": 0.9999768493634795, "density_p05": 0.9924880053214951, "density_p95": 1.0052602659883139, "atlas": [1024, 700]}
-  Blender：焼き付け {"bake_s": 10.4, "ao_s": 3.5} 覆った画素 153691
-  Blender：絵 Blue #244C94 部品の画素 9262
-  Blender：絵 White #E4E6E4 部品の画素 9262
+  Blender：UV 1024 700 {"islands": 919, "mirrored": 4, "density_err_max": 0.0, "density_mean": 0.9999768796325081, "density_p05": 0.9924880053214951, "density_p95": 1.0052602659883139, "atlas": [1024, 700]}
+  Blender：焼き付け {"bake_s": 9.7, "ao_s": 3.4} 覆った画素 153691
+  Blender：絵 Blue #244C94 部品の画素 0
+  Blender：絵 White #E4E6E4 部品の画素 0
   Blender：三角形（マテリアルごと） {"Body": {"Under": 850, "Paint": 4914, "Trim": 2570, "Glass": 288, "Bumper": 864, "Light": 224, "Chrome": 508}, "Mirror": {"Trim": 24, "Paint": 84, "Glass": 4}, "Wheel_FR": {"Rim": 284, "Wheel": 240, "Under": 80}, "Wheel_FL": {"Rim": 284, "Wheel": 240, "Under": 80}, "Wheel_RR": {"Rim": 284, "Wheel": 240, "Under": 80}, "Wheel_RL": {"Rim": 284, "Wheel": 240, "Under": 80}, "Brake_FR": {"Brake": 76, "Light": 44}, "Brake_FL": {"Brake": 76, "Light": 44}, "Brake_RR": {"Brake": 76, "Light": 44}, "Brake_RL": {"Brake": 76, "Light": 44}}
-  Blender：done 36.8 秒
+  Blender：done 37.3 秒
   Prefab：Sport01_B_Blue（絵 Sport01_B_Blue.png）
   Prefab：Sport01_B_White（絵 Sport01_B_White.png）
   Body：位置 (0.0000, 0.0000, 0.0000)、回転 なし、大きさ 1、外枠 x -0.2257〜0.2257 y 0.0375〜0.3520 z -0.5867〜0.5857（m で 1.805×1.258×4.690）
@@ -49,4 +49,4 @@ Sport01_B（スポーツ寄りの乗用車（Blender））：Blender 39.3 秒、
     点検：三角形 604、閉じた形 12、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、左右の対称（相手がない頂点）536
     マテリアル（サブメッシュの順、三角形）：Rim→Rim 284・Wheel→Wheel 240・Under→Under 80
     UV：範囲の外 0、細かさ（1m あたりのドット）平均 64.00・5% 63.77・95% 64.30、絵 1024×700
-  Unity の読み込みと Prefab：2.0 秒
+  Unity の読み込みと Prefab：0.6 秒
