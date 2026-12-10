@@ -1,0 +1,9 @@
+{
+  // 2026-12-10 地面 H3b（塊D）：Codex の原案の種類違いの地面の表から
+  "name": "gv_walk_herring",
+  "description": "地面 H3b の種類違いの絵（128×128）",
+  "source": "SourceArt/テクスチャ原案/ground-h3b-h3b-codex-20261210.png",
+  "kind": "tile",
+  "expect": { "width": 128, "height": 128 },
+  "steps": [ { "op": "crop", "x": 0.500000, "y": 0.500000, "w": 0.500000, "h": 0.500000 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 128, "dotsY": 128, "colors": 256, "key": "none" } ]
+}

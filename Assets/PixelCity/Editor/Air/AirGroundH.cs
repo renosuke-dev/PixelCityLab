@@ -37,7 +37,7 @@ namespace PixelCity.EditorTools
         {
             var t = new Texture2D(2, 2, TextureFormat.RGBA32, false); t.LoadImage(File.ReadAllBytes(path)); w = t.width; h = t.height; var p = t.GetPixels32(); Object.DestroyImmediate(t); return p; // 左下から
         }
-        static void Save(string name, Color32[] px, int w, int h, bool repeat = false)
+        internal static void Save(string name, Color32[] px, int w, int h, bool repeat = false)
         {
             string path = $"{TexDir}/{name}.png";
             var t = new Texture2D(w, h, TextureFormat.RGBA32, false); t.SetPixels32(px); File.WriteAllBytes(path, t.EncodeToPNG()); Object.DestroyImmediate(t);
@@ -64,7 +64,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>白い道路の標示（形の印 mask）に、塗料の色むらと、かすれ（剥げた所）を付ける。</summary>
-        static Color32[] Paint(bool[] mask, int w, int h, int seed, float wear)
+        internal static Color32[] Paint(bool[] mask, int w, int h, int seed, float wear)
         {
             var rng = new System.Random(seed); var o = new Color32[w * h];
             for (int i = 0; i < o.Length; i++)
@@ -80,7 +80,7 @@ namespace PixelCity.EditorTools
         }
         static float Hash(int x, int y, int s) { unchecked { uint h = (uint)(x * 374761393 + y * 668265263 + s * 2147483647); h = (h ^ (h >> 13)) * 1274126177u; return (h ^ (h >> 16)) / (float)uint.MaxValue; } }
 
-        static bool[] MaskFromPng(string path, out int w, out int h) { var p = Load(path, out w, out h); return p.Select(c => c.a > 128 && c.r > 128).ToArray(); }
+        internal static bool[] MaskFromPng(string path, out int w, out int h) { var p = Load(path, out w, out h); return p.Select(c => c.a > 128 && c.r > 128).ToArray(); }
 
         /// <summary>まっすぐの矢印（幅 w、長さ h。上が進む向き）。</summary>
         static bool[] Arrow(int w, int h)
@@ -140,7 +140,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>H2 の区画の絵：種類違いの絵（128×128）を 4×4 に並べた 512×512 に、ゆっくり変わるまだら（区画の縁へ消える）を、4×4 の網点で抜く。</summary>
-        static void PatchTex(string variant, int k)
+        internal static void PatchTex(string variant, int k)
         {
             var tile = Load($"{TexDir}/{variant}.png", out int tw, out int th);
             const int N = 512; var o = new Color32[N * N]; int s = Seed + k * 7919 + variant.Length * 31;
@@ -192,10 +192,10 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 置く =================
-        sealed class K { public string tex; public int w, h; public float lift; public bool band; public Vector2 size; }
-        struct It { public K k; public Vector2 p; public float ang; public float y; public Vector2 size; public string label; }
+        internal sealed class K { public string tex; public int w, h; public float lift; public bool band; public Vector2 size; }
+        internal struct It { public K k; public Vector2 p; public float ang; public float y; public Vector2 size; public string label; }
 
-        static K Kd(string tex, int w, int h, float lift) => new K { tex = tex, w = w, h = h, lift = lift };
+        internal static K Kd(string tex, int w, int h, float lift) => new K { tex = tex, w = w, h = h, lift = lift };
 
         public static string Build()
         {
@@ -354,17 +354,17 @@ namespace PixelCity.EditorTools
             return $"H1 の点検の書き出し {items.Count}（白線のかすれを除き、塗装の近く {near}）";
         }
 
-        static void Attach(GameObject par, Mesh mesh, Material[] mats, string name)
+        internal static void Attach(GameObject par, Mesh mesh, Material[] mats, string name)
         {
             var go = new GameObject(name); go.transform.SetParent(par.transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = mats; r.shadowCastingMode = ShadowCastingMode.Off;
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
         }
 
-        static Material Mat(string tex) => PixelAssetUtil.EnsureCutoutMaterial($"M_Air_{tex}", $"Air/{tex}.png", 0.1f);
+        internal static Material Mat(string tex) => PixelAssetUtil.EnsureCutoutMaterial($"M_Air_{tex}", $"Air/{tex}.png", 0.1f);
 
         /// <summary>寝かせた板（16マス四方ごとに1つのメッシュ）。帯は、世界の位置で絵を繰り返す。</summary>
-        static List<(Mesh, Material[], string)> BuildDecals(List<It> items, string tag)
+        internal static List<(Mesh, Material[], string)> BuildDecals(List<It> items, string tag)
         {
             var res = new List<(Mesh, Material[], string)>();
             var texs = items.Select(i => i.k.tex).Distinct().ToList(); var mats = texs.Select(Mat).ToArray();
@@ -387,7 +387,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>H2 の区画：区画（4マス）の中の、その地面の種類の 0.25 のマスだけに板を置く（車道は、塗装のまわり 1マスを除く）。絵は区画の 4マスで 512ドット（1マス 128ドット）。</summary>
-        static List<(Mesh, Material[], string)> BuildPatches(List<(string tex, Vector2 c0, int cls)> patches, AirGroundDecor.ClassMap m, string tag)
+        internal static List<(Mesh, Material[], string)> BuildPatches(List<(string tex, Vector2 c0, int cls)> patches, AirGroundDecor.ClassMap m, string tag)
         {
             var res = new List<(Mesh, Material[], string)>();
             var texs = patches.Select(p => p.tex).Distinct().ToList(); var mats = texs.Select(Mat).ToArray(); const float S = AirGroundDecor.Step;
