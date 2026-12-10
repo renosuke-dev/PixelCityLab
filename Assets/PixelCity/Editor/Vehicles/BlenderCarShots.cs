@@ -39,7 +39,7 @@ namespace PixelCity.EditorTools
         static void Show(List<GameObject> h) { foreach (var g in h) if (g != null) g.SetActive(true); }
 
         /// <summary>撮影の場所：L2 の並びの 2台目（Blender の乗用車）の位置と向き。</summary>
-        public static (Vector3 pos, Quaternion rot) Spot(string name = "L2：Car01_B_Red")
+        public static (Vector3 pos, Quaternion rot) Spot(string name = "L2：Sport01_B_Blue")  // 2026-12-10 スポーツ寄りの描き込み：並びを組み直したので、2台目（今回の青）の場所
         {
             var root = EditorSceneManager.GetActiveScene().GetRootGameObjects().First(g => g.name == BlenderCarScene.RootName);
             var t = root.transform.Find(name);
@@ -118,8 +118,9 @@ namespace PixelCity.EditorTools
                 foreach (var pf in prefabs)
                     foreach (var dn in dirs)
                     {
-                        var v = Six.First(s => s.name == dn);
+                        var v = Six.Concat(SixD).First(s => s.name == dn);
                         var g = Place(pf, pos, rot);
+                        var bl = HideBlockers(CamPos(pos + Vector3.up * 0.17f, Yaw(rot, v.az), v.pitch, v.dist), pos + Vector3.up * 0.17f);   // 2026-12-10：カメラと車の間の物を隠す
                         var cam = SceneShot.MainCamera(); var go = UnityEngine.Object.Instantiate(cam.gameObject); go.hideFlags = HideFlags.HideAndDontSave;
                         foreach (var l in go.GetComponents<AudioListener>()) UnityEngine.Object.DestroyImmediate(l);
                         try
@@ -136,7 +137,7 @@ namespace PixelCity.EditorTools
                             }
                             lines.Add($"{pf}・{dn}：{Count(px, mask)}");
                         }
-                        finally { UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(g); }
+                        finally { UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(g); Show(bl); }
                     }
             }
             finally { Show(hidden); }
@@ -212,6 +213,155 @@ namespace PixelCity.EditorTools
             var can = Grid(tiles, w, h, n, 1);
             SceneShot.SavePng(can, w * n, h, outPath);
             return outPath + "\n" + string.Join("\n", info);
+        }
+
+        // ======================================================== 2026-12-10 スポーツ寄りの描き込み 塊D
+        /// <summary>6方向（★今回は真上の代わりに真後ろ）。</summary>
+        public static readonly (string name, float az, float pitch, float dist)[] SixD =
+        {
+            ("斜め前", 140f, 18f, 2.9f), ("真横", 90f, 4f, 3.0f), ("正面", 180f, 6f, 2.6f),
+            ("真後ろ", 0f, 6f, 2.6f), ("斜め上", 150f, 50f, 3.0f), ("斜め後ろ", 40f, 18f, 2.9f),
+        };
+
+        static readonly string[] BlockerRoots = { "設備", "自然物", "街灯の光", "設備の光", "T2cDecor" };
+
+        /// <summary>カメラと車の間にある物（街灯・光の輪・木など）を隠す（★塊A の指示：街灯などが車をふさがない位置で撮る）。返り値：隠した物。</summary>
+        public static List<GameObject> HideBlockers(Vector3 cam, Vector3 target, float radius = 0.35f)
+        {
+            var hidden = new List<GameObject>();
+            var seg = target - cam; float len = seg.magnitude; var dir = seg / Mathf.Max(1e-4f, len);
+            foreach (var root in EditorSceneManager.GetActiveScene().GetRootGameObjects())
+            {
+                if (!BlockerRoots.Contains(root.name) || !root.activeInHierarchy) continue;
+                foreach (Transform ch in root.transform)
+                {
+                    if (!ch.gameObject.activeSelf) continue;
+                    var rs = ch.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) continue;
+                    var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                    if (b.size.magnitude > 8f) continue;   // 広い物（地面の飾りの塊など）は除く
+                    b.Expand(radius * 2f);
+                    bool hit = false;
+                    for (float s = 0f; s <= len * 0.85f; s += 0.05f) if (b.Contains(cam + dir * s)) { hit = true; break; }
+                    if (hit) { ch.gameObject.SetActive(false); hidden.Add(ch.gameObject); }
+                }
+            }
+            return hidden;
+        }
+
+        static Vector3 CamPos(Vector3 focus, float yaw, float pitch, float dist) => focus - Quaternion.Euler(pitch, yaw, 0f) * Vector3.forward * dist;
+
+        /// <summary>画像 1：2台（a＝左、b＝右）を同じ場所に1台ずつ置き、6方向（SixD）から撮る。カメラと車の間の街灯などは隠す。返り値に隠した物の数。</summary>
+        public static string SixViewsD(string a, string b, string outPath, int w = 400, int h = 300)
+        {
+            Open();
+            var hidden = HideTown();
+            var (pos, rot) = Spot();
+            var tiles = new List<Color32[]>(); var info = new List<string>();
+            try
+            {
+                foreach (var v in SixD)
+                {
+                    var focus = pos + Vector3.up * 0.17f; float yaw = Yaw(rot, v.az);
+                    var bl = HideBlockers(CamPos(focus, yaw, v.pitch, v.dist), focus);
+                    info.Add($"{v.name}：隠した物 {bl.Count}（{string.Join("・", bl.Select(g => g.name).Take(4))}）");
+                    try
+                    {
+                        foreach (var pf in new[] { a, b })
+                        {
+                            var g = Place(pf, pos, rot);
+                            try { tiles.Add(Render(focus, yaw, v.pitch, v.dist, 25f, w, h)); }
+                            finally { UnityEngine.Object.DestroyImmediate(g); }
+                        }
+                    }
+                    finally { Show(bl); }
+                }
+            }
+            finally { Show(hidden); }
+            var can = Grid(tiles, w, h, 6, 2);
+            SceneShot.SavePng(can, w * 6, h * 2, outPath);
+            return $"{outPath}（{w * 6}×{h * 2}）\n" + string.Join("\n", info);
+        }
+
+        /// <summary>
+        /// 画像 2：K5（近景）に、今回の青と白を並べて撮り、前まわり（青）・車輪（青）・後ろまわり（白）を 4倍に切り抜く。
+        /// ★K5 の向きでは、並びの車は正面をカメラへ向けているので、青は右斜め前（前と横と車輪）、白は右斜め後ろ（後ろと横）が見えるように、
+        /// 置き場の中で向きだけ回す（撮る間だけ。シーンは変えない）。止めてある街の車（根「車」）と、ほかの試しの車は隠す。
+        /// </summary>
+        public static string K5Pair(string outMain, string outCrops, int cw = 106, int ch = 60, int scale = 4, float turn = 35f, float shift = 0.12f)
+        {
+            Open();
+            var views = UnityEngine.Object.FindFirstObjectByType<PixelCity.LookTest.NewTownViews>();
+            var k5 = views.views[4];
+            var root = EditorSceneManager.GetActiveScene().GetRootGameObjects().First(g => g.name == BlenderCarScene.RootName);
+            var blue = root.transform.Find("K5：Sport01_B_Blue"); var white = root.transform.Find("K5：Sport01_B_White");
+            var saved = new[] { (blue, blue.position, blue.rotation), (white, white.position, white.rotation) };
+            var hidden = new List<GameObject>();
+            foreach (var g in EditorSceneManager.GetActiveScene().GetRootGameObjects()) if ((g.name == "車" || g.name.StartsWith("人物")) && g.activeSelf) { g.SetActive(false); hidden.Add(g); }
+            foreach (Transform t in root.transform) if (t != blue && t != white && t.gameObject.activeSelf) { t.gameObject.SetActive(false); hidden.Add(t.gameObject); }
+            var camPos = CamPos(k5.focus, k5.yaw, k5.pitch, k5.distance);
+            var camF = Quaternion.Euler(0f, k5.yaw, 0f) * Vector3.forward;
+            blue.rotation = Quaternion.LookRotation(-camF) * Quaternion.Euler(0f, turn, 0f);
+            white.rotation = Quaternion.LookRotation(camF) * Quaternion.Euler(0f, -turn, 0f);
+            var camR = Quaternion.Euler(0f, k5.yaw, 0f) * Vector3.right;   // 回した車が歩道の縁にかからないよう、道の中央寄り（画面の左）へずらす
+            blue.position -= camR * shift; white.position -= camR * shift;
+            Color32[] px; int W = SceneShot.Width, H = SceneShot.Height;
+            var bl = HideBlockers(camPos, k5.focus, 0.15f);
+            var go = new GameObject("tmpcam") { hideFlags = HideFlags.HideAndDontSave }; var cam = go.AddComponent<Camera>();
+            var tiles = new List<Color32[]>(); var info = new List<string>();
+            try
+            {
+                using (NoDof()) px = SceneShot.ShotView(null, k5.focus, k5.yaw, k5.pitch, k5.distance, k5.fov);
+                SceneShot.SavePng(px, W, H, outMain);
+                cam.fieldOfView = k5.fov; cam.aspect = (float)W / H; go.transform.SetPositionAndRotation(camPos, Quaternion.Euler(k5.pitch, k5.yaw, 0f));
+                Vector3 Side(Transform t) => t.right * (Vector3.Dot(t.right, camPos - t.position) >= 0 ? 1f : -1f);
+                var pts = new[]
+                {
+                    ("前まわり（青）", blue.position + blue.forward * 0.53f + Vector3.up * 0.10f),
+                    ("車輪（青、前輪）", blue.position + blue.forward * 0.345f + Side(blue) * 0.22f + Vector3.up * 0.08f),
+                    ("後ろまわり（白）", white.position - white.forward * 0.55f + Vector3.up * 0.13f),
+                };
+                foreach (var (pn, wp) in pts)
+                {
+                    var vp = cam.WorldToViewportPoint(wp);
+                    int cx = Mathf.Clamp(Mathf.RoundToInt(vp.x * W) - cw / 2, 0, W - cw), cy = Mathf.Clamp(Mathf.RoundToInt(vp.y * H) - ch / 2, 0, H - ch);
+                    var tile = new Color32[cw * scale * ch * scale];
+                    for (int y = 0; y < ch * scale; y++) for (int x = 0; x < cw * scale; x++) tile[y * cw * scale + x] = px[(cy + y / scale) * W + cx + x / scale];
+                    tiles.Add(tile);
+                    info.Add($"{pn}：画面の ({cx},{H - cy - ch}) から {cw}×{ch}（左上が原点）");
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go); Show(bl); Show(hidden);
+                foreach (var (t, p0, r0) in saved) t.SetPositionAndRotation(p0, r0);
+            }
+            var can = Grid(tiles, cw * scale, ch * scale, 3, 1);
+            SceneShot.SavePng(can, cw * scale * 3, ch * scale, outCrops);
+            return outMain + "\n" + outCrops + "\n" + string.Join("\n", info);
+        }
+
+        /// <summary>画像 3 のラベル用：L2（または K5）の見る向きで、試しの車の根の子の、画面の位置（左上が原点）。</summary>
+        public static string LabelPositions(bool k5View)
+        {
+            Open();
+            var rig = UnityEngine.Object.FindFirstObjectByType<CameraRig>(); var views = UnityEngine.Object.FindFirstObjectByType<PixelCity.LookTest.NewTownViews>();
+            Vector3 focus; float yaw, pitch, dist, fov;
+            if (k5View) { var k = views.views[4]; focus = k.focus; yaw = k.yaw; pitch = k.pitch; dist = k.distance; fov = k.fov; }
+            else { focus = rig.homeFocus; yaw = rig.homeYaw; pitch = rig.street.pitch; dist = rig.street.distance; fov = rig.street.fieldOfView; }
+            var go = new GameObject("tmpcam") { hideFlags = HideFlags.HideAndDontSave }; var cam = go.AddComponent<Camera>();
+            cam.fieldOfView = fov; cam.aspect = (float)SceneShot.Width / SceneShot.Height; go.transform.SetPositionAndRotation(CamPos(focus, yaw, pitch, dist), Quaternion.Euler(pitch, yaw, 0f));
+            var root = EditorSceneManager.GetActiveScene().GetRootGameObjects().First(g => g.name == BlenderCarScene.RootName);
+            var lines = new List<string>();
+            try
+            {
+                foreach (Transform t in root.transform)
+                {
+                    var vp = cam.WorldToViewportPoint(t.position + Vector3.up * 0.4f);
+                    if (vp.z > 0 && vp.x > 0 && vp.x < 1 && vp.y > 0 && vp.y < 1) lines.Add($"{t.name}\t{Mathf.RoundToInt(vp.x * SceneShot.Width)}\t{Mathf.RoundToInt((1 - vp.y) * SceneShot.Height)}");
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+            return string.Join("\n", lines);
         }
 
         /// <summary>絵の作りの3段（Pipeline/blender/out の途中の絵）を、同じ車に貼り替えて、斜め前と真横から撮る（3列×2段）。</summary>

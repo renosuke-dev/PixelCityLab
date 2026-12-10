@@ -245,6 +245,10 @@ def compose_gloss(S, A, paint_hex, parts_dir, stage_prefix, load):
         gl = np.where((ed == 0)[..., None], gl * 0.55, gl)
         out[g] = gl[g]
     stage_bands = out.copy()
+    # 途中の絵（2）：部品の絵（Codex の黒い樹脂・網目）を入れない、平らな元の色にしておく
+    for rn, hx in (("Trim", "#26282C"), ("Bumper", "#2A2C30"), ("Under", "#141517")):
+        m = cov & (role == R[rn])
+        stage_bands[m] = (L.hexcol(hx) * aoQ[..., None])[m]
     # ---------------- 4) 部品の絵（Codex の原案の部品）
     def decal(name, center, u, v, n, roles=None, mirror=True, depth=0.12, extra=None):
         img = load(name)

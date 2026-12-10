@@ -38,8 +38,10 @@ namespace PixelCity.EditorTools
             var k5 = views.views[4];
             var targets = new List<(string n, Vector3 focus, float yaw, float pitch, float dist, string[] row, float[] off)>
             {
-                ("L2", rig.homeFocus, rig.homeYaw, rig.street.pitch, rig.street.distance, new[] { "Car01_C3_Red", "Car01_B_Red", "Sport01_C3_Blue", "Sport01_B_Blue" }, new[] { -0.2f, 1.3f, 2.8f, 4.3f }),
-                ("K5", k5.focus, k5.yaw, k5.pitch, k5.distance, new[] { "Car01_C3_Red", "Car01_B_Red", "Sport01_B_Blue" }, new[] { 0.3f, 1.8f, 3.3f }),
+                // 2026-12-10 スポーツ寄りの描き込み 塊D：★L2 は、今の C# の乗用車・今回の青と白・前回の Blender のスポーツ寄り（Sport01_B1）。
+                // 列を 1.0 単位ずらして、手前の街灯の頭が、いちばん手前の車にかからないようにした。K5 は、今回の青と白・今の C# の乗用車
+                ("L2", rig.homeFocus, rig.homeYaw, rig.street.pitch, rig.street.distance, new[] { "Car01_C3_Red", "Sport01_B_Blue", "Sport01_B_White", "Sport01_B1_Blue" }, new[] { 0.8f, 2.2f, 3.6f, 5.0f }),
+                ("K5", k5.focus, k5.yaw, k5.pitch, k5.distance, new[] { "Sport01_B_Blue", "Sport01_B_White", "Car01_C3_Red" }, new[] { 0.3f, 1.8f, 3.3f }),
             };
             foreach (var t in targets)
             {
