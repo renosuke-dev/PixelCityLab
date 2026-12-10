@@ -157,6 +157,33 @@ namespace PixelCity.EditorTools
                     if (!double.IsNaN(E.RiverWater(x, z))) tw++; if (SeasideGround.RF.At(x, z) < 0.2f) tr++;
                 }
                 rows.Add(("木の根元が水の中", tw, "")); rows.Add(("木の根元が車道・歩道の上", tr, ""));
+                // ---- 11. 足元の小物（S2）と建物：浮かない、埋まらない（足元の 5点の地面の高さと、置いた高さの差） ----
+                int pf = 0, pb = 0, pn = 0;
+                var air = scene.GetRootGameObjects().FirstOrDefault(g => g.name.StartsWith("空気感")); var s2 = air != null ? air.transform.Find("足元の小物 S2") : null;
+                if (s2 != null)
+                    foreach (Transform t in s2)
+                    {
+                        var src = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject); var he = AirPropsPlace.HalfExtents(src != null ? src.name : t.name); pn++;
+                        bool fl = false, bu = false;
+                        foreach (var o in new[] { Vector3.zero, new Vector3(he.x, 0, he.z), new Vector3(-he.x, 0, he.z), new Vector3(he.x, 0, -he.z), new Vector3(-he.x, 0, -he.z) })
+                        {
+                            var w = t.TransformPoint(o * 0.9f); var h = Top(w.x, w.z); if (h == null) { fl = true; continue; }
+                            if (h.Value.y < t.position.y - 0.012f) fl = true; if (h.Value.y > t.position.y + 0.012f) bu = true;
+                        }
+                        if (fl) pf++; if (bu) pb++;
+                    }
+                rows.Add(("足元の小物が浮く（足元の地面が 1.2cm 以上低い）", pf, $"S2 の {pn}")); rows.Add(("足元の小物が埋まる（足元の地面が 1.2cm 以上高い）", pb, $"S2 の {pn}"));
+                int bf = 0, bb = 0;
+                foreach (var b in SeasidePlan.Buildings)
+                {
+                    foreach (var q in b.box.Corners().Concat(new[] { b.box.c }))
+                    {
+                        var qi = b.box.c + (q - b.box.c) * 0.98f; float g = SeasideGround.TerrainY(qi.x, qi.y);
+                        if (g > b.y + 0.012f) { bb++; break; }
+                        if (g < b.y - 0.05f) { bf++; break; }
+                    }
+                }
+                rows.Add(("建物の足元が埋まる（地面が 1.2cm 以上高い）", bb, $"建物 {SeasidePlan.Buildings.Count}")); rows.Add(("建物の足元が浮く（地面が 5cm 以上低い）", bf, $"建物 {SeasidePlan.Buildings.Count}"));
             }
             finally { foreach (var g in temp) Object.DestroyImmediate(g); }
             var sb = new StringBuilder(); sb.AppendLine("check,count,note"); foreach (var r in rows) sb.AppendLine($"{r.name},{r.n},{r.note.Replace(',', '、')}");

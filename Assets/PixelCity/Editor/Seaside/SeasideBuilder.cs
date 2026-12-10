@@ -72,8 +72,12 @@ namespace PixelCity.EditorTools
             Step("人の道", () => SeasideRoads.BuildPaths(net.transform, Folder) + "、" + SeasideRoads.BuildParking(net.transform, Folder));
             Step("橋", () => SeasideBridges.Build(net.transform, Folder));
             Step("設備", () => SeasideProps.Build(scene, Folder));
+            // ---- 塊D：今ある建物と物、敷地の印、果樹・庭木・木立、足元の小物、車、人物、位置の切り替え ----
+            Step("建物と物", () => SeasidePlace.Build(scene, root.transform, Folder));
+            Step("設備の光", () => PropGlowsC3.Build(scene, true));
             log.Add(SetupCamera(scene));
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
+            Step("板の計算", () => BoardGpuStandard.Apply(ScenePath, true)); // 木と草の板を、標準と同じ GPU の計算に（シーンを保存する）
             Seconds["全体"] = total.Elapsed.TotalSeconds;
             log.Add($"保存：{ScenePath}（作り直しの時間 {total.Elapsed.TotalSeconds:F0}秒）");
             return string.Join("\n", log);
@@ -84,7 +88,7 @@ namespace PixelCity.EditorTools
         {
             var rig = Object.FindFirstObjectByType<CameraRig>(); if (rig == null) return "CameraRig がない";
             var plaza = SeasidePlan.V(SeasidePlan.L.SiteOf("S07").pos);
-            var f = new Vector2(plaza.x + 3.5f, plaza.y); rig.homeFocus = new Vector3(f.x, SeasidePlan.Hl(f.x, f.y) + 0.6f, f.y); rig.homeYaw = 90f;
+            var f = new Vector2(plaza.x + (float)SeasidePlan.L.SiteOf("S07").sx * 0.5f + 2.0f, plaza.y); rig.homeFocus = new Vector3(f.x, SeasidePlan.Hr(f.x, f.y) + 0.6f, f.y); rig.homeYaw = 90f; // 噴水広場の東の横断歩道から、人の橋と東岸の向き
             rig.overview.distance = 470f; rig.overview.fieldOfView = 24f; rig.overview.pitch = 45f; // ★かすみ F1 の「見ている地面の点」は 500 までなので、距離は 490 より近く
             var center = new Vector3((float)SeasideLayout.W * 0.5f, 0f, (float)SeasideLayout.H * 0.5f - 6f);
             rig.overviewFocusOffset = center - rig.homeFocus;
