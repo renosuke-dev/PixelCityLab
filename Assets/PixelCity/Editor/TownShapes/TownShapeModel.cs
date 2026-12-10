@@ -21,7 +21,9 @@ namespace PixelCity.EditorTools
     public class ShapeRoad
     {
         public string name; public ShapeRoadKind kind; public int a, b; public List<Vector2> pts; public bool walkL = true, walkR = true; // L・R：a から b へ向かって左・右
-        public float HalfLane => kind == ShapeRoadKind.Main ? 1.0f : 0.625f; // 車道 8m・5m
+        /// <summary>2026-12-10 海辺の町：車道の半分の幅を道ごとに決める（0 なら種類の値。これまでの候補は 0 のまま）。</summary>
+        public float laneOverride;
+        public float HalfLane => laneOverride > 0f ? laneOverride : kind == ShapeRoadKind.Main ? 1.0f : 0.625f; // 車道 8m・5m
         public float Side(bool left) => (left ? walkL : walkR) ? TownLayoutBase.Curb + TownLayoutBase.Walk : TownLayoutBase.Curb + 0.25f; // 歩道 2m＋縁石、または 1m の縁（石の帯）
         public float Band => HalfLane + Mathf.Max(Side(true), Side(false));
     }
