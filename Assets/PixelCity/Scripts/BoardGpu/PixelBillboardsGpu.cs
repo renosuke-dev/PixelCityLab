@@ -8,7 +8,7 @@ namespace PixelCity.BoardGpu
     /// <summary>
     /// 2026-12-09 塊F（カメラを向く板と風の計算を、GPU の側へ移せるかの調査）の試作。試験用のシーン BoardGpu_Town だけで使う。標準には入れない。
     /// 同じオブジェクトの PixelBillboards（毎フレーム CPU で頂点を作り直して送る）の代わりに、板の並びを1度だけメッシュにし、
-    /// 板の向き・奥行きのふくらみ・風の揺れを、頂点の側（シェーダー PixelCity/Test/BoardGpuLit、BoardGpu.hlsl）で計算する。
+    /// 板の向き・奥行きのふくらみ・風の揺れを、頂点の側（シェーダー PixelCity/BoardGpuLit。2026-12-10 に PixelCity/Test/BoardGpuLit から名前を変えた。BoardGpu.hlsl）で計算する。
     /// - 板ごとの値（基準点、大きさ、格子の位置、しなりの効き方、組の位置と遅れ、位相）は頂点に持たせる。メッシュは毎フレーム送り直さない。
     /// - 子「板（GPU）」の MeshRenderer で描く（カメラごとの見えるかどうかは、Unity のカリング）。
     /// - 影を落とす見えない芯（groupFollowers）は、PixelBillboards と同じ式で、CPU で動かす（数が少ないため）。

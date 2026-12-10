@@ -1,7 +1,7 @@
-// 2026-12-09 塊F（板の計算を GPU の側へ移せるかの調査）の試験用。試験用のシーン BoardGpu_Town だけで使う。標準には使わない。
+// 2026-12-09 塊F で試作し、2026-12-10 塊C（指示「車の描き込みと板の計算の標準入れと地面」）で標準の静止の街と街の暮らしに使う（本人が「標準に入れる検討へ進める」と決め、この指示で、この板の計算のシェーダーだけ標準に使ってよいとされた）。GraphicsLab では使わない。
 // URP 17 の Lit.shader の写し。ForwardLit・ShadowCaster・DepthOnly・DepthNormals の頂点の関数だけを、板の向きと風を計算する関数で包んだ（BoardGpu.hlsl）。
 // ほかの値（光の受け方、影、SSAO 用の法線、霧）は URP Lit のまま。
-Shader "PixelCity/Test/BoardGpuLit"
+Shader "PixelCity/BoardGpuLit"
 {
     Properties
     {

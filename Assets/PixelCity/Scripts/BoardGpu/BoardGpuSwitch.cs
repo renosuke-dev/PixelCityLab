@@ -26,7 +26,7 @@ namespace PixelCity.BoardGpu
         void OnGUI()
         {
             if (!showLabel || !Application.isPlaying) return;
-            GUI.Label(new Rect(10, Screen.height - 78, 900, 24), $"板の計算：{(PixelBillboardsGpu.On ? "GPU（試作）" : "CPU（今の標準）")}（9）");
+            GUI.Label(new Rect(10, Screen.height - 78, 900, 24), $"板の計算：{(PixelBillboardsGpu.On ? "GPU" : "CPU")}（9）");
         }
     }
 }

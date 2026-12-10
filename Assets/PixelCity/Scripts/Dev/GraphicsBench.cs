@@ -61,6 +61,9 @@ namespace PixelCity.Dev
         float _t, _measure;
         bool _measuring;
         readonly List<float> _frames = new List<float>();
+        // 2026-12-10 塊C：メインスレッド・描画スレッド・GPU の1コマの時間（FrameTimingManager。ビルドでは Player Settings の Frame Timing Stats が要る。取れないと 0）
+        double _mainSum, _renderSum, _gpuSum; int _timingN, _gpuN;
+        readonly FrameTiming[] _timing = new FrameTiming[1];
         int _fgFrames, _checkedFrames;
         long _maxWorkingSet, _maxPrivate, _maxAllocated, _maxReserved;
         float _nextMemSample;
@@ -92,7 +95,7 @@ namespace PixelCity.Dev
             var dofs = dofArg == "on" ? new[] { true } : dofArg == "off" ? new[] { false } : new[] { true, false };
 
             var csv = new StringBuilder();
-            csv.AppendLine("rep,dof,action,frames,seconds,avg_fps,p95_ms,p99_ms,max_ms,working_set_mb,private_mb,unity_allocated_mb,unity_reserved_mb,foreground_pct,screen");
+            csv.AppendLine("rep,dof,action,frames,seconds,avg_fps,p95_ms,p99_ms,max_ms,working_set_mb,private_mb,unity_allocated_mb,unity_reserved_mb,foreground_pct,screen,main_ms,render_ms,gpu_ms,timing_frames");
             for (int rep = 1; rep <= reps; rep++)
                 foreach (bool dofOn in dofs)
                     foreach (var action in actions)
@@ -104,7 +107,7 @@ namespace PixelCity.Dev
                         Pose(0f);
                         yield return new WaitForSecondsRealtime(prep);
 
-                        _frames.Clear();
+                        _frames.Clear(); _mainSum = _renderSum = _gpuSum = 0; _timingN = _gpuN = 0;
                         _fgFrames = _checkedFrames = 0;
                         _maxWorkingSet = _maxPrivate = _maxAllocated = _maxReserved = 0;
                         _nextMemSample = 0;
@@ -122,7 +125,8 @@ namespace PixelCity.Dev
                         csv.AppendLine(string.Join(",", rep, dofOn ? "on" : "off", action, _frames.Count, seconds.ToString("0.00"),
                             avgFps.ToString("0.0"), P(0.95).ToString("0.00"), P(0.99).ToString("0.00"), P(1.0).ToString("0.00"),
                             Mb(_maxWorkingSet), Mb(_maxPrivate), Mb(_maxAllocated), Mb(_maxReserved),
-                            (_checkedFrames > 0 ? 100.0 * _fgFrames / _checkedFrames : -1).ToString("0"), Screen.width + "x" + Screen.height));
+                            (_checkedFrames > 0 ? 100.0 * _fgFrames / _checkedFrames : -1).ToString("0"), Screen.width + "x" + Screen.height,
+                            (_timingN > 0 ? _mainSum / _timingN : 0).ToString("0.00"), (_timingN > 0 ? _renderSum / _timingN : 0).ToString("0.00"), (_gpuN > 0 ? _gpuSum / _gpuN : 0).ToString("0.00"), _timingN));
                         File.WriteAllText(Path.Combine(outDir, "bench_results.csv"), csv.ToString(), new UTF8Encoding(true));
                     }
             File.WriteAllText(Path.Combine(outDir, "bench_done.txt"), DateTime.Now.ToString("s"));
@@ -136,6 +140,13 @@ namespace PixelCity.Dev
             if (_measuring)
             {
                 _frames.Add(dt);
+                FrameTimingManager.CaptureFrameTimings();
+                if (FrameTimingManager.GetLatestTimings(1, _timing) > 0)
+                {
+                    var ft = _timing[0];
+                    if (ft.cpuMainThreadFrameTime > 0) { _mainSum += ft.cpuMainThreadFrameTime; _renderSum += ft.cpuRenderThreadFrameTime; _timingN++; }
+                    if (ft.gpuFrameTime > 0) { _gpuSum += ft.gpuFrameTime; _gpuN++; }
+                }
                 _t += dt;
                 if (Time.frameCount % 10 == 0)
                 {

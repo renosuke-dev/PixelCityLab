@@ -12,7 +12,7 @@ namespace PixelCity.EditorTools
     /// <summary>
     /// 2026-12-09 塊F：カメラを向く板と風の計算を、GPU の側へ移せるかの調査。試験用のシーンを作る（標準・塊A〜E の候補には入れない）。
     /// ★試験用のシーン：Scenes/Candidates/BoardGpu_Town.unity（新しい標準の静止の街 StandardTown の複製）。
-    /// PixelBillboards を持つ物すべてに PixelBillboardsGpu を足し、試作のシェーダー（PixelCity/Test/BoardGpuLit）の素材を作る。9キーで今の標準（CPU）と切り替える。
+    /// PixelBillboards を持つ物すべてに PixelBillboardsGpu を足し、試作のシェーダー（PixelCity/BoardGpuLit。2026-12-10 に名前から Test を外した）の素材を作る。9キーで今の標準（CPU）と切り替える。
     /// </summary>
     public static class BoardGpuBuilder
     {
@@ -84,7 +84,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>元の素材と同じ値で、試作のシェーダーの素材を作る（アセット）。URP Lit はそのまま写す。草の風のシェーダーは、同じ値を Lit の名前へ移す。</summary>
-        static Material GpuMaterial(Material src, Shader shader, bool sg)
+        public static Material GpuMaterial(Material src, Shader shader, bool sg)
         {
             string path = $"{MatFolder}/M_BoardGpu_{src.name}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
