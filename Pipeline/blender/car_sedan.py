@@ -78,7 +78,8 @@ for p in S["patches"]:
 # ---- 絵（塊B-2）
 S["colors"] = [("Red", "#AA4034"), ("Blue", "#38588C")]   # 今の乗用車（C#）の赤と青と同じ色
 S["wheel"].update({"sprite": "wh_sedan", "tread": "wh_tread"})
-S["step"] = 0.045               # 明暗の段の幅（1 が基準の明るさ。0.5〜1.17 の幅で 15段前後）
+S["step"] = 0.055               # 明暗の段の幅（★塊E で 0.045 → 0.055。段を見えやすく）
+S.update({"horizon": 0.07, "horizon_at": 0.56, "grain": 0.025, "flake": 0.03, "dither_w": 0.40})  # ★塊E：側面の映り込みの帯、細かいむら、明暗の点、ディザの幅
 S.update({"sh_up": 0.14, "sh_low": 0.12, "sh_ao": 0.6, "sh_edge": 0.22, "tuck": 0.04})  # 陰影の強さ（上向きの明るさ、下ほど暗く、AO、角の明るい線）、下のすぼまり
 S["body_lines"] = [dict(**{"from": "belt"}, dz=-0.055, y=(1.95, -2.05)), dict(z=0.47, y=(0.92, -0.90), hi=1.08, lo=0.85)]
 S["ao_dist"] = 0.6; S["ao_samples"] = 48

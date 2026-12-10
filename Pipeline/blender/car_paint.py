@@ -76,6 +76,16 @@ def shade(S, A):
     s *= (1.0 - S.get("sh_ao", 0.55)) + S.get("sh_ao", 0.55) * ao ** 1.4  # すき間とへこみ
     convex = np.clip((A["pointy"] - 0.5) * 5.0, 0, 1) * np.clip(A["edge"] * 8.0, 0, 1)
     s += S.get("sh_edge", 0.12) * convex                                  # 出っ張った角の明るい線
+    # 側面の映り込みの上下の帯（★2026-12-10 塊E の描き込み直し）：地平線の高さより上は明るく、下は暗い（上下方向の明暗。太陽の向きは入れない）
+    hb = S.get("horizon", 0.0)
+    if hb > 0:
+        f = C.Shape(S).f
+        ys = np.linspace(S["y_rear"], S["y_front"], 400)
+        zb = np.interp(A["pos"][..., 1], ys, [f["bottom"](y) for y in ys]); zbelt = np.interp(A["pos"][..., 1], ys, [f["belt"](y) for y in ys])
+        zh = zb + S.get("horizon_at", 0.56) * (zbelt - zb)
+        side = np.clip((np.abs(A["nrm"][..., 0]) - 0.45) / 0.4, 0, 1)
+        dd = (z - zh) / 0.05
+        s += hb * side * np.clip(dd, -1, 1)
     return s
 
 
@@ -161,7 +171,7 @@ def compose(S, A, paint_hex, parts_dir, stage_prefix=None):
             continue
         stage1[m] = ramp(c, s)[m]
     step = S.get("step", 0.045)
-    q = quantize(s, step)
+    q = quantize(s, step, S.get("dither_w", 0.30))
     stage2 = np.zeros_like(out)
     for name, c in base.items():
         m = cov & (role == R[name])
@@ -195,7 +205,8 @@ def compose(S, A, paint_hex, parts_dir, stage_prefix=None):
         L.save_png(stage_prefix + "_2_段とディザ.png", _fill(np.where(g[..., None], out, stage2), cov))
     # ---- 色むら（塗装）：ゆっくり変わる ±3%、細かい ±1.5%
     pm = cov & (role == R["Paint"])
-    k = 1.0 + 0.03 * noise2(pos[..., 0] * 2.0 + pos[..., 2], pos[..., 1] * 1.3, 1) + 0.015 * (hash01(xx, yy, 3) * 2 - 1)
+    k = 1.0 + 0.03 * noise2(pos[..., 0] * 2.0 + pos[..., 2], pos[..., 1] * 1.3, 1) + S.get("grain", 0.015) * (hash01(xx, yy, 3) * 2 - 1)
+    fl = hash01(xx, yy, 7); k = np.where(fl < S.get("flake", 0.0), k * 1.10, np.where(fl > 1.0 - S.get("flake", 0.0), k * 0.90, k))  # 塗装の細かい明暗の点
     out[pm] *= k[pm][:, None]
     # ---- 合わせ目の1ドットの線（溝の位置。暗い線と、その前の明るい線）
     for sm in S.get("seams", []):

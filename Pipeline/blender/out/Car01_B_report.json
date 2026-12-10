@@ -20,7 +20,7 @@
   "shells": 1
  },
  "groove_points": 87,
- "build_s": 1.61,
+ "build_s": 1.56,
  "tris_total": 7774,
  "check": {
   "Body": {
@@ -83,7 +83,7 @@
   "islands": 227,
   "mirrored": 2,
   "density_err_max": 0.0,
-  "density_mean": 0.9999719382495704,
+  "density_mean": 0.9999719382654153,
   "density_p05": 0.9870945092068211,
   "density_p95": 1.0115009214918238,
   "atlas": [
@@ -91,13 +91,13 @@
    764
   ]
  },
- "bake_s": 6.3,
+ "bake_s": 5.6,
  "ao_s": 2.0,
  "textures": {
   "Red": "Car01_B_Red.png",
   "Blue": "Car01_B_Blue.png"
  },
- "paint_s": 20.8,
+ "paint_s": 17.7,
  "role_tris": {
   "Body": {
    "Under": 1698,
@@ -126,5 +126,5 @@
    "Wheel": 360
   }
  },
- "total_s": 22.8
+ "total_s": 19.6
 }

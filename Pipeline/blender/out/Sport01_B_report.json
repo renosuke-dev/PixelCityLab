@@ -20,7 +20,7 @@
   "shells": 1
  },
  "groove_points": 87,
- "build_s": 1.63,
+ "build_s": 1.79,
  "tris_total": 7706,
  "check": {
   "Body": {
@@ -83,7 +83,7 @@
   "islands": 242,
   "mirrored": 2,
   "density_err_max": 0.0,
-  "density_mean": 0.9999740153502379,
+  "density_mean": 0.9999740165217589,
   "density_p05": 0.9866313058052932,
   "density_p95": 1.00962267900282,
   "atlas": [
@@ -91,13 +91,13 @@
    856
   ]
  },
- "bake_s": 6.8,
- "ao_s": 2.3,
+ "bake_s": 5.9,
+ "ao_s": 1.9,
  "textures": {
   "Blue": "Sport01_B_Blue.png",
   "White": "Sport01_B_White.png"
  },
- "paint_s": 23.1,
+ "paint_s": 19.6,
  "role_tris": {
   "Body": {
    "Under": 1823,
@@ -126,5 +126,5 @@
    "Wheel": 360
   }
  },
- "total_s": 25.0
+ "total_s": 21.6
 }

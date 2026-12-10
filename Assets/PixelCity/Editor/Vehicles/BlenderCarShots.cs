@@ -203,8 +203,9 @@ namespace PixelCity.EditorTools
                     if (i > 0) wh.Advance(Vector3.Dot(p - pp, r * Vector3.forward), Mathf.DeltaAngle(pr.eulerAngles.y, r.eulerAngles.y), dt);
                     pp = p; pr = r;
                     car.transform.SetPositionAndRotation(p, r);
-                    tiles.Add(Render(p + Vector3.up * 0.1f, Yaw(r, 120f), 10f, 1.7f, 30f, w, h));
-                    info.Add($"{t:F1}秒：速さ {(i > 0 ? 0 : 0)}、回転 {wh.SpinAngle:F0}°、前輪 {wh.SteerAngle:F1}°");
+                    var focus = p + r * new Vector3(0f, 0.075f, 0.2f); // 前輪の近く（前の車軸は前へ 0.33）
+                    tiles.Add(Render(focus, Yaw(r, 100f), 8f, 1.15f, 30f, w, h));
+                    info.Add($"{t:F2}秒：進んだ距離 {drv.Distance(t, out _) * 4f:F2}m、回転 {wh.SpinAngle:F0}°、前輪 {wh.SteerAngle:F1}°");
                 }
             }
             finally { car.transform.SetPositionAndRotation(savedPos, savedRot); wh.Set(0f, 0f); }

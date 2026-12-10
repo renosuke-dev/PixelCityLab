@@ -81,7 +81,8 @@ for p in S["patches"]:
 # ---- 絵
 S["colors"] = [("Blue", "#244C94"), ("White", "#E4E6E4")]   # 前回の C# のスポーツ寄りと同じ色
 S["wheel"].update({"sprite": "wh_sport", "tread": "wh_tread_s", "strip_red": True})  # ★赤いブレーキの絵は、回すと一緒に回るので、暗い色にした
-S["step"] = 0.045
+S["step"] = 0.055               # 明暗の段の幅（★塊E で 0.045 → 0.055。段を見えやすく）
+S.update({"horizon": 0.07, "horizon_at": 0.56, "grain": 0.025, "flake": 0.03, "dither_w": 0.40})  # ★塊E：側面の映り込みの帯、細かいむら、明暗の点、ディザの幅
 S.update({"sh_up": 0.15, "sh_low": 0.12, "sh_ao": 0.6, "sh_edge": 0.24})
 S["body_lines"] = [dict(**{"from": "belt"}, dz=-0.045, y=(2.05, -2.15)), dict(z=0.40, y=(0.98, -0.95), hi=1.06, lo=0.84)]
 S["ao_dist"] = 0.6; S["ao_samples"] = 48
