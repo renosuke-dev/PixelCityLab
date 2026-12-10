@@ -53,6 +53,13 @@ namespace PixelCity.EditorTools
                     Lamps.Add(Put(root.transform, lamp, $"街灯（{r.name}）", p, 0f, SeasidePlan.Hr(p.x, p.y) + walkY)); nl++;
                 }
             }
+            int nbl = 0;
+            if (SeasideCompact.On)
+            {
+                // ★段1b 塊B：橋の上の街灯（車道の橋の歩道に、左右で 1本ずつ、ずらして。欄干の内側）
+                SeasideBridges.Prepare(); var (bc, bd, bl, bhw) = SeasideBridges.RoadBridge; var bn = new Vector2(-bd.y, bd.x);
+                foreach (float sg in new[] { -1f, 1f }) { var p = bc + bd * (sg * bl * 0.5f) + bn * (sg * (bhw - 0.16f)); Lamps.Add(Put(root.transform, lamp, "街灯（車道の橋の上）", p, 0f, SeasidePlan.Hr(p.x, p.y) + 0.004f)); nbl++; }
+            }
             // ---- 街灯（海辺の遊歩道。堤防の側に 8 マスおき） ----
             int np = 0; var E = SeasidePlan.E; double total = E.CoastLength;
             for (double u = 0; u < total; u += 8)
@@ -72,7 +79,7 @@ namespace PixelCity.EditorTools
                 Put(root.transform, bench, "海辺の遊歩道のベンチ", p, YawFacing(-SeasidePlan.V(inl)), SeasidePlan.UY(SeasideElevation.PromLevel) + 0.004f); nb++;
                 if (nb % 2 == 1) { var side = new Vector2(-(float)inl.Z, (float)inl.X); var tp = p + side * 0.45f; Put(root.transform, Pf("TrashBin01_C3"), "海辺の遊歩道のごみ箱", tp, YawFacing(-SeasidePlan.V(inl)), SeasidePlan.UY(SeasideElevation.PromLevel) + 0.004f); trash++; }
             }
-            log.Add($"街灯 {nl + np}（道 {nl}、海辺の遊歩道 {np}）、海辺の遊歩道のベンチ {nb}、ごみ箱 {trash}");
+            log.Add($"街灯 {nl + np + nbl}（道 {nl}、橋の上 {nbl}、海辺の遊歩道 {np}）、海辺の遊歩道のベンチ {nb}、ごみ箱 {trash}");
             // ---- 自動販売機（店の表の、入口から離れた角。2台：カフェと、平屋の大きな店） ----
             int vend = 0;
             foreach (var b in SeasidePlan.Buildings.Where(x => x.prefab == "Cafe01_C3" || x.prefab == "Shop04_C3"))

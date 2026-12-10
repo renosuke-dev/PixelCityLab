@@ -98,6 +98,43 @@ namespace PixelCity.EditorTools
                 rows.Add(("道が芝に埋まる（車道・歩道の面がいちばん上に写らない）", buried, $"{pts}点 " + string.Join(" ", where)));
                 rows.Add(("車道と歩道の高さの差（決めた高さから 6mm 以上ずれる）", step, $"{pts}点 " + string.Join(" ", where.Where(w => w.StartsWith("段")))));
                 rows.Add(("橋のつなぎ目（道と橋の床の高さの差 1cm 以上）", seam, "車道の橋の両端"));
+                if (SeasideCompact.On)
+                {
+                    // ---- 3b.（段1b 塊B）橋の床の面が、海抜の関数の高さ（人物・車が通る高さ。反りを含む）に合う。床のすぐ上から下へ光線（アーチの横の梁を避ける） ----
+                    SeasideBridges.Prepare(); int deckBad = 0, deckPts = 0; var dWhere = new List<string>();
+                    float? Near(float x, float z, float yFrom)
+                    {
+                        int n = Physics.RaycastNonAlloc(new Vector3(x, yFrom, z), Vector3.down, hits, 0.6f); if (n == 0) return null;
+                        int bi = 0; for (int i = 1; i < n; i++) if (hits[i].distance < hits[bi].distance) bi = i; return hits[bi].point.y;
+                    }
+                    void Probe(string nm, Vector2 q, float want)
+                    {
+                        deckPts++; var h = Near(q.x, q.y, want + 0.3f);
+                        if (h == null || Mathf.Abs(h.Value - want) > 0.0025f) { deckBad++; if (dWhere.Count < 6) dWhere.Add($"{nm}{q.x:F1},{q.y:F1}({(h == null ? "なし" : (h.Value - want).ToString("F3"))})"); }
+                    }
+                    {
+                        var (C, D, L, hw) = SeasideBridges.RoadBridge; var N = new Vector2(-D.y, D.x); float rh = S.roads[SeasidePlan.BridgeRoad].HalfLane;
+                        for (float s = -L + 0.4f; s <= L - 0.4f; s += 0.25f)
+                            foreach (var (off, dy) in new[] { (-rh * 0.5f, SeasideBridges.DeckRoadY), (rh * 0.5f, SeasideBridges.DeckRoadY), (-(rh + 0.17f), SeasideBridges.DeckWalkY), (rh + 0.17f, SeasideBridges.DeckWalkY) })
+                            { var q = C + D * s + N * off; Probe("車道の橋", q, SeasidePlan.Hr(q.x, q.y) + dy); }
+                    }
+                    {
+                        var (C, D, L, hw) = SeasideBridges.FootBridge; var N = new Vector2(-D.y, D.x);
+                        for (float s = -L + 0.1f; s <= L - 0.1f; s += 0.25f) { var q = C + D * s - N * (hw * 0.5f); Probe("人の橋", q, SeasideBridges.FootDeckY(s)); }
+                    }
+                    rows.Add(("橋の床の面と、海抜の関数の高さの差（人物・車が通る高さ。反りを含む。1cm 以上）", deckBad, $"{deckPts}点（車道の橋の車道と歩道・人の橋。0.25マスおき）、反りの中央 +{SeasideElevation.RoadCamberM:F2}m・+{SeasideElevation.FootArchM:F1}m " + string.Join(" ", dWhere)));
+                    // ---- 3c.（段1b 塊B）人の橋のたもとの段の高さ（1段 20cm まで） ----
+                    int stepBad = 0; var sWhere = new List<string>();
+                    {
+                        var (C, D, L, hw) = SeasideBridges.FootBridge;
+                        foreach (float se in new[] { -1f, 1f })
+                        {
+                            var g = C + D * (se * (L + 0.25f)); float rise = (SeasideBridges.FootDeckY(se * L) - SeasidePlan.Hl(g.x, g.y)) / 3f * (float)SeasideElevation.MPU;
+                            sWhere.Add($"{(se < 0 ? "西" : "東")} 1段 {rise * 100:F0}cm"); if (rise > 0.20f || rise < 0.02f) stepBad++;
+                        }
+                    }
+                    rows.Add(("人の橋のたもとの段（1段 2〜20cm でない）", stepBad, string.Join("、", sWhere)));
+                }
                 // ---- 4. 川を渡る所で、橋のない所 ----
                 int noBridge = 0;
                 for (int k = 0; k < S.roads.Count; k++)

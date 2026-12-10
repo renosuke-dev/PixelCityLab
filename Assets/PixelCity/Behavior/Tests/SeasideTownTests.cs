@@ -46,6 +46,30 @@ namespace PixelCity.Behavior.Tests
         }
 
         [Test]
+        public void Seaside1b_BridgeCamber_AndWoodenFootBridgeArch()
+        {
+            // 2026-12-11 段1b 塊B：車道の橋の床の反りと、人の橋の反り（太鼓橋のゆるい形）は、海抜の関数にある（人物・車が同じ高さを通る）
+            var E = MakeCompact(); var L = E.L;
+            var rb = L.Bridges.First(b => !b.foot); var rc = (rb.a + rb.b) * 0.5; var rd = rb.b - rb.a; double rlen = rd.Length * 4;
+            Assert.That(E.BridgeCamber(rc.X, rc.Z), Is.EqualTo(SeasideElevation.RoadCamberM).Within(1e-9), "車道の橋の中央の反り");
+            Assert.That(E.BridgeCamber(rb.a.X, rb.a.Z), Is.EqualTo(0).Within(1e-9), "車道の橋の端は反りなし");
+            Assert.That(E.BridgeCamber(rc.X + 20, rc.Z), Is.EqualTo(0), "橋の外は反りなし");
+            double mx = 0; for (int i = 1; i <= 200; i++) { var p0 = rb.a + rd * ((i - 1) / 200.0); var p1 = rb.a + rd * (i / 200.0); mx = Math.Max(mx, Math.Abs(E.RoadLand(p1.X, p1.Z) - E.RoadLand(p0.X, p0.Z)) / (rlen / 200) * 100); }
+            TestContext.WriteLine($"車道の橋：長さ {rlen:F0}m、床の坂の最大 {mx:F2}%");
+            Assert.That(mx, Is.LessThanOrEqualTo(4.0), "車道の橋の床の坂");
+            var fb = L.Bridges.First(b => b.foot); var fc = (fb.a + fb.b) * 0.5; var fd = fb.b - fb.a; double flen = fd.Length * 4;
+            double ends = (E.FootDeck(fb.a.X, fb.a.Z) + E.FootDeck(fb.b.X, fb.b.Z)) * 0.5;
+            Assert.That(E.FootDeck(fc.X, fc.Z) - ends, Is.EqualTo(SeasideElevation.FootArchM).Within(1e-6), "人の橋の中央の反り");
+            Assert.That(E.FootDeck(fb.a.X, fb.a.Z) - E.Land(fb.a.X, fb.a.Z), Is.EqualTo(0.30).Within(1e-6), "人の橋の端は、土地より 30cm 高い（段 2）");
+            Assert.That(double.IsNaN(E.FootDeck(fc.X + 20, fc.Z)), Is.True, "人の橋の外");
+            double fm = 0; for (int i = 1; i <= 200; i++) { var p0 = fb.a + fd * ((i - 1) / 200.0); var p1 = fb.a + fd * (i / 200.0); fm = Math.Max(fm, Math.Abs(E.FootDeck(p1.X, p1.Z) - E.FootDeck(p0.X, p0.Z)) / (flen / 200) * 100); }
+            TestContext.WriteLine($"人の橋：長さ {flen:F0}m、床の坂の最大 {fm:F2}%");
+            Assert.That(fm, Is.LessThanOrEqualTo(6.5), "人の橋の床の坂");
+            SeasideCompact.On = false; var E1 = new SeasideElevation(SeasideLayout.Parse(File.ReadAllText(SeasideLayout.JsonPath)));
+            var rb1 = E1.L.Bridges.First(b => !b.foot); var rc1 = (rb1.a + rb1.b) * 0.5; Assert.That(E1.BridgeCamber(rc1.X, rc1.Z), Is.EqualTo(0), "段1の形は反りなし");
+        }
+
+        [Test]
         public void Seaside1b_RoadSlopes_AndHeights()
         {
             var E = MakeCompact(); var L = E.L;

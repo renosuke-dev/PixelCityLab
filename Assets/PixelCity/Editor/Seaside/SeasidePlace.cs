@@ -386,6 +386,17 @@ namespace PixelCity.EditorTools
                 L("F9 信号の十字路", J2, 30, 28, 14),
                 L("（N）河口", SeasideCompact.On ? SeasidePlan.V(SeasideCompact.Mouth + new Vec2(3, 9)) : new Vector2(97f, 14f), 15, 40, 40),
             };
+            if (SeasideCompact.On)
+            {
+                // ★段1b 塊B：川岸から、橋を横から見る位置（下流の岸から、橋の横の面を斜めに）
+                float Side(Vector2 d) => Mathf.Atan2(d.y, -d.x) * Mathf.Rad2Deg; // 橋の向きに直角（下流の側から）
+                var extra = new[]
+                {
+                    L("（N）車道の橋を、川岸から横に", rc, Side(rd) + 25, 6, 13, 34, 0.3f),
+                    L("（N）人の橋を、川岸から横に", fc, Side(fd) + 25, 6, 11, 34, 0.3f),
+                };
+                v.views = v.views.Concat(extra).ToArray();
+            }
             v.targets = new Transform[v.views.Length]; v.defaultDof = Enumerable.Repeat(PersonDof.今の標準, v.views.Length).ToArray(); v.view = -1; EditorUtility.SetDirty(v);
             return $"位置の切り替え {v.views.Length}（F1〜F9、N）";
         }

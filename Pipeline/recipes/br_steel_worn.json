@@ -1,0 +1,9 @@
+{
+  // 2026-12-11 海辺の町 段1b 塊B（Codex の原案の橋の素材の表から。1m＝32ドットの繰り返しの絵）
+  "name": "br_steel_worn",
+  "description": "橋の素材（32×32、繰り返し）",
+  "source": "SourceArt/テクスチャ原案/bridge-materials-sea1b-codex-20261211.png",
+  "kind": "tile",
+  "expect": { "width": 32, "height": 32 },
+  "steps": [ { "op": "crop", "x": 0.333333, "y": 0.000000, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 3, "loose": true }, { "op": "fit", "dots": 32, "dotsY": 32, "colors": 256, "key": "none" } ]
+}

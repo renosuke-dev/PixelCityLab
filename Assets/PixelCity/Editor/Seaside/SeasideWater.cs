@@ -163,7 +163,21 @@ namespace PixelCity.EditorTools
                     var p0 = Pt(s, -h0, w0); var p1 = Pt(s1, -h1, w1); var p2 = Pt(s1, h1, w1); var p3 = Pt(s, h0, w0); p0.y += 0.004f; p1.y += 0.004f; p2.y += 0.004f; p3.y += 0.004f;
                     sf.Quad(p0, p1, p2, p3, new Vector2((float)-h0, (float)s), new Vector2((float)-h1, (float)s1), new Vector2((float)h1, (float)s1), new Vector2((float)h0, (float)s));
                 }
-            var rf = sf.Save(go.transform, "白い水（滝の段の下）", $"{folder}/RiverFoam_Mesh.asset", foam);
+            int pierFoam = 0;
+            if (SeasideCompact.On)
+            {
+                // ★段1b 塊B：車道の橋の橋脚の下流の白い泡（段1の NewTown_Sea と同じ作り。流れの向きに細くなる帯。水面と一緒に流れる）
+                SeasideBridges.Prepare(); var bc = SeasideBridges.RoadBridge.c; var (s0, _, _, _, _) = E.Nearest(bc.x, bc.y); var (adx, adz) = E.DirAt(s0);
+                double sStart = s0 + SeasideBridges.PierHalfAlong(new Vector3((float)adx, 0, (float)adz)) * 0.85;
+                for (double s = sStart; s < sStart + 2.5; s += 0.3)
+                {
+                    double s1 = s + 0.3, wdt = 0.24 * (1 - (s - sStart) / 2.9), wdt1 = 0.24 * (1 - (s1 - sStart) / 2.9); var (w0, _) = E.At(s); var (w1, _) = E.At(s1);
+                    var p0 = Pt(s, -wdt, w0); var p1 = Pt(s1, -wdt1, w1); var p2 = Pt(s1, wdt1, w1); var p3 = Pt(s, wdt, w0); p0.y += 0.004f; p1.y += 0.004f; p2.y += 0.004f; p3.y += 0.004f;
+                    sf.Quad(p0, p1, p2, p3, new Vector2((float)-wdt, (float)s), new Vector2((float)-wdt1, (float)s1), new Vector2((float)wdt1, (float)s1), new Vector2((float)wdt, (float)s));
+                }
+                pierFoam = 1;
+            }
+            var rf = sf.Save(go.transform, pierFoam > 0 ? "白い水と泡（滝の段の下・橋脚の下流）" : "白い水（滝の段の下）", $"{folder}/RiverFoam_Mesh.asset", foam);
             parts.Add(new RiverFlow.Part { renderer = rf, speed = 1.1f });
             // 河口：川の水の先を、海の上へ。網点の濃さを下げながら、海の色へ混ぜる（50 → 25 → 12%）
             int seg = 0;
@@ -209,7 +223,7 @@ namespace PixelCity.EditorTools
             }
             flow.leaves = leaves.ToArray(); flow.path = path.ToArray(); flow.pathS = pathS.ToArray(); flow.leafSide = side.ToArray(); flow.leafStart = start.ToArray(); flow.leafSpeed = 0.28f;
             flow.Apply(); EditorUtility.SetDirty(flow);
-            return $"川の水面：区間 {ns}（中の帯と岸の近くのゆるい帯）、滝の段の下の白い水 {E.Steps.Count}、河口の混ざる水 3段、流れていく落ち葉 {leaves.Count}";
+            return $"川の水面：区間 {ns}（中の帯と岸の近くのゆるい帯）、滝の段の下の白い水 {E.Steps.Count}、橋脚の下流の泡 {pierFoam}、河口の混ざる水 3段、流れていく落ち葉 {leaves.Count}";
         }
 
         public static Material DitherMat(string name, string src, int density)

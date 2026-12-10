@@ -307,10 +307,30 @@ namespace PixelCity.Behavior
             else h = rl - 1.0 * Smooth(0, 200, -zr);
             // ★車道の橋のまわりは、海岸通りを 0.6m 高く（橋げたの下と水面の差を広げる。坂は 1% まで）。海岸通りから 20〜60m で元へ
             h += 0.6 * Math.Exp(-Math.Pow((x - BridgeX) / 14.0, 2)) * (1 - Smooth(20, 60, Math.Abs(zr)));
+            h += BridgeCamber(x, z); // 段1b 塊B：車道の橋の床の反り（道・人・車が同じ高さを通る）
             double dc = CoastDistance(x, z);
             double bw = SeasideCompact.On ? 1.5 : 4.0; // ★段1b：海岸通りの西の端が海岸に近い（33m）ので、遊歩道へ下がる草の坂を狭く（道は下げない）
             if (dc < PromIn + bw) h = Lerp(PromLevel, h, Smooth(PromIn, PromIn + bw, dc));
             return h;
+        }
+
+        // ================= 段1b 塊B：橋の床の高さ =================
+        /// <summary>★車道の橋の床の反り（m）：中央で +0.30m、両端で 0（(1−u²)^1.5。坂は 2.2% まで）。橋の床の幅の中だけ。つめた形だけ。</summary>
+        public const double RoadCamberM = 0.30, FootArchM = 1.0;
+        (Vec2 c, Vec2 dir, double half, double hw) Span(bool foot) { var b = L.Bridges.First(q => q.foot == foot); var d = b.b - b.a; double len = d.Length; return ((b.a + b.b) * 0.5, d * (1 / len), len * 0.5, b.deckWidth * 0.5); }
+        (double u, double lat) OnSpan(bool foot, double x, double z) { var (c, dir, half, _) = Span(foot); double px = x - c.X, pz = z - c.Z; return ((px * dir.X + pz * dir.Z) / half, Math.Abs(-px * dir.Z + pz * dir.X)); }
+        public double BridgeCamber(double x, double z)
+        {
+            if (!SeasideCompact.On || L.Bridges.Count == 0) return 0;
+            var (u, lat) = OnSpan(false, x, z); var hw = Span(false).hw; if (Math.Abs(u) >= 1 || lat > hw + 0.8) return 0;
+            return RoadCamberM * Math.Pow(1 - u * u, 1.5) * (1 - Smooth(hw + 0.3, hw + 0.8, lat));
+        }
+        /// <summary>★人の橋の床の高さ（m）：両端の土地の高さ（＋30cm。段1の形は＋8cm）をつなぐ線に、中央で +1.0m の反り（(1−u²)^1.4。太鼓橋のゆるい形。坂は 6% まで）。橋の外は NaN。段1は反りなし。</summary>
+        public double FootDeck(double x, double z)
+        {
+            var (u, lat) = OnSpan(true, x, z); var (c, dir, half, hw) = Span(true); if (Math.Abs(u) > 1.0001 || lat > hw + 0.05) return double.NaN;
+            var a = c - dir * half; var b = c + dir * half; double up = SeasideCompact.On ? 0.30 : 0.08, y0 = Land(a.X, a.Z) + up, y1 = Land(b.X, b.Z) + up; // 段1b：両端は土地より 30cm 高く（たもとに石の段 2）
+            return Lerp(y0, y1, (Math.Max(-1, Math.Min(1, u)) + 1) * 0.5) + (SeasideCompact.On ? FootArchM * Math.Pow(Math.Max(0, 1 - u * u), 1.4) : 0);
         }
 
         // ================= ④ 森の丘 =================
