@@ -104,6 +104,101 @@ namespace PixelCity.EditorTools
             return v;
         }
 
+        // ================= スポーツ寄りの4ドアの乗用車（2026-12-10 塊B。試しに足す。標準の街には入れない） =================
+        /// <summary>
+        /// 低くて幅の広い、スポーツ寄りの4ドアの乗用車（一般的な型。実在の車種の形、エンブレム、車名、メーカー名は写さない）。
+        /// 今の乗用車（4.38×1.69×1.44m）と比べて：長さ 4.59m、幅 1.84m（車輪のまわりの張り出しを含む。張り出しのない所 1.75m）、高さ 1.38m。
+        /// 長く前へ下がるボンネット（鼻先 0.64m → 前の窓の下 0.86m）と空気の取り入れ口のふくらみ、大きく開いた下のグリル、鋭い形のライト、
+        /// 後ろへゆるく下がる屋根（1.31 → 1.28m）、トランクの上の羽根、左右2本ずつの排気管、大きめのホイール（半径 0.32m）とうすいタイヤ。
+        /// </summary>
+        public static Def Sport(string name, Color32 paint)
+        {
+            var v = new Def { name = name, kind = "car_sport", L = 294, W = 118, H = 88, paint = paint, label = "スポーツ寄りの乗用車（形を正）" };
+            var b = new Body
+            {
+                s0 = 0, s1 = 294,
+                yb = new Curve(0, 14, 22, 11, 30, 9, 264, 9, 272, 12, 294, 15),
+                S = new Curve(0, 30, 2.99f, 30, 3, 41, 30, 47, 95, 55, 240, 59, 288, 60, 290.99f, 60, 291, 33, 294, 33),
+                G = new Curve(0, 30, 2.99f, 30, 3, 41, 30, 47, 95, 55, 140, 84, 190, 82, 240, 59, 288, 60, 290.99f, 60, 291, 33, 294, 33),
+                crown = new Curve(0, 0, 2.99f, 0, 3, 1.5f, 95, 2.5f, 140, 3, 190, 3, 240, 2, 290.99f, 1, 291, 0, 294, 0),
+                hw = Curve.Const(56),
+                flare = new Curve(0, 0, 26, 0, 40, 3, 82, 3, 96, 0, 194, 0, 208, 3, 254, 3, 268, 0, 294, 0),
+                rocker = Curve.Const(19), bumperTop = new Curve(0, 30, 147, 30, 147.01f, 33, 294, 33),
+                cornerF = 12, cornerR = 10, shoulderIn = 3, shoulderDrop = 3, tumble = 0.42f, roofCorner = 4,
+                wshield = (95, 140), rwin = (190, 240), bumperF = 30, bumperR = 268, step = 3,
+                roofCornerAt = new Curve(0, 0, 2.99f, 0, 3, 4, 290.99f, 4, 291, 0, 294, 0),
+            };
+            Both(b, (95, 178), (184, 226)); BothTrim(b, (178, 184));
+            v.bodies.Add(b);
+            v.axles.Add(new Axle { s = 60, r = 20.5f, width = 14, archR = 23.5f }); v.axles.Add(new Axle { s = 231, r = 20.5f, width = 14, archR = 23.5f });
+            Pair(v.parts, Role.Light, "FRONT", 20, 50, 33, 41, 2, 3);              // 前照灯（鋭い形。絵 30×9）
+            v.parts.Add(Box(Role.Bumper, "FRONT", -28, 12, -0.5f, 28, 29, 0));      // 大きく開いた下のグリル（絵 56×18）
+            Pair(v.parts, Role.Light, "BACK", 24, 52, 50, 58, 291, 292);            // 尾灯（細長い。絵 28×9）
+            v.parts.Add(Box(Role.Paint, "TOP", -15, 49, 52, 15, 55.5f, 78, "paint")); // ボンネットの空気の取り入れ口のふくらみ（上の面に絵）
+            v.parts.Add(Box(Role.Trim, "FRONT", -13, 51, 51.5f, 13, 54.5f, 52));     // その口（前の面に絵）
+            v.parts.Add(Box(Role.Trim, "SOLID", -50, 65, 280, 50, 67, 288, "trim")); // トランクの上の羽根（リアスポイラー）
+            Pair(v.parts, Role.Trim, "SOLID", 34, 37, 59, 65.5f, 282, 286, "trim"); // 羽根の支柱
+            Pair(v.parts, Role.Trim, "SOLID", 32, 46, 11, 16, 291, 297, "chrome");  // 排気管（左右。後ろから見ると2本ずつ＝絵）
+            v.mirror = new MirrorDef { s = 99, y = 55, h = 8, w = 12, d = 6, arm = 3, armH = 3 };
+            v.wheelSprite = "wh_sport"; v.treadSprite = "wh_tread_s";
+            In(v, "FRONT", "in_dash", 100, 12, 0, 53, 108, 100, 12); In(v, "FRONT", "in_wheel_f", 24, 12, 26, 61, 125, 26, 12); In(v, "FRONT", "in_mirror", 16, 6, 0, 80, 136, 16, 6);
+            InPair(v, "FRONT", "in_seat_f", 30, 24, 26, 64, 168, 30, 24); InPair(v, "FRONT", "in_seat_f", 30, 24, 28, 62, 222, 28, 20, 0.75f);
+            In(v, "BACK", "in_rseat_b", 96, 18, 0, 62, 228, 96, 18); InPair(v, "BACK", "in_seat_f", 30, 24, 26, 64, 170, 30, 24, 0.8f); In(v, "BACK", "in_mirror", 16, 6, 0, 80, 136, 16, 6);
+            InPair(v, "SIDE", "in_seat_s", 22, 28, 26, 62, 160, 22, 28); InPair(v, "SIDE", "in_rseat_s", 24, 18, 30, 61, 218, 24, 18);
+            In(v, "SIDE", "in_wheel_f", 24, 12, 20, 62, 126, 6, 20); InSolidPair(v, 44, 54, 108, 26, 10);
+            v.draw = c =>
+            {
+                var handle = Part("ca_handle", 8, 3, C(200, 206, 212));
+                foreach (var n in new[] { "SIDE_L", "SIDE_R" })
+                {
+                    var r = c.R(n);
+                    c.Seam(r, 97, 21, 97, 55); c.Seam(r, 181, 21, 181, 57); c.Seam(r, 224, 44, 224, 58); c.Seam(r, 98, 21, 223, 21, 0, -1);
+                    c.Blit(r, handle, 158, 50); c.Blit(r, handle, 204, 51);
+                    VehicleFormDetail.BlitScaled(c, r, Part("sp_sidevent", 12, 8, C(30, 32, 36)), 84, 30, 11, 7); // 前輪の後ろの空気の出口
+                }
+                var top = c.R("TOP"); float hm = v.W * 0.5f;
+                c.Seam(top, 91, hm - 46, 91, hm + 46); c.Seam(top, 8, hm - 48, 90, hm - 48, 0, 1); c.Seam(top, 8, hm + 48, 90, hm + 48, 0, -1); // ボンネット
+                c.Seam(top, 244, hm - 45, 244, hm + 45); c.Seam(top, 245, hm - 46, 288, hm - 46, 0, 1); c.Seam(top, 245, hm + 46, 288, hm + 46, 0, -1); // トランク
+                var f = c.R("FRONT");
+                var head = Part("sp_head", 30, 9, C(216, 224, 228)); VehicleFormDetail.BlitScaled(c, f, head, 9, 33, 30, 8); VehicleFormDetail.BlitScaled(c, f, head, 79, 33, 30, 8, true);
+                VehicleFormDetail.BlitScaled(c, f, Part("sp_grille", 56, 18, C(20, 21, 24)), 31, 12, 56, 17);
+                var vent = Part("sp_vent", 14, 10, C(20, 21, 24)); VehicleFormDetail.BlitScaled(c, f, vent, 12, 14, 14, 10); VehicleFormDetail.BlitScaled(c, f, vent, 92, 14, 14, 10, true);
+                c.Blit(f, Part("ca_plate", 22, 11, C(232, 232, 224)), 48, 16);
+                VehicleFormDetail.BlitScaled(c, f, Part("sp_scoop_f", 30, 5, C(20, 21, 24)), 46, 51, 26, 4);
+                var bk = c.R("BACK");
+                var tail = Part("sp_tail", 28, 9, C(176, 40, 40)); VehicleFormDetail.BlitScaled(c, bk, tail, 7, 50, 28, 8); VehicleFormDetail.BlitScaled(c, bk, tail, 83, 50, 28, 8, true);
+                c.Blit(bk, Part("ca_plate", 22, 11, C(232, 232, 224)), 48, 37);
+                VehicleFormDetail.BlitScaled(c, bk, Part("sp_diffuser", 60, 8, C(20, 21, 24)), 29, 12, 60, 8);
+                var ex = Part("sp_exhaust", 16, 7, C(180, 186, 192)); VehicleFormDetail.BlitScaled(c, bk, ex, 11, 11, 16, 7); VehicleFormDetail.BlitScaled(c, bk, ex, 91, 11, 16, 7, true);
+                c.Seam(bk, 22, 59, 96, 59, 0, -1); // トランクのふたの下の端
+            };
+            v.detail = c =>
+            {
+                CommonDetail(c, v, chromeBelt: false);
+                var rr = c.R("SIDE_R"); var fuel = Part("dt_fuel", 9, 9, C(220, 220, 216));
+                VehicleFormDetail.BlitScaled(c, rr, fuel, 250, 50, 9, 9, false, VehicleFormDetail.PaintTint(v.paint, fuel)); // ★給油口（右）
+                var top = c.R("TOP"); float hm = v.W * 0.5f;
+                VehicleFormDetail.BlitAcross(c, top, Part("dt_cowl", 100, 6, C(30, 32, 36)), 90, hm - 50, 5, 100);
+                var sc = Part("sp_scoop_t", 24, 34, C(220, 220, 216)); VehicleFormDetail.BlitScaled(c, top, sc, 52, hm - 15, 26, 30, false, VehicleFormDetail.PaintTint(v.paint, sc)); // ふくらみの上の面
+                var f = c.R("FRONT"); VehicleFormDetail.HLine(c, f, 6, 112, 30, 1.2f); VehicleFormDetail.HLine(c, f, 6, 112, 29, 0.6f); // バンパーの段
+                var ws = c.R("WS"); var wp = Part("dt_wiper", 44, 5, C(30, 32, 36)); c.Blit(ws, wp, 12, 1); c.Blit(ws, wp, 60, 1);
+                var rw = c.R("RW"); VehicleFormDetail.HLineColor(c, rw, 50, 68, rw.h - 6, C(0x9A, 0x22, 0x22));
+            };
+            return v;
+        }
+
+        /// <summary>スポーツ寄りの乗用車（2色。★青と白）。</summary>
+        public static List<Def> SportAll() => new() { Sport("Sport01_C3_Blue", C(36, 76, 148)), Sport("Sport01_C3_White", C(228, 230, 228)) };
+
+        public static string BuildSport()
+        {
+            var log = new List<string>(); foreach (var d in SportAll()) log.Add(VehicleForm.Build(d));
+            AssetDatabase.SaveAssets(); return string.Join("\n", log);
+        }
+
+        [MenuItem("PixelCity/車/スポーツ寄りの乗用車を作る（2026-12-10 塊B。試し。標準の街には入れない）")]
+        public static void MenuBuildSport() => Debug.Log("[PixelCity] " + BuildSport());
+
         // ---- 2026-12-10 塊A2：車内の板、共通の描き込み ----
         static void In(Def v, string view, string sprite, int sw, int sh, float x, float y, float s, float w, float h, float dark = 1f) => v.interior.Add(new VehicleFormDetail.InItem(view, sprite, sw, sh, x, y, s, w, h, dark));
         static void InPair(Def v, string view, string sprite, int sw, int sh, float x, float y, float s, float w, float h, float dark = 1f) { In(v, view, sprite, sw, sh, x, y, s, w, h, dark); In(v, view, sprite, sw, sh, -x, y, s, w, h, dark); }

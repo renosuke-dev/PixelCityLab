@@ -80,6 +80,7 @@ namespace PixelCity.EditorTools
             public float step = 3f;             // 断面のふだんの間隔
             public bool solidTop;               // true：上の面も塗装の区画（荷台）
             public float tileSoft;              // 2026-12-10 塊A2：荷台の質感の絵の明暗を、平均の色へ寄せる割合（0〜1）
+            public Curve flare;                 // 2026-12-10 塊B：車輪のまわりの張り出し（肩の下の線より下の段だけを、外へ出す幅。null なら 0）
         }
 
         /// <summary>箱の部品（ライト・グリル・燃料タンクなど）。front の面に、proj の区画の絵を貼る。ほかの面は黒い樹脂の色。</summary>
@@ -157,6 +158,7 @@ namespace PixelCity.EditorTools
             y[7] = T; x[7] = gB;
             y[8] = T + rc * 0.6f; x[8] = gB - rc;
             y[9] = y[8] + cr * 0.75f; x[9] = (gB - rc) * 0.5f;
+            if (b.flare != null) { float fl = b.flare.At(s); for (int k = 0; k <= 4; k++) x[k] += fl * (k == 4 ? 0.5f : 1f); } // 2026-12-10 塊B：張り出し（肩の下の線の段は半分）
             for (int k = 0; k < RowsPerSide; k++) x[k] *= sc;
             // つぶれた段（同じ高さ）では、外へ出ないようにする（面が折り返さない）
             for (int k = 1; k < RowsPerSide; k++) if (y[k] - y[k - 1] < 0.01f) { y[k] = y[k - 1]; x[k] = Mathf.Min(x[k], x[k - 1]); }
@@ -671,7 +673,7 @@ namespace PixelCity.EditorTools
             {
                 int g = c.nextGroup++;
                 float hwAt = main.hw.At(a.s);
-                foreach (var b in v.bodies) if (a.s >= b.s0 && a.s <= b.s1) hwAt = b.hw.At(a.s);
+                foreach (var b in v.bodies) if (a.s >= b.s0 && a.s <= b.s1) hwAt = b.hw.At(a.s) + (b.flare != null ? b.flare.At(a.s) : 0f); // 2026-12-10 塊B：張り出しの分だけ車輪も外へ
                 foreach (int sx in new[] { -1, 1 })
                 {
                     float xo = sx * (hwAt - 1.5f), xi = xo - sx * a.width;
