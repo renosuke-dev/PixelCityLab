@@ -226,6 +226,72 @@ namespace PixelCity.EditorTools
             return Roles.FirstOrDefault(r => n == r || n.StartsWith(r + ".") || n.StartsWith(r + "_"));
         }
 
+        public const string CheckCsv = "Assets/PixelCity/Settings/BlenderCars_Check.csv";
+
+        [MenuItem("PixelCity/車/Blenderで作る/点検の書き出し（2026-12-10。テストが読む）")]
+        public static void MenuCheck() => Debug.Log("[PixelCity] " + WriteCheck());
+
+        /// <summary>
+        /// 点検を CSV に書く（Edit Mode のテスト BlenderCarsTests が読む）：
+        /// 物ごとのメッシュの点検（穴・3枚以上の面・裏返り・法線と表裏・内向き・UV の範囲の外・細かさ）と、1台の三角形の合計、
+        /// 車輪の回り方（VehicleWheels に、決めた距離と向きの変化を入れた結果）。
+        /// </summary>
+        public static string WriteCheck()
+        {
+            var rows = new List<string> { "car,item,value,expected" };
+            foreach (var d in new[] { Sedan, Sport })
+            {
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + "/" + d.name + ".fbx");
+                if (model == null) { rows.Add($"{d.name},missing,1,0"); continue; }
+                int total = 0;
+                foreach (var mf in model.GetComponentsInChildren<MeshFilter>())
+                {
+                    var m = mf.sharedMesh; var c = VehicleShell2.CheckMesh(m); total += c.triangles;
+                    string n = d.name + "/" + mf.name;
+                    rows.Add($"{n},open,{c.openEdges},0"); rows.Add($"{n},nonmanifold,{c.nonManifoldEdges},0"); rows.Add($"{n},flipped,{c.flippedEdges},0");
+                    rows.Add($"{n},winding_vs_normal,{c.windingVsNormal},0"); rows.Add($"{n},inward,{c.inwardShells},0");
+                    var uv = m.uv; rows.Add($"{n},uv_outside,{uv.Count(p => p.x < -1e-4f || p.y < -1e-4f || p.x > 1.0001f || p.y > 1.0001f)},0");
+                    rows.Add($"{n},density_mean,{DensityMean(m, d):F3},64");
+                }
+                rows.Add($"{d.name},tris_total,{total},8000");
+                // 車輪の回り方
+                var pf = AssetDatabase.LoadAssetAtPath<GameObject>(PixelAssetUtil.PrefabFolder + "/" + d.name + "_" + d.colors[0] + ".prefab");
+                var g = (GameObject)PrefabUtility.InstantiatePrefab(pf); g.hideFlags = HideFlags.DontSave;
+                try
+                {
+                    var w = g.GetComponent<VehicleWheels>(); float r = w.radius;
+                    w.Set(0f, 0f); w.Advance(Mathf.PI * r / 2f, 0f, 0.1f); rows.Add($"{d.name},spin_quarter_forward,{w.SpinAngle:F2},90");
+                    w.Set(0f, 0f); w.Advance(-Mathf.PI * r / 2f, 0f, 0.1f); rows.Add($"{d.name},spin_quarter_back,{w.SpinAngle:F2},270");
+                    w.Set(45f, 0f); w.Advance(0f, 0f, 0.1f); rows.Add($"{d.name},spin_stopped,{w.SpinAngle:F2},45");
+                    w.Set(0f, 0f); for (int i = 0; i < 60; i++) w.Advance(0.05f, 1.0f, 0.1f); rows.Add($"{d.name},steer_right,{w.SteerAngle:F2},{Mathf.Clamp(Mathf.Atan(w.wheelbase * Mathf.Deg2Rad / 0.05f) * Mathf.Rad2Deg, -w.maxSteer, w.maxSteer):F2}");
+                    w.Set(0f, 0f); for (int i = 0; i < 60; i++) w.Advance(0.05f, -1.0f, 0.1f); rows.Add($"{d.name},steer_left,{w.SteerAngle:F2},{-Mathf.Clamp(Mathf.Atan(w.wheelbase * Mathf.Deg2Rad / 0.05f) * Mathf.Rad2Deg, -w.maxSteer, w.maxSteer):F2}");
+                    w.Set(0f, 0f); for (int i = 0; i < 60; i++) w.Advance(0.05f, 20f, 0.1f); rows.Add($"{d.name},steer_clamped,{w.SteerAngle:F2},{w.maxSteer:F2}");
+                    rows.Add($"{d.name},wheels_spin,{w.spin.Length},4"); rows.Add($"{d.name},wheels_steer,{w.steer.Length},2");
+                    w.Set(0f, 0f);
+                }
+                finally { UnityEngine.Object.DestroyImmediate(g); }
+            }
+            File.WriteAllText(Abs(CheckCsv), string.Join("\n", rows) + "\n");
+            AssetDatabase.ImportAsset(CheckCsv);
+            return string.Join("\n", rows);
+        }
+
+        static float DensityMean(Mesh m, CarDef d)
+        {
+            var uv = m.uv; var v = m.vertices; var tris = m.triangles;
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(TexDir + "/" + d.name + "_" + d.colors[0] + ".png");
+            double sw = 0, s = 0;
+            for (int i = 0; i < tris.Length; i += 3)
+            {
+                Vector3 a = v[tris[i]], b = v[tris[i + 1]], c = v[tris[i + 2]];
+                float area = Vector3.Cross(b - a, c - a).magnitude * 0.5f / (UnitsPerMeter * UnitsPerMeter); if (area < 1e-6f) continue;
+                Vector2 p = uv[tris[i]], q = uv[tris[i + 1]], r = uv[tris[i + 2]];
+                float ua = Mathf.Abs((q.x - p.x) * (r.y - p.y) - (r.x - p.x) * (q.y - p.y)) * 0.5f * tex.width * tex.height;
+                s += Mathf.Sqrt(ua / area) * area; sw += area;
+            }
+            return (float)(s / System.Math.Max(1e-9, sw));
+        }
+
         /// <summary>Unity の側の点検：変換（回転・大きさ）、外枠、メッシュ（穴・裏返り・法線）、左右の対称、UV の範囲と密度、マテリアルの分かれ方。</summary>
         public static List<string> CheckModel(GameObject model, CarDef d)
         {
