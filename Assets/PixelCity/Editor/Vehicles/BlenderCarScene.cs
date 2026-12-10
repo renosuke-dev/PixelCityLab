@@ -87,8 +87,30 @@ namespace PixelCity.EditorTools
                     }
                 }
             }
+            log.Add(StopNaN());
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
             return string.Join("\n", log);
+        }
+
+        /// <summary>
+        /// 2026-12-10 スポーツ寄りの描き込み 塊A：画面をふさぐ白い光と黒い丸の直し（このシーンだけ）。
+        /// 原因：今の C# の車（Car01_C3 など、2026-12-10b の描き込みの版）の前照灯に、向きの長さが 0 の頂点（乗用車で 150）があり、
+        /// その三角形が写ると、光の計算が NaN（数でない値）になる。NaN の画素は、ブルームで最大の明るさとして広がり（白と黄色の大きな光）、
+        /// 再生中のボケで黒い丸になる。★標準の車の形は変えず（本人が決めてから）、このシーンのカメラだけ、URP の標準の「Stop NaN」
+        /// （画面の効果の前に NaN の画素を黒にする）を入れる。撮影の一時的なカメラは、このカメラを写して作るので、同じ設定になる。
+        /// </summary>
+        public static string StopNaN()
+        {
+            var rig = Object.FindFirstObjectByType<CameraRig>();
+            var cams = rig != null ? rig.GetComponentsInChildren<Camera>(true) : new Camera[0];
+            foreach (var c in cams)
+            {
+                var d = c.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+                if (d == null) d = c.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+                d.stopNaN = true;
+                EditorUtility.SetDirty(d);
+            }
+            return $"カメラの Stop NaN：{cams.Length} 台（このシーンだけ）";
         }
     }
 }

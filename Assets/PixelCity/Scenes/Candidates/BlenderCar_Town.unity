@@ -84720,6 +84720,10 @@ PrefabInstance:
       value: CameraRig
       objectReference: {fileID: 0}
     - target: {fileID: 7506667570032745175, guid: f3746d9a9be26304a9126390b2210528, type: 3}
+      propertyPath: m_StopNaN
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7506667570032745175, guid: f3746d9a9be26304a9126390b2210528, type: 3}
       propertyPath: m_RendererIndex
       value: 1
       objectReference: {fileID: 0}
