@@ -152,6 +152,34 @@ namespace PixelCity.EditorTools
 
         static float YawFacing(Vector2 front) => Mathf.Atan2(-front.x, -front.y) * Mathf.Rad2Deg;
 
+        /// <summary>段1の人の道（JSON の walk・farm_path）の線までの距離（マス）。</summary>
+        public static float PathDist(Vector2 q)
+        {
+            float best = 99f;
+            foreach (var p in L.Paths.Where(SeasideLayout.Stage1Path))
+                for (int i = 1; i < p.pts.Count; i++) { var a = V(p.pts[i - 1]); var ab = V(p.pts[i]) - a; float l2 = ab.sqrMagnitude; if (l2 < 1e-6f) continue; float t = Mathf.Clamp01(Vector2.Dot(q - a, ab) / l2); best = Mathf.Min(best, (q - (a + ab * t)).magnitude - (float)p.width * 0.5f); }
+            return best;
+        }
+
+        /// <summary>★玄関の通路：入口から「道に出る位置」へ向かって、車道・歩道の帯、人の道、広場・駐車場に着くまで（16 マスまで）。学校の建物は、学校の敷地の入口の道（P16・P15）へ。着かなければ null。</summary>
+        public static List<Vector2> FrontPath(Bldg b)
+        {
+            var pts = new List<Vector2> { b.door };
+            if (b.kind == "学校")
+            {
+                var p16 = L.Paths.First(p => p.id == "P16").pts.Select(V).ToList(); Vector2 best = p16[0]; float bd = 1e9f;
+                foreach (var q in p16) { float d = Vector2.Distance(q, b.door); if (d < bd) { bd = d; best = q; } }
+                pts.Add(b.door + b.front * 0.8f); pts.Add(best); return pts;
+            }
+            var dir = b.access - b.door; if (dir.sqrMagnitude < 1e-4f) dir = b.front; dir.Normalize();
+            for (float t = 0.1f; t < 16f; t += 0.1f)
+            {
+                var q = b.door + dir * t;
+                if (SeasideGround.RF.At(q.x, q.y) <= 0.02f || SeasideGround.RF.Paved(q.x, q.y) || PathDist(q) < 0.0f) { pts.Add(q); return pts; }
+            }
+            return null;
+        }
+
         static Bldg Make(string label, string prefab, string kind, string lot, Vector2 c, Vector2 front, Vector2 access)
         {
             var go = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{prefab}.prefab");

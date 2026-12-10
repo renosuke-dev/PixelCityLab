@@ -1,0 +1,76 @@
+using System;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using PixelCity.Behavior;
+
+namespace PixelCity.Behavior.Tests
+{
+    /// <summary>
+    /// 2026-12-10（指示：海辺の町 段1）：海辺の町の候補（SeasideTown）の点検（Edit Mode）。
+    /// - 関数だけで確かめられる物（JSON を読める、水は低い所へ流れて海へ着く、道の坂、海抜の目安）は、ここで計算する。
+    /// - シーンを数える物（道・橋・網・地面の穴・木の根元）は、メニュー「PixelCity > 海辺の町（段1） > 点検」が書き出す
+    ///   `Assets/PixelCity/Settings/SeasideTown_Check.csv` を読む（どの行も 0 が合格）。
+    /// </summary>
+    public class SeasideTownTests
+    {
+        const string CsvPath = "Assets/PixelCity/Settings/SeasideTown_Check.csv";
+        static SeasideElevation Make() => new SeasideElevation(SeasideLayout.Parse(File.ReadAllText(SeasideLayout.JsonPath)));
+
+        [Test]
+        public void Seaside_LayoutJsonIsRead()
+        {
+            var L = SeasideLayout.Parse(File.ReadAllText(SeasideLayout.JsonPath));
+            Assert.That(L.Roads.Count, Is.EqualTo(4)); Assert.That(L.Paths.Count, Is.EqualTo(21)); Assert.That(L.Bridges.Count, Is.EqualTo(2));
+            Assert.That(L.Houses.Count, Is.EqualTo(26)); Assert.That(L.Lots.Count, Is.EqualTo(4)); Assert.That(L.Sites.Count, Is.EqualTo(24));
+            Assert.That(L.Road("R1").Length * 4, Is.InRange(800, 830));
+        }
+
+        [Test]
+        public void Seaside_WaterFlowsDownhill_AndReachesTheSea()
+        {
+            var E = Make(); double prev = double.MaxValue; int up = 0;
+            for (double s = 0; s <= E.MouthS + 6; s += 0.25) { double w = E.At(s).water; if (w > prev + 1e-9) up++; prev = w; }
+            Assert.That(up, Is.EqualTo(0), "水面が上る所");
+            var end = E.Line[E.Line.Count - 1];
+            Assert.That(E.CoastDistance(end.x, end.z), Is.LessThan(0), "川の線の終わりが海の中");
+            Assert.That(E.At(E.MouthS).water, Is.EqualTo(0).Within(1e-6), "河口の水面 0m");
+            Assert.That(E.Steps.Count, Is.EqualTo(1), "滝の段（段3で作る）");
+        }
+
+        [Test]
+        public void Seaside_RoadSlopes()
+        {
+            var E = Make(); var L = E.L;
+            foreach (var r in L.Roads.Concat(new[] { new SeasideLayout.Line { id = "R5", pts = SeasideLayout.SeaRoadM.Select(q => q * 0.25).ToList() } }))
+            {
+                double mx = 0;
+                for (int i = 1; i < r.pts.Count; i++) { var a = r.pts[i - 1]; var b = r.pts[i]; double d = Vec2.Distance(a, b) * 4; if (d < 0.5) continue; mx = Math.Max(mx, Math.Abs(E.RoadLand(b.X, b.Z) - E.RoadLand(a.X, a.Z)) / d * 100); }
+                TestContext.WriteLine($"{r.id}：坂の最大 {mx:F2}%");
+                Assert.That(mx, Is.LessThanOrEqualTo(r.id == "R4" ? 8.0 : 3.0), r.id);
+            }
+        }
+
+        [Test]
+        public void Seaside_HeightsFollowTheDesign()
+        {
+            var E = Make(); double M(double xm, double zm) => E.Land(xm / 4, zm / 4);
+            Assert.That(M(376, 474), Is.InRange(4.5, 5.5), "噴水広場");
+            Assert.That(E.RoadLand(200 / 4.0, 330 / 4.0), Is.InRange(3.0, 4.3), "海岸通り");
+            Assert.That(M(126, 583), Is.EqualTo(6.0).Within(0.01), "学校の敷地（水平）");
+            Assert.That(M(126, 474), Is.EqualTo(4.6).Within(0.01), "競技場の敷地（水平）");
+            Assert.That(M(304, 580), Is.InRange(6.5, 9.0), "山の手");
+            Assert.That(M(647, 505), Is.InRange(3.5, 6.0), "東岸");
+            Assert.That(E.Ground(400 / 4.0, 899 / 4.0), Is.InRange(25, 50), "北の端の森の丘");
+        }
+
+        [Test]
+        public void Seaside_SceneChecksAreZero()
+        {
+            Assert.That(File.Exists(CsvPath), Is.True, "点検の書き出しがない（メニュー「PixelCity > 海辺の町（段1） > 点検」）");
+            var rows = File.ReadAllLines(CsvPath).Skip(1).Where(l => l.Length > 0).Select(l => l.Split(',')).ToArray();
+            Assert.That(rows.Length, Is.GreaterThanOrEqualTo(12));
+            foreach (var r in rows) { TestContext.WriteLine($"{r[0]}：{r[1]}（{r[2]}）"); Assert.That(int.Parse(r[1]), Is.EqualTo(0), r[0]); }
+        }
+    }
+}

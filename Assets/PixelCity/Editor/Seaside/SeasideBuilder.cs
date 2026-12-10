@@ -66,6 +66,12 @@ namespace PixelCity.EditorTools
             Step("川の水面", () => SeasideWater.BuildRiver(water.transform, Folder));
             Step("森", () => SeasideNature.BuildForest(nature.transform, Folder));
             Step("山並み", () => SeasideNature.BuildRidges(nature.transform, Folder));
+            // ---- 塊C：道の網、人の道、駐車場、広場の敷石、橋、設備 ----
+            var net = new GameObject("道と橋"); net.transform.SetParent(root.transform, false);
+            Step("道の網", () => SeasideRoads.Build(net.transform, Folder));
+            Step("人の道", () => SeasideRoads.BuildPaths(net.transform, Folder) + "、" + SeasideRoads.BuildParking(net.transform, Folder));
+            Step("橋", () => SeasideBridges.Build(net.transform, Folder));
+            Step("設備", () => SeasideProps.Build(scene, Folder));
             log.Add(SetupCamera(scene));
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             Seconds["全体"] = total.Elapsed.TotalSeconds;

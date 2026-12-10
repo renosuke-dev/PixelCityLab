@@ -102,6 +102,7 @@ namespace PixelCity.EditorTools
             if (rd < 1.0f)
             {
                 float hr = SeasidePlan.Hr(x, z);
+                if (RF.Paved(x, z)) { var pad = E.PadAt(x, z); if (pad != null) hr = SeasidePlan.UY(pad.level); } // 駐車場：舗装は台の高さ（＝道の終わりの高さ）
                 if (rd <= 0.02f) return Mathf.Min(g, hr + RoadY - 0.016f);
                 g = hr + (g - hr) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 0.9f, rd));
                 g = Mathf.Min(g, hr + (rd < 0.1f ? 0f : 99f));
@@ -119,7 +120,7 @@ namespace PixelCity.EditorTools
             // 海岸の帯の中（河口のそばで、地形の格子が残る所）：濡れた砂・乾いた砂（芝や草地の絵が、砂浜の上に出ないように）
             float dcs = (float)E.CoastDistance(x, z); if (dcs < BeachOut - 0.6f) { if (dcs < 1.2f) w[(int)Cls.WetSand] = 1; else w[(int)Cls.Sand] = 1; return w; }
             float v = z - (float)SeasideElevation.ForestEdge(x);
-            float forest = (float)SeasideElevation.Smooth(-2, 6, v + 7f * (Noise(x * 0.09f, z * 0.09f) - 0.5f));
+            float forest = (float)SeasideElevation.Smooth(-4, 9, v + 7f * (Noise(x * 0.09f, z * 0.09f) - 0.5f) + 3f * (Noise(x * 0.33f + 3f, z * 0.33f) - 0.5f)); // ★縁を広く、細かいむらも（格子の階段に見えにくく）
             float gx = SeasidePlan.Hg(x + 0.5f, z) - SeasidePlan.Hg(x - 0.5f, z), gz = SeasidePlan.Hg(x, z + 0.5f) - SeasidePlan.Hg(x, z - 0.5f); float slope = Mathf.Sqrt(gx * gx + gz * gz);
             float rock = (float)SeasideElevation.Smooth(0.6, 0.95, slope) * Mathf.Max(forest, 0.3f);
             // 街の芝：道の帯と建物の置き場の近く（★6〜12 マスで草地へ。境はむらで）。川の河川敷（街のそば）も芝

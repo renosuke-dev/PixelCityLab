@@ -173,8 +173,8 @@ namespace PixelCity.Behavior
             var pts = new List<(double s, double w)>
             {
                 (0, 27.0), (SAtZ(790 / MPU), 21.5), (sFall - 0.01, 20.5), (sFall + 0.01, 16.5), (SAtZ(720 / MPU), 13.4), (SAtZ(700 / MPU), 11.6),
-                (SAtZ(650 / MPU), 8.6), (SAtZ(600 / MPU), 6.0), (SAtZ(560 / MPU), 4.6), (SAtZ(474 / MPU), 3.2), (SAtZ(380 / MPU), 2.4), (SAtZ(278 / MPU), 1.7),
-                (SAtZ(150 / MPU), 0.7), (MouthS, 0.0), (Length + 1, 0.0),
+                (SAtZ(650 / MPU), 8.6), (SAtZ(600 / MPU), 6.0), (SAtZ(560 / MPU), 4.6), (SAtZ(474 / MPU), 3.2), (SAtZ(380 / MPU), 2.2), (SAtZ(278 / MPU), 1.4),
+                (SAtZ(150 / MPU), 0.6), (MouthS, 0.0), (Length + 1, 0.0),
             };
             Profile.Clear(); Profile.AddRange(pts.OrderBy(p => p.s));
             Steps.Clear(); Steps.Add((sFall, "滝（段3で作る。落差 4m を見込んだ段）"));
@@ -276,6 +276,8 @@ namespace PixelCity.Behavior
             return roadZ[roadZ.Length - 1];
         }
         /// <summary>海岸通りの高さ（m）：3.6m のまわりを ±0.12m でゆるく。</summary>
+        /// <summary>車道の橋（JSON の B1）の中心の x（マス）。</summary>
+        public const double BridgeX = (432.04 + 480.85) / 2 / 4.0;
         public static double RoadLevel(double x) => 3.6 + 0.12 * Math.Sin(x * 0.05 + 0.4);
 
         /// <summary>海岸通りから北への距離（m）ごとの上がり方（m）。なめらかな単調の曲線（点の間は単調な3次）。</summary>
@@ -301,6 +303,8 @@ namespace PixelCity.Behavior
             double zr = (z - ZRoad(x)) * MPU, rl = RoadLevel(x), h;
             if (zr >= 0) h = rl + Rise(zr) * (1 - 0.15 * EastWeight(x, z));
             else h = rl - 1.0 * Smooth(0, 200, -zr);
+            // ★車道の橋のまわりは、海岸通りを 0.6m 高く（橋げたの下と水面の差を広げる。坂は 1% まで）。海岸通りから 20〜60m で元へ
+            h += 0.6 * Math.Exp(-Math.Pow((x - BridgeX) / 14.0, 2)) * (1 - Smooth(20, 60, Math.Abs(zr)));
             double dc = CoastDistance(x, z);
             if (dc < PromIn + 4.0) h = Lerp(PromLevel, h, Smooth(PromIn, PromIn + 4.0, dc));
             return h;

@@ -1,0 +1,167 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using PixelCity.Behavior;
+using Object = UnityEngine.Object;
+
+namespace PixelCity.EditorTools
+{
+    /// <summary>
+    /// 2026-12-10（指示：海辺の町 段1 塊C-8・塊E）：機械の点検（すべて 0 件が合格）。結果は `Settings/SeasideTown_Check.csv`（テスト SeasideTownTests が読む）。
+    /// 道：歩道と車道の重なり、道の高さ（車道・歩道の面が、いちばん上に、決めた高さで写る＝芝に埋まらない、車道と歩道の差が一定）、橋のつなぎ目。
+    /// 川：道と人の道が川を渡る所で、橋のない所。欄干の左右のずれ。
+    /// 網：行き止まり（駐車場の入口だけ）、建物の入口から車道か人の道へ（玄関の通路）、地図の東の端から西の端まで車で抜けられる。地面の穴。木の根元（水・道・建物）。
+    /// </summary>
+    public static class SeasideChecks
+    {
+        public const string CsvPath = "Assets/PixelCity/Settings/SeasideTown_Check.csv";
+
+        [MenuItem("PixelCity/海辺の町（段1）/点検（SeasideTown。結果は Settings/SeasideTown_Check.csv）")]
+        public static void Menu() => Debug.Log("[PixelCity] " + Run());
+
+        public static string Run()
+        {
+            var scene = EditorSceneManager.GetActiveScene();
+            if (scene.path != SeasideBuilder.ScenePath) { EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); scene = EditorSceneManager.OpenScene(SeasideBuilder.ScenePath, OpenSceneMode.Single); }
+            SeasidePlan.Prepare(); SeasideGround.BuildField(); SeasideBridges.Prepare();
+            var S = SeasidePlan.Shape; var B = SeasidePlan.B; var E = SeasidePlan.E;
+            var rows = new List<(string name, int n, string note)>();
+            var temp = new List<GameObject>(); var names = new Dictionary<Collider, string>();
+            try
+            {
+                var root = scene.GetRootGameObjects().First(g => g.name == SeasideBuilder.Root);
+                foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue;
+                    if (r.sharedMaterials.Any(m => m != null && m.renderQueue >= 2500)) continue; // 水面（透明）は除く
+                    var go = new GameObject("tmp_check") { hideFlags = HideFlags.HideAndDontSave }; go.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation); go.transform.localScale = r.transform.lossyScale;
+                    var mc = go.AddComponent<MeshCollider>(); mc.sharedMesh = mf.sharedMesh; temp.Add(go); names[mc] = r.gameObject.name;
+                }
+                Physics.SyncTransforms();
+                var hits = new RaycastHit[32];
+                (string name, float y)? Top(float x, float z)
+                {
+                    int n = Physics.RaycastNonAlloc(new Vector3(x, 60f, z), Vector3.down, hits, 140f); if (n == 0) return null;
+                    int bi = 0; for (int i = 1; i < n; i++) if (hits[i].distance < hits[bi].distance) bi = i;
+                    return (names.TryGetValue(hits[bi].collider, out var nm) ? nm : hits[bi].collider.name, hits[bi].point.y);
+                }
+                // ---- 1. 歩道と車道の重なり（歩道の帯のまん中の点が、ほかの道の車道の帯の中。交差点の中は除く） ----
+                int overlap = 0;
+                bool InCarriage(int k, Vector2 q)
+                {
+                    var r = S.roads[k]; var poly = B.polys[k]; float s = SeasidePlan.Project(poly, q); if (s < B.cut0[k] || s > B.cut1[k]) return false;
+                    return Vector2.Distance(poly.At(s), q) < r.HalfLane - 0.02f;
+                }
+                for (int k = 0; k < S.roads.Count; k++)
+                {
+                    var r = S.roads[k]; var poly = B.polys[k];
+                    for (float s = B.cut0[k]; s <= B.cut1[k]; s += 0.5f)
+                        foreach (bool left in new[] { true, false })
+                        {
+                            var q = poly.At(s) + ShapePoly.Left(poly.Dir(s)) * (left ? 1 : -1) * (r.HalfLane + r.Side(left) * 0.5f);
+                            for (int k2 = 0; k2 < S.roads.Count; k2++) if (k2 != k && InCarriage(k2, q)) overlap++;
+                        }
+                }
+                rows.Add(("歩道と車道の重なり", overlap, "歩道の帯のまん中の点が、ほかの道の車道の帯の中"));
+                // ---- 2. 道の高さ・3. 橋のつなぎ目 ----
+                int buried = 0, step = 0, pts = 0, seam = 0; const float RoadY = -0.03125f, WalkY = 0.002f;
+                for (int k = 0; k < S.roads.Count; k++)
+                {
+                    var r = S.roads[k]; var poly = B.polys[k];
+                    for (float s = B.cut0[k] + 0.25f; s <= B.cut1[k] - 0.25f; s += 1.0f)
+                    {
+                        bool onBridge = k == SeasidePlan.BridgeRoad && s > SeasidePlan.BridgeS0 && s < SeasidePlan.BridgeS1;
+                        var c = poly.At(s); var n = ShapePoly.Left(poly.Dir(s));
+                        foreach (var (off, isWalk) in new[] { (0f, false), (r.HalfLane * 0.6f, false), (-r.HalfLane * 0.6f, false), (r.walkL ? r.HalfLane + r.Side(true) * 0.6f : float.NaN, true), (r.walkR ? -(r.HalfLane + r.Side(false) * 0.6f) : float.NaN, true) })
+                        {
+                            if (float.IsNaN(off)) continue; var q = c + n * off; pts++;
+                            if (q.x < 0.2f || q.x > SeasideLayout.W - 0.2f || q.y < 0.2f || q.y > SeasideLayout.H - 0.2f) continue;
+                            var t = Top(q.x, q.y); if (t == null) { buried++; continue; }
+                            bool roadObj = t.Value.name.StartsWith("車道・縁石・歩道") || t.Value.name.StartsWith("白線") || t.Value.name.StartsWith("車道の橋");
+                            if (!roadObj) { buried++; continue; }
+                            float want = SeasidePlan.Hr(q.x, q.y) + (onBridge ? (isWalk ? 0.004f : -0.029f) : (isWalk ? WalkY : RoadY));
+                            if (t.Value.name.StartsWith("白線")) want += 0.004f;
+                            if (Mathf.Abs(t.Value.y - want) > 0.006f) step++;
+                        }
+                    }
+                }
+                foreach (float se in new[] { SeasidePlan.BridgeS0, SeasidePlan.BridgeS1 })
+                {
+                    var poly = B.polys[SeasidePlan.BridgeRoad]; var c0 = poly.At(se - 0.08f); var c1 = poly.At(se + 0.08f);
+                    var a = Top(c0.x, c0.y); var b = Top(c1.x, c1.y); if (a == null || b == null || Mathf.Abs(a.Value.y - b.Value.y) > 0.01f) seam++;
+                }
+                rows.Add(("道が芝に埋まる（車道・歩道の面がいちばん上に写らない）", buried, $"{pts}点"));
+                rows.Add(("車道と歩道の高さの差（決めた高さから 6mm 以上ずれる）", step, $"{pts}点"));
+                rows.Add(("橋のつなぎ目（道と橋の床の高さの差 1cm 以上）", seam, "車道の橋の両端"));
+                // ---- 4. 川を渡る所で、橋のない所 ----
+                int noBridge = 0;
+                for (int k = 0; k < S.roads.Count; k++)
+                {
+                    var poly = B.polys[k];
+                    for (float s = 0; s <= poly.Length; s += 0.25f)
+                    {
+                        if (k == SeasidePlan.BridgeRoad && s >= SeasidePlan.BridgeS0 && s <= SeasidePlan.BridgeS1) continue;
+                        var q = poly.At(s); if (!double.IsNaN(E.RiverWater(q.x, q.y))) noBridge++;
+                    }
+                }
+                foreach (var p in SeasidePlan.L.Paths.Where(SeasideLayout.Stage1Path))
+                {
+                    var poly = new ShapePoly(p.pts.Select(SeasidePlan.V).ToList());
+                    for (float s = 0; s <= poly.Length; s += 0.25f) { var q = poly.At(s); if (!double.IsNaN(E.RiverWater(q.x, q.y)) && !SeasideRoads.OnBridgePublic(q)) noBridge++; }
+                }
+                rows.Add(("道と人の道が川を渡る所で、橋のない所", noBridge, "道の中心の線・人の道の線を 1m おき"));
+                // ---- 5. 欄干の左右のずれ ----
+                var rails = SeasideBridges.RailRanges(); int railBad = rails.Count(r => Mathf.Abs(r.leftA - r.rightA) > 0.05f || Mathf.Abs(r.leftB - r.rightB) > 0.05f);
+                rows.Add(("欄干の左右のずれ（0.05 マスより大きい橋）", railBad, $"橋 {rails.Count}"));
+                // ---- 6. 行き止まり ----
+                int deadBad = 0, dead = 0; var park = SeasidePlan.L.SiteOf("S11"); var sp = SeasideLayout.SeaParkingM;
+                var rects = new[] { Rect.MinMaxRect((float)(park.pos.X - park.sx / 2), (float)(park.pos.Z - park.sz / 2), (float)(park.pos.X + park.sx / 2), (float)(park.pos.Z + park.sz / 2)), Rect.MinMaxRect((float)(sp.c.X - sp.sx / 2) / 4, (float)(sp.c.Z - sp.sz / 2) / 4, (float)(sp.c.X + sp.sx / 2) / 4, (float)(sp.c.Z + sp.sz / 2) / 4) };
+                for (int i = 0; i < S.nodes.Count; i++)
+                {
+                    if (S.nodes[i].edge || B.degree[i] != 1) continue; dead++; var p = S.nodes[i].p;
+                    bool atParking = rects.Any(rc => { var cl = new Vector2(Mathf.Clamp(p.x, rc.xMin, rc.xMax), Mathf.Clamp(p.y, rc.yMin, rc.yMax)); return Vector2.Distance(cl, p) < 0.3f; });
+                    if (!atParking) deadBad++;
+                }
+                rows.Add(("行き止まりの先が駐車場でない", deadBad, $"行き止まり {dead}（登山口の駐車場・海辺の駐車場）"));
+                if (dead != 2) rows.Add(("行き止まりの数が 2 でない", 1, $"{dead}"));
+                // ---- 7. 建物の入口から、車道か人の道へ ----
+                int noAccess = 0; foreach (var b in SeasidePlan.Buildings) if (SeasidePlan.FrontPath(b) == null) noAccess++;
+                rows.Add(("建物の入口から、車道・歩道・人の道・広場へつながらない", noAccess, $"建物 {SeasidePlan.Buildings.Count}（玄関の通路で）"));
+                // ---- 8. 東の端から西の端まで、車で ----
+                var adj = new Dictionary<int, List<int>>(); foreach (var r in S.roads) { if (!adj.ContainsKey(r.a)) adj[r.a] = new List<int>(); if (!adj.ContainsKey(r.b)) adj[r.b] = new List<int>(); adj[r.a].Add(r.b); adj[r.b].Add(r.a); }
+                int west = S.nodes.FindIndex(n => n.edge && n.p.x < 1), east = S.nodes.FindIndex(n => n.edge && n.p.x > SeasideLayout.W - 1);
+                var seen = new HashSet<int> { west }; var qq = new Queue<int>(); qq.Enqueue(west); while (qq.Count > 0) { int u = qq.Dequeue(); foreach (var v in adj[u]) if (seen.Add(v)) qq.Enqueue(v); }
+                rows.Add(("地図の西の端から東の端まで、車で抜けられない", seen.Contains(east) ? 0 : 1, $"道の網の節 {seen.Count}/{S.nodes.Count} がつながる"));
+                rows.Add(("道の網の、つながっていない節", S.nodes.Count - seen.Count, ""));
+                // ---- 9. 地面の穴 ----
+                int holes = 0, gp = 0;
+                for (float x = 0.25f; x < SeasideLayout.W; x += 0.5f) for (float z = 0.25f; z < SeasideLayout.H; z += 0.5f) { gp++; if (Top(x, z) == null) holes++; }
+                rows.Add(("地面の穴（真上から光線を当てて、何にも当たらない所）", holes, $"{gp}点（0.5マスおき）"));
+                // ---- 10. 木の根元 ----
+                int tw = 0, tr = 0;
+                foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                {
+                    if (!PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject)) continue; var src = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject); if (src == null) continue;
+                    if (!new[] { "Tree01", "Conifer01", "BlossomTree01", "Shrub01", "StreetTree01" }.Contains(src.name)) continue;
+                    var p = t.position; if (!double.IsNaN(E.RiverWater(p.x, p.z)) || E.CoastDistance(p.x, p.z) < 0.5) tw++;
+                    if (SeasideGround.RF.At(p.x, p.z) < 0.2f) tr++;
+                }
+                foreach (var line in File.Exists(SeasideNature.TreesCsv) ? File.ReadAllLines(SeasideNature.TreesCsv).Skip(1) : new string[0])
+                {
+                    var c = line.Split(','); float x = float.Parse(c[0]), z = float.Parse(c[2]); if (!c[3].StartsWith("遠く")) continue;
+                    if (!double.IsNaN(E.RiverWater(x, z))) tw++; if (SeasideGround.RF.At(x, z) < 0.2f) tr++;
+                }
+                rows.Add(("木の根元が水の中", tw, "")); rows.Add(("木の根元が車道・歩道の上", tr, ""));
+            }
+            finally { foreach (var g in temp) Object.DestroyImmediate(g); }
+            var sb = new StringBuilder(); sb.AppendLine("check,count,note"); foreach (var r in rows) sb.AppendLine($"{r.name},{r.n},{r.note.Replace(',', '、')}");
+            File.WriteAllText(CsvPath, sb.ToString(), new UTF8Encoding(false)); AssetDatabase.ImportAsset(CsvPath);
+            return "点検：" + string.Join("、", rows.Select(r => $"{r.name} {r.n}"));
+        }
+    }
+}
