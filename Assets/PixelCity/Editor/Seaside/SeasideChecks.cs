@@ -194,6 +194,29 @@ namespace PixelCity.EditorTools
                     if (!double.IsNaN(E.RiverWater(x, z))) tw++; if (SeasideGround.RF.At(x, z) < 0.2f) tr++;
                 }
                 rows.Add(("木の根元が水の中", tw, "")); rows.Add(("木の根元が車道・歩道の上", tr, ""));
+                if (SeasideCompact.On)
+                {
+                    // ---- 10b.（段1b 塊C）草の根元（板の下端の中央）。真上から光線を当てた、いちばん上の面の名前と、水・砂・建物・敷地の式 ----
+                    var gRoot = scene.GetRootGameObjects().FirstOrDefault(g => g.name == SeasideGrass.RootName); int gn = 0, gPaved = 0, gWater = 0, gBuild = 0, gSite = 0; var gWhere = new List<string>();
+                    var track = SeasidePlan.L.SiteOf("S03"); var tc = SeasidePlan.V(track.pos); var trackR = new Rect(tc.x - (float)track.sx / 2, tc.y - (float)track.sz / 2, (float)track.sx, (float)track.sz);
+                    string[] paved = { "車道・縁石・歩道", "白線", "車道の橋", "人の道", "噴水広場", "駐車場" };
+                    if (gRoot != null)
+                        foreach (var gpb in gRoot.GetComponentsInChildren<PixelBillboards>())
+                            foreach (var c in gpb.cards)
+                            {
+                                if (!gpb.name.StartsWith("草の区画")) continue; // 低木（Shrub01）の葉の房は除く
+                                var w = gpb.transform.TransformPoint(c.position); var q = new Vector2(w.x, w.z); gn++;
+                                var t = Top(w.x, w.z); if (t != null && paved.Any(pv => t.Value.name.StartsWith(pv))) { gPaved++; if (gWhere.Count < 6) gWhere.Add($"{t.Value.name.Split('（')[0]}{w.x:F1},{w.z:F1}"); }
+                                if (!double.IsNaN(E.RiverWater(w.x, w.z)) || E.CoastDistance(w.x, w.z) < 1.2) gWater++;
+                                if (SeasidePlan.Buildings.Any(b => b.box.Contains(q))) gBuild++;
+                                if (trackR.Contains(q)) gSite++;
+                            }
+                    rows.Add(("草の根元が、車道・歩道・人の道・広場・駐車場・橋の上（いちばん上の面）", gPaved, $"草の板 {gn}枚 " + string.Join(" ", gWhere)));
+                    rows.Add(("草の根元が、水面・濡れた砂・海", gWater, ""));
+                    rows.Add(("草の根元が、建物の中", gBuild, $"建物 {SeasidePlan.Buildings.Count}"));
+                    rows.Add(("草の根元が、競技場と走路の敷地の中", gSite, ""));
+                    rows.Add(("草の板の総数が上限より多い（枚）", Math.Max(0, gn - SeasideGrass.Cap), $"{gn}枚、上限 {SeasideGrass.Cap}"));
+                }
                 // ---- 11. 足元の小物（S2）と建物：浮かない、埋まらない（足元の 5点の地面の高さと、置いた高さの差） ----
                 int pf = 0, pb = 0, pn = 0;
                 var air = scene.GetRootGameObjects().FirstOrDefault(g => g.name.StartsWith("空気感")); var s2 = air != null ? air.transform.Find("足元の小物 S2") : null;

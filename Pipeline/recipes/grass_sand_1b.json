@@ -1,0 +1,14 @@
+{
+  // 2026-12-11 海辺の町 段1b 塊C（草）。Phase 1 の背の高い草（grass_tuft_tall_01）と同じ作り方：Codex の原案を切り抜き、4つを 64ドット角のマスの下端にそろえる
+  "name": "grass_sand_1b",
+  "description": "砂地の草。全体128ドット。64ドット角のマスの下端",
+  "source": "SourceArt/テクスチャ原案/sand-grass-sea1b-codex-20261211.png",
+  "kind": "sprite",
+  "expect": { "width": 256, "height": 64 },
+  "parts": 4,
+  "cell": 64,
+  "steps": [
+    { "op": "cutout", "dots": 128, "colors": 32, "key": "wide", "cell": 64, "align": "bottom" },
+    { "op": "adjust", "sat": 0.9, "val": 1 }
+  ]
+}

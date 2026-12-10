@@ -1,3 +1,6 @@
 name	start	end	sec	5h_before	week_before	5h_after	week_after	source	dest	status
 bridge-materials	03:04:04	03:05:55	111	23	39	24	39	/c/Users/zgmfx/.codex/generated_images/01a26120-749c-72c1-b7a7-20a4cc19bf1a/exec-2cf3d3d5-ce56-4cb8-81a6-75b88ff77935.png	SourceArt/テクスチャ原案/bridge-materials-sea1b-codex-20261211.png	保存
 bridge-materials	03:04:10	03:06:01	110	23	39	25	39	/c/Users/zgmfx/.codex/generated_images/01a26120-749c-72c1-b7a7-20a4cc19bf1a/exec-2cf3d3d5-ce56-4cb8-81a6-75b88ff77935.png	SourceArt/テクスチャ原案/bridge-materials-sea1b-codex-20261211.png	保存
+tall-white-grass	04:12:10	04:13:43	93	0	39	1	39	/c/Users/zgmfx/.codex/generated_images/01a2615e-cc4f-7881-86fa-2d85c93ef6c5/exec-b8219852-b91f-4993-af0c-14400be1ef92.png	SourceArt/テクスチャ原案/tall-white-grass-sea1b-codex-20261211.png	保存
+sand-grass	04:13:46	04:15:07	81	1	39	1	39	/c/Users/zgmfx/.codex/generated_images/01a26160-4378-7d32-bf07-113e4f5688a1/exec-e31044cb-309e-41e3-9806-10689ab8e79a.png	SourceArt/テクスチャ原案/sand-grass-sea1b-codex-20261211.png	保存
+fern	04:15:10	04:16:46	96	1	39	2	39	/c/Users/zgmfx/.codex/generated_images/01a26161-8b2c-7fb3-b613-e9b5e7bfe3a9/exec-b7727ae8-24cf-43c2-b9a6-2eedf9f3a70d.png	SourceArt/テクスチャ原案/fern-sea1b-codex-20261211.png	保存

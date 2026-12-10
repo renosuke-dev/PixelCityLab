@@ -77,6 +77,7 @@ namespace PixelCity.EditorTools
             Step("設備", () => SeasideProps.Build(scene, Folder));
             // ---- 塊D：今ある建物と物、敷地の印、果樹・庭木・木立、足元の小物、車、人物、位置の切り替え ----
             Step("建物と物", () => SeasidePlace.Build(scene, root.transform, Folder));
+            Step("草", () => SeasideGrass.Build(scene, Folder)); // 段1b 塊C：Phase 1 のやり方の草（つめた形だけ）
             Step("設備の光", () => PropGlowsC3.Build(scene, true));
             log.Add(SetupCamera(scene));
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
