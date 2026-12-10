@@ -1,0 +1,9 @@
+{
+  // 2026-12-10 スポーツ寄りの描き込み 塊C（Codex の原案の部品の表から、形から決めた大きさに）
+  "name": "s2_lgrille",
+  "description": "スポーツ寄りの描き込みの部品（形から決めた大きさ 60×10）",
+  "source": "SourceArt/テクスチャ原案/sport2-lamps-sport2-codex-20261210.png",
+  "kind": "sprite",
+  "expect": { "width": 60, "height": 10, "sizeException": "車の形の面の大きさ（ドット）に合わせたため" },
+  "steps": [ { "op": "crop", "x": 0.000000, "y": 0.333333, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 60, "dotsY": 10, "colors": 256, "key": "wide" }, { "op": "dropKey" } ]
+}

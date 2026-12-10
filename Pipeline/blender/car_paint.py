@@ -26,7 +26,13 @@ def _img(parts_dir, name):
 
 
 def bake_all(S, objs, W, H, stage):
-    body, mirror, wheels = objs[0], objs[1], objs[2:]
+    body, mirror = objs[0], objs[1]
+    wheels = [o for o in objs[2:] if not o.name.startswith("Brake_")]
+    brakes = [o for o in objs[2:] if o.name.startswith("Brake_")]
+    # 物の種類（焼き付けの緑に入る）：車体 1、ミラー 2、車輪 3、ブレーキ 4（2026-12-10 スポーツ寄りの描き込み）
+    body.pass_index = 1; mirror.pass_index = 2
+    for o in wheels: o.pass_index = 3
+    for o in brakes: o.pass_index = 4
     t0 = time.time()
     # 地面（AO のさえぎりにだけ使う）
     bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=6.0)
@@ -36,19 +42,22 @@ def bake_all(S, objs, W, H, stage):
         sc.world = bpy.data.worlds.new("World")
     sc.world.light_settings.distance = S.get("ao_dist", 0.6)
     roles = {n: (i + 0.5) / 16.0 for i, n in enumerate(ROLES)}
-    car = [body, mirror] + wheels
+    car = [body, mirror] + wheels + brakes
     img_role = L.new_image("role", W, H); L.bake_pass(car, img_role, "ROLE", roles=roles)
     img_pos = L.new_image("pos", W, H); L.bake_pass(car, img_pos, "POS")
     img_nrm = L.new_image("nrm", W, H); L.bake_pass(car, img_nrm, "NRM")
     img_edge = L.new_image("edge", W, H); L.bake_pass(car, img_edge, "EDGE", samples=16)
     img_ao = L.new_image("ao", W, H, fill=(1, 1, 1, 0))
     t_ao1 = L.bake_pass([body, mirror], img_ao, "AO", samples=S.get("ao_samples", 48))
-    t_ao2 = L.bake_pass(wheels, img_ao, "AO", samples=S.get("ao_samples", 48), hide=[body, mirror, ground])
+    t_ao2 = L.bake_pass(wheels, img_ao, "AO", samples=S.get("ao_samples", 48), hide=[body, mirror, ground] + brakes)
+    if brakes:  # ブレーキは、ブレーキだけで焼く（車輪のスポークの影が、回らないブレーキに付かないように）
+        t_ao2 += L.bake_pass(brakes, img_ao, "AO", samples=S.get("ao_samples", 48), hide=[body, mirror, ground] + wheels)
     bpy.data.objects.remove(ground, do_unlink=True)
     A = {}
     rr = L.image_array(img_role)
     A["cov"] = rr[..., 3] > 0.5
     A["role"] = np.clip(np.floor(rr[..., 0] * 16.0), 0, len(ROLES) - 1).astype(np.int32)
+    A["obj"] = np.clip(np.floor(rr[..., 1] * 16.0 + 0.5), 0, 15).astype(np.int32)
     A["pos"] = L.image_array(img_pos)[..., :3]
     n = L.image_array(img_nrm)[..., :3]
     A["nrm"] = n / np.maximum(1e-6, np.linalg.norm(n, axis=2, keepdims=True))
@@ -163,6 +172,7 @@ def compose(S, A, paint_hex, parts_dir, stage_prefix=None):
     base = {
         "Paint": paint, "Glass": L.hexcol("#2C3A4C"), "Trim": L.hexcol("#26282C"), "Light": L.hexcol("#6E767E"),
         "Bumper": L.hexcol("#2A2C30"), "Wheel": L.hexcol("#2A2B2E"), "Under": L.hexcol("#141517"), "Chrome": L.hexcol("#B4BAC0"),
+        "Rim": L.hexcol("#B8BEC6"), "Brake": L.hexcol("#84888C"),
     }
     stage1 = np.zeros_like(out)
     for name, c in base.items():
@@ -333,7 +343,20 @@ def paint_and_export(S, objs, args, log, parts_dir):
     tex = {}
     for i, (cname, hexv) in enumerate(S["colors"]):
         stage = os.path.join(args["stagedir"], S["name"] + "_絵の作り") if i == 0 and args.get("stagedir") else None
-        rgb, nd = compose(S, A, hexv, parts_dir, stage)
+        if S.get("gloss"):
+            import car_gloss as GL
+            cache = {}
+            def load(n):
+                if n not in cache:
+                    cache[n] = _img(parts_dir, n)
+                return cache[n].copy()
+            rgbg, stages = GL.compose_gloss(S, A, hexv, parts_dir, stage, load)
+            rgb, nd = _fill(rgbg, A["cov"]), 0
+            if stages:
+                for k, (nm, im) in enumerate(zip(("1_焼いた面の向き", "2_帯の映り込みを段に", "3_部品を重ねた物"), stages)):
+                    L.save_png(stage + "_" + nm + ".png", _fill(im, A["cov"]))
+        else:
+            rgb, nd = compose(S, A, hexv, parts_dir, stage)
         p = os.path.join(args["texdir"], f'{S["name"]}_{cname}.png')
         L.save_png(p, rgb)
         tex[cname] = os.path.basename(p)

@@ -1,0 +1,9 @@
+{
+  // 2026-12-10 スポーツ寄りの描き込み 塊C（Codex の原案の部品の表から、形から決めた大きさに）。網目は、六角形 4つ分（横）を切り出して 16 ドットに（1つ 4 ドット）
+  "name": "s2_mesh",
+  "description": "スポーツ寄りの描き込みの部品（形から決めた大きさ 16×16）",
+  "source": "SourceArt/テクスチャ原案/sport2-lamps-sport2-codex-20261210.png",
+  "kind": "tile",
+  "expect": { "width": 16, "height": 16, "sizeException": "車の形の面の大きさ（ドット）に合わせたため" },
+  "steps": [ { "op": "crop", "x": 0.7300, "y": 0.7300, "w": 0.1276, "h": 0.1276 }, { "op": "fit", "dots": 16, "dotsY": 16, "colors": 256, "key": "none" } ]
+}

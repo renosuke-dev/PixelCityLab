@@ -34,8 +34,8 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>面の役割（Blender のマテリアルの名前＝役割の名前）。つやは今の車（VehicleForm）と同じ。</summary>
-        public static readonly string[] Roles = { "Paint", "Glass", "Trim", "Light", "Bumper", "Wheel", "Under", "Chrome" };
-        static readonly float[] RoleSmooth = { 0.45f, 0.72f, 0.12f, 0.6f, 0.3f, 0.2f, 0.05f, 0.55f };
+        public static readonly string[] Roles = { "Paint", "Glass", "Trim", "Light", "Bumper", "Wheel", "Under", "Chrome", "Rim", "Brake" };
+        static readonly float[] RoleSmooth = { 0.45f, 0.72f, 0.12f, 0.6f, 0.3f, 0.2f, 0.05f, 0.55f, 0.5f, 0.35f }; // Rim（ホイールの金属）・Brake（ブレーキ）は 2026-12-10 スポーツ寄りの描き込みで足した
 
         public static readonly CarDef Box = new CarDef { key = "box", script = "box_test.py", name = "BoxTest_B", label = "流れの確認の箱", colors = new[] { "" } };
         public static readonly CarDef Sedan = new CarDef { key = "sedan", script = "car_sedan.py", name = "Car01_B", label = "乗用車（Blender）", colors = new[] { "Red", "Blue" } };
@@ -99,7 +99,36 @@ namespace PixelCity.EditorTools
                 return string.Join("\n", log);
             }
             foreach (var line in blenderLog.Split('\n')) if (line.StartsWith("[pcl] ")) log.Add("  Blender：" + line.Substring(6).TrimEnd());
+            return ImportAndPrefab(d, log);
+        }
 
+        /// <summary>
+        /// 2026-12-10 スポーツ寄りの描き込み：前回の Blender のスポーツ寄り（16:47 の形と、塊E の描き込み直しの絵）を、別の名前 Sport01_B1 で残す。
+        /// FBX と絵を写して（まだ無いときだけ）、Prefab（Sport01_B1_Blue・_White）を作る。Blender は動かさない（前回のスクリプトは、コミット 1206ec7 にある）。
+        /// </summary>
+        public static readonly CarDef SportPrev = new CarDef { key = "sport_b1", script = null, name = "Sport01_B1", label = "スポーツ寄りの乗用車（前回の Blender。2026-12-10 塊C・E の版）", colors = new[] { "Blue", "White" } };
+
+        [MenuItem("PixelCity/車/Blenderで作る/前回のスポーツ寄りを別の名前で残す（Sport01_B1。一度だけ）")]
+        public static void MenuKeepPrev() => Debug.Log("[PixelCity] " + KeepPrevSport());
+
+        public static string KeepPrevSport()
+        {
+            var log = new List<string>();
+            void Copy(string from, string to)
+            {
+                if (File.Exists(Abs(to))) { log.Add("  もうある：" + to); return; }
+                File.Copy(Abs(from), Abs(to)); log.Add("  写した：" + from + " → " + to);
+            }
+            Copy(ModelDir + "/Sport01_B.fbx", ModelDir + "/Sport01_B1.fbx");
+            foreach (var c in SportPrev.colors) Copy(TexDir + "/Sport01_B_" + c + ".png", TexDir + "/Sport01_B1_" + c + ".png");
+            AssetDatabase.Refresh();
+            return ImportAndPrefab(SportPrev, log);
+        }
+
+        /// <summary>FBX と絵を読み込み、色ごとの Prefab を作り、点検する（Blender を動かした後、または写した後）。</summary>
+        public static string ImportAndPrefab(CarDef d, List<string> log)
+        {
+            string fbx = ModelDir + "/" + d.name + ".fbx";
             var sw = Stopwatch.StartNew();
             AssetDatabase.Refresh();
             AssetDatabase.ImportAsset(fbx, ImportAssetOptions.ForceUpdate);
@@ -165,6 +194,19 @@ namespace PixelCity.EditorTools
                         spin.SetParent(pivot, false);
                         spin.localPosition = Vector3.zero; spin.localRotation = src.localRotation; spin.localScale = src.localScale;
                         SetMesh(spin.gameObject, src, mats);
+                    }
+                    else if (src.name.StartsWith("Brake_"))
+                    {
+                        // 2026-12-10 スポーツ寄りの描き込み：ブレーキの円盤と色の付いた部品は、軸の子（回らない。前輪は、軸と一緒に向きを変える）
+                        string pivotName = "車輪_" + src.name.Substring(6);
+                        keep.Add(pivotName);
+                        var pivot = ChildOrNew(root.transform, pivotName);
+                        pivot.SetParent(root.transform, false);
+                        pivot.localPosition = src.localPosition; pivot.localRotation = Quaternion.identity; pivot.localScale = Vector3.one;
+                        var br = ChildOrNew(pivot, src.name);
+                        br.SetParent(pivot, false);
+                        br.localPosition = Vector3.zero; br.localRotation = src.localRotation; br.localScale = src.localScale;
+                        SetMesh(br.gameObject, src, mats);
                     }
                     else
                     {
@@ -250,10 +292,11 @@ namespace PixelCity.EditorTools
                     string n = d.name + "/" + mf.name;
                     rows.Add($"{n},open,{c.openEdges},0"); rows.Add($"{n},nonmanifold,{c.nonManifoldEdges},0"); rows.Add($"{n},flipped,{c.flippedEdges},0");
                     rows.Add($"{n},winding_vs_normal,{c.windingVsNormal},0"); rows.Add($"{n},inward,{c.inwardShells},0");
+                    rows.Add($"{n},zero_normals,{m.normals.Count(q => float.IsNaN(q.x) || q.sqrMagnitude < 1e-6f)},0"); // 2026-12-10：向きの長さ 0 の頂点（光の計算が NaN になる。塊A の原因）
                     var uv = m.uv; rows.Add($"{n},uv_outside,{uv.Count(p => p.x < -1e-4f || p.y < -1e-4f || p.x > 1.0001f || p.y > 1.0001f)},0");
                     rows.Add($"{n},density_mean,{DensityMean(m, d):F3},64");
                 }
-                rows.Add($"{d.name},tris_total,{total},8000");
+                rows.Add($"{d.name},tris_total,{total},{(d == Sport ? 14000 : 8000)}"); // スポーツ寄りは 2026-12-10 の描き込みの指示で 14,000 まで
                 // 車輪の回り方
                 var pf = AssetDatabase.LoadAssetAtPath<GameObject>(PixelAssetUtil.PrefabFolder + "/" + d.name + "_" + d.colors[0] + ".prefab");
                 var g = (GameObject)PrefabUtility.InstantiatePrefab(pf); g.hideFlags = HideFlags.DontSave;

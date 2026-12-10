@@ -340,7 +340,13 @@ def _set_pass(mat, img, kind, role_value=0.0):
     elif kind == "NRM":
         nt.links.new(geo.outputs["Normal"], em.inputs["Color"])
     elif kind == "ROLE":
-        em.inputs["Color"].default_value = (role_value, 1.0, 0.0, 1.0)
+        # 赤＝面の役割、緑＝物の種類（Object Info の pass_index ÷ 16。2026-12-10 スポーツ寄りの描き込みで足した。設定していない物は 0）
+        oi = nt.nodes.new("ShaderNodeObjectInfo")
+        mul = nt.nodes.new("ShaderNodeMath"); mul.operation = 'DIVIDE'; mul.inputs[1].default_value = 16.0
+        nt.links.new(oi.outputs["Object Index"], mul.inputs[0])
+        comb = nt.nodes.new("ShaderNodeCombineXYZ"); comb.inputs["X"].default_value = role_value
+        nt.links.new(mul.outputs[0], comb.inputs["Y"])
+        nt.links.new(comb.outputs[0], em.inputs["Color"])
     elif kind == "EDGE":
         bev = nt.nodes.new("ShaderNodeBevel"); bev.samples = 16
         bev.inputs["Radius"].default_value = mat.get("pcl_bevel", 0.03)
@@ -485,6 +491,22 @@ def check_mesh(ob):
     return {"tris": tris, "open_edges": open_e, "nonmanifold_edges": nonman, "flipped_edges": flipped, "volume_m3": round(vol, 5), "shells": shells}
 
 
+def bad_edges(ob, limit=12):
+    """穴（開いた辺）と、3枚以上の面が付く辺の位置（点検で 0 にならないときの手がかり）。"""
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
+    out = []
+    for e in bm.edges:
+        n = len(e.link_faces)
+        if n != 2:
+            c = (e.verts[0].co + e.verts[1].co) / 2
+            out.append({"faces": n, "at": [round(c.x, 3), round(c.y, 3), round(c.z, 3)], "len": round(e.calc_length(), 4)})
+            if len(out) >= limit:
+                break
+    bm.free()
+    return out
+
+
 def _count_shells(bm):
     seen = set(); n = 0
     for v in bm.verts:
@@ -584,3 +606,17 @@ def write_json(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
+
+
+def symmetry_missing_at(ob, tol=1e-4, limit=16):
+    """左右（x）に映して相手がない頂点の位置（点検の手がかり）。"""
+    pts = np.array([tuple(v.co) for v in ob.data.vertices])
+    key = {tuple(np.round(p / tol).astype(int)) for p in pts}
+    out = []
+    for p in pts:
+        q = np.round(np.array([-p[0], p[1], p[2]]) / tol).astype(int)
+        if not any((q[0] + dx, q[1] + dy, q[2] + dz) in key for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)):
+            out.append([round(float(x), 4) for x in p])
+            if len(out) >= limit:
+                break
+    return out

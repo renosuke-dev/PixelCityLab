@@ -8,7 +8,7 @@
 口は切り欠きで作る（箱を置かない）／屋根は弓なり、後ろの窓は長く寝る／肩の線が後ろへ上がる、ドアの下にくびれ、車輪のまわりは曲面でふくらむ／
 トランクの端が少し跳ね上がる（★羽根は付けず、トランクの形で跳ね上げた）／大きめのホイール、うすいタイヤ、車体と車輪のすき間は小さく。
 """
-import os, sys
+import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import car_lib as C
 
@@ -37,8 +37,9 @@ S = {
     "glass": {"side": [(0.80, -0.12), (-0.19, -0.95)], "side_trim": [(Y_WSB, 0.80), (-0.12, -0.19)], "top": [(Y_WSB, Y_RF), (Y_RR, Y_RWB)]},
     "glass_inset": 0.016, "glass_depth": 0.008,
     "mirror": {"y": 0.82, "z": 0.93, "arm": 0.03, "w": 0.13, "d": 0.065, "h": 0.085},
-    # ボンネットの空気の取り入れ口：盛り上がりの前に、口の切り欠き（箱を置かない。くり抜く）
-    "cutouts": [((0.0, 1.80, 0.835), (0.34, 0.16, 0.028))],
+    "symmetrize": True,
+    # ★2026-12-10 スポーツ寄りの描き込み：ボンネットの空気の取り入れ口は、切り欠きをやめ、面のふくらみと奥へへこんだ口（scoop）にした
+    "cutouts": [],
 }
 
 
@@ -65,18 +66,67 @@ RIGHT = {"u": (0, 1, 0), "v": (0, 0, 1), "d": (1, 0, 0)}
 # 前照灯：細く、外（右のライトでは u の −）へ向かって上がる
 HEAD = [(-0.235, 0.03), (-0.205, 0.062), (0.0, 0.035), (0.205, 0.0), (0.235, -0.032), (0.20, -0.05), (0.0, -0.022), (-0.215, 0.006)]
 TAIL = [(-0.22, -0.035), (0.20, -0.05), (0.225, -0.02), (0.22, 0.05), (-0.20, 0.05), (-0.225, 0.02)]
+# ---- 2026-12-10 スポーツ寄りの描き込み 塊B：部品を形で足す（★形と並べ方は自分で決めた。実在の車種には似せない。エンブレム・文字はなし）
+# 前の面の並び（高さ）：鼻先の上 0.645 → 前照灯 0.48〜0.60（外ほど高い）→ 上のグリル 0.43〜0.49 → 下の大きな開口・左右の小さな開口 0.28〜0.40 → 黒い樹脂の張り出し 0.22〜0.25
+FRONT_IN = {"u": (-1, 0, 0), "v": (0, 0, 1), "d": (0, 1, 0)}   # 右の部品：絵の右＝内側（車の中央）。左は鏡に映す
+BACK_IN = {"u": (-1, 0, 0), "v": (0, 0, 1), "d": (0, -1, 0)}    # 右の尾灯：絵の右＝内側（後ろから見て）
+HEAD2 = [(u * 1.06, v * 1.12) for (u, v) in HEAD]                  # 前照灯のへこみ（横 0.50 × 縦 0.125m ＝ 32×8 ドット）
+TAIL2 = [(-0.235, 0.055), (0.225, 0.0), (0.235, -0.015), (0.225, -0.05), (-0.225, -0.055), (-0.235, -0.04)]   # 尾灯のへこみ（外が高く、内へ細い。30×7 ドット）
+TAIL_LINE = [(-0.215, 0.036), (0.205, -0.006), (0.205, -0.020), (-0.215, 0.020)]                               # 尾灯の中の、光る線（形）
+LOWER = [(-0.40, 0.06), (0.40, 0.06), (0.45, 0.0), (0.42, -0.06), (-0.42, -0.06), (-0.45, 0.0)]                # 下の大きな開口（下が少し広い六角形）
+S["recesses"] = [
+    dict(name="前照灯", c=(0.555, YF, 0.535), outline=HEAD2, depth=0.035, wall="Trim", back="Light", flat="curve", **FRONT_IN),
+    dict(name="上のグリル", c=(0.0, YF, 0.46), outline=C.rounded_rect(0.56, 0.06, 0.02, 2), depth=0.03, wall="Trim", back="Bumper", mirror=False, **FRONT_IN),
+    dict(name="下の大きな開口", c=(0.0, YF, 0.34), outline=LOWER, depth=0.045, wall="Trim", back="Bumper", mirror=False, **FRONT_IN),
+    dict(name="横の小さな開口", c=(0.63, YF, 0.34), outline=C.rounded_rect(0.18, 0.12, 0.03, 2), depth=0.035, wall="Trim", back="Bumper", **FRONT_IN),
+    dict(name="尾灯", c=(0.56, YR, 0.765), outline=TAIL2, depth=0.03, wall="Trim", back="Light", **BACK_IN),
+    dict(name="ナンバーの台", c=(0.0, YR, 0.56), outline=C.rounded_rect(0.375, 0.19, 0.02, 2), depth=0.02, wall="Trim", back="Bumper", mirror=False, **BACK_IN),
+]
+# 車輪のまわりの黒い樹脂の縁取り（弧の帯）：車軸のまわりの、−25°〜205°（前の下 → 上 → 後ろの下）
+def arch_band(r_in, r_out, a0=-25.0, a1=205.0, n=14):
+    outer = [(r_out * math.cos(math.radians(a0 + (a1 - a0) * i / n)), r_out * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+    inner = [(r_in * math.cos(math.radians(a1 - (a1 - a0) * i / n)), r_in * math.sin(math.radians(a1 - (a1 - a0) * i / n))) for i in range(n + 1)]
+    return outer + inner
+ARCH = arch_band(S["arch_r"] + 0.004, S["arch_r"] + 0.042)
+ZA = S["wheel"]["r"] + S["arch_dz"]
+WS_N = (0.0, 0.351, 0.936); WS_V = (0.0, -0.936, 0.351)        # 前の窓の面の向きと、窓に沿って上
+RW_N = (0.0, -0.302, 0.953); RW_V = (0.0, 0.953, 0.302)        # 後ろの窓
 S["patches"] = [
-    dict(name="前照灯", c=(0.555, YF, 0.535), outline=HEAD, role="Light", side_role="Trim", out=0.004, subdiv=1, **FRONT),
-    dict(name="下のグリル", c=(0.0, YF, 0.36), outline=C.rounded_rect(0.86, 0.25, 0.06, 2), role="Bumper", side_role="Trim", out=0.003, mirror=False, subdiv=0, **FRONT),
-    dict(name="尾灯", c=(0.56, YR, 0.765), outline=TAIL, role="Light", side_role="Trim", out=0.004, subdiv=1, **BACK),
-    dict(name="ディフューザー", c=(0.0, YR, 0.29), outline=C.rounded_rect(1.10, 0.13, 0.03, 2), role="Bumper", side_role="Trim", out=0.012, mirror=False, subdiv=0, **BACK),
-    dict(name="排気管", c=(0.50, YR, 0.29), outline=C.rounded_rect(0.24, 0.085, 0.035, 2), role="Chrome", side_role="Trim", out=0.03, subdiv=0, **BACK),
+    # 前
+    dict(name="前照灯のレンズ（外）", c=(0.672, YF, 0.548), outline=C.ellipse(0.022, 0.022, 8), role="Light", side_role="Chrome", out=0.016, in_=0.004, subdiv=0, **FRONT_IN),
+    dict(name="前照灯のレンズ（内）", c=(0.592, YF, 0.540), outline=C.ellipse(0.020, 0.020, 8), role="Light", side_role="Chrome", out=0.016, in_=0.004, subdiv=0, **FRONT_IN),
+    dict(name="横の開口の灯り", c=(0.665, YF, 0.315), outline=C.ellipse(0.026, 0.026, 8), role="Light", side_role="Chrome", out=0.016, in_=0.004, subdiv=0, **FRONT_IN),
+    dict(name="前のナンバー", c=(0.0, YF, 0.335), outline=C.rounded_rect(0.33, 0.165, 0.012, 2), role="Bumper", side_role="Trim", out=0.038, in_=0.004, mirror=False, subdiv=0, **FRONT_IN),
+    dict(name="黒い樹脂の張り出し（前）", c=(0.0, YF, 0.235), outline=C.rounded_rect(1.56, 0.03, 0.01, 2), role="Bumper", side_role="Bumper", out=0.042, in_=0.01, mirror=False, subdiv=2, **FRONT_IN),
+    # ボンネット：前の窓の手前の黒い帯と、ワイパー2本
+    dict(name="前の窓の手前の黒い帯", c=(0.0, Y_WSB + 0.035, 0.89), outline=C.rounded_rect(1.30, 0.07, 0.01, 2), role="Trim", out=0.004, in_=0.006, mirror=False, subdiv=2, u=(1, 0, 0), v=(0, 1, 0), d=(0, 0, 1)),
+    dict(name="ワイパー（左）", c=(-0.20, 0.895, 0.915), outline=C.rounded_rect(0.50, 0.016, 0.006, 1), role="Trim", out=0.014, in_=0.004, mirror=False, subdiv=1, rot=5.0, asym=True, u=(1, 0, 0), v=WS_V, d=WS_N),
+    dict(name="ワイパー（右）", c=(0.33, 0.895, 0.915), outline=C.rounded_rect(0.46, 0.016, 0.006, 1), role="Trim", out=0.014, in_=0.004, mirror=False, subdiv=1, rot=5.0, asym=True, u=(1, 0, 0), v=WS_V, d=WS_N),
+    # 側面：車輪のまわりの縁取り、ドアの下の帯（サイドスカート）、ドアの取っ手
+    dict(name="前の車輪のまわりの縁取り", c=(0.93, S["axles"][0][0], ZA), outline=ARCH, role="Trim", side_role="Trim", out=0.012, in_=0.008, subdiv=0, **RIGHT),
+    dict(name="後ろの車輪のまわりの縁取り", c=(0.93, S["axles"][1][0], ZA), outline=ARCH, role="Trim", side_role="Trim", out=0.012, in_=0.008, subdiv=0, **RIGHT),
+    dict(name="ドアの下の帯", c=(0.92, 0.045, 0.215), outline=C.rounded_rect(1.86, 0.07, 0.015, 1), role="Trim", side_role="Trim", out=0.018, in_=0.008, subdiv=2, **RIGHT),
     dict(name="前のドアの取っ手", c=(0.95, 0.38, 0.79), outline=C.rounded_rect(0.12, 0.028, 0.012, 2), role="Chrome", out=0.009, in_=0.006, subdiv=0, **RIGHT),
     dict(name="後ろのドアの取っ手", c=(0.95, -0.58, 0.82), outline=C.rounded_rect(0.12, 0.028, 0.012, 2), role="Chrome", out=0.009, in_=0.006, subdiv=0, **RIGHT),
+    # 後ろ：尾灯の中の光る線、トランクの端の跳ね上げ、後ろのワイパー、ディフューザー、中央の赤い灯り
+    dict(name="尾灯の光る線", c=(0.56, YR, 0.765), outline=TAIL_LINE, role="Light", side_role="Light", out=0.012, in_=0.004, subdiv=0, **BACK_IN),
+    dict(name="トランクの端の跳ね上げ", c=(0.0, -2.17, 0.99), outline=C.rounded_rect(1.24, 0.05, 0.015, 2), role="Paint", side_role="Paint", out=0.022, in_=0.006, mirror=False, subdiv=2, u=(1, 0, 0), v=(0, 1, 0), d=(0, 0, 1)),
+    dict(name="後ろのワイパー", c=(0.05, -1.60, 0.99), outline=C.rounded_rect(0.42, 0.014, 0.006, 1), role="Trim", out=0.012, in_=0.004, mirror=False, subdiv=1, rot=-8.0, asym=True, u=(1, 0, 0), v=RW_V, d=RW_N),
+    dict(name="ディフューザー", c=(0.0, YR, 0.29), outline=C.rounded_rect(1.12, 0.13, 0.03, 2), role="Bumper", side_role="Trim", out=0.012, mirror=False, subdiv=0, **BACK),
+    dict(name="後ろの中央の赤い灯り", c=(0.0, YR, 0.255), outline=C.rounded_rect(0.10, 0.035, 0.008, 1), role="Light", side_role="Trim", out=0.022, in_=0.004, mirror=False, subdiv=0, **BACK_IN),
 ]
 for p in S["patches"]:
     if "in_" in p:
         p["in"] = p.pop("in_")
+# 閉じた形の部品
+S["scoop"] = {"y_back": 1.46, "y_front": 1.80, "w_back": 0.30, "w_front": 0.42, "h": 0.035, "lip": 0.025, "nu": 6, "nv": 5}
+S["fins"] = [dict(x=x, y=YR, z0=0.225, z1=0.335, h=0.05, t=0.012) for x in (0.08, 0.20, 0.32)]
+S["exhausts"] = [dict(x=x, y=YR + 0.10, z=0.265, r_out=0.034, r_in=0.026, len=0.14, hole=0.05, seg=10) for x in (0.45, 0.57)]
+S["antenna"] = {"y": -0.62, "w": 0.045, "h": 0.055, "profile": [(-0.075, -0.008), (0.09, -0.008), (0.085, 0.004), (0.02, 0.030), (-0.045, 0.055), (-0.075, 0.045)]}
+# 車輪：細いスポーク 10本（すき間は奥へ抜ける）、うすいタイヤ（ホイールの半径 0.25、タイヤの厚み 7cm）、奥にブレーキの円盤と色の付いた部品
+S["wheel"].update({"rim_r": 0.25, "seg": 20, "spokes": 10, "hub_r": 0.06, "spoke_t": 0.018, "spoke_w0": 0.026, "spoke_w1": 0.030, "barrel_in": 0.014, "back_x": 0.045})
+S["brake"] = {"disc_r": 0.195, "disc_t": 0.026, "disc_x": 0.03, "cal_t": 0.055, "cal_l": 0.13, "cal_h": 0.075, "caliper_deg": 35.0, "cal_dx": 0.01, "seg": 20}
+S["glass_inset"] = 0.022   # 窓のまわりの黒い枠を太く（1.6cm → 2.2cm）
 
 # ---- 絵
 S["colors"] = [("Blue", "#244C94"), ("White", "#E4E6E4")]   # 前回の C# のスポーツ寄りと同じ色

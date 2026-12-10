@@ -11,25 +11,45 @@
   "shells": 1
  },
  "after_subsurf_tris": 3792,
- "after_cut_check": {
-  "tris": 5290,
+ "recess_points": 251,
+ "cutter_check": {
+  "tris": 2264,
   "open_edges": 0,
   "nonmanifold_edges": 0,
   "flipped_edges": 0,
-  "volume_m3": 6.40592,
+  "volume_m3": 1.19441,
+  "shells": 19
+ },
+ "cutter_bad": [],
+ "after_bool_bad": [],
+ "after_cut_check": {
+  "tris": 6946,
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "flipped_edges": 0,
+  "volume_m3": 6.38902,
   "shells": 1
  },
+ "after_cut_bad": [],
  "groove_points": 87,
- "build_s": 1.79,
- "tris_total": 7706,
+ "extras": {
+  "scoop": 76,
+  "fins": 3,
+  "exhausts": 4,
+  "antenna": 1
+ },
+ "symmetry_before_asym": 0,
+ "symmetry_before_asym_at": [],
+ "build_s": 2.27,
+ "tris_total": 13226,
  "check": {
   "Body": {
-   "tris": 6154,
+   "tris": 10218,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "flipped_edges": 0,
-   "volume_m3": 6.38769,
-   "shells": 13
+   "volume_m3": 6.39914,
+   "shells": 40
   },
   "Mirror": {
    "tris": 112,
@@ -40,38 +60,70 @@
    "shells": 4
   },
   "Wheel_FR": {
-   "tris": 360,
+   "tris": 604,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "flipped_edges": 0,
-   "volume_m3": 0.06514,
-   "shells": 1
+   "volume_m3": 0.04012,
+   "shells": 12
   },
   "Wheel_FL": {
-   "tris": 360,
+   "tris": 604,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "flipped_edges": 0,
-   "volume_m3": 0.06514,
-   "shells": 1
+   "volume_m3": 0.04012,
+   "shells": 12
   },
   "Wheel_RR": {
-   "tris": 360,
+   "tris": 604,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "flipped_edges": 0,
-   "volume_m3": 0.06514,
-   "shells": 1
+   "volume_m3": 0.04012,
+   "shells": 12
   },
   "Wheel_RL": {
-   "tris": 360,
+   "tris": 604,
    "open_edges": 0,
    "nonmanifold_edges": 0,
    "flipped_edges": 0,
-   "volume_m3": 0.06514,
-   "shells": 1
+   "volume_m3": 0.04012,
+   "shells": 12
   },
-  "Body_symmetry_missing": 67,
+  "Brake_FR": {
+   "tris": 120,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.00353,
+   "shells": 2
+  },
+  "Brake_FL": {
+   "tris": 120,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.00353,
+   "shells": 2
+  },
+  "Brake_RR": {
+   "tris": 120,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.00353,
+   "shells": 2
+  },
+  "Brake_RL": {
+   "tris": 120,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.00353,
+   "shells": 2
+  },
+  "Body_symmetry_missing": 126,
   "Mirror_symmetry_missing": 0
  },
  "dims_m": [
@@ -80,33 +132,33 @@
   1.216
  ],
  "uv": {
-  "islands": 242,
-  "mirrored": 2,
+  "islands": 919,
+  "mirrored": 4,
   "density_err_max": 0.0,
-  "density_mean": 0.9999740165217589,
-  "density_p05": 0.9866313058052932,
-  "density_p95": 1.00962267900282,
+  "density_mean": 0.9999768493634795,
+  "density_p05": 0.9924880053214951,
+  "density_p95": 1.0052602659883139,
   "atlas": [
-   512,
-   856
+   1024,
+   700
   ]
  },
- "bake_s": 5.9,
- "ao_s": 1.9,
+ "bake_s": 10.4,
+ "ao_s": 3.5,
  "textures": {
   "Blue": "Sport01_B_Blue.png",
   "White": "Sport01_B_White.png"
  },
- "paint_s": 19.6,
+ "paint_s": 34.1,
  "role_tris": {
   "Body": {
-   "Under": 1823,
-   "Paint": 3083,
-   "Trim": 600,
+   "Under": 850,
+   "Paint": 4914,
+   "Trim": 2570,
    "Glass": 288,
-   "Bumper": 84,
-   "Light": 80,
-   "Chrome": 196
+   "Bumper": 864,
+   "Light": 224,
+   "Chrome": 508
   },
   "Mirror": {
    "Trim": 24,
@@ -114,17 +166,41 @@
    "Glass": 4
   },
   "Wheel_FR": {
-   "Wheel": 360
+   "Rim": 284,
+   "Wheel": 240,
+   "Under": 80
   },
   "Wheel_FL": {
-   "Wheel": 360
+   "Rim": 284,
+   "Wheel": 240,
+   "Under": 80
   },
   "Wheel_RR": {
-   "Wheel": 360
+   "Rim": 284,
+   "Wheel": 240,
+   "Under": 80
   },
   "Wheel_RL": {
-   "Wheel": 360
+   "Rim": 284,
+   "Wheel": 240,
+   "Under": 80
+  },
+  "Brake_FR": {
+   "Brake": 76,
+   "Light": 44
+  },
+  "Brake_FL": {
+   "Brake": 76,
+   "Light": 44
+  },
+  "Brake_RR": {
+   "Brake": 76,
+   "Light": 44
+  },
+  "Brake_RL": {
+   "Brake": 76,
+   "Light": 44
   }
  },
- "total_s": 21.6
+ "total_s": 36.8
 }
