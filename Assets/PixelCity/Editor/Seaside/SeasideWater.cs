@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using PixelCity.Behavior;
 using Object = UnityEngine.Object;
+using Cls = PixelCity.EditorTools.SeaTownBuilder.Cls;
 
 namespace PixelCity.EditorTools
 {
@@ -65,6 +66,20 @@ namespace PixelCity.EditorTools
             // 沖の濃い青：地図の南西の外まで（陸の地面の下に入る所は、地面が覆う）
             var seaMat = CornerBuilder.Lit("M_Sea_SeaWater", "SeaTown/sea_sea_deep.png", Color.white, 0.6f);
             var mb = new SeasideGround.MB();
+            if (SeasideCompact.On)
+            {
+                // ★段1b 塊D：海は地図の台の縁で切る（地図の四角の中だけ。5 マスの板）。地図の端の海の所には、水の断面（ジオラマの海の切り口）を立てる
+                float W = (float)SeasideLayout.W, H = (float)SeasideLayout.H;
+                for (float x = 0; x < W - 1e-3f; x += 5) for (float z = 0; z < H - 1e-3f; z += 5)
+                    {
+                        float x1 = Mathf.Min(W, x + 5), z1 = Mathf.Min(H, z + 5); bool any = false;
+                        foreach (var (cx, cz) in new[] { (x, z), (x1, z), (x, z1), (x1, z1) }) if (E.CoastDistance(cx, cz) < 2) any = true;
+                        if (any) mb.Quad(seaMat, new Vector3(x, y0, z), new Vector3(x, y0, z1), new Vector3(x1, y0, z1), new Vector3(x1, y0, z), Vector3.up);
+                    }
+                mb.Save(go.transform, "沖の海（地図の中だけ）", $"{folder}/SeaWater_Mesh.asset", false);
+                BuildSeaCut(go.transform, folder, y0);
+            }
+            else
             for (float x = -320; x < 140; x += 20) for (float z = -280; z < 120; z += 20)
                 {
                     // 海岸の曲線の陸の側に、まるごと入る板は作らない
@@ -72,13 +87,13 @@ namespace PixelCity.EditorTools
                     if (!any) continue;
                     mb.Quad(seaMat, new Vector3(x, y0, z), new Vector3(x, y0, z + 20), new Vector3(x + 20, y0, z + 20), new Vector3(x + 20, y0, z), Vector3.up);
                 }
-            mb.Save(go.transform, "沖の海", $"{folder}/SeaWater_Mesh.asset", false);
+            if (!SeasideCompact.On) mb.Save(go.transform, "沖の海", $"{folder}/SeaWater_Mesh.asset", false);
             // 岸の近くの明るい海（沖へうすく。3段）
             int k = 0;
             foreach (var (a, b, alpha) in new[] { (-1.5f, 5f, 0.78f), (5f, 7.5f, 0.5f), (7.5f, 10f, 0.25f) })
             {
                 k++; var m = Transparent($"M_Seaside_SeaShore{k}", "sea_sea_shore", alpha, 0.75f, -10);
-                Put(go.transform, $"岸の近くの海 {k}（{alpha:P0}）", Band($"{folder}/SeaShore_{k}_Mesh.asset", -a, -b, y0 + 0.002f, 1f, false), m);
+                Put(go.transform, $"岸の近くの海 {k}（{alpha:P0}）", Band($"{folder}/SeaShore_{k}_Mesh.asset", -a, -b, y0 + 0.002f, 1f, false, 0f), m);
             }
             // 寄せて返す波の白い帯（3本）
             var waves = go.AddComponent<SeaWaves>(); var wm = Transparent("M_Seaside_Wave", "sea_wave", 0.9f, 0.75f, -5);
@@ -86,7 +101,7 @@ namespace PixelCity.EditorTools
             foreach (var (dc, ph, reach) in new[] { (-1.2f, 0f, 1.6f), (-2.6f, 0.33f, 2.2f), (-4.0f, 0.66f, 2.8f) })
             {
                 var holder = new GameObject($"波の帯（沖 {-dc}）"); holder.transform.SetParent(go.transform, false);
-                var r = Put(holder.transform, "帯", Band($"{folder}/SeaWave_{bands.Count + 1}_Mesh.asset", dc, dc - 0.45f, y0 + 0.004f, 1f), wm);
+                var r = Put(holder.transform, "帯", Band($"{folder}/SeaWave_{bands.Count + 1}_Mesh.asset", dc, dc - 0.45f, y0 + 0.004f, 1f, true, reach + 0.4f), wm); // 段1b：波は岸へ reach まで動くので、地図の端から reach＋0.4 内側で切る
                 bands.Add(new SeaWaves.Band { renderer = r, phase = ph, reach = reach });
             }
             waves.bands = bands.ToArray(); waves.offshore = Offshore(); waves.period = 6f; waves.Apply(); EditorUtility.SetDirty(waves);
@@ -95,7 +110,37 @@ namespace PixelCity.EditorTools
 
         static bool InMapish(Vector2 p) => p.x > -6 && p.x < SeasideLayout.W + 6 && p.y > -6 && p.y < SeasideLayout.H + 6;
         /// <summary>海岸の曲線に沿った帯（dc0〜dc1）。川の溝の帯の中は作らない（河口の混ざる水が覆う）。UV：u＝岸に沿った距離、v＝沖への距離。</summary>
-        static Mesh Band(string asset, float dc0, float dc1, float y, float step, bool skipRiver = true)
+        /// <summary>★段1b：地図の四角（inset だけ内側）に点を入れる。つめた形だけ（段1の形は、そのまま）。</summary>
+        static Vector2 ClipMap(Vector2 p, float inset) => !SeasideCompact.On ? p : new Vector2(Mathf.Clamp(p.x, inset, (float)SeasideLayout.W - inset), Mathf.Clamp(p.y, inset, (float)SeasideLayout.H - inset));
+        static bool InMap(Vector2 p, float inset) => !SeasideCompact.On || (p.x > inset && p.x < SeasideLayout.W - inset && p.y > inset && p.y < SeasideLayout.H - inset);
+
+        /// <summary>★段1b 塊D：地図の端の海の所の、水の断面（海の底の土 → 水面）。土の側面（BuildSkirt）が作らない所だけ。</summary>
+        static void BuildSeaCut(Transform parent, string folder, float y0)
+        {
+            var water = CornerBuilder.Lit("M_Seaside_SeaCut_1b", "SeaTown/sea_sea_deep.png", new Color(0.62f, 0.74f, 0.86f), 0.5f);
+            var soil = SeaTownBuilder.Mat(Cls.ForestSoil); var mb = new SeasideGround.MB(); float bottom = SeasidePlan.UY(-6); float len = 0;
+            void Edge(Vector2 a, Vector2 b, Vector3 outN)
+            {
+                int n = Mathf.CeilToInt((b - a).magnitude / 0.5f);
+                for (int k = 0; k < n; k++)
+                {
+                    var p0 = Vector2.Lerp(a, b, k / (float)n); var p1 = Vector2.Lerp(a, b, (k + 1f) / n);
+                    float t0 = SeasideGround.TerrainY(p0.x, p0.y), t1 = SeasideGround.TerrainY(p1.x, p1.y); if (t0 >= SeasidePlan.UY(0.05) && t1 >= SeasidePlan.UY(0.05)) continue; // 陸は土の側面
+                    float u0 = Vector2.Dot(p0, new Vector2(-outN.z, outN.x)), u1 = Vector2.Dot(p1, new Vector2(-outN.z, outN.x));
+                    float s0 = Mathf.Min(t0, y0), s1 = Mathf.Min(t1, y0);
+                    mb.Quad(soil, new Vector3(p0.x, bottom, p0.y), new Vector3(p1.x, bottom, p1.y), new Vector3(p1.x, s1, p1.y), new Vector3(p0.x, s0, p0.y), outN, new[] { new Vector2(u0, bottom), new Vector2(u1, bottom), new Vector2(u1, s1), new Vector2(u0, s0) });
+                    if (s0 < y0 - 1e-4f || s1 < y0 - 1e-4f)
+                        mb.Quad(water, new Vector3(p0.x, s0, p0.y), new Vector3(p1.x, s1, p1.y), new Vector3(p1.x, y0, p1.y), new Vector3(p0.x, y0, p0.y), outN, new[] { new Vector2(u0, s0), new Vector2(u1, s1), new Vector2(u1, y0), new Vector2(u0, y0) });
+                    len += 0.5f;
+                }
+            }
+            float W = (float)SeasideLayout.W, H = (float)SeasideLayout.H;
+            Edge(new Vector2(0, 0), new Vector2(W, 0), Vector3.back); Edge(new Vector2(W, 0), new Vector2(W, H), Vector3.right);
+            Edge(new Vector2(W, H), new Vector2(0, H), Vector3.forward); Edge(new Vector2(0, H), new Vector2(0, 0), Vector3.left);
+            if (len > 0) mb.Save(parent, "地図の端の海の断面（段1b）", $"{folder}/SeaCut_Mesh.asset", false);
+        }
+
+        static Mesh Band(string asset, float dc0, float dc1, float y, float step, bool skipRiver = true, float inset = 0f)
         {
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); double total = E.CoastLength;
             for (double u = 0; u < total; u += step)
@@ -103,6 +148,8 @@ namespace PixelCity.EditorTools
                 Vector2 P(double uu, double dc) { var (p, inl) = E.CoastAt(uu); return SeasidePlan.V(p + inl * dc); }
                 var a0 = P(u, dc0); var a1 = P(u + step, dc0); var b1 = P(u + step, dc1); var b0 = P(u, dc1);
                 if (!InMapish(a0) && !InMapish(b1)) continue;
+                if (!InMap((a0 + a1 + b1 + b0) * 0.25f, inset)) continue; // 段1b：地図の四角の外は作らない
+                a0 = ClipMap(a0, inset); a1 = ClipMap(a1, inset); b1 = ClipMap(b1, inset); b0 = ClipMap(b0, inset);
                 var c = (a0 + b1) * 0.5f; var (s, d, _, _, _) = E.Nearest(c.x, c.y); if (skipRiver && Math.Abs(d) < E.HalfAt(s) + 1.5 && s < E.MouthS + 14) continue; // 波の帯だけ、川の所は作らない（岸の近くの明るい海は、河口の上も続ける）
                 int i = v.Count;
                 v.Add(new Vector3(a0.x, y, a0.y)); v.Add(new Vector3(a1.x, y, a1.y)); v.Add(new Vector3(b1.x, y, b1.y)); v.Add(new Vector3(b0.x, y, b0.y));
@@ -197,6 +244,12 @@ namespace PixelCity.EditorTools
                     {
                         double s1 = Math.Min(sTo, s + ds); double h0 = W(s), h1 = W(s1);
                         var p0 = Pt(s, u0 * h0, 0); var p1 = Pt(s1, u0 * h1, 0); var p2 = Pt(s1, u1 * h1, 0); var p3 = Pt(s, u1 * h0, 0); p0.y += 0.006f; p1.y += 0.006f; p2.y += 0.006f; p3.y += 0.006f;
+                        if (SeasideCompact.On) // 段1b：河口の混ざる水も、地図の四角で切る
+                        {
+                            var cc = new Vector2((p0.x + p1.x + p2.x + p3.x) * 0.25f, (p0.z + p1.z + p2.z + p3.z) * 0.25f); if (!InMap(cc, 0)) continue;
+                            Vector3 C3(Vector3 p) { var q = ClipMap(new Vector2(p.x, p.z), 0); return new Vector3(q.x, p.y, q.y); }
+                            p0 = C3(p0); p1 = C3(p1); p2 = C3(p2); p3 = C3(p3);
+                        }
                         st.Quad(p0, p1, p2, p3, new Vector2((float)(u0 * h0), (float)s), new Vector2((float)(u0 * h1), (float)s1), new Vector2((float)(u1 * h1), (float)s1), new Vector2((float)(u1 * h0), (float)s));
                     }
                 }

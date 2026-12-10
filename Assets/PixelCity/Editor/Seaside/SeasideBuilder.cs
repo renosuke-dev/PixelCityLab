@@ -67,6 +67,7 @@ namespace PixelCity.EditorTools
             Step("畑", () => SeasideGround.BuildFields(ground.transform, Folder));
             Step("海", () => SeasideWater.BuildSea(water.transform, Folder));
             Step("川の水面", () => SeasideWater.BuildRiver(water.transform, Folder));
+            if (SeasideCompact.On) Step("地図の四角で切る", () => SeasideGround.ClampToMap(ground.transform, water.transform)); // ★段1b 塊D：河口の先・砂浜の帯が、地図の台の外へ出ない
             Step("森", () => SeasideNature.BuildForest(nature.transform, Folder));
             Step("山並み", () => SeasideNature.BuildRidges(nature.transform, Folder));
             // ---- 塊C：道の網、人の道、駐車場、広場の敷石、橋、設備 ----
@@ -80,6 +81,7 @@ namespace PixelCity.EditorTools
             Step("草", () => SeasideGrass.Build(scene, Folder)); // 段1b 塊C：Phase 1 のやり方の草（つめた形だけ）
             Step("設備の光", () => PropGlowsC3.Build(scene, true));
             log.Add(SetupCamera(scene));
+            if (SeasideCompact.On) log.Add(SeasidePersonEye.Setup(scene)); // 段1b 塊D：人物の目線
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             Step("板の計算", () => BoardGpuStandard.Apply(ScenePath, true)); // 木と草の板を、標準と同じ GPU の計算に（シーンを保存する）
             Seconds["全体"] = total.Elapsed.TotalSeconds;
@@ -93,12 +95,14 @@ namespace PixelCity.EditorTools
             var rig = Object.FindFirstObjectByType<CameraRig>(); if (rig == null) return "CameraRig がない";
             var plaza = SeasidePlan.V(SeasidePlan.L.SiteOf("S07").pos);
             var f = new Vector2(plaza.x + (float)SeasidePlan.L.SiteOf("S07").sx * 0.5f + 2.0f, plaza.y); rig.homeFocus = new Vector3(f.x, SeasidePlan.Hr(f.x, f.y) + 0.6f, f.y); rig.homeYaw = 90f; // 噴水広場の東の横断歩道から、人の橋と東岸の向き
-            rig.overview.distance = 470f; rig.overview.fieldOfView = 24f; rig.overview.pitch = 45f; // ★かすみ F1 の「見ている地面の点」は 500 までなので、距離は 490 より近く
+            rig.overview.distance = SeasideCompact.On ? 400f : 470f; rig.overview.fieldOfView = 24f; rig.overview.pitch = 45f; // ★かすみ F1 の「見ている地面の点」は 500 までなので、距離は 490 より近く。★段1b：つめた地図に合わせて 400
+            var fog = Object.FindFirstObjectByType<PixelCity.Air.AirFog>();
+            if (fog != null && SeasideCompact.On) { fog.overviewFrom = 60f; fog.overviewPerUnit = new Vector2(0.35f, 0.7f); EditorUtility.SetDirty(fog); } // ★段1b 塊D：俯瞰のときだけ、かすみの始まりを遠く（見ている地面の点が 60 マスより遠い分の 0.35倍・終わりは 0.7倍を足す）
             var center = new Vector3((float)SeasideLayout.W * 0.5f, 0f, (float)SeasideLayout.H * 0.5f - 6f);
             rig.overviewFocusOffset = center - rig.homeFocus;
             rig.ApplyStreet(); EditorUtility.SetDirty(rig);
             var cam = rig.TargetCamera != null ? rig.TargetCamera : Camera.main; if (cam != null) { cam.farClipPlane = 1500f; EditorUtility.SetDirty(cam); }
-            return $"カメラ：L2 噴水広場の東（{f.x:F1}, {f.y:F1}）から東へ、L1 地図の全体（距離 470、画角 24°）、描く距離 1500";
+            return $"カメラ：L2 噴水広場の東（{f.x:F1}, {f.y:F1}）から東へ、L1 地図の全体（距離 {rig.overview.distance:F0}、画角 24°）、描く距離 1500" + (fog != null && SeasideCompact.On ? $"、俯瞰のかすみ（{fog.overviewFrom:F0}マスより遠い分の {fog.overviewPerUnit.x}・{fog.overviewPerUnit.y}倍を足す）" : "");
         }
     }
 }

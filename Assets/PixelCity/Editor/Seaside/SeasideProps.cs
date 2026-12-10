@@ -153,7 +153,9 @@ namespace PixelCity.EditorTools
                 var hg = new GameObject($"光の輪（{lg.name}）"); hg.transform.SetParent(root.transform, false); hg.transform.position = c;
                 hg.AddComponent<MeshFilter>().sharedMesh = quad; var hr = hg.AddComponent<MeshRenderer>(); hr.sharedMaterial = haloMat; hr.shadowCastingMode = ShadowCastingMode.Off; hr.receiveShadows = false; halos.Add(hr);
             }
-            comp.lampMaterial = lampMat; comp.lights = lights.ToArray(); comp.halos = halos.ToArray(); comp.shopLight = null; EditorUtility.SetDirty(comp);
+            comp.lampMaterial = lampMat; comp.lights = lights.ToArray(); comp.halos = halos.ToArray(); comp.shopLight = null;
+            comp.nearRange = SeasideCompact.On ? 48f : 0f; comp.nearFade = 6f; // ★段1b 塊D：本物の光源はカメラから 48 マス（192m）までの街灯だけ（42〜48 マスで弱める）。遠い街灯は光の輪だけ（36 マスではキー F4 の遠くの交差点の光が消えた）
+            EditorUtility.SetDirty(comp);
             return $"街灯の光源と光の輪 {lights.Count}";
         }
 

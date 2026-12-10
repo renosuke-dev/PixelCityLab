@@ -301,6 +301,28 @@ namespace PixelCity.EditorTools
             return "地図の外の台";
         }
 
+        /// <summary>★段1b 塊D：地面と水の物の頂点を、地図の四角（0〜W、0〜H）の中へ寄せる（外の三角形はつぶれて見えなくなる）。台・土の側面・海の断面は除く。</summary>
+        public static string ClampToMap(params Transform[] roots)
+        {
+            float W = (float)SeasideLayout.W, H = (float)SeasideLayout.H; int meshes = 0, moved = 0;
+            foreach (var root in roots)
+                foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh == null || mf.name.StartsWith("地図の外の台") || mf.name.StartsWith("地図の端")) continue;
+                    if (mf.GetComponentInParent<SeaWaves>() != null && mf.name == "帯") continue; // 波の帯は動くので、作るときに内側で切ってある
+                    var m = mf.sharedMesh; var v = m.vertices; int n = 0; var t = mf.transform;
+                    for (int i = 0; i < v.Length; i++)
+                    {
+                        var w = t.TransformPoint(v[i]); float x = Mathf.Clamp(w.x, 0, W), z = Mathf.Clamp(w.z, 0, H);
+                        if (x != w.x || z != w.z) { v[i] = t.InverseTransformPoint(new Vector3(x, w.y, z)); n++; }
+                    }
+                    if (n == 0) continue;
+                    m.SetVertices(v); m.RecalculateBounds(); EditorUtility.SetDirty(m); meshes++; moved += n;
+                }
+            AssetDatabase.SaveAssets();
+            return $"地図の四角の外の頂点を寄せた：形 {meshes}、頂点 {moved}";
+        }
+
         // ================= 地図の端の土の側面（ジオラマの台の縁） =================
         public static string BuildSkirt(Transform parent, string folder)
         {

@@ -11,6 +11,7 @@ namespace PixelCity.LookTest
     /// - 雨・くもり：haze（0〜1）で、光の輪を少し大きく（最大 1.35倍）、少し淡くする。街の暮らしのシーンでは、天気から毎フレーム求める（TownLifeDriver があれば）。
     /// - 候補の切り替え（再生中）：L＝光源、O＝光の輪、G＝店の窓の前の明かり（候補）。
     /// 光の輪の板は、描く直前に、描くカメラの向きへ回す（編集中の撮影でも同じ）。
+    /// 2026-12-11（海辺の町 段1b 塊D）：nearRange が 0 より大きいシーンでは、描くカメラから遠い街灯の光源を消す（光の輪は残す）。0 のシーンは前と同じ。
     /// </summary>
     [ExecuteAlways]
     public class LampLights : MonoBehaviour
@@ -24,6 +25,9 @@ namespace PixelCity.LookTest
         public Color haloColor = new Color(1f, 0.74f, 0.42f, 1f);
         public bool lightsOn = true, halosOn = true;
         [Range(0f, 1f)] public float haze;
+        [Tooltip("本物の光源にするのは、カメラからこの距離（マス）までの街灯だけ（遠い街灯は光の輪だけ）。0 なら全部（前と同じ）。2026-12-11 海辺の町 段1b")] [Min(0f)] public float nearRange = 0f;
+        [Tooltip("nearRange の手前のこの幅（マス）で、光源を少しずつ弱める")] [Min(0f)] public float nearFade = 6f;
+        public int LitCount { get; private set; }
         [Tooltip("街の暮らしの天気から haze を決める")] public bool hazeFromWeather = true;
         public float Level { get; private set; }
 
@@ -55,16 +59,23 @@ namespace PixelCity.LookTest
             return w == PixelCity.Behavior.WeatherKind.Rain ? 1f : w == PixelCity.Behavior.WeatherKind.Cloudy ? 0.5f : 0f;
         }
 
-        public void Apply()
+        public void Apply() => Apply(null);
+
+        /// <summary>cam があり nearRange が 0 より大きいときは、カメラから遠い街灯の光源を消す（光の輪はそのまま）。</summary>
+        public void Apply(Camera cam)
         {
             Level = ComputeLevel();
-            float hz = WeatherHaze();
+            float hz = WeatherHaze(); int lit = 0; var cp = cam != null ? cam.transform.position : Vector3.zero;
             foreach (var l in lights)
             {
                 if (l == null) continue;
-                l.enabled = lightsOn && Level > 0.001f;
-                l.intensity = lightIntensity * Level;
+                float f = 1f;
+                if (cam != null && nearRange > 0f) { float d = Vector3.Distance(l.transform.position, cp); f = 1f - Mathf.Clamp01((d - (nearRange - nearFade)) / Mathf.Max(1e-3f, nearFade)); }
+                l.enabled = lightsOn && Level > 0.001f && f > 0.001f;
+                l.intensity = lightIntensity * Level * f;
+                if (l.enabled) lit++;
             }
+            LitCount = lit;
             _mpb ??= new MaterialPropertyBlock();
             float scale = haloSize * (1f + 0.35f * hz);
             var col = haloColor * Level * (1f - 0.25f * hz); col.a = 1f;
@@ -81,7 +92,7 @@ namespace PixelCity.LookTest
 
         void OnCam(ScriptableRenderContext ctx, Camera cam)
         {
-            Apply();
+            Apply(cam);
             var rot = cam.transform.rotation;
             foreach (var h in halos) if (h != null) h.transform.rotation = rot;
         }

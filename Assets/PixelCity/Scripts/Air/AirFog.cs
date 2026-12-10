@@ -20,6 +20,8 @@ namespace PixelCity.Air
         [Tooltip("F2：同上")] public Vector2 f2 = new Vector2(4f, 80f);
         [Tooltip("地平の空の色（画面効果の前の色）：朝 7:30、昼 12:00、夕方 16:30、夜 21:00")] public Color morning = new Color(0.6f, 0.7f, 0.8f), day = new Color(0.6f, 0.7f, 0.85f), evening = new Color(0.8f, 0.7f, 0.6f), night = new Color(0.05f, 0.06f, 0.1f);
 
+        [Tooltip("俯瞰のときだけ、かすみを遠くする（2026-12-11 海辺の町 段1b）：見ている地面の点がこの距離（マス）より遠いとき、超えた分に overviewPerUnit を掛けて、始まりと終わりに足す。0 なら使わない（街角の距離の見え方は変わらない）")] public float overviewFrom = 0f;
+        [Tooltip("上の、始まり（x）と終わり（y）に足す割合")] public Vector2 overviewPerUnit = Vector2.zero;
         public static float GroundDistance(Vector3 pos, Vector3 fwd) => fwd.y > -0.05f ? 8f : Mathf.Clamp(pos.y / -fwd.y, 2f, 500f);
 
         public Color HorizonColor(float hour)
@@ -45,8 +47,10 @@ namespace PixelCity.Air
             var d = level == Level.F1 ? f1 : f2; float g = GroundDistance(pos, fwd);
             if (!RenderSettings.fog) RenderSettings.fog = true;
             if (RenderSettings.fogMode != FogMode.Linear) RenderSettings.fogMode = FogMode.Linear;
-            if (Mathf.Abs(RenderSettings.fogStartDistance - (g + d.x)) > 1e-3f) RenderSettings.fogStartDistance = g + d.x;
-            if (Mathf.Abs(RenderSettings.fogEndDistance - (g + d.y)) > 1e-3f) RenderSettings.fogEndDistance = g + d.y;
+            float extra = overviewFrom > 0f && g > overviewFrom ? g - overviewFrom : 0f; // 俯瞰のときだけ（overviewFrom が 0 のシーンは、前と同じ）
+            float st = g + d.x + extra * overviewPerUnit.x, en = g + d.y + extra * overviewPerUnit.y;
+            if (Mathf.Abs(RenderSettings.fogStartDistance - st) > 1e-3f) RenderSettings.fogStartDistance = st;
+            if (Mathf.Abs(RenderSettings.fogEndDistance - en) > 1e-3f) RenderSettings.fogEndDistance = en;
             var c = HorizonColor(TownClock.Hour());
             if (((Vector4)(RenderSettings.fogColor - c)).sqrMagnitude > 1e-8f) RenderSettings.fogColor = c;
         }

@@ -18,7 +18,7 @@ namespace PixelCity.EditorTools
     /// - かたまりで生やす：1束に数株（Phase 1 と同じく、束の半径の中に散らし、株ごとに大きさ 0.8〜1.2倍・左右反転・絵の番号を変える）。
     /// - 場所ごとの生やし方（指示の表）：芝はまばら（建物と塀のきわ、木の根元、柵の足元に寄せる）。草地・空き地・川岸・森の縁は多め（背の高い草、花のかたまり、低木）。
     ///   森の中は木の根元に下草とシダ。畑のあぜ（畑の縁）は帯で。砂浜の陸側は砂地の草をまばらに。
-    /// - 生えない所：車道・歩道（道の帯）、敷石（広場・駐車場・建物の置き場・人の道）、水面と川の岸の斜面、濡れた砂、建物の中、敷地（学校・競技場と走路・駐車場・畑）、橋の床の下。
+    /// - 生えない所：車道・歩道（道の帯）、敷石（広場・駐車場・建物の置き場・人の道）、水面と川の岸の斜面、濡れた砂、建物の中、敷地（学校・競技場と走路・駐車場・畑）、橋の床の下、人物の目線の位置のまわり 1マス。
     /// - ★上限：草の板の総数 Cap 枚。超えるときは、草地と森の束から減らす。★4マスの区画ごとに 1つの板の物にし、1マスが画面で HidePpu 画素より小さく映る区画は描かない（遠い草と L1）。
     /// 草と木の葉の色は変えない（今の素材のまま）。
     /// </summary>
@@ -56,6 +56,7 @@ namespace PixelCity.EditorTools
 
         // ================= 生えない所 =================
         static List<(Vector2 a, Vector2 b, float hw)> pathSegs;
+        static List<Vector2> eyePts = new List<Vector2>();
         static List<Rect> siteRects; static List<(Vector2 c, float r)> siteDiscs; static List<Rect> fieldRects; static List<Bounds> propBoxes;
         static float PathDist(Vector2 q, out float hw)
         {
@@ -80,6 +81,7 @@ namespace PixelCity.EditorTools
             if (dc < 3.3 + margin) return "濡れた砂・海";
             if (dc > 5.2 - margin && dc < SeasideGround.BeachOut + 0.35 + margin) return "堤防・遊歩道";
             foreach (var b in SeasidePlan.Buildings) if (b.box.Contains(q, 0.06f + margin)) return "建物の中";
+            foreach (var e in eyePts) if ((q - e).magnitude < 1.0f + margin) return "人物の目線のまわり"; // ★塊D：目の高さのカメラのすぐ手前を、草の板がふさがない
             foreach (var r in siteRects) if (q.x > r.xMin - margin && q.x < r.xMax + margin && q.y > r.yMin - margin && q.y < r.yMax + margin) return "敷地（学校・競技場と走路・駐車場・小屋）";
             foreach (var (c, r) in siteDiscs) if ((q - c).magnitude < r + margin) return "敷地（灯台・焚き火・見晴らし台）";
             foreach (var r in fieldRects) if (q.x > r.xMin - margin && q.x < r.xMax + margin && q.y > r.yMin - margin && q.y < r.yMax + margin) return "畑の中";
@@ -89,7 +91,7 @@ namespace PixelCity.EditorTools
 
         static void Prepare(UnityEngine.SceneManagement.Scene scene)
         {
-            SeasideBridges.Prepare();
+            SeasideBridges.Prepare(); eyePts = SeasidePersonEye.Points().Select(e => new Vector2(e.eye.x, e.eye.z)).ToList();
             pathSegs = new List<(Vector2, Vector2, float)>();
             foreach (var p in SeasidePlan.L.Paths)
             {
