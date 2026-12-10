@@ -102,3 +102,17 @@ MonoBehaviour:
     dotsPerUnit: 256
   - texture: {fileID: 2800000, guid: 63c0c3825af15e043b2a96724d250c8b, type: 3}
     dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: b8dbb2eef262ae5449fa3264d9d2217a, type: 3}
+    dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: 945c40e036f561c4fb98fa69d10089e1, type: 3}
+    dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: b263aa5fdb155b649b07498c29a18032, type: 3}
+    dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: 5be907ce6d9e67443a82fa382a200981, type: 3}
+    dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: 298e40e57a94b44439ecf95a34854ad5, type: 3}
+    dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: 7230cd682ca1a0249b6406f8f46b4f29, type: 3}
+    dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: 67fa3c0fd815edb4f85760052ed30e03, type: 3}
+    dotsPerUnit: 256

@@ -56,8 +56,7 @@ namespace PixelCity.EditorTools
                     c.Seam(r, 82, 21, 82, 56); c.Seam(r, 169, 21, 169, 56); c.Seam(r, 207, 37, 207, 56); c.Seam(r, 83, 21, 206, 21, 0, -1);
                     c.Blit(r, handle, 150, 51); c.Blit(r, handle, 196, 51);
                     for (int s = 84; s < 206; s++) { c.Set(r, s, 37, Composer.Mul(c.Get(r, s, 37), 1.15f)); c.Set(r, s, 36, new Color32(0x26, 0x28, 0x2C, 255)); c.Set(r, s, 35, new Color32(0x1E, 0x20, 0x24, 255)); } // ドアの横の黒いモール
-                    // 給油口のふた（角の丸い四角の継ぎ目。左右とも同じ位置）
-                    c.Seam(r, 229, 47, 235, 47, 0, -1); c.Seam(r, 229, 55, 235, 55, 0, -1); c.Seam(r, 228, 48, 228, 54); c.Seam(r, 236, 48, 236, 54);
+                    // 給油口のふた：2026-12-10 塊A2 で、左の側面だけに、部品の絵で描く（detail）
                 }
                 var top = c.R("TOP"); float hm = v.W * 0.5f;
                 c.Seam(top, 76, hm - 44, 76, hm + 44); c.Seam(top, 8, hm - 46, 75, hm - 46, 0, 1); c.Seam(top, 8, hm + 46, 75, hm + 46, 0, -1);   // ボンネット
@@ -70,9 +69,74 @@ namespace PixelCity.EditorTools
                 var tail = Part("sa_tail", 22, 12, C(176, 40, 40)); c.Blit(bk, tail, 8, 46); c.Blit(bk, tail, 78, 46, true);
                 c.Blit(bk, Part("ca_plate", 22, 11, C(232, 232, 224)), 43, 38);
                 c.Seam(bk, 31, 50, 77, 50, 0, -1); // トランクのふたの下の端
-                var ws = c.R("WS"); c.Seam(ws, 12, 2, 50, 3, 0, 0); c.Seam(ws, 56, 2, 94, 3, 0, 0); // ワイパー
+                // ワイパー：2026-12-10 塊A2 で、部品の絵で描く（detail）
+            };
+            // ---- 2026-12-10 塊A2：描き込み（形はそのまま） ----
+            v.wheelSprite = "wh_sedan"; v.treadSprite = "wh_tread";
+            v.parts.Add(Box(Role.Trim, "SOLID", -3, 88, 190, 3, 93, 203, "trim"));      // 屋根のアンテナ（小さなひれ）
+            v.parts.Add(Box(Role.Trim, "SOLID", -30, 11, 274, -22, 16, 282, "chrome")); // 排気管（右の後ろ。後ろから見て左）
+            In(v, "FRONT", "in_dash", 100, 12, 0, 57, 94, 100, 12); In(v, "FRONT", "in_wheel_f", 24, 12, 26, 65, 112, 26, 12); In(v, "FRONT", "in_mirror", 16, 6, 0, 81, 133, 16, 6);
+            InPair(v, "FRONT", "in_seat_f", 30, 24, 26, 70, 158, 30, 24); InPair(v, "FRONT", "in_seat_f", 30, 24, 30, 67, 214, 28, 20, 0.75f);
+            In(v, "BACK", "in_rseat_b", 96, 18, 0, 66, 220, 96, 18); InPair(v, "BACK", "in_seat_f", 30, 24, 26, 70, 162, 30, 24, 0.8f); In(v, "BACK", "in_mirror", 16, 6, 0, 81, 133, 16, 6);
+            InPair(v, "SIDE", "in_seat_s", 22, 28, 26, 66, 152, 22, 28); InPair(v, "SIDE", "in_rseat_s", 24, 18, 30, 66, 212, 24, 18);
+            In(v, "SIDE", "in_wheel_f", 24, 12, 20, 66, 114, 6, 20); InSolidPair(v, 44, 56, 94, 26, 10);
+            v.detail = c =>
+            {
+                CommonDetail(c, v, chromeBelt: false);
+                var fuel = Part("dt_fuel", 9, 9, C(220, 220, 216)); var l = c.R("SIDE_L");
+                VehicleFormDetail.BlitScaled(c, l, fuel, 228, 47, 9, 9, false, VehicleFormDetail.PaintTint(v.paint, fuel)); // 給油口（左）
+                Flaps(c, v, 6, 9, rearOnly: true);
+                var top = c.R("TOP"); float hm = v.W * 0.5f;
+                VehicleFormDetail.BlitAcross(c, top, Part("dt_cowl", 100, 6, C(30, 32, 36)), 74, hm - 50, 6, 100); // 前の窓の付け根の格子
+                c.Set(top, 70, Mathf.FloorToInt(hm - 14), C(30, 32, 36)); c.Set(top, 70, Mathf.FloorToInt(hm + 14), C(30, 32, 36)); // 洗浄液の口
+                var f = c.R("FRONT");
+                var fb = Part("dt_fbumper", 96, 20, C(220, 220, 216)); VehicleFormDetail.BlitScaled(c, f, fb, 7, 14, 96, 20, false, VehicleFormDetail.PaintTint(v.paint, fb));
+                var fog = Part("dt_fog", 10, 6, C(200, 206, 210)); c.Blit(f, fog, 12, 20); c.Blit(f, fog, 88, 20, true);
+                c.Blit(f, Part("ca_plate", 22, 11, C(232, 232, 224)), 43, 23);
+                VehicleFormDetail.Frame(c, f, 9, 34, 36, 45, 0.6f); VehicleFormDetail.Frame(c, f, 71, 34, 98, 45, 0.6f); VehicleFormDetail.HLineColor(c, f, 38, 70, 34, C(0xB0, 0xB6, 0xBC)); // ライトの縁、グリルの下のめっき
+                var bk = c.R("BACK");
+                var rb = Part("dt_rbumper", 96, 20, C(220, 220, 216)); VehicleFormDetail.BlitScaled(c, bk, rb, 7, 15, 96, 20, false, VehicleFormDetail.PaintTint(v.paint, rb));
+                c.Blit(bk, Part("ca_plate", 22, 11, C(232, 232, 224)), 43, 38);
+                VehicleFormDetail.HLineColor(c, bk, 31, 78, 53, C(0xB0, 0xB6, 0xBC)); VehicleFormDetail.HLine(c, bk, 31, 78, 52, 0.7f); // トランクのめっきの帯
+                var ws = c.R("WS"); var wp = Part("dt_wiper", 44, 5, C(30, 32, 36)); c.Blit(ws, wp, 10, 1); c.Blit(ws, wp, 56, 1);
+                var rw = c.R("RW"); VehicleFormDetail.HLineColor(c, rw, 46, 64, rw.h - 6, C(0x9A, 0x22, 0x22)); // 後ろの窓の上の、ブレーキの灯り
             };
             return v;
+        }
+
+        // ---- 2026-12-10 塊A2：車内の板、共通の描き込み ----
+        static void In(Def v, string view, string sprite, int sw, int sh, float x, float y, float s, float w, float h, float dark = 1f) => v.interior.Add(new VehicleFormDetail.InItem(view, sprite, sw, sh, x, y, s, w, h, dark));
+        static void InPair(Def v, string view, string sprite, int sw, int sh, float x, float y, float s, float w, float h, float dark = 1f) { In(v, view, sprite, sw, sh, x, y, s, w, h, dark); In(v, view, sprite, sw, sh, -x, y, s, w, h, dark); }
+        /// <summary>横から見たダッシュボード（暗い色の板。左右の窓の近く）。</summary>
+        static void InSolidPair(Def v, float x, float y, float s, float w, float h) { foreach (var sx in new[] { -1f, 1f }) v.interior.Add(new VehicleFormDetail.InItem("SIDE", null, 1, 1, sx * x, y, s, w, h) { solid = C(64, 66, 70) }); }
+
+        /// <summary>どの車にも：窓の下のモール。</summary>
+        static void CommonDetail(Composer c, Def v, bool chromeBelt)
+        {
+            foreach (var b in v.bodies) if (b.region != "BOX_") foreach (var n in new[] { "SIDE_L", "SIDE_R" }) VehicleFormDetail.BeltMolding(c, c.R(b.region + n), chromeBelt);
+        }
+
+        /// <summary>屋根の補強の筋：車の幅の向きの、明るい線と暗い線の組（間隔 step）。</summary>
+        static void Ribs(Composer c, Region top, int s0, int s1, int step, float hm, int halfW)
+        {
+            for (int s = s0; s < s1; s += step)
+                for (int y = Mathf.FloorToInt(hm - halfW); y < Mathf.CeilToInt(hm + halfW); y++)
+                {
+                    c.Set(top, s, y, Composer.Mul(c.Get(top, s, y), 1.14f)); c.Set(top, s + 1, y, Composer.Mul(c.Get(top, s + 1, y), 0.8f));
+                }
+        }
+
+        /// <summary>泥よけ：車輪のアーチの後ろの、下の端。</summary>
+        static void Flaps(Composer c, Def v, int w, int h, bool rearOnly)
+        {
+            var flap = Part("dt_flap", 8, 12, C(30, 32, 36)); var b = v.bodies[0];
+            for (int i = 0; i < v.axles.Count; i++)
+            {
+                var a = v.axles[i]; if (!a.arch || (rearOnly && i == 0)) continue;
+                float R = a.archR > 0 ? a.archR : a.r + 3f, s = a.s + R + 0.5f; if (s + w > b.s1) continue;
+                int yb = Mathf.FloorToInt(b.yb.At(s));
+                foreach (var n in new[] { "SIDE_L", "SIDE_R" }) VehicleFormDetail.BlitScaled(c, c.R(n), flap, s, yb, w, h);
+            }
         }
 
         // ================= バン =================
@@ -108,7 +172,7 @@ namespace PixelCity.EditorTools
                     c.Seam(r, 41, 40, 41, 65); c.Seam(r, 95, 23, 95, 65); c.Seam(r, 75, 23, 174, 23, 0, -1); c.Seam(r, 175, 23, 175, 65);
                     c.Blit(r, handle, 80, 59); c.Blit(r, handle, 102, 59);
                     if (n == "SIDE_L") c.Seam(r, 176, 66, 271, 66, 0, -1); // スライドドアのレール（左の側面。日本のバンは左がスライドドア）
-                    else { c.Seam(r, 237, 54, 243, 54, 0, -1); c.Seam(r, 237, 62, 243, 62, 0, -1); c.Seam(r, 236, 55, 236, 61); c.Seam(r, 244, 55, 244, 61); } // 給油口（右）
+                    // 給油口（右）：2026-12-10 塊A2 で、部品の絵で描く（detail）
                 }
                 var top = c.R("TOP"); float hm = v.W * 0.5f; c.Seam(top, 37, hm - 44, 37, hm + 44);
                 var f = c.R("FRONT");
@@ -119,7 +183,38 @@ namespace PixelCity.EditorTools
                 var tail = Part("va_tail", 10, 26, C(176, 40, 40)); c.Blit(bk, tail, 2, 40); c.Blit(bk, tail, 96, 40, true);
                 c.Blit(bk, Part("ca_plate", 22, 11, C(232, 232, 224)), 43, 42); c.Blit(bk, handle, 50, 58);
                 c.Seam(bk, 6, 36, 6, 67); c.Seam(bk, 102, 36, 102, 67); c.Seam(bk, 7, 36, 101, 36, 0, -1); // 後ろの扉
-                var ws = c.R("WS"); c.Seam(ws, 12, 2, 50, 3, 0, 0); c.Seam(ws, 56, 2, 94, 3, 0, 0);
+            };
+            // ---- 2026-12-10 塊A2：描き込み（形はそのまま） ----
+            v.wheelSprite = "wh_van"; v.treadSprite = "wh_tread";
+            v.parts.Add(Box(Role.Trim, "SOLID", -32, 12, 284, -24, 17, 290, "chrome")); // 排気管
+            In(v, "FRONT", "in_dash", 100, 12, 0, 68, 52, 100, 12); In(v, "FRONT", "in_wheel_f", 24, 12, 26, 78, 66, 26, 13); In(v, "FRONT", "in_mirror", 16, 6, 0, 110, 72, 16, 6);
+            InPair(v, "FRONT", "in_seat_f", 30, 24, 26, 86, 96, 30, 24); InPair(v, "FRONT", "in_seat_f", 30, 24, 30, 84, 160, 30, 22, 0.8f);
+            InPair(v, "SIDE", "in_seat_s", 22, 28, 26, 82, 88, 22, 28); InPair(v, "SIDE", "in_seat_s", 22, 28, 30, 80, 160, 22, 26); InPair(v, "SIDE", "in_rseat_s", 24, 18, 30, 80, 238, 24, 18);
+            In(v, "SIDE", "in_wheel_f", 24, 12, 20, 78, 68, 6, 20); InSolidPair(v, 44, 66, 54, 24, 10);
+            In(v, "BACK", "in_rseat_b", 96, 18, 0, 82, 246, 96, 18); InPair(v, "BACK", "in_seat_f", 30, 24, 26, 84, 166, 30, 22, 0.75f);
+            v.detail = c =>
+            {
+                CommonDetail(c, v, chromeBelt: false);
+                var rr = c.R("SIDE_R"); var fuel = Part("dt_fuel", 9, 9, C(220, 220, 216));
+                VehicleFormDetail.BlitScaled(c, rr, fuel, 236, 54, 9, 9, false, VehicleFormDetail.PaintTint(v.paint, fuel)); // 給油口（右）
+                var l = c.R("SIDE_L"); // スライドドアのレール（2ドットの暗い溝と、めっきの縁）
+                VehicleFormDetail.HLineColor(c, l, 176, 272, 66, C(0x1E, 0x20, 0x24)); VehicleFormDetail.HLineColor(c, l, 176, 272, 65, C(0x2A, 0x2C, 0x30)); VehicleFormDetail.HLine(c, l, 176, 272, 67, 1.15f);
+                Flaps(c, v, 6, 10, rearOnly: false);
+                var top = c.R("TOP"); float hm = v.W * 0.5f;
+                VehicleFormDetail.BlitAcross(c, top, Part("dt_cowl", 100, 6, C(30, 32, 36)), 34, hm - 50, 5, 100);
+                for (int s = 74; s < 280; s++) { c.Set(top, s, Mathf.FloorToInt(hm - 47), Composer.Mul(c.Get(top, s, Mathf.FloorToInt(hm - 47)), 0.75f)); c.Set(top, s, Mathf.FloorToInt(hm + 46), Composer.Mul(c.Get(top, s, Mathf.FloorToInt(hm + 46)), 0.75f)); } // 屋根の雨どい
+                Ribs(c, top, 84, 276, 16, hm, 40); // 屋根の補強の筋（屋根のふくらみの明暗）
+                var f = c.R("FRONT");
+                var fb = Part("dt_fbumper", 96, 20, C(220, 220, 216)); VehicleFormDetail.BlitScaled(c, f, fb, 7, 15, 96, 19, false, VehicleFormDetail.PaintTint(v.paint, fb));
+                var fog = Part("dt_fog", 10, 6, C(200, 206, 210)); c.Blit(f, fog, 12, 21); c.Blit(f, fog, 88, 21, true);
+                c.Blit(f, Part("ca_plate", 22, 11, C(232, 232, 224)), 43, 23);
+                VehicleFormDetail.Frame(c, f, 9, 36, 32, 51, 0.6f); VehicleFormDetail.Frame(c, f, 75, 36, 98, 51, 0.6f);
+                var bk = c.R("BACK");
+                var rb = Part("dt_rbumper", 96, 20, C(220, 220, 216)); VehicleFormDetail.BlitScaled(c, bk, rb, 7, 15, 96, 19, false, VehicleFormDetail.PaintTint(v.paint, rb));
+                VehicleFormDetail.HLineColor(c, bk, 30, 78, 54, C(0xB0, 0xB6, 0xBC)); VehicleFormDetail.HLine(c, bk, 30, 78, 53, 0.7f); // 跳ね上げ扉のめっきの帯
+                c.Blit(bk, Part("ca_plate", 22, 11, C(232, 232, 224)), 43, 42);
+                var ws = c.R("WS"); var wp = Part("dt_wiper", 44, 5, C(30, 32, 36)); c.Blit(ws, wp, 10, 1); c.Blit(ws, wp, 56, 1);
+                var rw = c.R("RW"); VehicleFormDetail.BlitScaled(c, rw, wp, 40, 1, 30, 4); // 後ろのワイパー
             };
             return v;
         }
@@ -157,11 +252,11 @@ namespace PixelCity.EditorTools
             Pair(v.parts, Role.Light, "FRONT", 34, 54, 46, 58, 2, 3);           // 前照灯 20×12
             v.parts.Add(Box(Role.Bumper, "FRONT", -28, 60, 2.5f, 28, 78, 3));   // 通気口のパネル 56×18
             Pair(v.parts, Role.Under, "SOLID", 24, 32, 40, 62, 14, 380, "under"); // 車台の枠
-            v.parts.Add(Box(Role.Trim, "SOLID", -56, 34, 120, -38, 56, 170, "rim"));  // 燃料タンク（左）
+            v.parts.Add(Box(Role.Trim, "SIDE", -56, 34, 120, -38, 56, 170, "rim"));   // 燃料タンク（左）。2026-12-10 塊A2：横の面に部品の絵（荷台の区画の、箱の下の空いた所に描く）
             v.parts.Add(Box(Role.Bumper, "SOLID", -56, 30, 378, 56, 38, 381, "trim")); // 後ろの突入防止の棒
             Pair(v.parts, Role.Light, "BACK", 34, 52, 30, 38, 381, 382);        // 尾灯 18×8（棒の上）
             Pair(v.parts, Role.Trim, "SOLID", 38, 60, 46, 50, 238, 346, "trim");  // 泥よけ
-            Pair(v.parts, Role.Trim, "SOLID", 48, 57, 31, 34, 18, 50, "rim");    // 乗り降りの段
+            Pair(v.parts, Role.Trim, "SIDE", 48, 57, 31, 34, 18, 50, "trim");    // 乗り降りの段。2026-12-10 塊A2：横の面に部品の絵
             v.mirror = new MirrorDef { s = 4, y = 100, h = 26, w = 8, d = 6, arm = 12, armH = 3, hang = true };
             v.draw = c =>
             {
@@ -190,7 +285,39 @@ namespace PixelCity.EditorTools
                 foreach (var u in new[] { 14, 46, 68, 100 }) c.Blit(bb, latch, u, 82);
                 var tail = Part("tr_tail", 18, 8, C(176, 40, 40)); c.Blit(bb, tail, 8, 30); c.Blit(bb, tail, 94, 30, true);
                 c.Blit(bb, Part("ca_plate", 22, 11, C(232, 232, 224)), 49, 66);
-                var ws = c.R("WS"); c.Seam(ws, 14, 2, 56, 3, 0, 0); c.Seam(ws, 64, 2, 106, 3, 0, 0);
+            };
+            // ---- 2026-12-10 塊A2：描き込み（形はそのまま。箱の荷台なので「あおり」はなく、代わりに箱の下の枠のフックを描く★） ----
+            v.wheelSprite = "wh_truck_f"; v.wheelSprite2 = "wh_truck_r"; v.treadSprite = "wh_tread";
+            box.tileSoft = 0.6f; // ★荷台のアルミの絵の縦の筋を弱める（前回、斜め上から細かい縦の筋の模様に見えた）
+            In(v, "FRONT", "in_dash", 100, 12, 0, 86, 22, 112, 14); In(v, "FRONT", "in_wheel_f", 24, 12, 30, 96, 30, 32, 14); In(v, "FRONT", "in_mirror", 16, 6, 0, 126, 16, 14, 5);
+            InPair(v, "FRONT", "in_seat_f", 30, 24, 30, 106, 62, 34, 28); In(v, "FRONT", "in_seat_f", 30, 24, 0, 100, 64, 26, 22, 0.9f);
+            InPair(v, "SIDE", "in_seat_s", 22, 28, 30, 104, 58, 24, 30); In(v, "SIDE", "in_wheel_f", 24, 12, 22, 98, 30, 6, 22); InSolidPair(v, 50, 86, 20, 24, 12);
+            v.detail = c =>
+            {
+                CommonDetail(c, v, chromeBelt: false);
+                var step = Part("tb_step", 14, 8, C(30, 32, 36));
+                foreach (var n in new[] { "SIDE_L", "SIDE_R" }) { var r = c.R(n); for (int s = 18; s < 50; s += 16) VehicleFormDetail.BlitScaled(c, r, step, s, 29, 16, 6); }
+                var bl = c.R("BOX_SIDE_L"); VehicleFormDetail.BlitScaled(c, bl, Part("tb_tank", 50, 22, C(184, 188, 192)), 120 - 106, 34, 50, 22); // 燃料タンク
+                var rail = Part("tb_rail", 48, 8, C(168, 172, 176)); var refl = Part("tb_reflector", 8, 5, C(156, 32, 32));
+                foreach (var n in new[] { "BOX_SIDE_L", "BOX_SIDE_R" })
+                {
+                    var r = c.R(n);
+                    for (int x = -4; x < r.w + 4; x++) for (int y = 62; y < 70; y++) c.Set(r, x, y, rail.Wrap(x, y - 62)); // 箱の下の枠とフック
+                    for (int x = -4; x < r.w + 4; x++) { c.Set(r, x, 70, Composer.Mul(c.Get(r, x, 70), 0.7f)); c.Set(r, x, 154, Composer.Mul(c.Get(r, x, 154), 1.12f)); }
+                    for (int s = 40; s < r.w - 20; s += 70) c.Blit(r, refl, s, 72); // 横の反射板
+                }
+                var bt = c.R("BOX_TOP"); for (int s = 10; s < bt.w - 4; s += 23) c.Seam(bt, s, -2, s, bt.h + 2); // 箱の屋根の補強の筋
+                Ribs(c, c.R("TOP"), 18, 96, 12, v.W * 0.5f, 46); // 運転台の屋根の筋
+                var bb = c.R("BOX_BACK");
+                c.Blit(bb, refl, 6, 64); c.Blit(bb, refl, 106, 64); // 後ろの反射板
+                foreach (var y in new[] { 78, 112, 146 }) { c.Rect(bb, 1, y, 4, y + 4, new Color32(0x50, 0x54, 0x58, 255)); c.Rect(bb, 116, y, 119, y + 4, new Color32(0x50, 0x54, 0x58, 255)); } // 扉の蝶番
+                var f = c.R("FRONT");
+                c.FillPaint(f, new Color32(116, 120, 124, 255), 29, 44, -4, f.w + 4); // バンパー（灰色の塗装）
+                VehicleFormDetail.HLine(c, f, -4, f.w + 4, 43, 1.18f); VehicleFormDetail.HLine(c, f, -4, f.w + 4, 29, 0.6f);
+                var fog = Part("dt_fog", 10, 6, C(200, 206, 210)); c.Blit(f, fog, 14, 34); c.Blit(f, fog, 96, 34, true);
+                c.Blit(f, Part("ca_plate", 22, 11, C(232, 232, 224)), 49, 31);
+                VehicleFormDetail.Frame(c, f, 5, 45, 26, 58, 0.6f); VehicleFormDetail.Frame(c, f, 93, 45, 114, 58, 0.6f);
+                var ws = c.R("WS"); var wp = Part("dt_wiper", 44, 5, C(30, 32, 36)); VehicleFormDetail.BlitScaled(c, ws, wp, 12, 1, 50, 5); VehicleFormDetail.BlitScaled(c, ws, wp, 62, 1, 50, 5);
             };
             return v;
         }
@@ -225,7 +352,7 @@ namespace PixelCity.EditorTools
             Pair(v.parts, Role.Light, "FRONT", 50, 72, 40, 52, 2, 3);           // 前照灯 22×12
             Pair(v.parts, Role.Light, "BACK", 64, 74, 60, 90, 635, 636);        // 尾灯 10×30
             v.parts.Add(Box(Role.Bumper, "BACK", -30, 50, 635, 30, 74, 635.5f)); // 機関部の格子 60×24
-            v.parts.Add(Box(Role.Trim, "SOLID", -40, 202, 230, 40, 215, 430, "rim")); // 屋根の上の冷房の箱
+            v.parts.Add(Box(Role.Trim, "TOP", -40, 202, 230, 40, 215, 430, "rim")); // 屋根の上の冷房の箱（2026-12-10 塊A2：上の面に部品の絵。屋根の区画の、箱の下の隠れる所に描く）
             v.mirror = new MirrorDef { s = -10, y = 136, h = 30, w = 9, d = 8, arm = 8, armH = 3, hang = true };
             v.draw = c =>
             {
@@ -234,15 +361,7 @@ namespace PixelCity.EditorTools
                     var r = c.R(n);
                     c.FillPaint(r, band, 80, 92);                                  // 窓の下の帯（クリーム色）
                     for (int x = -4; x < r.w + 4; x++) { c.Set(r, x, 79, Composer.Mul(c.Get(r, x, 79), 0.7f)); c.Set(r, x, 92, Composer.Mul(c.Get(r, x, 92), 1.1f)); }
-                    if (n == "SIDE_L")
-                    {
-                        foreach (var (a0, a1) in new[] { (28f, 62f), (300f, 332f) })
-                        {
-                            float mid = (a0 + a1) * 0.5f; var gray = C(0x5A, 0x5E, 0x64);
-                            for (int y = 22; y < 172; y++) { c.Set(r, Mathf.FloorToInt(mid), y, gray); c.Set(r, Mathf.FloorToInt(mid) - 1, y, gray); }
-                            for (int x = Mathf.FloorToInt(a0); x < a1; x++) { c.Set(r, x, 100, gray); c.Set(r, x, 101, gray); c.Set(r, x, 140, gray); }
-                        }
-                    }
+                    // 扉：2026-12-10 塊A2 で、部品の絵で描く（detail）
                 }
                 var f = c.R("FRONT");
                 var head = Part("bu_head", 22, 12, C(216, 224, 228)); c.Blit(f, head, 7, 40); c.Blit(f, head, 129, 40, true);
@@ -256,7 +375,40 @@ namespace PixelCity.EditorTools
                 var ws = c.R("WS"); var pil = new Color32(0x1E, 0x20, 0x24, 255);
                 for (int y = -4; y < ws.h + 4; y++) for (int x = 77; x < 82; x++) c.Set(ws, x, y, pil); // 前の窓の中央の柱
                 for (int x = -4; x < ws.w + 4; x++) for (int y = 60; y < 63; y++) c.Set(ws, x, y, pil);  // 前の窓の上下の境（上は行き先の表示の下の窓）
-                c.Seam(ws, 20, 4, 70, 14, 0, 0); c.Seam(ws, 88, 14, 138, 4, 0, 0); // ワイパー
+            };
+            // ---- 2026-12-10 塊A2：描き込み（形はそのまま） ----
+            v.wheelSprite = "wh_bus_f"; v.wheelSprite2 = "wh_bus_r"; v.treadSprite = "wh_tread";
+            In(v, "FRONT", "in_dash", 100, 12, 0, 88, 22, 150, 16); In(v, "FRONT", "in_wheel_f", 24, 12, 50, 104, 32, 36, 14);
+            In(v, "FRONT", "in_seat_f", 30, 24, 50, 116, 60, 36, 32); v.interior.Add(new VehicleFormDetail.InItem("FRONT", null, 1, 1, 12, 96, 50, 14, 34) { solid = C(70, 72, 76) }); // 運転席、運賃箱
+            foreach (var s in new[] { 150f, 230f, 380f, 460f }) InPair(v, "FRONT", "in_seat_f", 30, 24, 50, 66, s, 34, 34, 0.85f);
+            foreach (var s in new[] { 100f, 160f, 220f, 380f, 440f, 500f, 560f }) InPair(v, "SIDE", "in_bus_strap", 56, 16, 28, 160, s, 56, 16);
+            foreach (var s in new[] { 96f, 230f, 270f, 360f, 410f, 530f, 580f }) InPair(v, "SIDE", "in_bus_seat_s", 40, 30, 62, 74, s, 40, 30);
+            In(v, "SIDE", "in_seat_s", 22, 28, 50, 114, 58, 26, 32);
+            v.detail = c =>
+            {
+                CommonDetail(c, v, chromeBelt: false);
+                var l = c.R("SIDE_L");
+                VehicleFormDetail.BlitScaled(c, l, Part("bu_door_f", 34, 142, C(30, 32, 36)), 28, 22, 34, 150, false, VehicleFormDetail.KeepGlass);
+                VehicleFormDetail.BlitScaled(c, l, Part("bu_door_m", 32, 142, C(30, 32, 36)), 300, 22, 32, 150, false, VehicleFormDetail.KeepGlass);
+                VehicleFormDetail.BlitScaled(c, l, Part("bu_sign", 60, 12, C(20, 21, 24)), 72, 150, 48, 10); // 横の行き先の表示（前の扉のうしろの窓）
+                var topw = Part("bu_topwin", 52, 12, C(30, 32, 36)); var hatch = Part("bu_hatch", 48, 22, C(220, 220, 216));
+                var wins = new[] { (68f, 124f), (128f, 184f), (188f, 244f), (248f, 296f), (336f, 392f), (396f, 452f), (456f, 512f), (516f, 572f), (576f, 628f) };
+                foreach (var n in new[] { "SIDE_L", "SIDE_R" })
+                {
+                    var r = c.R(n);
+                    foreach (var (a, b) in wins) { if (n == "SIDE_L" && a == 68f) continue; VehicleFormDetail.BlitScaled(c, r, topw, a + 1, 156, b - a - 2, 14, false, VehicleFormDetail.KeepGlass); } // 窓の上の小窓
+                    foreach (var s in n == "SIDE_L" ? new[] { 192f, 246f, 346f, 400f, 532f, 584f } : new[] { 192f, 246f, 300f, 346f, 400f, 532f, 584f })
+                        VehicleFormDetail.BlitScaled(c, r, hatch, s, 28, 44, 20, false, VehicleFormDetail.PaintTint(v.paint, hatch)); // 車体の下の点検ぶた
+                }
+                var top = c.R("TOP"); float hm = v.W * 0.5f;
+                VehicleFormDetail.BlitScaled(c, top, Part("bu_ac", 200, 80, C(216, 218, 216)), 230, hm - 40, 200, 80); // 冷房の箱の上の面
+                VehicleFormDetail.Frame(c, top, 520, Mathf.FloorToInt(hm - 24), 566, Mathf.FloorToInt(hm + 24), 0.6f); VehicleFormDetail.Frame(c, top, 521, Mathf.FloorToInt(hm - 23), 565, Mathf.FloorToInt(hm + 23), 1.1f); // 屋根の点検口
+                for (int s = 16; s < 632; s++) { c.Set(top, s, Mathf.FloorToInt(hm - 70), Composer.Mul(c.Get(top, s, Mathf.FloorToInt(hm - 70)), 0.75f)); c.Set(top, s, Mathf.FloorToInt(hm + 69), Composer.Mul(c.Get(top, s, Mathf.FloorToInt(hm + 69)), 0.75f)); } // 雨どい
+                var f = c.R("FRONT");
+                c.FillPaint(f, new Color32(64, 68, 72, 255), 24, 35, -4, f.w + 4); VehicleFormDetail.HLine(c, f, -4, f.w + 4, 34, 1.2f); // 前のバンパー（暗い灰色）
+                c.Blit(f, Part("ca_plate", 22, 11, C(232, 232, 224)), 68, 36);
+                VehicleFormDetail.Frame(c, f, 6, 39, 29, 52, 0.6f); VehicleFormDetail.Frame(c, f, 128, 39, 151, 52, 0.6f);
+                var ws = c.R("WS"); var wp = Part("dt_wiper", 44, 5, C(30, 32, 36)); VehicleFormDetail.BlitScaled(c, ws, wp, 16, 2, 58, 6); VehicleFormDetail.BlitScaled(c, ws, wp, 86, 2, 58, 6, true);
             };
             return v;
         }
@@ -309,5 +461,56 @@ namespace PixelCity.EditorTools
 
         [MenuItem("PixelCity/車/形を正にした車を作る（2026-12-10 塊A。直す前の車を _20261210 で残してから、_C3 の7台を作り直す）")]
         public static void MenuBuild() { Debug.Log("[PixelCity] " + KeepOld()); Debug.Log("[PixelCity] " + BuildAll()); }
+
+        public const string BackupB = "_20261210b";
+
+        /// <summary>
+        /// 2026-12-10 塊A2：描き込む前の、形を正にした車（7台）を、_20261210b の名前で残す。
+        /// Prefab、メッシュ、ドアミラーのメッシュ、1台1枚の絵、面の役割ごとのマテリアル（絵を写しに付け替える）を写す。すでにあれば何もしない。
+        /// </summary>
+        public static string KeepFormCopy(string suffix = BackupB)
+        {
+            var log = new List<string>();
+            foreach (var d in All())
+            {
+                string n = d.name, dst = $"{PixelAssetUtil.PrefabFolder}/{n}{suffix}.prefab";
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(dst) != null) { log.Add($"{n}{suffix}：既にある"); continue; }
+                string tex = $"{FormFolder}/{n}_form.png", texDst = $"{FormFolder}/{n}{suffix}_form.png";
+                if (!AssetDatabase.CopyAsset(tex, texDst)) throw new System.Exception("絵を写せません: " + tex);
+                var texCopy = AssetDatabase.LoadAssetAtPath<Texture2D>(texDst); PixelDensitySettings.Set(texCopy, Dpu);
+                string mSrc = $"{MeshFolder}/{n}_Form_Mesh.asset", mDst = $"{MeshFolder}/{n}{suffix}_Form_Mesh.asset";
+                string mmSrc = $"{MeshFolder}/{n}_Form_Mirror_Mesh.asset", mmDst = $"{MeshFolder}/{n}{suffix}_Form_Mirror_Mesh.asset";
+                AssetDatabase.CopyAsset(mSrc, mDst); bool hasMirror = File.Exists(mmSrc) && AssetDatabase.CopyAsset(mmSrc, mmDst);
+                // マテリアル：元の名前 → 写しの名前
+                var map = new Dictionary<Material, Material>();
+                var src = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{n}.prefab");
+                foreach (var mr in src.GetComponentsInChildren<MeshRenderer>(true))
+                    foreach (var m in mr.sharedMaterials)
+                    {
+                        if (m == null || map.ContainsKey(m)) continue;
+                        string mp = AssetDatabase.GetAssetPath(m), mpDst = $"{PixelAssetUtil.MaterialFolder}/{m.name.Replace(n + "_Form", n + suffix + "_Form")}.mat";
+                        if (mp == mpDst || !AssetDatabase.CopyAsset(mp, mpDst)) throw new System.Exception("マテリアルを写せません: " + mp);
+                        var mc = AssetDatabase.LoadAssetAtPath<Material>(mpDst); mc.SetTexture("_BaseMap", texCopy); mc.SetTexture("_MainTex", texCopy); EditorUtility.SetDirty(mc);
+                        map[m] = mc;
+                    }
+                AssetDatabase.CopyAsset($"{PixelAssetUtil.PrefabFolder}/{n}.prefab", dst);
+                var root = PrefabUtility.LoadPrefabContents(dst);
+                try
+                {
+                    root.GetComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(mDst);
+                    var ch = root.transform.Find(MirrorChild);
+                    if (ch != null && hasMirror) ch.GetComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(mmDst);
+                    foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true)) mr.sharedMaterials = mr.sharedMaterials.Select(m => m != null && map.TryGetValue(m, out var mc) ? mc : m).ToArray();
+                    PrefabUtility.SaveAsPrefabAsset(root, dst);
+                }
+                finally { PrefabUtility.UnloadPrefabContents(root); }
+                log.Add($"{n} → {n}{suffix}（メッシュ{(hasMirror ? "・ドアミラー" : "")}・絵・マテリアル {map.Count}）");
+            }
+            AssetDatabase.SaveAssets();
+            return string.Join("\n", log);
+        }
+
+        [MenuItem("PixelCity/車/車の描き込みを増やす（2026-12-10 塊A2。描き込む前の車を _20261210b で残してから、_C3 の7台を作り直す）")]
+        public static void MenuBuildDetail() { Debug.Log("[PixelCity] " + KeepFormCopy()); Debug.Log("[PixelCity] " + BuildAll()); }
     }
 }

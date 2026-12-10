@@ -79,6 +79,7 @@ namespace PixelCity.EditorTools
             public List<float> extra = new();   // 断面を必ず置く s
             public float step = 3f;             // 断面のふだんの間隔
             public bool solidTop;               // true：上の面も塗装の区画（荷台）
+            public float tileSoft;              // 2026-12-10 塊A2：荷台の質感の絵の明暗を、平均の色へ寄せる割合（0〜1）
         }
 
         /// <summary>箱の部品（ライト・グリル・燃料タンクなど）。front の面に、proj の区画の絵を貼る。ほかの面は黒い樹脂の色。</summary>
@@ -105,13 +106,18 @@ namespace PixelCity.EditorTools
             public Color32 paint = new Color32(200, 60, 50, 255);
             public Action<Composer> draw;      // 絵を描く（形と同じ数字から）
             public string label = "";
+            // 2026-12-10 描き込み（塊A2）：ガラスの奥の車内、描き込みの追加、車輪の絵
+            public List<VehicleFormDetail.InItem> interior = new();
+            public Action<Composer> detail;    // 描き込み（draw のあと）
+            public string wheelSprite, wheelSprite2, treadSprite; // 車輪の絵（前・後ろの複輪）と接地面の溝。null なら、これまでの横の図から切り出す
+            public float wheelScale = 1f;      // 車輪の絵の、ホイールの大きさの合わせ（絵の円の半径 ÷ 区画の円の半径）
         }
 
         // ================= 形：断面 =================
         const int RowsPerSide = 10; // r0 底, r1 ロッカー, r2 バンパーの線, r3 ふくらみ, r4 肩の下, r5 窓の下, r6 窓の上, r6b 屋根の縁, r7 屋根の角, c1 屋根の半ば
         const int RingN = RowsPerSide * 2 + 1;
 
-        static float ArchY(Def v, float s, float yb)
+        internal static float ArchY(Def v, float s, float yb)
         {
             foreach (var a in v.axles)
             {
@@ -177,6 +183,8 @@ namespace PixelCity.EditorTools
 
         static Vector3 P(Def v, float x, float y, float s) => new Vector3(x * D, y * D, (v.L * 0.5f - s) * D);
         static float SOf(Def v, Vector3 p) => v.L * 0.5f - p.z / D;
+        /// <summary>形の上の点を、ドットの (x, y, s) で。</summary>
+        static Vector3 Dots(Def v, Vector3 p) => new Vector3(p.x / D, p.y / D, SOf(v, p));
 
         // ================= 絵の区画 =================
         public sealed class Region { public string name; public int w, h, x, y; public const int Pad = 4; }
@@ -209,6 +217,32 @@ namespace PixelCity.EditorTools
             bool[] Mask(Dictionary<string, bool[]> m, Region r) { if (!m.TryGetValue(r.name, out var a)) m[r.name] = a = new bool[(r.w + 2 * Region.Pad) * (r.h + 2 * Region.Pad)]; return a; }
             public bool IsGlass(Region r, int x, int y) { if (!glass.TryGetValue(r.name, out var a)) return false; int W = r.w + 2 * Region.Pad, H = r.h + 2 * Region.Pad; x += Region.Pad; y += Region.Pad; return x >= 0 && y >= 0 && x < W && y < H && a[y * W + x]; }
             public bool IsTrim(Region r, int x, int y) { if (!trim.TryGetValue(r.name, out var a)) return false; int W = r.w + 2 * Region.Pad, H = r.h + 2 * Region.Pad; x += Region.Pad; y += Region.Pad; return x >= 0 && y >= 0 && x < W && y < H && a[y * W + x]; }
+
+            /// <summary>2026-12-10 塊A2：ガラスの画素の、形の上の位置（x・y・s、ドット）。車内をガラスごしに描くため。</summary>
+            public readonly Dictionary<string, Vector3[]> glassPos = new();
+            public bool GlassPos(Region r, int x, int y, out Vector3 p)
+            {
+                p = default; if (!glassPos.TryGetValue(r.name, out var a)) return false; int W = r.w + 2 * Region.Pad, H = r.h + 2 * Region.Pad; x += Region.Pad; y += Region.Pad;
+                if (x < 0 || y < 0 || x >= W || y >= H) return false; p = a[y * W + x]; return !float.IsNaN(p.x);
+            }
+            public void MarkTriPos(Region r, Vector2 a, Vector2 b, Vector2 c, Vector3 pa, Vector3 pb, Vector3 pc)
+            {
+                int W = r.w + 2 * Region.Pad, H = r.h + 2 * Region.Pad;
+                if (!glassPos.TryGetValue(r.name, out var m)) { glassPos[r.name] = m = new Vector3[W * H]; for (int i = 0; i < m.Length; i++) m[i] = new Vector3(float.NaN, 0, 0); }
+                float area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+                if (Mathf.Abs(area) < 1e-6f) return;
+                float minx = Mathf.Min(a.x, Mathf.Min(b.x, c.x)), maxx = Mathf.Max(a.x, Mathf.Max(b.x, c.x)), miny = Mathf.Min(a.y, Mathf.Min(b.y, c.y)), maxy = Mathf.Max(a.y, Mathf.Max(b.y, c.y));
+                for (int y = Mathf.FloorToInt(miny) - 1; y <= Mathf.CeilToInt(maxy); y++)
+                    for (int x = Mathf.FloorToInt(minx) - 1; x <= Mathf.CeilToInt(maxx); x++)
+                    {
+                        var p = new Vector2(x + 0.5f, y + 0.5f);
+                        float w0 = ((b.x - p.x) * (c.y - p.y) - (c.x - p.x) * (b.y - p.y)) / area, w1 = ((c.x - p.x) * (a.y - p.y) - (a.x - p.x) * (c.y - p.y)) / area, w2 = 1f - w0 - w1;
+                        if (w0 < -0.08f || w1 < -0.08f || w2 < -0.08f) continue; // 縁の画素も、少し外まで（外へ延ばした位置）
+                        int mx = x + Region.Pad, my = y + Region.Pad; if (mx < 0 || my < 0 || mx >= W || my >= H) continue;
+                        if (!float.IsNaN(m[my * W + mx].x) && (w0 < 0 || w1 < 0 || w2 < 0)) continue;
+                        m[my * W + mx] = pa * w0 + pb * w1 + pc * w2;
+                    }
+            }
 
             /// <summary>三角形（区画のドットの座標）を、ガラスや柱の印に塗る（画素の中心か角が入れば塗る）。</summary>
             public void MarkTri(string kind, Region r, Vector2 a, Vector2 b, Vector2 c)
@@ -587,7 +621,7 @@ namespace PixelCity.EditorTools
                 var da = Proj(c, b, pj, a); var db = Proj(c, b, pj, bb); var dc = Proj(c, b, pj, cc);
                 t.ua = ToUV(c, rn, da); t.ub = ToUV(c, rn, db); t.uc = ToUV(c, rn, dc);
                 var reg = c.comp.R(rn);
-                if (role == Role.Glass) c.comp.MarkTri("glass", reg, da, db, dc);
+                if (role == Role.Glass) { c.comp.MarkTri("glass", reg, da, db, dc); c.comp.MarkTriPos(reg, da, db, dc, Dots(c.v, a), Dots(c.v, bb), Dots(c.v, cc)); }
                 else if (role == Role.Trim) c.comp.MarkTri("trim", reg, da, db, dc);
             }
             c.tris.Add(t);
@@ -642,25 +676,37 @@ namespace PixelCity.EditorTools
                 {
                     float xo = sx * (hwAt - 1.5f), xi = xo - sx * a.width;
                     const int N = 20;
-                    var wreg = c.comp.R("WHEEL");
+                    string wname = a.dual && c.comp.Has("WHEEL2") ? "WHEEL2" : "WHEEL";
+                    var wreg = c.comp.R(wname);
+                    bool tread = c.comp.Has("TREAD"); float circ = 2f * Mathf.PI * a.r;
                     for (int i = 0; i < N; i++)
                     {
                         float a0 = i * Mathf.PI * 2f / N, a1 = (i + 1) * Mathf.PI * 2f / N;
                         Vector3 Pt(float x, float ang) => P(v, x, a.r + Mathf.Sin(ang) * a.r, a.s - Mathf.Cos(ang) * a.r);
                         var cO = P(v, xo, a.r, a.s); var e0 = Pt(xo, a0); var e1 = Pt(xo, a1);
-                        Vector2 WU(float ang, float rr) => ToUV(c, "WHEEL", new Vector2(wreg.w * 0.5f - Mathf.Cos(ang) * rr, wreg.h * 0.5f + Mathf.Sin(ang) * rr));
+                        Vector2 WU(float ang, float rr) => ToUV(c, wname, new Vector2(wreg.w * 0.5f - Mathf.Cos(ang) * rr, wreg.h * 0.5f + Mathf.Sin(ang) * rr));
                         var nO = new Vector3(sx, 0, 0);
                         // 外の面（表＝外）
                         var t = new Tri { a = cO, b = sx < 0 ? e0 : e1, c = sx < 0 ? e1 : e0, role = Role.Wheel, group = g, flat = true, na = nO, nb = nO, nc = nO };
                         t.ua = WU(0, 0); t.ub = sx < 0 ? WU(a0, a.r) : WU(a1, a.r); t.uc = sx < 0 ? WU(a1, a.r) : WU(a0, a.r);
-                        t.ua = ToUV(c, "WHEEL", new Vector2(wreg.w * 0.5f, wreg.h * 0.5f));
+                        t.ua = ToUV(c, wname, new Vector2(wreg.w * 0.5f, wreg.h * 0.5f));
                         c.tris.Add(t);
-                        // 接地面
+                        // 接地面（2026-12-10 塊A2：溝の絵の区画 TREAD を、まわりの長さに沿って貼る）
                         var i0 = Pt(xi, a0); var i1 = Pt(xi, a1);
                         float am = (a0 + a1) * 0.5f; var nr = (Pt(xo, am) - P(v, xo, a.r, a.s)).normalized;
                         var tu = SolidUV(c, "tread");
-                        foreach (var tri in sx < 0 ? new[] { (e0, i0, i1), (e0, i1, e1) } : new[] { (e0, e1, i1), (e0, i1, i0) })
-                            c.tris.Add(new Tri { a = tri.Item1, b = tri.Item2, c = tri.Item3, role = Role.Wheel, group = g, flat = true, na = nr, nb = nr, nc = nr, ua = tu, ub = tu, uc = tu });
+                        Vector2 TU(bool inner, float ang) => tread ? ToUV(c, "TREAD", new Vector2(inner ? a.width : 0f, ang / (2f * Mathf.PI) * circ)) : tu;
+                        var ue0 = TU(false, a0); var ue1 = TU(false, a1); var ui0 = TU(true, a0); var ui1 = TU(true, a1);
+                        if (sx < 0)
+                        {
+                            c.tris.Add(new Tri { a = e0, b = i0, c = i1, role = Role.Wheel, group = g, flat = true, na = nr, nb = nr, nc = nr, ua = ue0, ub = ui0, uc = ui1 });
+                            c.tris.Add(new Tri { a = e0, b = i1, c = e1, role = Role.Wheel, group = g, flat = true, na = nr, nb = nr, nc = nr, ua = ue0, ub = ui1, uc = ue1 });
+                        }
+                        else
+                        {
+                            c.tris.Add(new Tri { a = e0, b = e1, c = i1, role = Role.Wheel, group = g, flat = true, na = nr, nb = nr, nc = nr, ua = ue0, ub = ue1, uc = ui1 });
+                            c.tris.Add(new Tri { a = e0, b = i1, c = i0, role = Role.Wheel, group = g, flat = true, na = nr, nb = nr, nc = nr, ua = ue0, ub = ui1, uc = ui0 });
+                        }
                         // 内の面
                         var cI = P(v, xi, a.r, a.s); var nI = new Vector3(-sx, 0, 0); var du = SolidUV(c, "under");
                         c.tris.Add(new Tri { a = cI, b = sx < 0 ? i1 : i0, c = sx < 0 ? i0 : i1, role = Role.Wheel, group = g, flat = true, na = nI, nb = nI, nc = nI, ua = du, ub = du, uc = du });
@@ -771,6 +817,8 @@ namespace PixelCity.EditorTools
             }
             int wr = Mathf.CeilToInt(v.axles.Max(a => a.r)) * 2 + 2;
             regs.Add(new Region { name = "WHEEL", w = wr, h = wr });
+            if (v.wheelSprite2 != null && v.axles.Any(a => a.dual)) regs.Add(new Region { name = "WHEEL2", w = wr, h = wr });
+            if (v.treadSprite != null) regs.Add(new Region { name = "TREAD", w = Mathf.CeilToInt(v.axles.Max(a => a.width)) + 1, h = Mathf.CeilToInt(2f * Mathf.PI * v.axles.Max(a => a.r)) + 1 });
             regs.Add(new Region { name = "SOLID", w = SolidNames.Length * 4, h = 4 });
             // 棚に並べる（高い順）
             int AW = 512; while (regs.Max(r => r.w + 2 * Region.Pad) > AW) AW *= 2;
@@ -808,13 +856,15 @@ namespace PixelCity.EditorTools
             // 形（ガラスと柱の印もここで付く）
             foreach (var b in v.bodies) BuildBody(c, b, false);
             AddWheels(c);
-            foreach (var p in v.parts) AddBox(c, v.bodies.FirstOrDefault(b => p.min.z >= b.s0 - 4 && p.max.z <= b.s1 + 4) ?? v.bodies[0], p.role, p.proj, p.min, p.max, p.solid ?? "trim");
+            foreach (var p in v.parts) AddBox(c, v.bodies.FirstOrDefault(b => p.min.z >= b.s0 - 4 && p.max.z <= b.s1 + 4) ?? v.bodies[0], p.role, p.proj, p.min, p.max, p.solid ?? "trim", null, p.proj != "SOLID" && p.solid != null ? p.solid : "trim"); // 2026-12-10 塊A2：絵を貼る箱の、ほかの面は solid の色（無ければ黒い樹脂）
             AddMirror(c);
             Normals(c.tris, 38f);
             // 絵
             DrawBase(c);
-            foreach (var r in comp.regions.Values) if (r.name != "SOLID" && r.name != "WHEEL") comp.PaintGlassAndTrim(r); // ガラスを先に塗り、その上に、ワイパー・扉の枠などを描く
+            // ガラスを先に塗り、その上に、ワイパー・扉の枠などを描く（2026-12-10 塊A2：ガラスの奥の車内と、縁の黒い帯、映り込み）
+            foreach (var r in comp.regions.Values) if (r.name != "SOLID" && !r.name.StartsWith("WHEEL") && r.name != "TREAD") VehicleFormDetail.GlassAndTrim(comp, r);
             v.draw?.Invoke(comp);
+            v.detail?.Invoke(comp);
             DrawSolid(c); DrawWheel(c);
             // 保存
             if (!AssetDatabase.IsValidFolder(FormFolder)) AssetDatabase.CreateFolder(PixelAssetUtil.TextureFolder + "/Vehicles", "Form");
@@ -883,7 +933,7 @@ namespace PixelCity.EditorTools
                 foreach (var pj in new[] { "SIDE_L", "SIDE_R", "TOP", "FRONT", "BACK" })
                 {
                     var r = comp.R(b.region + pj);
-                    if (b.region == "BOX_") comp.FillTile(r, comp.alu); else comp.FillPaint(r, v.paint);
+                    if (b.region == "BOX_") { comp.FillTile(r, comp.alu); if (b.tileSoft > 0) { var am = comp.alu.Mean(); for (int yy = -Region.Pad; yy < r.h + Region.Pad; yy++) for (int xx = -Region.Pad; xx < r.w + Region.Pad; xx++) comp.Set(r, xx, yy, Composer.Lerp(comp.Get(r, xx, yy), am, b.tileSoft)); } } else { comp.FillPaint(r, v.paint); VehicleFormDetail.Shade(comp, b, pj); }
                 }
             foreach (var n in new[] { "WS", "RW" }) if (comp.Has(n)) comp.FillPaint(comp.R(n), v.paint);
             // 下の汚れ（横・前・後ろ）。区画の y は高さそのもの
@@ -919,6 +969,14 @@ namespace PixelCity.EditorTools
         {
             var comp = c.comp; var r = comp.R("WHEEL");
             comp.Rect(r, -Region.Pad, -Region.Pad, r.w + Region.Pad, r.h + Region.Pad, new Color32(0x22, 0x23, 0x26, 255));
+            // 2026-12-10 塊A2：車輪の絵（Codex の原案。ホイールの形、タイヤの溝、ハブ）
+            if (c.v.wheelSprite != null)
+            {
+                VehicleFormDetail.Wheel(comp, r, Part(c.v.wheelSprite, r.w, r.h, new Color32(0x22, 0x23, 0x26, 255)), c.v.wheelScale);
+                if (comp.Has("WHEEL2")) { var r2 = comp.R("WHEEL2"); comp.Rect(r2, -Region.Pad, -Region.Pad, r2.w + Region.Pad, r2.h + Region.Pad, new Color32(0x22, 0x23, 0x26, 255)); VehicleFormDetail.Wheel(comp, r2, Part(c.v.wheelSprite2, r2.w, r2.h, new Color32(0x22, 0x23, 0x26, 255)), c.v.wheelScale); }
+                if (comp.Has("TREAD")) { var rt = comp.R("TREAD"); var tr = Part(c.v.treadSprite, 12, 32, new Color32(0x26, 0x27, 0x2A, 255)); for (int y = -Region.Pad; y < rt.h + Region.Pad; y++) for (int x = -Region.Pad; x < rt.w + Region.Pad; x++) comp.Set(rt, x, y, tr.Wrap(Mathf.FloorToInt((x + 0.5f) * tr.w / (float)rt.w), y)); }
+                return;
+            }
             if (c.v.oldSide == null || !File.Exists(c.v.oldSide)) return;
             var side = Img.Load(c.v.oldSide);
             // 下の端が地面に届く列のまとまりの、いちばん前 → その中心と半径

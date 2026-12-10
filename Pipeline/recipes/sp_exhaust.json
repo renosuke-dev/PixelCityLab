@@ -1,0 +1,9 @@
+{
+  // 2026-12-10 車の描き込み 塊A2・B（Codex の原案の部品の表から、形から決めた大きさに）
+  "name": "sp_exhaust",
+  "description": "車の描き込みの部品（形から決めた大きさ 16×7）",
+  "source": "SourceArt/テクスチャ原案/sport-parts-detail-codex-20261210.png",
+  "kind": "sprite",
+  "expect": { "width": 16, "height": 7, "sizeException": "車の形の面の大きさ（ドット）に合わせたため" },
+  "steps": [ { "op": "crop", "x": 0.000000, "y": 0.666667, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 16, "dotsY": 7, "colors": 256, "key": "wide" }, { "op": "dropKey" } ]
+}

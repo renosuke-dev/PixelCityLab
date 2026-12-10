@@ -1,0 +1,6 @@
+name	start	end	sec	5h_before	week_before	5h_after	week_after	source	dest	status
+car-interior	09:45:13	09:47:16	123	1	28	2	28	/c/Users/zgmfx/.codex/generated_images/01a25d69-5ef4-7fe2-9717-165e3e8dd147/exec-b7171195-88a8-4a0f-b37c-59d4d67736cf.png	SourceArt/テクスチャ原案/car-interior-detail-codex-20261210.png	保存
+car-details	09:47:19	09:48:58	99	2	28	2	28	/c/Users/zgmfx/.codex/generated_images/01a25d6b-4732-7e02-bdb9-0bfa3d2c9ee2/exec-37b55615-498c-4565-8864-e1f292fa2ad2.png	SourceArt/テクスチャ原案/car-details-detail-codex-20261210.png	保存
+car-wheels	09:49:01	09:50:26	85	2	28	3	28	/c/Users/zgmfx/.codex/generated_images/01a25d6c-d736-7f82-b0e9-aa8cc573806a/exec-18bff281-f273-45ec-9a74-04c49bfde17c.png	SourceArt/テクスチャ原案/car-wheels-detail-codex-20261210.png	保存
+truck-bus-details	09:50:29	09:52:10	101	3	28	4	28	/c/Users/zgmfx/.codex/generated_images/01a25d6e-2e4d-7d33-9d72-3d510d75fa6a/exec-58bd2405-f9fc-4d1c-8cd0-2440751dd7bd.png	SourceArt/テクスチャ原案/truck-bus-details-detail-codex-20261210.png	保存
+sport-parts	09:52:12	09:53:48	96	4	28	4	29	/c/Users/zgmfx/.codex/generated_images/01a25d6f-c206-75c3-a3ac-df8a86008a67/exec-32663181-84d2-45b8-81b0-887948148213.png	SourceArt/テクスチャ原案/sport-parts-detail-codex-20261210.png	保存
