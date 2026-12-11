@@ -26,6 +26,7 @@ namespace PixelCity.LookTest
         public Sample4View[] views = new Sample4View[0];
         public Sample4View rowView;
         [Tooltip("大きさの目安の人物（物の横に立つ）")] public GameObject person;
+        [Tooltip("版の表示の名前（空なら A・B・C・D・E1・E2）。2026-12-12：車は 5番目が D の白")] public string[] labels = new string[0];
         [Tooltip("灰色の確かめの光の向き（水平。物の正面から左へ60°の方向へ進む光）")] public float lightYaw;
     }
 
@@ -205,7 +206,7 @@ namespace PixelCity.LookTest
         {
             if (!showLabel || !Application.isPlaying) return;
             var it = Current; var v = CurrentView();
-            string s = $"見本：{(it != null ? it.name : "-")}（X）／版 {VersionNames[Mathf.Clamp(version, 0, VersionNames.Length - 1)]}（Z）／位置：{(v != null ? v.name : "-")}（C）／灰色の確かめ {(gray ? "入" : "切")}（T）／市松模様 {(checker ? "入" : "切")}（Y）／横に4つ（U）／ボケなし";
+            string s = $"見本：{(it != null ? it.name : "-")}（X）／版 {(it != null && it.labels != null && version < it.labels.Length ? it.labels[version] : VersionNames[Mathf.Clamp(version, 0, VersionNames.Length - 1)])}（Z）／位置：{(v != null ? v.name : "-")}（C）／灰色の確かめ {(gray ? "入" : "切")}（T）／市松模様 {(checker ? "入" : "切")}（Y）／横並び（U）／ボケなし";
             GUI.Label(new Rect(10, 34, 1400, 24), s);
         }
     }
