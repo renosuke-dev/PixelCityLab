@@ -6,14 +6,14 @@ using UnityEngine.Rendering.Universal;
 namespace PixelCity.LookTest
 {
     /// <summary>ボケの候補（指示の追加2-2。焦点は人物、または見ている所）。</summary>
-    public enum PersonDof { 今の標準 = 0, なし = 1, 弱い = 2, 中くらい = 3, 強い = 4 }
+    public enum PersonDof { 前の標準 = 0, なし = 1, 弱い = 2, 中くらい = 3, 強い = 4 } // 2026-12-11：0 の名前を「今の標準」から「前の標準」に（標準は「なし」になった。値は変えていない）
 
     /// <summary>
     /// 2026-12-09 塊E（新しい街の候補）：カメラの位置 K1〜K6（新しい街で決め直した）と、人物を写す位置 C1〜C3（指示の追加2-1）、ボケの候補。
     /// - F1〜F9：K1〜K6・C1〜C3、N：次の位置（塊F のシーンの10番目より後も順に）、R：基準（CameraRig）、B：ボケの候補を順に、V：位置ごとの仮の候補に戻す、P：今の人物 ↔ 2倍の細かさの人物（C1〜C3 の人物）、H：左上の表示。
-    /// - 位置ごとの仮の候補（defaultDof）：俯瞰と街角は「今の標準」、近景・目の高さ・人物を写す位置は「弱い」。
+    /// - 位置ごとの始めの値（defaultDof）：2026-12-11 本人の決定「ボケは、なしが標準でよい」で、どの位置も「なし」（標準の街・街の暮らし・海辺の町）。それまでは、俯瞰と街角は「前の標準」、近景・目の高さは「弱い」、人物を写す位置は「なし」。B で候補を順に切り替える（残した）。R・N で基準に戻るときも「なし」。
     /// - 焦点：位置に人物（target）があれば、カメラから人物までの距離（人物が動いても付いていく）。なければ注視点までの距離。
-    /// - 候補の値：今の標準＝絞り 5.6、弱い＝絞り 22（遠くの背景だけ少しぼける）、中くらい＝絞り 9（数 m 後ろからぼけ始める）、強い＝絞り 2.8（人物だけはっきり。手前もぼける）。焦点距離は今の設定のまま。
+    /// - 候補の値：前の標準＝絞り 5.6、弱い＝絞り 22（遠くの背景だけ少しぼける）、中くらい＝絞り 9（数 m 後ろからぼけ始める）、強い＝絞り 2.8（人物だけはっきり。手前もぼける）。焦点距離は今の設定のまま。
     /// </summary>
     [DefaultExecutionOrder(110)]
     public class NewTownViews : MonoBehaviour
@@ -25,7 +25,7 @@ namespace PixelCity.LookTest
         public PersonDof[] defaultDof = new PersonDof[0];
         public GameObject[] persons1x = new GameObject[0], persons2x = new GameObject[0];
         public int view = -1;
-        public PersonDof dof = PersonDof.今の標準;
+        public PersonDof dof = PersonDof.なし;
         public bool showLabel = true, use2x;
 
         DepthOfField _dof;
@@ -98,7 +98,7 @@ namespace PixelCity.LookTest
             var kb = Keyboard.current; if (kb == null) return;
             Key[] fk = { Key.F1, Key.F2, Key.F3, Key.F4, Key.F5, Key.F6, Key.F7, Key.F8, Key.F9 };
             for (int i = 0; i < fk.Length && i < views.Length; i++) if (kb[fk[i]].wasPressedThisFrame) Set(i);
-            if (kb.rKey.wasPressedThisFrame) { view = -1; dof = PersonDof.今の標準; ApplyView(); }
+            if (kb.rKey.wasPressedThisFrame) { view = -1; dof = PersonDof.なし; ApplyView(); }
             if (kb.bKey.wasPressedThisFrame) dof = (PersonDof)(((int)dof + 1) % 5);
             if (kb.vKey.wasPressedThisFrame && view >= 0 && view < defaultDof.Length) dof = defaultDof[view];
             if (kb.pKey.wasPressedThisFrame) SetPersons(!use2x);
@@ -111,7 +111,7 @@ namespace PixelCity.LookTest
                 plm.Set((PersonLighting)(((int)PersonBillboard.Mode + 1) % 4));
             }
             // 2026-12-09 塊F：10番目より後の位置（学校・川・丘・海の場所）は N で順に（最後の次は基準 R に戻る）
-            if (kb.nKey.wasPressedThisFrame && views.Length > 0) { if (view + 1 >= views.Length) { view = -1; dof = PersonDof.今の標準; ApplyView(); } else Set(view + 1); }
+            if (kb.nKey.wasPressedThisFrame && views.Length > 0) { if (view + 1 >= views.Length) { view = -1; dof = PersonDof.なし; ApplyView(); } else Set(view + 1); }
         }
 
         void OnGUI()

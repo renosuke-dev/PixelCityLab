@@ -605,9 +605,9 @@ namespace PixelCity.EditorTools
             Add(new LookView { name = "C3T 運動場：スタートの線の前の3人", focus = sp + Vector3.up * 0.22f, yaw = 300f, pitch = 16f, distance = 2.0f, fov = 30f }, startRunner, PersonDof.なし);
             Add(new LookView { name = "F 学校の前（目の高さ）", focus = School2 ? new Vector3(-10.5f, 0.3f, 27.6f) : new Vector3(SchoolBuilding.center.x, 0.2f, SchoolBuilding.yMin), yaw = 0f, pitch = 4f, distance = 4.5f, fov = 50f }, null, PersonDof.弱い);
             Add(new LookView { name = "F 橋の上（目の高さ、川の上流へ）", focus = new Vector3(cr.x, LeveeH + 0.47f - 0.279f, cr.y + 3.99f), yaw = 0f, pitch = 4f, distance = 4.0f, fov = 50f }, null, PersonDof.弱い);
-            Add(new LookView { name = "F 丘の上（目の高さ、街を見下ろす）", focus = new Vector3(HillCenter.x, HillH + 0.4f - 1.113f, HillCenter.y - 0.6f - 7.922f), yaw = 180f, pitch = 8f, distance = 8f, fov = 50f }, null, PersonDof.今の標準);
+            Add(new LookView { name = "F 丘の上（目の高さ、街を見下ろす）", focus = new Vector3(HillCenter.x, HillH + 0.4f - 1.113f, HillCenter.y - 0.6f - 7.922f), yaw = 180f, pitch = 8f, distance = 8f, fov = 50f }, null, PersonDof.前の標準);
             Add(new LookView { name = "F 海沿い（遊歩道の目の高さ、右が海）", focus = new Vector3(seaCam.x + seaFwd.x * 4f, 0.2f, seaCam.y + seaFwd.y * 4f), yaw = 160f, pitch = 3f, distance = 4.0f, fov = 50f }, null, PersonDof.弱い);
-            Add(new LookView { name = "F 俯瞰（学校・川・丘・海・山）", focus = new Vector3(16f, 0f, 30f), yaw = 15f, pitch = 34f, distance = 135f, fov = 30f }, null, PersonDof.今の標準);
+            Add(new LookView { name = "F 俯瞰（学校・川・丘・海・山）", focus = new Vector3(16f, 0f, 30f), yaw = 15f, pitch = 34f, distance = 135f, fov = 30f }, null, PersonDof.前の標準);
             nv.views = list.ToArray(); nv.targets = tg.ToArray(); nv.defaultDof = dd.ToArray();
             EditorUtility.SetDirty(nv);
             return $"位置 {nv.views.Length}（K1〜K6、C1〜C3、運動場の C1T〜C3T、学校の前・橋の上・丘の上・海沿い・俯瞰）";

@@ -267,8 +267,9 @@ namespace PixelCity.EditorTools
             var nv = vgo.AddComponent<NewTownViews>();
             nv.rig = rig; nv.volume = Object.FindFirstObjectByType<UnityEngine.Rendering.Volume>();
             nv.views = views.ToArray(); nv.targets = targets;
-            // 2026-12-09 人物と車の直し：人物を写す位置 C1〜C3 は「なし」（本人が決めた）。街を写す位置は前のまま
-            nv.defaultDof = new[] { PersonDof.今の標準, PersonDof.今の標準, PersonDof.弱い, PersonDof.弱い, PersonDof.弱い, PersonDof.今の標準, PersonDof.なし, PersonDof.なし, PersonDof.なし };
+            // 2026-12-09 人物と車の直し：人物を写す位置 C1〜C3 は「なし」（本人が決めた）。2026-12-11：ボケは、なしが標準（本人の決定）。どの位置も「なし」
+            nv.defaultDof = System.Linq.Enumerable.Repeat(PersonDof.なし, 9).ToArray(); nv.dof = PersonDof.なし;
+            NoDofAtStart(); // 2026-12-11：ボケは、なしが標準（再生の始めも、なし。V の切り替えは残す）
             nv.persons1x = p1.ToArray(); nv.persons2x = p2.ToArray();
             EditorUtility.SetDirty(nv);
             return $"位置 {views.Count}（K1〜K6、C1〜C3）。人物：C1 {walkC1}、C2 {walkC2}、C3 {walkC3}";
@@ -276,5 +277,17 @@ namespace PixelCity.EditorTools
 
         /// <summary>人物の足の高さ（広場の敷石の上は少し高い）。</summary>
         static float TownShapeBuilderY(Vector2 p, TownShapeLayout L) => L.areas.Any(a => a.kind == ShapeAreaKind.Plaza && a.Contains(p)) ? 0.005f : 0.002f;
+
+        /// <summary>
+        /// 2026-12-11 本人の決定「ボケは、なしが標準でよい」：開いているシーンの DepthOfFieldFocusFollow の「再生の始めにボケあり」を外す（V キーの切り替えは残る）。
+        /// 標準の街・街の暮らし・海辺の町を作り直しても、始めがボケなしのままになるように、作る処理から呼ぶ。
+        /// </summary>
+        public static void NoDofAtStart()
+        {
+            foreach (var f in Object.FindObjectsByType<DepthOfFieldFocusFollow>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var so = new SerializedObject(f); so.FindProperty("dofOnAtStart").boolValue = false; so.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
     }
 }

@@ -220,7 +220,7 @@ namespace PixelCity.EditorTools
                 new LookView { name = "（N）競技場：曲走路の外から", focus = new Vector3(c.x + h + 4f, y + 0.2f, c.y), yaw = 270f, pitch = 12f, distance = 9f, fov = 30f },
             };
             v.views = v.views.Where(x => !x.name.StartsWith("（N）競技場：")).Concat(extra).ToArray(); // 前に足した物だけ外す（「F5 学校と競技場の前」は残す）
-            v.targets = new Transform[v.views.Length]; v.defaultDof = Enumerable.Repeat(PersonDof.今の標準, v.views.Length).ToArray(); v.view = -1; EditorUtility.SetDirty(v);
+            v.targets = new Transform[v.views.Length]; v.defaultDof = Enumerable.Repeat(PersonDof.なし, v.views.Length).ToArray(); v.dof = PersonDof.なし; v.view = -1; EditorUtility.SetDirty(v); NewTownC3.NoDofAtStart(); // 2026-12-11：ボケは、なしが標準（本人の決定。再生の始めも、なし）
             var pe = Object.FindFirstObjectByType<PersonEyeViews>();
             if (pe != null)
             {

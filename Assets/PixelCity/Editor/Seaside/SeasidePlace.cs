@@ -397,7 +397,7 @@ namespace PixelCity.EditorTools
                 };
                 v.views = v.views.Concat(extra).ToArray();
             }
-            v.targets = new Transform[v.views.Length]; v.defaultDof = Enumerable.Repeat(PersonDof.今の標準, v.views.Length).ToArray(); v.view = -1; EditorUtility.SetDirty(v);
+            v.targets = new Transform[v.views.Length]; v.defaultDof = Enumerable.Repeat(PersonDof.なし, v.views.Length).ToArray(); v.dof = PersonDof.なし; v.view = -1; EditorUtility.SetDirty(v); NewTownC3.NoDofAtStart(); // 2026-12-11：ボケは、なしが標準（本人の決定。再生の始めも、なし）
             return $"位置の切り替え {v.views.Length}（F1〜F9、N）";
         }
     }

@@ -166534,14 +166534,14 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
-  defaultDof: 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+  defaultDof: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
   persons1x:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
   persons2x: []
   view: -1
-  dof: 0
+  dof: 1
   showLabel: 1
   use2x: 0
 --- !u!4 &929261613
@@ -272179,7 +272179,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PixelCity.DepthOfFieldFocusFollow
   rig: {fileID: 4299982522978230187}
   toggleKey: 36
-  dofOnAtStart: 1
+  dofOnAtStart: 0
 --- !u!1 &1471025025
 GameObject:
   m_ObjectHideFlags: 0
