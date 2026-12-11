@@ -1,0 +1,9 @@
+{
+  // 2026-12-12 商店を仕上げる 塊B：部品の辞書（部品の表 parts-shop の 4 番目：基礎の通気口）。区画を切り出し、マゼンタの余白を除いて（inset 1：縁のマゼンタの混ざりを残さない）、20×8ドットに読み取る
+  "name": "bp_fvent",
+  "description": "部品の辞書：基礎の通気口",
+  "source": "SourceArt/テクスチャ原案/parts-shop-codex-20261212.png",
+  "kind": "sprite",
+  "expect": { "width": 20, "height": 8 },
+  "steps": [ { "op": "crop", "x": 0, "y": 0.333333, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 1 }, { "op": "fit", "dots": 20, "dotsY": 8, "colors": 64, "key": "none" } ]
+}

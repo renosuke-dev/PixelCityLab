@@ -229,7 +229,7 @@ namespace PixelCity.EditorTools
                                 foreach (var f in Faces(r, i, 0.004f, true)) { RoundHalo(x, "バス停", t.name, f.c + f.n * 0.02f, Mathf.Max(f.w, f.h) * 1.8f, SignCol * 0.8f, f.n); x.Count("バス停の標識"); }
                             else if (rootName == "建物" && mn.StartsWith("M_Sign"))
                                 foreach (var f in Faces(r, i, 0.01f, false)) { RectHalo(x, "店の看板", t.name, f, SignCol * 0.3f, 1.3f); x.Count("店の看板"); }
-                            else if (rootName == "建物" && (mn.StartsWith("M_C3_ShopWindow") || mn == "M_Sea2_ShopWindow" || mn == "M_S4B_ShopWindow")) // 2026-12-11 段2：商店も。作り込みの見本の B の絵も
+                            else if (rootName == "建物" && (mn.StartsWith("M_C3_ShopWindow") || mn == "M_Sea2_ShopWindow" || mn == "M_S4B_ShopWindow" || mn == "M_S4E_ShopWindow")) // 2026-12-11 段2：商店も。作り込みの見本の B の絵も（12-12：E の絵も）
                                 foreach (var f in Faces(r, i, 0.02f, true))
                                 {
                                     RectHalo(x, "店の窓", t.name, f, WarmCol * 0.35f, 1.2f);

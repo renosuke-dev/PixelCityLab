@@ -1,0 +1,174 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 511580e87a9ec8648bd8dea3d0a1aa60, type: 3}
+  m_Name: Sea2_Shop_S4E1_Spec
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::PixelCity.EditorTools.CafeSpec
+  width: 3
+  depth: 2
+  floors: 2
+  floorHeight: 0.75
+  foundationHeight: 0.0625
+  foundationOutset: 0.046875
+  parapetHeight: 0.15625
+  parapetThickness: 0.09375
+  copingThickness: 0.0625
+  copingOverhang: 0.046875
+  corniceHeight: 0.09375
+  corniceProjection: 0.09375
+  roofBoxes:
+  - center: {x: 0.25, y: 0.5}
+    size: {x: 0.25, y: 0.0625, z: 0.25}
+    brick: 0
+    door: 0
+    hatch: 1
+  windowSize: {x: 0.25, y: 0.375}
+  windowSillHeight: 0.28125
+  shopWindowSize: {x: 0.75, y: 0.5}
+  shopWindowSillHeight: 0.1875
+  doorSize: {x: 0.25, y: 0.5}
+  recessDepth: 0.09375
+  sillProjection: 0.046875
+  sillThickness: 0.03125
+  sillExtension: 0.03125
+  shopSill: 0.03125
+  doorStepDepth: 0.125
+  openings:
+  - kind: 0
+    wall: 0
+    floor: 0
+    center: 0.625
+  - kind: 1
+    wall: 0
+    floor: 0
+    center: 1.5
+  - kind: 0
+    wall: 0
+    floor: 0
+    center: 2.375
+  - kind: 2
+    wall: 0
+    floor: 1
+    center: 0.5
+  - kind: 2
+    wall: 0
+    floor: 1
+    center: 1.125
+  - kind: 2
+    wall: 0
+    floor: 1
+    center: 1.875
+  - kind: 2
+    wall: 0
+    floor: 1
+    center: 2.5
+  - kind: 1
+    wall: 1
+    floor: 0
+    center: 1.375
+  - kind: 2
+    wall: 1
+    floor: 1
+    center: 0.625
+  - kind: 2
+    wall: 1
+    floor: 1
+    center: 1.375
+  - kind: 2
+    wall: 3
+    floor: 0
+    center: 1
+  - kind: 2
+    wall: 3
+    floor: 1
+    center: 0.625
+  - kind: 2
+    wall: 3
+    floor: 1
+    center: 1.375
+  - kind: 1
+    wall: 2
+    floor: 0
+    center: 0.5
+  - kind: 2
+    wall: 2
+    floor: 0
+    center: 1.5
+  - kind: 2
+    wall: 2
+    floor: 1
+    center: 0.75
+  - kind: 2
+    wall: 2
+    floor: 1
+    center: 2.25
+  awningTop: 0.703125
+  awningProjection: 0.25
+  awningDrop: 0.125
+  valanceHeight: 0.0625
+  awnings:
+  - wall: 0
+    start: 0.125
+    end: 2.875
+  signProjection: 0.03125
+  signs:
+  - wall: 0
+    center: 1.5
+    size: {x: 1, y: 0.25}
+    bottom: 0.875
+    onParapet: 0
+  forecourts: []
+  balconyDepth: 0.25
+  balconySlab: 0.0625
+  balconyWall: {x: 0.25, y: 0.03125}
+  balconies: []
+  roofRailing: 0
+  roofRailingHeight: 0.3125
+  lowerWallHeight: 0
+  attachments:
+  - prefab: Sea2_ProduceStand
+    position: {x: -0.85, y: 0, z: -1.3}
+    yaw: 0
+  - prefab: Sea2_ProduceStand
+    position: {x: 0.85, y: 0, z: -1.3}
+    yaw: 0
+  - prefab: FlowerBuckets01_C3
+    position: {x: 1.6, y: 0, z: -1.15}
+    yaw: 0
+  doorRecessDepth: 0.1875
+  doorRevealWall: 1
+  awningThickness: 0.0234375
+  awningArms: 0
+  beltHeight: 0.078125
+  beltProjection: 0.03125
+  pilasterWidth: 0.09375
+  pilasterProjection: 0.0234375
+  signStandoff: 0.03125
+  signThickness: 0.0234375
+  roofDrop: 0.0625
+  plinthHeight: 0.09375
+  plinthProjection: 0.03125
+  awningFrame: 1
+  wallMaterial: {fileID: 2100000, guid: 62c309c534dd5a6418e3c3668547250b, type: 2}
+  roofMaterial: {fileID: 2100000, guid: ad80a0ccee1bbb747bd941d7d83443b9, type: 2}
+  trimMaterial: {fileID: 2100000, guid: f4304c6b9ef4cd74987441add134c3b6, type: 2}
+  windowMaterial: {fileID: 2100000, guid: 4cf072dc17cf3ea4798f083c948a7fad, type: 2}
+  doorMaterial: {fileID: 2100000, guid: 2450ff28acb484e4d984f722ef7fb82f, type: 2}
+  stoneMaterial: {fileID: 2100000, guid: 2434c80a3c4c79b4981d223c7e49edd1, type: 2}
+  shopWindowMaterial: {fileID: 2100000, guid: 627c9f2ddc015b4499b0ba69f18326f4, type: 2}
+  awningMaterial: {fileID: 2100000, guid: 5f85ce42a61149848b4b0cd64d701345, type: 2}
+  signMaterial: {fileID: 2100000, guid: 23299228c2308434c9ea1eefd251c37f, type: 2}
+  forecourtMaterial: {fileID: 0}
+  lineMaterial: {fileID: 0}
+  balconyMaterial: {fileID: 0}
+  railMaterial: {fileID: 2100000, guid: 4b548baf5a636744480128dae84c0db7, type: 2}
+  lowerWallMaterial: {fileID: 0}
+  balconyDoorMaterial: {fileID: 0}

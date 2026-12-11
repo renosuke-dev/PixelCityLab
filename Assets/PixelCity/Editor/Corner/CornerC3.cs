@@ -304,7 +304,7 @@ namespace PixelCity.EditorTools
             return $"{name}：{AssetDatabase.GetAssetPath(go)}（小物 {n}）";
         }
 
-        public static int CafeParts(CafeSpec s, string name, Mats m, bool signArm = true)
+        public static int CafeParts(CafeSpec s, string name, Mats m, bool signArm = true, bool vents = true)
         {
             var p = new Parts(16);
             foreach (var o in s.openings)
@@ -319,7 +319,7 @@ namespace PixelCity.EditorTools
                     p.Decal(m.Part("flowerbox"), f, o.center, y0 + 7 * Dot, 32, 14, s.sillProjection - 0.5f * Dot);
                 }
             }
-            foreach (var side in new[] { WallSide.Left, WallSide.Right })
+            foreach (var side in vents ? new[] { WallSide.Left, WallSide.Right } : new WallSide[0]) // 2026-12-12：部品の辞書の換気口を使う建物は vents=false
             {
                 var f = Frame(side, s.width, s.depth);
                 p.Decal(m.Part("vent"), f, s.depth * 0.75f, s.foundationHeight + 10 * Dot, 16, 16);

@@ -39,7 +39,7 @@ namespace PixelCity.LookTest
     [DefaultExecutionOrder(120)]
     public class Sample4Switcher : MonoBehaviour
     {
-        public static readonly string[] VersionNames = { "A", "B", "C", "D" };
+        public static readonly string[] VersionNames = { "A", "B", "C", "D", "E1", "E2" }; // 2026-12-12：商店の E1・E2
 
         public CameraRig rig;
         public Volume volume;
@@ -99,7 +99,7 @@ namespace PixelCity.LookTest
         int NextVersion(int dir)
         {
             var it = Current; if (it == null) return version;
-            for (int k = 1; k <= 4; k++) { int v = ((version + dir * k) % 4 + 4) % 4; if (v < it.versions.Length && it.versions[v] != null) return v; }
+            int n = it.versions.Length; for (int k = 1; k <= n; k++) { int v = ((version + dir * k) % n + n) % n; if (v < it.versions.Length && it.versions[v] != null) return v; }
             return version;
         }
 
@@ -205,7 +205,7 @@ namespace PixelCity.LookTest
         {
             if (!showLabel || !Application.isPlaying) return;
             var it = Current; var v = CurrentView();
-            string s = $"見本：{(it != null ? it.name : "-")}（X）／版 {VersionNames[Mathf.Clamp(version, 0, 3)]}（Z）／位置：{(v != null ? v.name : "-")}（C）／灰色の確かめ {(gray ? "入" : "切")}（T）／市松模様 {(checker ? "入" : "切")}（Y）／横に4つ（U）／ボケなし";
+            string s = $"見本：{(it != null ? it.name : "-")}（X）／版 {VersionNames[Mathf.Clamp(version, 0, VersionNames.Length - 1)]}（Z）／位置：{(v != null ? v.name : "-")}（C）／灰色の確かめ {(gray ? "入" : "切")}（T）／市松模様 {(checker ? "入" : "切")}（Y）／横に4つ（U）／ボケなし";
             GUI.Label(new Rect(10, 34, 1400, 24), s);
         }
     }

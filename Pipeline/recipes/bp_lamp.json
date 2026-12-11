@@ -1,0 +1,9 @@
+{
+  // 2026-12-12 商店を仕上げる 塊B：部品の辞書（部品の表 parts-shop の 7 番目：入口の上の灯りの正面（屋根を除く。屋根は形で作る））。区画を切り出し、マゼンタの余白を除いて（inset 1：縁のマゼンタの混ざりを残さない）、12×16ドットに読み取る
+  "name": "bp_lamp",
+  "description": "部品の辞書：入口の上の灯りの正面（屋根を除く。屋根は形で作る）",
+  "source": "SourceArt/テクスチャ原案/parts-shop-codex-20261212.png",
+  "kind": "sprite",
+  "expect": { "width": 12, "height": 16 },
+  "steps": [ { "op": "crop", "x": 0, "y": 0.666667, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 1 }, { "op": "crop", "x": 0.08, "y": 0.3, "w": 0.84, "h": 0.7 }, { "op": "fit", "dots": 12, "dotsY": 16, "colors": 64, "key": "none" } ]
+}

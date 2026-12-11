@@ -180,6 +180,7 @@ namespace PixelCity.EditorTools
                 }
             foreach (var (o, r) in openings) BuildOpening(s, w, o, r, b);
             if (s.beltHeight > 0f) BuildBelt(s, side, w, openings.Select(x => x.r).ToList(), b); // 2026-12-11 作り込みの見本（既定はなし）
+            if (s.plinthHeight > 0f) BuildBand(s, side, w, openings.Select(x => x.r).ToList(), s.foundationHeight, s.foundationHeight + s.plinthHeight, s.plinthProjection, SubStone, b); // 2026-12-12 腰の石の帯（既定はなし）
 
             // 屋根の高さの軒の帯（縁材）。表と裏は端から端まで、左右はその間（角で重ならないように）
             float p = s.corniceProjection;
@@ -237,12 +238,12 @@ namespace PixelCity.EditorTools
         static void BuildRoof(CafeSpec s, PixelMeshBuilder b)
         {
             float hw = s.width * 0.5f, hd = s.depth * 0.5f, t = s.parapetThickness;
-            float yRoof = s.WallTop, yTop = s.WallTop + s.parapetHeight;
+            float yRoof = s.WallTop - s.roofDrop, yTop = s.WallTop + s.parapetHeight; // 2026-12-12：屋上の床を下げられる（既定 0）
             // 屋根の面
             b.AddRect(SubRoof, new Vector3(-hw + t, yRoof, -hd + t), Vector3.right * (s.width - 2f * t), Vector3.forward * (s.depth - 2f * t),
                 new Vector2(-hw + t, -hd + t), Vector3.up);
             // 立ち上がりの内側の面（レンガ）。外から見たときと同じ向きに模様を付ける
-            float h = s.parapetHeight;
+            float h = s.parapetHeight + s.roofDrop;
             b.AddRect(SubWall, new Vector3(hw - t, yRoof, -hd + t), Vector3.left * (s.width - 2f * t), Vector3.up * h, new Vector2(-(hw - t), yRoof), Vector3.forward);
             b.AddRect(SubWall, new Vector3(-hw + t, yRoof, hd - t), Vector3.right * (s.width - 2f * t), Vector3.up * h, new Vector2(-hw + t, yRoof), Vector3.back);
             b.AddRect(SubWall, new Vector3(-hw + t, yRoof, -hd + t), Vector3.forward * (s.depth - 2f * t), Vector3.up * h, new Vector2(-hd + t, yRoof), Vector3.right);
@@ -258,6 +259,14 @@ namespace PixelCity.EditorTools
             {
                 var min = new Vector3(box.center.x - box.size.x * 0.5f, yRoof, box.center.y - box.size.z * 0.5f);
                 var max = new Vector3(box.center.x + box.size.x * 0.5f, yRoof + box.size.y, box.center.y + box.size.z * 0.5f);
+                if (box.hatch && s.railMaterial != null)
+                {
+                    // 点検の口（2026-12-12）：縁材の低い立ち上がりと、金属のふた（1ドット外へ、厚み 2ドット）
+                    const float d1 = 1f / 128f;
+                    b.AddBox(SubTrim, min, max, BoxFaces.Sides);
+                    b.AddBox(SubRail, new Vector3(min.x - d1, max.y, min.z - d1), new Vector3(max.x + d1, max.y + 2f * d1, max.z + d1));
+                    continue;
+                }
                 b.AddBox(box.brick ? SubWall : SubTrim, min, max, box.door ? BoxFaces.Back | BoxFaces.Left | BoxFaces.Right | BoxFaces.Top : BoxFaces.Sides | BoxFaces.Top);
                 if (box.door) RoofBoxDoor(s, min, max, box.brick ? SubWall : SubTrim, b);
                 if (box.brick)
@@ -445,6 +454,7 @@ namespace PixelCity.EditorTools
             // 垂れ：前の端から下へ、厚み t の箱（上の面は日よけの下に隠れるので作らない）
             Vector3 v0 = F0 + Vector3.down * s.valanceHeight - n * t, v1 = F1;
             b.AddBox(SubAwning, Vector3.Min(v0, v1), Vector3.Max(v0, v1), BoxFaces.All & ~BoxFaces.Top);
+            if (s.awningFrame && s.railMaterial != null) AwningFrame(s, a, w, A0, F0, t, b); // 2026-12-12（既定はなし）
             // 支えの腕（2ドット角）：壁の、日よけの付け根から 0.18 下 → 前の端の下
             if (s.awningArms <= 0 || s.railMaterial == null) return;
             float yTop = A0.y, inset = 0.0625f, arm = 2f / 128f;
@@ -457,6 +467,45 @@ namespace PixelCity.EditorTools
                 Vector3 p1 = w.Point(sp, yTop - s.awningDrop * (reach / s.awningProjection) - t - arm * 0.5f) + n * reach;
                 Beam(b, SubRail, p0, p1, arm);
             }
+        }
+
+        /// <summary>
+        /// 日よけの金具（2026-12-12。腕の代わり）：①前のふちの棒（4ドット角。前の端の上の角に沿って、両端より 2ドット外まで。垂れの前の面より 1ドット出る）。
+        /// ②両端の金具（壁の台 6×8ドット・厚み 2ドット と、日よけの端の面に沿って壁から前の棒まで行く平たい棒 2×3ドット。端の面より 1ドット外）。
+        /// </summary>
+        static void AwningFrame(CafeSpec s, CafeAwning a, Wall w, Vector3 A0, Vector3 F0, float t, PixelMeshBuilder b)
+        {
+            const float d = 1f / 128f;
+            Vector3 n = w.normal;
+            float yTop = A0.y, yF = F0.y;
+            Vector3 P(float sAlong, float y, float out_) => w.Point(sAlong, y) + n * out_;
+            void Box(Vector3 p, Vector3 q) => b.AddBox(SubRail, Vector3.Min(p, q), Vector3.Max(p, q));
+            // ① 前のふちの棒
+            Box(P(a.start - 2 * d, yF - 4 * d, s.awningProjection - 3 * d), P(a.end + 2 * d, yF + 1 * d, s.awningProjection + 1 * d));
+            // ② 両端：壁の台と、端の面に沿った平たい棒
+            foreach (float se in new[] { a.start, a.end })
+            {
+                float outSide = se == a.start ? -1f : 1f; // 端の面の外の向き（壁に沿って）
+                Box(P(se - 3 * d, yTop - 6 * d, 0f), P(se + 3 * d, yTop + 2 * d, 2 * d));
+                Vector3 off = w.right * (outSide * 1.5f * d);
+                Vector3 p0 = P(se, yTop - t * 0.5f, 1 * d) + off, p1 = P(se, yF - t * 0.5f, s.awningProjection - 2 * d) + off;
+                FlatBar(b, SubRail, p0, p1, w.right, 2 * d, 3 * d);
+            }
+        }
+
+        /// <summary>平たい棒（断面 a×c。aAxis の向きに a、それと直角に c）。4つの側面と両端。</summary>
+        static void FlatBar(PixelMeshBuilder b, int sub, Vector3 p0, Vector3 p1, Vector3 aAxis, float a, float c)
+        {
+            var dir = (p1 - p0); float len = dir.magnitude; if (len < 1e-5f) return; dir /= len;
+            Vector3 ax = aAxis.normalized * (a * 0.5f), cy = Vector3.Cross(dir, aAxis).normalized * (c * 0.5f);
+            Vector3[] o = { ax + cy, -ax + cy, -ax - cy, ax - cy };
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 u = o[i], v = o[(i + 1) % 4];
+                b.AddQuadFacing(sub, p0 + u, p1 + u, p1 + v, p0 + v, Vector2.zero, new Vector2(len, 0f), new Vector2(len, c), new Vector2(0f, c), (u + v).normalized);
+            }
+            b.AddQuadFacing(sub, p0 + o[0], p0 + o[1], p0 + o[2], p0 + o[3], Vector2.zero, new Vector2(a, 0f), new Vector2(a, c), new Vector2(0f, c), -dir);
+            b.AddQuadFacing(sub, p1 + o[0], p1 + o[1], p1 + o[2], p1 + o[3], Vector2.zero, new Vector2(a, 0f), new Vector2(a, c), new Vector2(0f, c), dir);
         }
 
         /// <summary>四角い断面の棒（4つの側面）。UV は長さと太さ（unit）。</summary>
@@ -515,12 +564,32 @@ namespace PixelCity.EditorTools
             }
         }
 
+        /// <summary>
+        /// 壁に回す横の帯（2026-12-12 腰の石の帯。y0〜y1、壁から p 出る、素材 sub）。開口部と重なる所は切る。表と裏は角の外まで、左右はその間（帯と同じ決まり）。
+        /// </summary>
+        static void BuildBand(CafeSpec s, WallSide side, Wall w, List<Rect2> openings, float y0, float y1, float p, int sub, PixelMeshBuilder b)
+        {
+            float d = 1f / 128f;
+            bool fullLength = side == WallSide.Front || side == WallSide.Back;
+            var cuts = openings.Where(r => r.y1 > y0 && r.y0 < y1).Select(r => (a: r.s0 - d, c: r.s1 + d)).OrderBy(x => x.a).ToList();
+            float cur = fullLength ? -p : 0f, end = fullLength ? w.length + p : w.length;
+            var segs = new List<(float, float)>();
+            foreach (var (ca, cc) in cuts) { if (ca > cur) segs.Add((cur, ca)); cur = Mathf.Max(cur, cc); }
+            if (end > cur) segs.Add((cur, end));
+            foreach (var (sa, sb) in segs)
+            {
+                if (sb - sa < 2f * d) continue;
+                Vector3 a = w.Point(sa, y0), c = w.Point(sb, y1) + w.normal * p;
+                b.AddBox(sub, Vector3.Min(a, c), Vector3.Max(a, c), BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal) & ~BoxFaces.Bottom);
+            }
+        }
+
         /// <summary>建物の4つの角の柱（縁材）。基礎の上から軒の帯の下まで。壁から pilasterProjection 出て、壁に沿って pilasterWidth。</summary>
         static void BuildPilasters(CafeSpec s, PixelMeshBuilder b)
         {
             if (s.pilasterWidth <= 0f) return;
             float hw = s.width * 0.5f, hd = s.depth * 0.5f, pw = s.pilasterWidth, pp = s.pilasterProjection;
-            float y0 = s.foundationHeight, y1 = s.WallTop - s.corniceHeight;
+            float y0 = s.foundationHeight + Mathf.Max(0f, s.plinthHeight), y1 = s.WallTop - s.corniceHeight; // 2026-12-12：腰の石の帯があれば、その上から
             foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
             {
                 float x0 = sx < 0 ? -hw - pp : hw - pw, x1 = sx < 0 ? -hw + pw : hw + pp;

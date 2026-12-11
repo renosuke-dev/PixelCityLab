@@ -33,12 +33,12 @@ namespace PixelCity.EditorTools
         /// <summary>物ごとの、版 A〜D の Prefab の名前（無い版は null）と、市松模様の確かめで期待する 1m あたりのドット数。</summary>
         public static readonly (string key, string label, string[] prefabs, float dotsPerMeter)[] Items =
         {
-            ("Shop", "商店", new[] { "Sea2_Shop", "Sea2_Shop_S4B", "Sea2_Shop_S4C", "Sea2_Shop_S4D" }, 32f),
+            ("Shop", "商店", new[] { "Sea2_Shop", "Sea2_Shop_S4B", "Sea2_Shop_S4C", "Sea2_Shop_S4D", "Sea2_Shop_S4E1", "Sea2_Shop_S4E2" }, 32f), // 2026-12-12：E1・E2（仕上げ）,
             ("Car", "車（スポーツ寄り・青）", new[] { "Sport01_B_Blue", null, null, null }, 64f),
             ("Vending", "自動販売機", new[] { "Vending01_C3", null, null, null }, 32f),
         };
 
-        public static readonly string[] VersionLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）" };
+        public static readonly string[] VersionLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "E1（仕上げ・Dの色）", "E2（仕上げ・暗いレンガを少し）" };
 
         [MenuItem("PixelCity/作り込みの見本（4枚比べ）/試験用のシーンを作る")]
         static void Menu() => Debug.Log("[PixelCity] " + Build());
@@ -77,8 +77,8 @@ namespace PixelCity.EditorTools
                 var (p, yaw) = places[def.key];
                 var holder = new GameObject(def.label); holder.transform.SetParent(root.transform, false);
                 holder.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, yaw, 0f));
-                var it = new Sample4Item { name = def.label, versions = new GameObject[4] };
-                for (int v = 0; v < 4; v++)
+                var it = new Sample4Item { name = def.label, versions = new GameObject[def.prefabs.Length] };
+                for (int v = 0; v < def.prefabs.Length; v++)
                 {
                     string pn = def.prefabs[v]; if (pn == null) continue;
                     if (def.key == "Vending" && v == 0 && vendSrc != null) pn = vendSrc.name;
@@ -108,7 +108,7 @@ namespace PixelCity.EditorTools
                 it.views = Views(def.key, holder.transform, lb);
                 it.lightYaw = holder.transform.eulerAngles.y + (def.key == "Car" ? 180f : 0f) + 60f;
                 items.Add(it);
-                log.Add($"{def.label}：版 {string.Join("", Enumerable.Range(0, 4).Where(v => it.versions[v] != null).Select(v => Sample4Switcher.VersionNames[v]))}、大きさ {lb.size.x:F2}×{lb.size.y:F2}×{lb.size.z:F2}（マス）");
+                log.Add($"{def.label}：版 {string.Join("", Enumerable.Range(0, it.versions.Length).Where(v => it.versions[v] != null).Select(v => Sample4Switcher.VersionNames[v]))}、大きさ {lb.size.x:F2}×{lb.size.y:F2}×{lb.size.z:F2}（マス）");
             }
 
             // ---- 横に4つ並べた場所（商店）----
@@ -129,6 +129,9 @@ namespace PixelCity.EditorTools
                 var c = new Vector3(56f + 1.5f * 4.25f, 0.8f, 20f);
                 shop.rowView = new Sample4View { name = "横に4つ並べた場所（正面から左へ20°、上へ15°）", focus = c, yaw = 20f, pitch = 15f, distance = 30f, fov = 30f };
             }
+
+            // ---- 部品の見本帳（2026-12-12 商店を仕上げる。空の上の灰色の壁と床）----
+            if (Sample4ShopE.AddSheet(root.transform, places["Shop"].yaw) != null) log.Add("部品の見本帳：" + Sample4ShopE.SheetOrigin);
 
             // ---- 灰色の確かめ：低い横の光、床 ----
             var grayRoot = new GameObject("灰色の確かめ（T）"); grayRoot.transform.SetParent(root.transform, false);

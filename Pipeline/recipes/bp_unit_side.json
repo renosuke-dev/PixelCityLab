@@ -1,0 +1,9 @@
+{
+  // 2026-12-12 商店を仕上げる 塊B：部品の辞書（部品の表 parts-shop の 6 番目：屋上の設備の箱の横の面（脚を除く））。区画を切り出し、マゼンタの余白を除いて（inset 1：縁のマゼンタの混ざりを残さない）、32×32ドットに読み取る
+  "name": "bp_unit_side",
+  "description": "部品の辞書：屋上の設備の箱の横の面（脚を除く）",
+  "source": "SourceArt/テクスチャ原案/parts-shop-codex-20261212.png",
+  "kind": "sprite",
+  "expect": { "width": 32, "height": 32 },
+  "steps": [ { "op": "crop", "x": 0.666667, "y": 0.333333, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 1 }, { "op": "crop", "x": 0, "y": 0, "w": 1, "h": 0.9 }, { "op": "fit", "dots": 32, "dotsY": 32, "colors": 64, "key": "none" } ]
+}

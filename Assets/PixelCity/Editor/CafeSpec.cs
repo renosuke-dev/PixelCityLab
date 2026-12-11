@@ -98,6 +98,7 @@ namespace PixelCity.EditorTools
         [Tooltip("大きさ（X, 高さ, Z）")] public Vector3 size = new Vector3(0.25f, 0.25f, 0.25f);
         [Tooltip("ON：外壁のレンガ、OFF：縁材")] public bool brick = true;
         [Tooltip("ON：表（−Z）の面にドア（へこませる）。屋上へ上がる階段の出口の小屋（2026-12-07 建物と設備の直し）")] public bool door;
+        [Tooltip("ON：点検の口（低い縁材の立ち上がりに、金属のふた。ふたは railMaterial、1ドット外へ出る）。2026-12-12 商店を仕上げる")] public bool hatch;
     }
 
     /// <summary>
@@ -190,6 +191,13 @@ namespace PixelCity.EditorTools
         [Tooltip("角の柱が壁から出る長さ")] public float pilasterProjection;
         [Tooltip("壁に付ける看板を、壁から離す長さ（支えの金具 2本で留める。素材は railMaterial）。0 なら今まで（壁に付いた板）")] public float signStandoff;
         [Tooltip("看板の板の厚み（signStandoff を使うときだけ）")] public float signThickness = 0.03125f;
+
+        // 2026-12-12 商店を仕上げる（E）：残っていた所。既定（0・false）は、今までと同じ形
+        [Header("仕上げ（商店を仕上げる 2026-12-12。既定は今までと同じ）")]
+        [Tooltip("屋上の床を、立ち上がりの下端（WallTop）より下げる長さ（立ち上がりの内側の面が、その分高く見える）。0 なら今まで")] public float roofDrop;
+        [Tooltip("基礎の上に回す、腰の石の帯（石材）の高さ。0 ならなし。入口とは重ねない。角の柱は、この帯の上から")] public float plinthHeight;
+        [Tooltip("腰の石の帯が壁から出る長さ（角の柱より出す）")] public float plinthProjection;
+        [Tooltip("日よけの前のふちの棒と、両端の金具（壁の金具から前の棒まで、日よけの端に沿った平たい棒）。素材は railMaterial。腕（awningArms）の代わり")] public bool awningFrame;
 
         [Header("素材")]
         public Material wallMaterial;

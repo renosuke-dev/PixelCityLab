@@ -67,7 +67,7 @@ namespace PixelCity.EditorTools
         /// ② 布の日よけに厚み 3ドット（垂れも同じ厚み）、支えの腕 3本（2ドット角）。軒の帯（屋根の高さ）を 12ドット出し、高さも 12ドット（A は出 4・高さ 8）。笠木の出 6ドット（A は 4）。
         /// ③ 1階と2階の間の帯（高さ 10ドット、出 4ドット）。建物の角の柱（幅 12ドット、出 3ドット）。看板を壁から 4ドット離し、板の厚み 3ドット、支えの金具 2本。基礎の出は A のまま（4ドット＝12.5cm）。
         /// </summary>
-        static void Shape(CafeSpec s, CornerC3.Mats c3)
+        internal static void Shape(CafeSpec s, CornerC3.Mats c3)
         {
             s.recessDepth = 12 * Dot;
             s.doorRecessDepth = 24 * Dot; s.doorRevealWall = true;
@@ -80,7 +80,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>ひさしの下の灯り（段2 の商店と同じ形）。dy：C・D は日よけに厚みがあるので、少し下げる。</summary>
-        static void ShopLights(string name, float dy, CornerC3.Mats c3)
+        internal static void ShopLights(string name, float dy, CornerC3.Mats c3)
         {
             var glow = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_LampGlowD.mat");
             var k = new Dan2Kit(glow, c3.Paint(new Color32(0x2A, 0x2C, 0x2E, 0xFF)));
@@ -111,7 +111,7 @@ namespace PixelCity.EditorTools
             return Vector3.Dot(e.other, Vector3.Cross(e.face, Vector3.up)) > 0.5f;
         }
 
-        static string PartialEdges(string name)
+        internal static string PartialEdges(string name)
         {
             string path = $"{PixelAssetUtil.PrefabFolder}/{name}.prefab";
             var root = PrefabUtility.LoadPrefabContents(path);
@@ -132,7 +132,7 @@ namespace PixelCity.EditorTools
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }
 
-        static Vector3 AvgColor(Material m)
+        internal static Vector3 AvgColor(Material m)
         {
             if (m == null) return Vector3.one * 128f;
             var c = m.GetColor("_BaseColor"); var px = LookTestP4Builder.ReadPixels(m.GetTexture("_BaseMap") as Texture2D);
@@ -176,7 +176,7 @@ namespace PixelCity.EditorTools
             return result;
         }
 
-        static int Colors(Color32[] px) => px.Where(p => p.a > 0).Select(p => (p.r << 16) | (p.g << 8) | p.b).Distinct().Count();
+        internal static int Colors(Color32[] px) => px.Where(p => p.a > 0).Select(p => (p.r << 16) | (p.g << 8) | p.b).Distinct().Count();
 
         /// <summary>店の窓の絵の左右の端に残った、背景の抜き残りのマゼンタを、となりの色にする。</summary>
         static Color32[] FixMagenta(Color32[] src, int w, int h)
@@ -198,7 +198,7 @@ namespace PixelCity.EditorTools
         /// 面ごとの色のまとまり：k平均（k 色）で色を分け、4つながりの小さなかたまり（minSize 未満の画素数）を、となりの多い色に吸収（2回）。
         /// recess：へこみの奥の面の絵（窓・扉・店の窓）。上の2列と左右の1列を、1段暗くする（くぼみの暗さ）。
         /// </summary>
-        static Color32[] Generic(Color32[] px, int w, int h, int k, bool wrap, int minSize, bool recess)
+        internal static Color32[] Generic(Color32[] px, int w, int h, int k, bool wrap, int minSize, bool recess)
         {
             var (lab, pal) = KMeans(px, k, 7);
             for (int i = 0; i < 2; i++) Absorb(lab, w, h, minSize, wrap);
@@ -214,7 +214,7 @@ namespace PixelCity.EditorTools
             return outPx;
         }
 
-        static Color32 Mul(Color32 c, float f) => new Color32((byte)(c.r * f), (byte)(c.g * f), (byte)(c.b * f), c.a);
+        internal static Color32 Mul(Color32 c, float f) => new Color32((byte)(c.r * f), (byte)(c.g * f), (byte)(c.b * f), c.a);
 
         /// <summary>
         /// レンガ：目地の位置を元の絵から読み、レンガ1個を1色（4段の色から、元の平均に近い色）で塗る。上の1列は1段明るく（縁の位置）。
@@ -236,8 +236,21 @@ namespace PixelCity.EditorTools
             return Blocks(px, w, h, jointRow, c => Lum(c) < 188f, 3);
         }
 
+        /// <summary>
+        /// 2026-12-12 商店を仕上げる（E）のレンガ：D と同じ作り（同じ4段の色）で、①上の明るい列を、hiEvery 個に1個だけ、hiMix の強さで付ける（ふつうの距離の横縞を弱める）。
+        /// ②darkFrac の割合のレンガを、元の絵（A）の暗いレンガの色にする（E2。暗い方から 10% のレンガの平均と、その 1.12倍の2つ）。
+        /// </summary>
+        internal static Color32[] BrickE(Color32[] px, int w, int h, int hiEvery, float hiMix, float darkFrac)
+        {
+            var jointRow = new bool[h];
+            for (int y = 0; y < h; y++) { float rb = 0; for (int x = 0; x < w; x++) rb += px[y * w + x].r - px[y * w + x].b; jointRow[y] = rb / w < 65f; }
+            return Blocks(px, w, h, jointRow, c => c.r - c.b < 50 && c.r > 110, 4, hiEvery, hiMix, darkFrac, true);
+        }
+
+        static uint Hash(int i) { uint x = (uint)i * 2654435761u; x ^= x >> 15; x *= 2246822519u; x ^= x >> 13; return x; }
+
         /// <summary>目地で区切られた1個（レンガ・石）を1色で塗る。jointRow：横の目地の列。Mortar：縦の目地を探す画素の判定。tones：色の段の数。</summary>
-        static Color32[] Blocks(Color32[] px, int w, int h, bool[] jointRow, System.Func<Color32, bool> Mortar, int tones)
+        static Color32[] Blocks(Color32[] px, int w, int h, bool[] jointRow, System.Func<Color32, bool> Mortar, int tones, int hiEvery = 1, float hiMix = 1f, float darkFrac = 0f, bool shadowFromBrick = false)
         {
             var outPx = new Color32[px.Length];
             // 目地の色（明るい目地の画素の中央値）と、その暗い色
@@ -269,17 +282,31 @@ namespace PixelCity.EditorTools
             var order = Enumerable.Range(0, bpal.Length).OrderBy(i => Lum(bpal[i])).ToArray();
             int Rank(int l) => System.Array.IndexOf(order, l);
             for (int i = 0; i < px.Length; i++) outPx[i] = mortar;
-            for (int y = 0; y < h; y++) if (jointRow[y] && !jointRow[(y + 1) % h]) for (int x = 0; x < w; x++) outPx[y * w + x] = mortarDark; // 上のレンガのすぐ下の列
+            // 2026-12-12（E）：くぼみの暗さの列を、いちばん暗いレンガの 0.7倍に（目地の色の 0.7倍は、レンガより明るく、目地が2列の明るい線＝ふつうの距離の横縞になっていた）
+            var shadowRow = shadowFromBrick ? Mul(bpal[order[0]], 0.7f) : mortarDark;
+            for (int y = 0; y < h; y++) if (jointRow[y] && !jointRow[(y + 1) % h]) for (int x = 0; x < w; x++) outPx[y * w + x] = shadowRow; // 上のレンガのすぐ下の列
+            // 2026-12-12（E2）：元の絵の暗いレンガの色（暗い方から 10% のレンガの平均）
+            Color32 dark = new Color32(0, 0, 0, 255);
+            if (darkFrac > 0f)
+            {
+                var sorted = means.OrderBy(Lum).Take(Mathf.Max(1, means.Length / 10)).ToList();
+                dark = new Color32((byte)sorted.Average(c => c.r), (byte)sorted.Average(c => c.g), (byte)sorted.Average(c => c.b), 255);
+            }
             for (int b = 0; b < bricks.Count; b++)
             {
                 int rank = Rank(blab[b]); var c = bpal[order[rank]]; var hi = rank + 1 < order.Length ? bpal[order[rank + 1]] : Mul(c, 1.1f);
+                // 2026-12-12（E）：上の明るい列は hiEvery 個に1個、hiMix の強さ。暗いレンガ（darkFrac）は、明るい列なし
+                bool isDark = darkFrac > 0f && (Hash(b * 7 + 3) % 1000) < darkFrac * 1000f;
+                if (isDark) { c = (Hash(b * 13 + 5) & 1) == 0 ? dark : Mul(dark, 1.12f); hi = c; }
+                else if (hiEvery > 1 && Hash(b) % (uint)hiEvery != 0) hi = c;
+                else if (hiMix < 1f) hi = Color32.Lerp(c, hi, hiMix);
                 foreach (var i in bricks[b].idx) outPx[i] = (i / w) == bricks[b].top ? hi : c;
             }
             for (int i = 0; i < px.Length; i++) outPx[i].a = px[i].a;
             return outPx;
         }
 
-        static float Lum(Color32 c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+        internal static float Lum(Color32 c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
 
         static Color32 Median(List<Color32> l)
         {
@@ -288,7 +315,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>k平均（sRGB の値のまま。透明な画素は数えない。始めの点は k-means++（種は固定）。20回）。</summary>
-        static (int[] lab, Color32[] pal) KMeans(Color32[] px, int k, int seed)
+        internal static (int[] lab, Color32[] pal) KMeans(Color32[] px, int k, int seed)
         {
             var pts = px.Select(p => new Vector3(p.r, p.g, p.b)).ToArray();
             var opaque = Enumerable.Range(0, px.Length).Where(i => px[i].a > 0).OrderBy(i => Lum(px[i])).ToArray();
@@ -321,7 +348,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>4つながりの同じ色のかたまりで、画素数が minSize 未満の物を、まわりにいちばん多い色にする。</summary>
-        static void Absorb(int[] lab, int w, int h, int minSize, bool wrap)
+        internal static void Absorb(int[] lab, int w, int h, int minSize, bool wrap)
         {
             var comp = new int[lab.Length]; for (int i = 0; i < comp.Length; i++) comp[i] = -1;
             var stack = new Stack<int>(); var members = new List<int>();
