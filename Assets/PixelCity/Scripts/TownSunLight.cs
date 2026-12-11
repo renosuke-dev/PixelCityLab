@@ -49,6 +49,6 @@ namespace PixelCity
         }
 
         /// <summary>開いているシーンの印（無ければ null）。</summary>
-        public static TownSunLight Find() => FindFirstObjectByType<TownSunLight>();
+        public static TownSunLight Find() => SceneFind.First<TownSunLight>(); // 2026-12-11 軽くする：再生中は答えを覚える（編集中は前と同じ）
     }
 }

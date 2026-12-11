@@ -165,7 +165,8 @@ namespace PixelCity.EditorTools
                     if (R() < 0.8f) Make("芝（建物のきわ）", co[e] + (co[e] - b.box.c).normalized * 0.22f, 0.08f, 3 + rng.Next(2), (K.Tuft, 1f), (K.Flower, 0.2f)); // 角
                 }
             }
-            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            // 2026-12-11 軽くする：順番の決まらない取り方だと、乱数を使う順が作り直しのたびに変わり、草の置き方がぶれていた（段1b から）。位置の順に並べる
+            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).OrderBy(t => t.position.x).ThenBy(t => t.position.z).ThenBy(t => t.position.y).ThenBy(t => t.name))
             {
                 if (!PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject)) continue; var src = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject); if (src == null) continue;
                 if (!new[] { "Tree01", "Conifer01", "BlossomTree01", "StreetTree01" }.Contains(src.name)) continue;

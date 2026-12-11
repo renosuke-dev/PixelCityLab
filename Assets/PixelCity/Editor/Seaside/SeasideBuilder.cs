@@ -32,6 +32,8 @@ namespace PixelCity.EditorTools
         public static void MenuDan1() { SeasideCompact.On = false; try { Debug.Log("[PixelCity] " + Build()); } finally { SeasideCompact.On = true; } }
 
         public static readonly Dictionary<string, double> Seconds = new Dictionary<string, double>();
+        /// <summary>2026-12-11 軽くする 塊B：木の房の板が、1マスあたりこの画素より小さく映るときは、ふくらみの格子のない形で描く（L1 では、どの木もこれより小さい）。</summary>
+        public const float LowBoardPixelsPerUnit = 10f;
 
         public static string Build()
         {
@@ -83,7 +85,7 @@ namespace PixelCity.EditorTools
             log.Add(SetupCamera(scene));
             if (SeasideCompact.On) log.Add(SeasidePersonEye.Setup(scene)); // 段1b 塊D：人物の目線
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
-            Step("板の計算", () => BoardGpuStandard.Apply(ScenePath, true)); // 木と草の板を、標準と同じ GPU の計算に（シーンを保存する）
+            Step("板の計算", () => BoardGpuStandard.Apply(ScenePath, true, SeasideCompact.On ? LowBoardPixelsPerUnit : 0f)); // 木と草の板を、標準と同じ GPU の計算に（シーンを保存する）。★軽くする：小さく映る木の板は、遠く用の形で
             Seconds["全体"] = total.Elapsed.TotalSeconds;
             log.Add($"保存：{ScenePath}（作り直しの時間 {total.Elapsed.TotalSeconds:F0}秒）");
             return string.Join("\n", log);

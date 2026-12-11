@@ -53,7 +53,7 @@ namespace PixelCity.LookTest
         float WeatherHaze()
         {
             if (!hazeFromWeather || !Application.isPlaying) return haze;
-            var d = FindFirstObjectByType<PixelCity.Behavior.TownLifeDriver>();
+            var d = SceneFind.First<PixelCity.Behavior.TownLifeDriver>(); // 2026-12-11 軽くする：再生中は答えを覚える
             if (d == null || d.Town == null || d.Town.Weather == null) return haze;
             var w = d.Town.Weather.At(d.Town.Time);
             return w == PixelCity.Behavior.WeatherKind.Rain ? 1f : w == PixelCity.Behavior.WeatherKind.Cloudy ? 0.5f : 0f;

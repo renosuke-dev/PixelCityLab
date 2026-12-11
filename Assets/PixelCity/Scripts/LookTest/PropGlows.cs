@@ -70,10 +70,10 @@ namespace PixelCity.LookTest
 
         float Haze()
         {
-            var ll = FindFirstObjectByType<LampLights>();
+            var ll = SceneFind.First<LampLights>(); // 2026-12-11 軽くする：再生中は答えを覚える
             if (ll == null) return 0f;
             if (!ll.hazeFromWeather || !Application.isPlaying) return ll.haze;
-            var d = FindFirstObjectByType<PixelCity.Behavior.TownLifeDriver>();
+            var d = SceneFind.First<PixelCity.Behavior.TownLifeDriver>(); // 2026-12-11 軽くする
             if (d == null || d.Town == null || d.Town.Weather == null) return ll.haze;
             var w = d.Town.Weather.At(d.Town.Time);
             return w == PixelCity.Behavior.WeatherKind.Rain ? 1f : w == PixelCity.Behavior.WeatherKind.Cloudy ? 0.5f : 0f;
@@ -114,7 +114,7 @@ namespace PixelCity.LookTest
 
         void ApplyCars(Camera cam, float hz)
         {
-            var d = FindFirstObjectByType<PixelCity.Behavior.TownLifeDriver>();
+            var d = SceneFind.First<PixelCity.Behavior.TownLifeDriver>(); // 2026-12-11 軽くする
             if (d == null || carHaloMaterial == null) return;
             var views = d.CarViews;
             for (int i = 0; i < views.Count; i++)

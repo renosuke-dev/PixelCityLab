@@ -16,7 +16,7 @@ namespace PixelCity
             if (ShotHour.HasValue) return ShotHour.Value;
             if (Application.isPlaying)
             {
-                var tod = Object.FindFirstObjectByType<PixelCity.Behavior.TownTimeOfDay>();
+                var tod = SceneFind.First<PixelCity.Behavior.TownTimeOfDay>(); // 2026-12-11 軽くする：再生中は答えを覚える（SceneFind）
                 if (tod != null && tod.driver != null && tod.driver.Town != null) return tod.Hour;
             }
             var mark = TownSunLight.Find();

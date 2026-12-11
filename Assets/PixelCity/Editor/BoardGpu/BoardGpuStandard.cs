@@ -51,13 +51,13 @@ namespace PixelCity.EditorTools
             return EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
         }
 
-        public static string Apply(string scenePath, bool startOn)
+        public static string Apply(string scenePath, bool startOn, float lowBelowPixelsPerUnit = 0f) // 2026-12-11 軽くする：遠く用の形を使う画素の境（0 なら使わない。標準ほかは 0）
         {
             var scene = Open(scenePath);
             var shader = AssetDatabase.LoadAssetAtPath<Shader>(BoardGpuBuilder.ShaderPath);
             if (shader == null) return "板の計算のシェーダーがない：" + BoardGpuBuilder.ShaderPath;
             if (!AssetDatabase.IsValidFolder(BoardGpuBuilder.MatFolder)) AssetDatabase.CreateFolder("Assets/PixelCity/Materials", "BoardGpu");
-            var cache = new Dictionary<Material, Material>(); int boards = 0, cards = 0;
+            var cache = new Dictionary<Material, Material>(); int boards = 0, cards = 0, lows = 0;
             foreach (var pb in Object.FindObjectsByType<PixelBillboards>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
             {
                 if (pb.gameObject.scene != scene) continue;
@@ -73,6 +73,7 @@ namespace PixelCity.EditorTools
                     if (!cache.TryGetValue(src, out var gm)) { gm = BoardGpuBuilder.GpuMaterial(src, shader, sg); cache[src] = gm; }
                     g.gpuMaterials[i] = gm;
                 }
+                g.lowBelowPixelsPerUnit = pb.depthBulge > 0f && pb.grid > 1 && lowBelowPixelsPerUnit > pb.hideBelowPixelsPerUnit ? lowBelowPixelsPerUnit : 0f; int lowN = g.lowBelowPixelsPerUnit > 0f ? 1 : 0; lows += lowN; // 描かない境より小さいときだけ意味がある（草は 32 で隠れる）
                 EditorUtility.SetDirty(g); boards++; cards += pb.cards.Count;
             }
             foreach (var old in scene.GetRootGameObjects().Where(x => x.name == Root).ToList()) Object.DestroyImmediate(old);
@@ -81,7 +82,7 @@ namespace PixelCity.EditorTools
             // 編集中の表示も、始めの状態にそろえる（PixelBillboardsGpu は編集中も動く）
             PixelBillboardsGpu.SetOn(startOn);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
-            return $"{scenePath}：板の物 {boards}（板 {cards}）に PixelBillboardsGpu、素材 {cache.Count}、始めは {(startOn ? "GPU" : "CPU")}";
+            return $"{scenePath}：板の物 {boards}（板 {cards}）に PixelBillboardsGpu、素材 {cache.Count}、始めは {(startOn ? "GPU" : "CPU")}" + (lows > 0 ? $"、遠く用の形（1マス {lowBelowPixelsPerUnit} 画素より小さく映るとき）{lows}" : "");
         }
 
         public static string Revert(string scenePath)

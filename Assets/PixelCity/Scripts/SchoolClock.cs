@@ -47,7 +47,7 @@ namespace PixelCity
             if (minuteHand != null) minuteHand.localRotation = Quaternion.AngleAxis(-am, Vector3.forward);
             if (face != null)
             {
-                var pg = FindFirstObjectByType<LookTest.PropGlows>();
+                var pg = SceneFind.First<LookTest.PropGlows>(); // 2026-12-11 軽くする：再生中は答えを覚える
                 float lv = pg != null ? pg.Level : 0f;
                 _mpb ??= new MaterialPropertyBlock();
                 face.GetPropertyBlock(_mpb);
