@@ -99,7 +99,7 @@ namespace PixelCity.EditorTools
                 for (int i = 1; i < p.pts.Count; i++) pathSegs.Add((SeasidePlan.V(p.pts[i - 1]), SeasidePlan.V(p.pts[i]), hw));
             }
             siteRects = new List<Rect>(); siteDiscs = new List<(Vector2, float)>();
-            foreach (var id in new[] { "S01", "S02", "S03", "S04", "S07", "S11", "S18" }) // 今ある学校・体育館・競技場と走路・広場・駐車場・共同畑（印だけの敷地は空き地として生やす）
+            foreach (var id in SeasideCompact.On && Dan2Place.Ready ? new[] { "S01", "S02", "S03", "S04", "S07", "S11", "S18", "S08", "S09", "S13" } : new[] { "S01", "S02", "S03", "S04", "S07", "S11", "S18" }) // 今ある学校・体育館・競技場と走路・広場・駐車場・共同畑（印だけの敷地は空き地として生やす）。段2：商店・集会所・料金所の敷地も
             {
                 var s = SeasidePlan.L.SiteOf(id); var c = SeasidePlan.V(s.pos); if (!s.sized) continue;
                 float hx = (float)s.sx * 0.5f + 0.2f, hz = (float)s.sz * 0.5f + 0.2f; siteRects.Add(new Rect(c.x - hx, c.y - hz, 2 * hx, 2 * hz));
@@ -118,6 +118,9 @@ namespace PixelCity.EditorTools
                     var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds); if (bb.size.x > 6 || bb.size.z > 6) continue; propBoxes.Add(bb);
                 }
             }
+            // 2026-12-11 段2：新しい設備（郵便受け・薪の山・机・料金所のまわり など。競技場と畑は、敷地で外れる）
+            var d2 = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).FirstOrDefault(t => t.name == "段2の設備（2026-12-11）");
+            if (d2 != null) foreach (Transform t in d2) { var rs = t.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) continue; var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds); if (bb.size.x > 6 || bb.size.z > 6) continue; propBoxes.Add(bb); }
         }
 
         // ================= 生やす =================

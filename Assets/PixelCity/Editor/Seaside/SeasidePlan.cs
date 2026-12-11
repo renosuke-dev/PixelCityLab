@@ -224,8 +224,9 @@ namespace PixelCity.EditorTools
                 var c = V(h.center); var acc = V(h.access); var f = (acc - c).normalized;
                 float r = (float)h.rotDeg * Mathf.Deg2Rad; var perp = new Vector2(-Mathf.Sin(r), Mathf.Cos(r)); var front = Vector2.Dot(perp, f) >= 0 ? perp : -perp; // 長い辺は JSON の向き、表は道の側
                 bool apt = SeasideLayout.ApartmentLots.Contains(h.id);
-                string pf = h.bank == "west" ? (apt ? "Apartment05_C3" : WestHouses[wi++ % WestHouses.Length]) : EastHouses[ei++ % EastHouses.Length];
-                string kind = apt ? "アパート" : h.bank == "west" ? "西岸の住宅" : "東岸の住宅（仮）";
+                var east = SeasideCompact.On && Dan2Place.Ready ? Dan2Place.EastHouses : EastHouses; // 2026-12-11 段2 塊C：東岸は木造の住宅 8棟に入れ替える
+                string pf = h.bank == "west" ? (apt ? "Apartment05_C3" : WestHouses[wi++ % WestHouses.Length]) : east[ei++ % east.Length];
+                string kind = apt ? "アパート" : h.bank == "west" ? "西岸の住宅" : SeasideCompact.On && Dan2Place.Ready ? "東岸の木造の住宅" : "東岸の住宅（仮）";
                 Buildings.Add(Make($"{kind} {h.id}", pf, kind, h.id, c, front, acc));
             }
             foreach (var b in SeasideLayout.Buildings)
@@ -233,6 +234,8 @@ namespace PixelCity.EditorTools
                 float a = (float)b.frontDeg * Mathf.Deg2Rad; var front = new Vector2(Mathf.Cos(a), Mathf.Sin(a)); var c = V(b.cM * 0.25);
                 Buildings.Add(Make(b.label, b.prefab, b.zone == "Industrial" ? "工場・倉庫" : "店", null, c, front, c + front * 6f));
             }
+            // 2026-12-11 段2：新しい建物（商店・集会所・料金所・森の小屋・農具小屋・灯台と付属の建物・駐車場のトイレ）
+            if (SeasideCompact.On && Dan2Place.Ready) foreach (var (label, pf, kind, c, front, access) in Dan2Place.Sites()) Buildings.Add(Make(label, pf, kind, null, c, front, access));
             foreach (var b in SeasideLayout.School)
             {
                 float a = (float)b.frontDeg * Mathf.Deg2Rad; var front = new Vector2(Mathf.Cos(a), Mathf.Sin(a)); var c = V(b.cM * 0.25);

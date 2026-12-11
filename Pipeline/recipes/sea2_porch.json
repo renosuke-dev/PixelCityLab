@@ -1,0 +1,9 @@
+{
+  // 2026-12-11 海辺の町 段2。Codex の原案の見本の表（woodhouse）の 9 番目を切り出し、32×32ドットに読み取る（1m＝32ドット）
+  "name": "sea2_porch",
+  "description": "海辺の町 段2：porch",
+  "source": "SourceArt/テクスチャ原案/woodhouse-sea2-codex-20261211.png",
+  "kind": "tile",
+  "expect": { "width": 32, "height": 32 },
+  "steps": [ { "op": "crop", "x": 0.666667, "y": 0.666667, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 3, "loose": true }, { "op": "fit", "dots": 32, "dotsY": 32, "colors": 256, "key": "none" } ]
+}

@@ -1,0 +1,9 @@
+{
+  // 2026-12-11 海辺の町 段2。Codex の原案の見本の表（shop）の 8 番目を切り出し、128×32ドットに読み取る（1m＝32ドット）
+  "name": "sea2_shopsign",
+  "description": "海辺の町 段2：shopsign",
+  "source": "SourceArt/テクスチャ原案/shop-sea2-codex-20261211.png",
+  "kind": "sprite",
+  "expect": { "width": 128, "height": 32 },
+  "steps": [ { "op": "crop", "x": 0.333333, "y": 0.666667, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 128, "dotsY": 32, "colors": 256, "key": "none" } ]
+}

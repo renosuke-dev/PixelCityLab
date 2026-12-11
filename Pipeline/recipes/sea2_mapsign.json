@@ -1,0 +1,9 @@
+{
+  // 2026-12-11 海辺の町 段2。Codex の原案の見本の表（forestfarm）の 4 番目を切り出し、96×80ドットに読み取る（1m＝32ドット）
+  "name": "sea2_mapsign",
+  "description": "海辺の町 段2：mapsign",
+  "source": "SourceArt/テクスチャ原案/forestfarm-sea2-codex-20261211.png",
+  "kind": "sprite",
+  "expect": { "width": 96, "height": 80 },
+  "steps": [ { "op": "crop", "x": 0.000000, "y": 0.333333, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 96, "dotsY": 80, "colors": 256, "key": "wide" }, { "op": "dropKey" } ]
+}

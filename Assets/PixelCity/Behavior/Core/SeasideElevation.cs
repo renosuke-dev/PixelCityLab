@@ -385,6 +385,10 @@ namespace PixelCity.Behavior
             var sp = SeasideLayout.SeaParkingM; AddPad("海辺の駐車場", sp.c * (1 / MPU), 0, sp.sx / MPU, sp.sz / MPU, RoadLand(sp.c.X / MPU, (sp.c.Z + sp.sz * 0.5) / MPU), 1.5);
             // 段2の建物の敷地（商店・集会所・料金所・森の小屋・農具小屋）は、敷地の大きさで水平に
             foreach (var id in new[] { "S08", "S09", "S13", "S14", "S19" }) { var s = L.SiteOf(id); AddPad(s.name + "の敷地（段2）", s.pos, 0, s.sx, s.sz, Natural(s.pos.X, s.pos.Z), 1.5); }
+            // 2026-12-11 段2：駐車場のトイレの敷地（駐車場 S11 の南の外。2.6×2.0マス）。高さは駐車場の南の縁の高さ
+            { var p = L.SiteOf("S11"); var c = new Vec2(p.pos.X + 2.0, p.pos.Z - p.sz * 0.5 - 1.1); AddPad("駐車場のトイレの敷地（段2）", c, 0, 2.6, 2.0, RoadLand(p.pos.X + 2.0, p.pos.Z - p.sz * 0.5), 1.5); } // ★駐車場の南の外（東は登山口への道）
+            // 2026-12-11 段2：灯台と付属の建物の敷地（岬の印 S20 から陸へ寄せた所。灯台の西に付属の建物）。6.5×3.5マス
+            { var s = L.SiteOf("S20"); var c = new Vec2(s.pos.X + 1.46 - 1.2, s.pos.Z + 7.02); AddPad("灯台の敷地（段2）", c, 0, 6.5, 3.5, Natural(s.pos.X + 1.46, s.pos.Z + 7.02), 1.5); }
             // 住宅（JSON の屋根の大きさ＋まわり 1マス）。台の高さは、その所の道の高さ
             foreach (var h in L.Houses) AddPad("住宅の置き場 " + h.id, h.center, h.rotDeg, h.sx + 2, h.sz + 2, RoadLand(h.center.X, h.center.Z), 1.5);
             foreach (var b in SeasideLayout.Buildings) { var c = b.cM * (1 / MPU); AddPad(b.label, c, b.frontDeg, 6.5, 6.5, RoadLand(c.X, c.Z), 1.5); }

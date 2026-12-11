@@ -39,6 +39,7 @@ namespace PixelCity.EditorTools
         {
             var log = new List<string>(); var total = Stopwatch.StartNew(); Seconds.Clear();
             string Step(string name, Func<string> f) { var sw = Stopwatch.StartNew(); var r = f(); Seconds[name] = sw.Elapsed.TotalSeconds; log.Add($"{r}（{sw.Elapsed.TotalSeconds:F0}秒）"); return r; }
+            if (SeasideCompact.On && !Dan2Place.Ready) log.Add(Dan2Buildings.BuildAll()); // 2026-12-11 段2：新しい建物のプレハブ（無ければ作る）
             SeasidePlan.Prepare(); SeaTownBuilder.InitMaterials(); SeasideGround.BuildField();
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, Folder.Substring(PixelAssetUtil.ModelFolder.Length + 1));
             // 前に作ったメッシュは消してから作る（読み込み済みのメッシュへの上書きは、画面のデータが前のまま残ることがある）
@@ -80,10 +81,12 @@ namespace PixelCity.EditorTools
             Step("設備", () => SeasideProps.Build(scene, Folder));
             // ---- 塊D：今ある建物と物、敷地の印、果樹・庭木・木立、足元の小物、車、人物、位置の切り替え ----
             Step("建物と物", () => SeasidePlace.Build(scene, root.transform, Folder));
+            if (SeasideCompact.On && Dan2Place.Ready) Step("段2の設備", () => Dan2Place.Build(scene, root.transform)); // 2026-12-11 段2：競技場・料金所と駐車場・森の小屋・畑・灯台・庭・位置の切り替え
             Step("草", () => SeasideGrass.Build(scene, Folder)); // 段1b 塊C：Phase 1 のやり方の草（つめた形だけ）
             Step("設備の光", () => PropGlowsC3.Build(scene, true));
             log.Add(SetupCamera(scene));
             if (SeasideCompact.On) log.Add(SeasidePersonEye.Setup(scene)); // 段1b 塊D：人物の目線
+            if (SeasideCompact.On && Dan2Place.Ready) log.Add(Dan2Place.Views(scene)); // 2026-12-11 段2：人物の目線にも競技場を足す（人物の目線を作った後で）
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             Step("板の計算", () => BoardGpuStandard.Apply(ScenePath, true, SeasideCompact.On ? LowBoardPixelsPerUnit : 0f)); // 木と草の板を、標準と同じ GPU の計算に（シーンを保存する）。★軽くする：小さく映る木の板は、遠く用の形で
             Seconds["全体"] = total.Elapsed.TotalSeconds;

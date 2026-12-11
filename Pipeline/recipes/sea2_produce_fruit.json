@@ -1,0 +1,9 @@
+{
+  // 2026-12-11 海辺の町 段2。Codex の原案の見本の表（shop）の 4 番目を切り出し、48×48ドットに読み取る（1m＝32ドット）
+  "name": "sea2_produce_fruit",
+  "description": "海辺の町 段2：produce_fruit",
+  "source": "SourceArt/テクスチャ原案/shop-sea2-codex-20261211.png",
+  "kind": "sprite",
+  "expect": { "width": 48, "height": 48 },
+  "steps": [ { "op": "crop", "x": 0.000000, "y": 0.333333, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 48, "dotsY": 48, "colors": 256, "key": "none" } ]
+}

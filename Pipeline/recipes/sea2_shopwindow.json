@@ -1,0 +1,9 @@
+{
+  // 2026-12-11 海辺の町 段2。Codex の原案の見本の表（shop）の 1 番目を切り出し、96×64ドットに読み取る（1m＝32ドット）
+  "name": "sea2_shopwindow",
+  "description": "海辺の町 段2：shopwindow",
+  "source": "SourceArt/テクスチャ原案/shop-sea2-codex-20261211.png",
+  "kind": "sprite",
+  "expect": { "width": 96, "height": 64 },
+  "steps": [ { "op": "crop", "x": 0.000000, "y": 0.000000, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 96, "dotsY": 64, "colors": 256, "key": "none" } ]
+}

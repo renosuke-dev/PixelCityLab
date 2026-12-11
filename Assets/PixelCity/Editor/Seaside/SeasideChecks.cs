@@ -259,6 +259,14 @@ namespace PixelCity.EditorTools
                 rows.Add(("建物と、畑・敷地（学校・競技場・駐車場・共同畑）の重なり", obf, "")); rows.Add(("敷地どうしの重なり", oss, $"敷地 {siteRects.Count}"));
                 rows.Add(("住宅のまわりの物（車・物置・花壇・生け垣・柵）が道の帯の上", ofr, ""));
                 rows.Add(("建物の足元が埋まる（地面が 1.2cm 以上高い）", bb, $"建物 {SeasidePlan.Buildings.Count}")); rows.Add(("建物の足元が浮く（地面が 5cm 以上低い）", bf, $"建物 {SeasidePlan.Buildings.Count}"));
+                // 2026-12-11 段2 塊B：競技場の走路（1レーンは、内側の線から 0.30m 外で 400m ±5cm。走路の舗装の面が水平）
+                if (Dan2Place.Ready)
+                {
+                    float lm = Dan2Stadium.Lane1Meters; rows.Add(("競技場の1レーンの長さが 400m から 5cm より大きくずれる", Mathf.Abs(lm - 400f) > 0.05f ? 1 : 0, $"{lm:F3}m"));
+                    var trk = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshFilter>(true)).FirstOrDefault(m => m.name == "走路・線・フィールド"); int notFlat = 0; string fl = "走路の形がない";
+                    if (trk != null) { var vs = trk.sharedMesh.vertices; var ix = trk.sharedMesh.GetTriangles(0); float lo = ix.Min(i => vs[i].y), hi = ix.Max(i => vs[i].y); notFlat = hi - lo > 0.002f ? 1 : 0; fl = $"舗装の面の高さの幅 {(hi - lo) * 400f:F1}cm"; }
+                    rows.Add(("競技場の走路の面が水平でない（高さの幅 0.8cm より大きい）", notFlat, fl));
+                }
             }
             finally { foreach (var g in temp) Object.DestroyImmediate(g); }
             var sb = new StringBuilder(); sb.AppendLine("check,count,note"); foreach (var r in rows) sb.AppendLine($"{r.name},{r.n},{r.note.Replace(',', '、')}");

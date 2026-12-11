@@ -1,0 +1,9 @@
+{
+  // 2026-12-11 海辺の町 段2。見本の表（shop）の 5 番目のかご。丸いので、区画の中央 60% だけを切り出す
+  "name": "sea2_produce_basket",
+  "description": "海辺の町 段2：produce_basket",
+  "source": "SourceArt/テクスチャ原案/shop-sea2-codex-20261211.png",
+  "kind": "sprite",
+  "expect": { "width": 48, "height": 48 },
+  "steps": [ { "op": "crop", "x": 0.400000, "y": 0.400000, "w": 0.200000, "h": 0.200000 }, { "op": "fit", "dots": 48, "dotsY": 48, "colors": 256, "key": "none" } ]
+}

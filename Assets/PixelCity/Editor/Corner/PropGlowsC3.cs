@@ -229,7 +229,7 @@ namespace PixelCity.EditorTools
                                 foreach (var f in Faces(r, i, 0.004f, true)) { RoundHalo(x, "バス停", t.name, f.c + f.n * 0.02f, Mathf.Max(f.w, f.h) * 1.8f, SignCol * 0.8f, f.n); x.Count("バス停の標識"); }
                             else if (rootName == "建物" && mn.StartsWith("M_Sign"))
                                 foreach (var f in Faces(r, i, 0.01f, false)) { RectHalo(x, "店の看板", t.name, f, SignCol * 0.3f, 1.3f); x.Count("店の看板"); }
-                            else if (rootName == "建物" && mn.StartsWith("M_C3_ShopWindow"))
+                            else if (rootName == "建物" && (mn.StartsWith("M_C3_ShopWindow") || mn == "M_Sea2_ShopWindow")) // 2026-12-11 段2：商店も
                                 foreach (var f in Faces(r, i, 0.02f, true))
                                 {
                                     RectHalo(x, "店の窓", t.name, f, WarmCol * 0.35f, 1.2f);
@@ -237,7 +237,7 @@ namespace PixelCity.EditorTools
                                     if (withLights) PointLight(x, t.name, new Vector3(f.c.x, groundY + 0.15f, f.c.z) + f.n * 0.4f, WarmCol, 1.6f, 0.3f);
                                     x.Count("店の窓");
                                 }
-                            else if (rootName == "建物" && mn == "M_C3_Door" && (pn.StartsWith("House") || pn.StartsWith("Apartment") || pn.StartsWith("Factory") || pn.StartsWith("Warehouse")))
+                            else if (rootName == "建物" && (mn == "M_C3_Door" || mn == "M_Sea2_DoorWood") && (pn.StartsWith("House") || pn.StartsWith("Apartment") || pn.StartsWith("Factory") || pn.StartsWith("Warehouse") || pn.StartsWith("Sea2_Cottage") || pn.StartsWith("Sea2_Farmhouse") || pn.StartsWith("Sea2_Cabin"))) // 2026-12-11 海辺の町 段2：木造の住宅・森の小屋も
                                 foreach (var f in Faces(r, i, 0.02f, true))
                                 {
                                     if (f.c.y - groundY > 0.9f) continue; // 1階の玄関だけ

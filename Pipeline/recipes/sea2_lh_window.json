@@ -1,0 +1,9 @@
+{
+  // 2026-12-11 海辺の町 段2。Codex の原案の見本の表（lighthouse）の 6 番目を切り出し、12×24ドットに読み取る（1m＝32ドット）
+  "name": "sea2_lh_window",
+  "description": "海辺の町 段2：lh_window",
+  "source": "SourceArt/テクスチャ原案/lighthouse-sea2-codex-20261211.png",
+  "kind": "sprite",
+  "expect": { "width": 12, "height": 24 },
+  "steps": [ { "op": "crop", "x": 0.666667, "y": 0.333333, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 12, "dotsY": 24, "colors": 256, "key": "wide" }, { "op": "dropKey" } ]
+}

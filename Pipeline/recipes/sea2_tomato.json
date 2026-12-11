@@ -1,0 +1,9 @@
+{
+  // 2026-12-11 海辺の町 段2。Codex の原案の見本の表（forestfarm）の 9 番目を切り出し、40×64ドットに読み取る（1m＝32ドット）
+  "name": "sea2_tomato",
+  "description": "海辺の町 段2：tomato",
+  "source": "SourceArt/テクスチャ原案/forestfarm-sea2-codex-20261211.png",
+  "kind": "sprite",
+  "expect": { "width": 40, "height": 64 },
+  "steps": [ { "op": "crop", "x": 0.666667, "y": 0.666667, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 0, "loose": true }, { "op": "fit", "dots": 40, "dotsY": 64, "colors": 256, "key": "wide" }, { "op": "dropKey" } ]
+}

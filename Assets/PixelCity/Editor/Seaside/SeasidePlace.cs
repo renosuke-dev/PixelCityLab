@@ -231,7 +231,7 @@ namespace PixelCity.EditorTools
             var gravel = SeaTownBuilder.Mat(Cls.Gravel); var curb = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Curb.mat");
             var paint = PixelAssetUtil.EnsureLitMaterial("M_RoadPaint", "road_paint_01.png"); var mb = new SeasideGround.MB(); int sized = 0, points = 0;
             Vector3 Q(Vector2 q, float lift) => new Vector3(q.x, SeasideGround.TerrainY(q.x, q.y) + lift, q.y);
-            foreach (var id in SeasideLayout.MarkSites)
+            foreach (var id in SeasideLayout.MarkSites.Where(i => !(SeasideCompact.On && Dan2Place.Ready && Dan2Place.BuiltSites.Contains(i)))) // 2026-12-11 段2：建物を作った敷地の印は外す
             {
                 var s = SeasidePlan.L.SiteOf(id); var c = SeasidePlan.V(s.pos);
                 if (s.sized)
@@ -255,7 +255,7 @@ namespace PixelCity.EditorTools
             }
             // 競技場：400m・4レーンの走路の線（下書き。白線 10cm）と、学校・競技場の敷地の縁
             int lines = 0;
-            foreach (var l in SeasidePlan.TrackLines()) { for (int i = 1; i < l.Count; i++) Strip(mb, paint, l[i - 1], l[i], 0.0125f, 0.008f, false); lines++; }
+            if (!(SeasideCompact.On && Dan2Place.Ready)) foreach (var l in SeasidePlan.TrackLines()) { for (int i = 1; i < l.Count; i++) Strip(mb, paint, l[i - 1], l[i], 0.0125f, 0.008f, false); lines++; } // 段2：競技場を作ったので下書きは外す
             foreach (var id in new[] { "S01", "S03" }) { var s = SeasidePlan.L.SiteOf(id); var c = SeasidePlan.V(s.pos); float hx = (float)s.sx / 2, hz = (float)s.sz / 2; var k = new[] { c + new Vector2(-hx, -hz), c + new Vector2(hx, -hz), c + new Vector2(hx, hz), c + new Vector2(-hx, hz) }; for (int e = 0; e < 4; e++) Strip(mb, curb, k[e], k[(e + 1) % 4], 0.06f, 0.014f, false); }
             mb.Save(parent, "敷地の印（段2〜3）と、競技場の走路の線（下書き）", $"{folder}/SiteMarks_Mesh.asset", false);
             return $"敷地の印：大きさのある敷地 {sized}、位置の印 {points}、走路の線 {lines}（400m・4レーン）";
