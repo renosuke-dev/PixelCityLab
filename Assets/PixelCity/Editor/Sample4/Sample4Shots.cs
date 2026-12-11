@@ -42,6 +42,43 @@ namespace PixelCity.EditorTools
             }
         }
 
+        /// <summary>
+        /// 夜（窓の明かり）の1枚。この版を、一時的に「建物」の下へ移して「設備の光」（店の窓の光の板と光源）を作り直し、
+        /// 窓・扉・店の窓の材質を、ガラス（暗い画素）が暖かく光る複製に替えて撮る（標準の街の窓の明かりと同じ決め方。全部の窓を点ける）。
+        /// シーンは保存しない。撮ったあと、呼ぶ側でシーンを開き直す。
+        /// </summary>
+        public static Color32[] NightShot(Sample4Switcher sw, string path, int item, int version, int view)
+        {
+            var go = sw.items[item].versions[version];
+            sw.item = item; sw.version = version; sw.view = view; sw.gray = false; sw.checker = false; sw.Apply(true);
+            var scene = go.scene;
+            var buildings = scene.GetRootGameObjects().First(g => g.name == "建物");
+            go.transform.SetParent(buildings.transform, true);
+            PropGlowsC3.Build(scene, true);
+            var made = new List<Object>();
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
+            {
+                var mats = r.sharedMaterials; bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i]; if (m == null || !(m.name.Contains("Window") || m.name.Contains("Door"))) continue;
+                    var tex = m.GetTexture("_BaseMap") as Texture2D; if (tex == null) continue;
+                    var px = LookTestP4Builder.ReadPixels(tex);
+                    var glow = new Texture2D(tex.width, tex.height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, hideFlags = HideFlags.DontSave };
+                    var gp = new Color32[px.Length];
+                    for (int k = 0; k < px.Length; k++) gp[k] = SceneShot.Luma(px[k]) < 0.45f * 255f ? new Color32(255, 196, 128, 255) : new Color32(0, 0, 0, 255);
+                    glow.SetPixels32(gp); glow.Apply();
+                    var lit = new Material(m) { hideFlags = HideFlags.DontSave, name = m.name + "（夜）" };
+                    lit.SetTexture("_EmissionMap", glow); lit.SetColor("_EmissionColor", new Color(1.8f, 1.15f, 0.5f));
+                    lit.EnableKeyword("_EMISSION"); lit.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                    mats[i] = lit; changed = true; made.Add(glow); made.Add(lit);
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
+            try { return Shot(sw, path, item, version, view, LightPresets.Night); }
+            finally { foreach (var o in made) Object.DestroyImmediate(o); }
+        }
+
         // ---- 市松模様の確かめの数字 ----
 
         /// <summary>

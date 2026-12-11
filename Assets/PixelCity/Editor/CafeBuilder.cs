@@ -91,9 +91,11 @@ namespace PixelCity.EditorTools
             b.SetUvScale(SubStone, PixelAssetUtil.UvScaleFor(spec.stoneMaterial));
             b.SetUvScale(SubAwning, PixelAssetUtil.UvScaleFor(spec.awningMaterial));
             if (spec.lowerWallMaterial != null) b.SetUvScale(SubLower, PixelAssetUtil.UvScaleFor(spec.lowerWallMaterial));
+            if (spec.railMaterial != null) b.SetUvScale(SubRail, PixelAssetUtil.UvScaleFor(spec.railMaterial)); // 2026-12-11：日よけの腕・看板の金具にも使う
 
             BuildFoundation(spec, b);
             foreach (WallSide side in Enum.GetValues(typeof(WallSide))) BuildWall(spec, side, b);
+            BuildPilasters(spec, b); // 2026-12-11 作り込みの見本（既定はなし）
             BuildRoof(spec, b);
             foreach (var a in spec.awnings) BuildAwning(spec, a, b);
             foreach (var sg in spec.signs) BuildSign(spec, sg, b);
@@ -102,7 +104,6 @@ namespace PixelCity.EditorTools
             if (spec.balconyMaterial != null) b.SetUvScale(SubBalcony, PixelAssetUtil.UvScaleFor(spec.balconyMaterial));
             foreach (var fc in spec.forecourts) BuildForecourt(spec, fc, b);
             foreach (var bc in spec.balconies) BuildBalcony(spec, bc, b);
-            if (spec.railMaterial != null) b.SetUvScale(SubRail, PixelAssetUtil.UvScaleFor(spec.railMaterial));
             if (spec.roofRailing) BuildRoofRailing(spec, b);
 
             string specPath = AssetDatabase.GetAssetPath(spec);
@@ -178,6 +179,7 @@ namespace PixelCity.EditorTools
                     b.AddRect(cy < lowerTop ? SubLower : SubWall, w.Point(xs[i], ys[j]), w.right * sw, Vector3.up * sh, new Vector2(w.uOffset + xs[i], ys[j]), w.normal);
                 }
             foreach (var (o, r) in openings) BuildOpening(s, w, o, r, b);
+            if (s.beltHeight > 0f) BuildBelt(s, side, w, openings.Select(x => x.r).ToList(), b); // 2026-12-11 作り込みの見本（既定はなし）
 
             // 屋根の高さの軒の帯（縁材）。表と裏は端から端まで、左右はその間（角で重ならないように）
             float p = s.corniceProjection;
@@ -190,13 +192,15 @@ namespace PixelCity.EditorTools
 
         static void BuildOpening(CafeSpec s, Wall w, CafeOpening o, Rect2 r, PixelMeshBuilder b)
         {
-            Vector3 inward = -w.normal * s.recessDepth;
-            float width = r.s1 - r.s0, height = r.y1 - r.y0;
             bool door = o.kind == CafeOpeningKind.Door, balconyDoor = o.kind == CafeOpeningKind.BalconyDoor;
+            // 2026-12-11 作り込みの見本：入口だけ深くできる（doorRecessDepth）。内側の左右の面を外壁の素材にできる（doorRevealWall）。既定は今まで通り
+            Vector3 inward = -w.normal * (door && s.doorRecessDepth > 0f ? s.doorRecessDepth : s.recessDepth);
+            int revealSub = door && s.doorRevealWall ? SubWall : SubTrim;
+            float width = r.s1 - r.s0, height = r.y1 - r.y0;
             if (!door) b.AddRect(SubTrim, w.Point(r.s0, r.y0), w.right * width, inward, new Vector2(r.s0, 0f), Vector3.up);
             b.AddRect(SubTrim, w.Point(r.s0, r.y1), w.right * width, inward, new Vector2(r.s0, 0f), Vector3.down);
-            b.AddRect(SubTrim, w.Point(r.s0, r.y0), inward, Vector3.up * height, new Vector2(0f, r.y0), w.right);
-            b.AddRect(SubTrim, w.Point(r.s1, r.y0), inward, Vector3.up * height, new Vector2(0f, r.y0), -w.right);
+            b.AddRect(revealSub, w.Point(r.s0, r.y0), inward, Vector3.up * height, new Vector2(0f, r.y0), w.right);
+            b.AddRect(revealSub, w.Point(r.s1, r.y0), inward, Vector3.up * height, new Vector2(0f, r.y0), -w.right);
 
             int sub = o.kind == CafeOpeningKind.Door ? SubDoor : o.kind == CafeOpeningKind.ShopWindow ? SubShop : balconyDoor ? SubBalconyDoor : SubWindow;
             Vector3 p0 = w.Point(r.s0, r.y0) + inward;
@@ -280,6 +284,7 @@ namespace PixelCity.EditorTools
             float u0 = w.uOffset + a.start, u1 = w.uOffset + a.end;
             Vector3 upOut = (Vector3.up + n).normalized;
             b.AddQuadFacing(SubAwning, A0, F0, F1, A1, new Vector2(u0, 0f), new Vector2(u0, -slope), new Vector2(u1, -slope), new Vector2(u1, 0f), upOut);
+            if (s.awningThickness > 0f) { ThickAwning(s, a, w, A0, A1, F0, F1, slope, u0, u1, upOut, b); return; } // 2026-12-11 作り込みの見本（既定は厚みなし）
             b.AddQuadFacing(SubAwning, A0, F0, F1, A1, new Vector2(u0, 0f), new Vector2(u0, -slope), new Vector2(u1, -slope), new Vector2(u1, 0f), -upOut);
             // 垂れ（前の端）
             Vector3 down = Vector3.down * s.valanceHeight;
@@ -291,6 +296,7 @@ namespace PixelCity.EditorTools
         static void BuildSign(CafeSpec s, CafeSign sg, PixelMeshBuilder b)
         {
             if (sg.onParapet) { BuildParapetSign(s, sg, b); return; }
+            if (s.signStandoff > 0f) { StandoffSign(s, sg, b); return; } // 2026-12-11 作り込みの見本（既定は壁に付いた板）
             var w = GetWall(s, sg.wall);
             float s0 = sg.center - sg.size.x * 0.5f, s1 = sg.center + sg.size.x * 0.5f;
             float y0 = sg.bottom, y1 = sg.bottom + sg.size.y;
@@ -423,6 +429,103 @@ namespace PixelCity.EditorTools
                         b.AddBox(SubRail, Vector3.Min(a, c), Vector3.Max(a, c));
                     }
                 }
+            }
+        }
+
+        // ---- 2026-12-11 作り込みの見本（4枚比べ）の C：大きな前後関係（どれも、設定値が 0 なら作らない） ----
+
+        /// <summary>厚みのある日よけ：下の面を厚みだけ下げ、両端をふさぐ。垂れは厚みのある箱。支えの腕（railMaterial）を、壁から前の端の下へ。</summary>
+        static void ThickAwning(CafeSpec s, CafeAwning a, Wall w, Vector3 A0, Vector3 A1, Vector3 F0, Vector3 F1, float slope, float u0, float u1, Vector3 upOut, PixelMeshBuilder b)
+        {
+            float t = s.awningThickness; Vector3 dn = Vector3.down * t, n = w.normal;
+            Vector3 A0b = A0 + dn, A1b = A1 + dn, F0b = F0 + dn, F1b = F1 + dn;
+            b.AddQuadFacing(SubAwning, A0b, F0b, F1b, A1b, new Vector2(u0, 0f), new Vector2(u0, -slope), new Vector2(u1, -slope), new Vector2(u1, 0f), -upOut);
+            b.AddQuadFacing(SubAwning, A0, F0, F0b, A0b, new Vector2(0f, 0f), new Vector2(slope, 0f), new Vector2(slope, -t), new Vector2(0f, -t), -w.right);
+            b.AddQuadFacing(SubAwning, A1, F1, F1b, A1b, new Vector2(0f, 0f), new Vector2(slope, 0f), new Vector2(slope, -t), new Vector2(0f, -t), w.right);
+            // 垂れ：前の端から下へ、厚み t の箱（上の面は日よけの下に隠れるので作らない）
+            Vector3 v0 = F0 + Vector3.down * s.valanceHeight - n * t, v1 = F1;
+            b.AddBox(SubAwning, Vector3.Min(v0, v1), Vector3.Max(v0, v1), BoxFaces.All & ~BoxFaces.Top);
+            // 支えの腕（2ドット角）：壁の、日よけの付け根から 0.18 下 → 前の端の下
+            if (s.awningArms <= 0 || s.railMaterial == null) return;
+            float yTop = A0.y, inset = 0.0625f, arm = 2f / 128f;
+            for (int k = 0; k < s.awningArms; k++)
+            {
+                float f = s.awningArms == 1 ? 0.5f : (float)k / (s.awningArms - 1);
+                float sp = Mathf.Lerp(a.start + inset, a.end - inset, f);
+                float reach = s.awningProjection - t;
+                Vector3 p0 = w.Point(sp, yTop - 0.18f) - n * 0.01f;
+                Vector3 p1 = w.Point(sp, yTop - s.awningDrop * (reach / s.awningProjection) - t - arm * 0.5f) + n * reach;
+                Beam(b, SubRail, p0, p1, arm);
+            }
+        }
+
+        /// <summary>四角い断面の棒（4つの側面）。UV は長さと太さ（unit）。</summary>
+        static void Beam(PixelMeshBuilder b, int sub, Vector3 p0, Vector3 p1, float size)
+        {
+            var d = p1 - p0; float len = d.magnitude; if (len < 1e-5f) return; var dir = d / len;
+            var ax = Vector3.Cross(dir, Vector3.up); if (ax.sqrMagnitude < 1e-6f) ax = Vector3.right; ax = ax.normalized * (size * 0.5f);
+            var ay = Vector3.Cross(dir, ax).normalized * (size * 0.5f);
+            Vector3[] o = { ax + ay, -ax + ay, -ax - ay, ax - ay };
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 u = o[i], v = o[(i + 1) % 4];
+                b.AddQuadFacing(sub, p0 + u, p1 + u, p1 + v, p0 + v, Vector2.zero, new Vector2(len, 0f), new Vector2(len, size), new Vector2(0f, size), (u + v).normalized);
+            }
+        }
+
+        /// <summary>壁から離した看板：板（厚み signThickness）を壁から signStandoff だけ離し、支えの金具 2本（railMaterial、2ドット角）で留める。</summary>
+        static void StandoffSign(CafeSpec s, CafeSign sg, PixelMeshBuilder b)
+        {
+            var w = GetWall(s, sg.wall);
+            float s0 = sg.center - sg.size.x * 0.5f, s1 = sg.center + sg.size.x * 0.5f, y0 = sg.bottom, y1 = sg.bottom + sg.size.y;
+            float g = s.signStandoff, t = s.signThickness;
+            Vector3 p0 = w.Point(s0, y0) + w.normal * (g + t);
+            b.AddQuad(SubSign, p0, p0 + Vector3.up * sg.size.y, p0 + Vector3.up * sg.size.y + w.right * sg.size.x, p0 + w.right * sg.size.x,
+                new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), w.normal);
+            Vector3 a = w.Point(s0, y0) + w.normal * g, c = w.Point(s1, y1) + w.normal * (g + t);
+            b.AddBox(SubTrim, Vector3.Min(a, c), Vector3.Max(a, c), BoxFaces.All & ~PixelMeshBuilder.FaceFor(w.normal));
+            if (s.railMaterial == null) return;
+            float d = 1f / 128f, ym = (y0 + y1) * 0.5f;
+            foreach (float sb in new[] { Mathf.Lerp(s0, s1, 0.2f), Mathf.Lerp(s0, s1, 0.8f) })
+            {
+                Vector3 q0 = w.Point(sb - d, ym - d) - w.normal * 0.005f, q1 = w.Point(sb + d, ym + d) + w.normal * (g + 0.005f);
+                b.AddBox(SubRail, Vector3.Min(q0, q1), Vector3.Max(q0, q1), BoxFaces.All & ~PixelMeshBuilder.FaceFor(w.normal) & ~PixelMeshBuilder.FaceFor(-w.normal));
+            }
+        }
+
+        /// <summary>1階と2階の間（各階の境）に回す帯（縁材）。開口部と重なる所は切る。表と裏は角の外まで、左右はその間。</summary>
+        static void BuildBelt(CafeSpec s, WallSide side, Wall w, List<Rect2> openings, PixelMeshBuilder b)
+        {
+            float p = s.beltProjection, d = 1f / 128f;
+            bool fullLength = side == WallSide.Front || side == WallSide.Back;
+            for (int f = 1; f < s.floors; f++)
+            {
+                float y0 = s.foundationHeight + f * s.floorHeight - s.beltHeight * 0.5f, y1 = y0 + s.beltHeight;
+                var cuts = openings.Where(r => r.y1 > y0 && r.y0 < y1).Select(r => (a: r.s0 - d, c: r.s1 + d)).OrderBy(x => x.a).ToList();
+                float cur = fullLength ? -p : 0f, end = fullLength ? w.length + p : w.length;
+                var segs = new List<(float, float)>();
+                foreach (var (ca, cc) in cuts) { if (ca > cur) segs.Add((cur, ca)); cur = Mathf.Max(cur, cc); }
+                if (end > cur) segs.Add((cur, end));
+                foreach (var (sa, sb) in segs)
+                {
+                    if (sb - sa < 2f * d) continue;
+                    Vector3 a = w.Point(sa, y0), c = w.Point(sb, y1) + w.normal * p;
+                    b.AddBox(SubTrim, Vector3.Min(a, c), Vector3.Max(a, c), BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal));
+                }
+            }
+        }
+
+        /// <summary>建物の4つの角の柱（縁材）。基礎の上から軒の帯の下まで。壁から pilasterProjection 出て、壁に沿って pilasterWidth。</summary>
+        static void BuildPilasters(CafeSpec s, PixelMeshBuilder b)
+        {
+            if (s.pilasterWidth <= 0f) return;
+            float hw = s.width * 0.5f, hd = s.depth * 0.5f, pw = s.pilasterWidth, pp = s.pilasterProjection;
+            float y0 = s.foundationHeight, y1 = s.WallTop - s.corniceHeight;
+            foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
+            {
+                float x0 = sx < 0 ? -hw - pp : hw - pw, x1 = sx < 0 ? -hw + pw : hw + pp;
+                float z0 = sz < 0 ? -hd - pp : hd - pw, z1 = sz < 0 ? -hd + pw : hd + pp;
+                b.AddBox(SubTrim, new Vector3(x0, y0, z0), new Vector3(x1, y1, z1), BoxFaces.Sides | BoxFaces.Top);
             }
         }
 

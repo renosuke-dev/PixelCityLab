@@ -277,7 +277,10 @@ namespace PixelCity.EditorTools
         // ---- ② 面の縁の線 ----
         struct Tri { public int sub; public Vector3 a, b, c, n; }
 
-        public static (Mesh mesh, Material[] materials) EdgeLines(Mesh src, Vector3[] avgs, Color32[] pal, string variant, out int count, float width = Dot)
+        /// <summary>縁の線1本の情報（2026-12-11 作り込みの見本：線を部分的に入れるときの選び方に使う）。other は、となりの面の向き（境界の縁は zero）。</summary>
+        public struct EdgeInfo { public Vector3 p0, p1, face, other; public bool boundary, convex, light; }
+
+        public static (Mesh mesh, Material[] materials) EdgeLines(Mesh src, Vector3[] avgs, Color32[] pal, string variant, out int count, float width = Dot, System.Func<EdgeInfo, bool> keep = null)
         {
             count = 0;
             var v = src.vertices;
@@ -320,7 +323,11 @@ namespace PixelCity.EditorTools
                 Vector3 p0 = Vector3.zero, p1 = Vector3.zero; bool got = false;
                 foreach (var (p, q) in new[] { (t0.a, t0.b), (t0.b, t0.c), (t0.c, t0.a) }) if (EK(p, q).Equals(kv.Key)) { p0 = p; p1 = q; got = true; break; }
                 if (!got || (p1 - p0).sqrMagnitude < (Dot * 0.5f) * (Dot * 0.5f)) continue;
-                if (list.Count == 1) { AddLine(t0, p0, p1, false, verts, norms, lineTris, width); count++; continue; }
+                if (list.Count == 1)
+                {
+                    if (keep != null && !keep(new EdgeInfo { p0 = p0, p1 = p1, face = t0.n, boundary = true })) continue;
+                    AddLine(t0, p0, p1, false, verts, norms, lineTris, width); count++; continue;
+                }
                 // となりの三角形のうち、向きがいちばん違う物と比べる
                 for (int a = 0; a < list.Count; a++)
                 {
@@ -332,6 +339,7 @@ namespace PixelCity.EditorTools
                     var cb = (tb.a + tb.b + tb.c) / 3f;
                     bool convex = Vector3.Dot(ta.n, cb - (p0 + p1) * 0.5f) < 0f;
                     bool light = convex && ta.n.y > 0.5f && tb.n.y < ta.n.y;
+                    if (keep != null && !keep(new EdgeInfo { p0 = p0, p1 = p1, face = ta.n, other = tb.n, convex = convex, light = light })) continue;
                     AddLine(ta, p0, p1, light, verts, norms, lineTris, width);
                     count++;
                 }

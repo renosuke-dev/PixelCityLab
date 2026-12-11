@@ -178,6 +178,19 @@ namespace PixelCity.EditorTools
         [Header("付ける物（テーブル、パラソル、花の台など。Prefab を子として置く）")]
         public List<CafeAttachment> attachments = new List<CafeAttachment>();
 
+        // 2026-12-11 作り込みの見本（4枚比べ）の C：大きな前後関係。既定（0・false）は、今までと同じ形（今の建物は変わらない）
+        [Header("前後関係（作り込みの見本 2026-12-11。既定は今までと同じ）")]
+        [Tooltip("入口（ドア）のへこみの深さ。0 なら recessDepth と同じ")] public float doorRecessDepth;
+        [Tooltip("入口のへこみの内側の左右の面を、外壁の素材にする（深い入口の内側の壁）。OFF は縁材")] public bool doorRevealWall;
+        [Tooltip("布の日よけの厚み（上の面と下の面の間。垂れにも同じ厚み）。0 なら厚みなし（表と裏の板）")] public float awningThickness;
+        [Tooltip("日よけの支えの腕の数（壁から、前の端の下へ斜めに。両端と、その間に等間隔。素材は railMaterial）。0 ならなし")] public int awningArms;
+        [Tooltip("1階と2階の間に回す帯（縁材）の高さ。0 ならなし。開口部とは重ねない")] public float beltHeight;
+        [Tooltip("帯が壁から出る長さ")] public float beltProjection;
+        [Tooltip("建物の4つの角の柱（縁材）の、壁に沿った幅。0 ならなし")] public float pilasterWidth;
+        [Tooltip("角の柱が壁から出る長さ")] public float pilasterProjection;
+        [Tooltip("壁に付ける看板を、壁から離す長さ（支えの金具 2本で留める。素材は railMaterial）。0 なら今まで（壁に付いた板）")] public float signStandoff;
+        [Tooltip("看板の板の厚み（signStandoff を使うときだけ）")] public float signThickness = 0.03125f;
+
         [Header("素材")]
         public Material wallMaterial;
         [Tooltip("平らな屋根の面（roof_flat_01）")] public Material roofMaterial;
