@@ -38,6 +38,27 @@ namespace PixelCity.Behavior.Tests
             foreach (var r in rows) Assert.That(r.value, Is.EqualTo(64f).Within(1f), r.car);
         }
 
+        /// <summary>
+        /// 2026-12-11（軽くする 塊0）：今の C# の車 9台（標準の街・街の暮らし・海辺の町で使う7台と、スポーツ寄り2色）に、
+        /// 向きの長さが 0 の頂点がないこと（光の計算が NaN になり、ブルームで白く広がる不具合の原因だった）。ドアミラーの子も含む。
+        /// </summary>
+        [Test]
+        public void CsCars_NoZeroLengthNormals()
+        {
+            var names = new[] { "Car01_C3_Red", "Car01_C3_Blue", "Car01_C3_White", "Car01_C3_Silver", "Van01_C3", "Truck01_C3", "Bus01_C3", "Sport01_C3_Blue", "Sport01_C3_White" };
+            var bad = new System.Collections.Generic.List<string>();
+            foreach (var n in names)
+            {
+                var go = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>($"Assets/PixelCity/Prefabs/{n}.prefab");
+                Assert.That(go, Is.Not.Null, n);
+                int zero = 0;
+                foreach (var mf in go.GetComponentsInChildren<UnityEngine.MeshFilter>(true))
+                    if (mf.sharedMesh != null) zero += mf.sharedMesh.normals.Count(q => float.IsNaN(q.x) || q.sqrMagnitude < 1e-6f);
+                if (zero > 0) bad.Add($"{n} {zero}");
+            }
+            Assert.That(bad.Count, Is.EqualTo(0), string.Join("; ", bad));
+        }
+
         [Test]
         public void BlenderCars_TrianglesWithinBudget()
         {

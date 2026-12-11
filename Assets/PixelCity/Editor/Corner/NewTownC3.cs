@@ -93,6 +93,7 @@ namespace PixelCity.EditorTools
             log.Add(PersonLightingSetup.SetupScene(PersonLighting.P3_カメラ側と下限));
             LightPresets.SetupTownScene();
             if (standard) log.Add(AirStandard.Apply(scene)); // 2026-12-10 塊B：かすみ F1・足元の小物 S2・色調整 T3（街の暮らしは、この静止の街の複製から作るので、同じ物が入る）
+            if (standard) log.Add(BlenderCarScene.StopNaN()); // 2026-12-11 軽くする 塊0：念のための守り（車の形の傷は、VehicleForm で直した）
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();

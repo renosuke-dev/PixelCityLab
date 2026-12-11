@@ -55,6 +55,7 @@ namespace PixelCity.EditorTools
                 }
                 log.Add($"{t.n}：道 {B.L.roads[bk].name}、注視点から {bd:F2}、{string.Join("・", t.row)}");
             }
+            log.Add(BlenderCarScene.StopNaN()); // 2026-12-11 軽くする 塊0：念のための守り
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
             return string.Join("\n", log);
         }

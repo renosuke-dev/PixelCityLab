@@ -641,7 +641,11 @@ namespace PixelCity.EditorTools
             void Face(int i0, int i1, int i2, int i3, string fp, string col)
             {
                 var a = corners[i0]; var bb = corners[i1]; var cc = corners[i2]; var dd = corners[i3];
-                var n = Vector3.Cross(bb - a, cc - a).normalized;
+                // 2026-12-11 軽くする 塊0：Vector3.normalized は長さ 1e-5 未満で 0 を返すので、小さい面（厚さの薄い部品の横の面）の
+                // 向きが 0 になり、光の計算が NaN になっていた。自分で割る。厚さ 0 の面（面積 0。画素を作らない）は作らない。
+                var nRaw = Vector3.Cross(bb - a, cc - a); float nLen = nRaw.magnitude;
+                if (nLen < 1e-12f) return;
+                var n = nRaw / nLen;
                 foreach (var tri in new[] { (a, bb, cc), (a, cc, dd) })
                 {
                     var t = new Tri { a = tri.Item1, b = tri.Item2, c = tri.Item3, role = role, group = g, flat = true, na = n, nb = n, nc = n };
@@ -765,12 +769,17 @@ namespace PixelCity.EditorTools
                     l.Add((t, k, fnu * area));
                 }
             }
+            // 2026-12-11 軽くする 塊0：小さい三角形（外積の長さ 1e-5 以下）は、Vector3.normalized が 0 を返すため、向きが 0 になっていた
+            // （光の計算が NaN → ブルームで白く広がる）。小さい三角形は、まわりの面（同じ向きに近い、大きい三角形）の向きの和で埋め、
+            // 和がなければ自分の面の向きにする。大きい三角形の向きの計算は、前と同じ（小さい三角形は、前も和に入っていなかった）。
             foreach (var l in map.Values)
                 foreach (var (t, k, fn) in l)
                 {
-                    var me = fn.normalized; var sum = Vector3.zero;
-                    foreach (var o in l) if (Vector3.Dot(o.fn.normalized, me) >= cosC) sum += o.fn;
-                    var n = sum.sqrMagnitude > 1e-20f ? sum.normalized : me;
+                    float len = fn.magnitude; var me = fn / len; bool tiny = len <= 1e-5f; var sum = Vector3.zero;
+                    foreach (var o in l) { float ol = o.fn.magnitude; if (ol > 1e-5f && Vector3.Dot(o.fn / ol, me) >= cosC) sum += o.fn; }
+                    Vector3 n;
+                    if (!tiny) n = sum.sqrMagnitude > 1e-20f ? sum.normalized : me;
+                    else { float sl = sum.magnitude; n = sl > 1e-12f ? sum / sl : me; }
                     if (k == 0) t.na = n; else if (k == 1) t.nb = n; else t.nc = n;
                 }
         }

@@ -102,7 +102,8 @@ namespace PixelCity.EditorTools
             rig.overviewFocusOffset = center - rig.homeFocus;
             rig.ApplyStreet(); EditorUtility.SetDirty(rig);
             var cam = rig.TargetCamera != null ? rig.TargetCamera : Camera.main; if (cam != null) { cam.farClipPlane = 1500f; EditorUtility.SetDirty(cam); }
-            return $"カメラ：L2 噴水広場の東（{f.x:F1}, {f.y:F1}）から東へ、L1 地図の全体（距離 {rig.overview.distance:F0}、画角 24°）、描く距離 1500" + (fog != null && SeasideCompact.On ? $"、俯瞰のかすみ（{fog.overviewFrom:F0}マスより遠い分の {fog.overviewPerUnit.x}・{fog.overviewPerUnit.y}倍を足す）" : "");
+            BlenderCarScene.StopNaN(); // 2026-12-11 軽くする 塊0：念のための守り（車の形の傷は、VehicleForm で直した）
+            return $"カメラ：Stop NaN、L2 噴水広場の東（{f.x:F1}, {f.y:F1}）から東へ、L1 地図の全体（距離 {rig.overview.distance:F0}、画角 24°）、描く距離 1500" + (fog != null && SeasideCompact.On ? $"、俯瞰のかすみ（{fog.overviewFrom:F0}マスより遠い分の {fog.overviewPerUnit.x}・{fog.overviewPerUnit.y}倍を足す）" : "");
         }
     }
 }

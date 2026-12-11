@@ -146,7 +146,9 @@ namespace PixelCity.EditorTools
             public void Quad(Material m, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3? normal = null, Vector2[] uvs = null)
             {
                 if (!tri.TryGetValue(m, out var t)) { t = new List<int>(); tri[m] = t; }
-                int i0 = v.Count; var nn = normal ?? Vector3.Cross(b - a, c - a).normalized; if (nn.y < 0 && normal == null) nn = -nn;
+                // 2026-12-11 軽くする 塊0：Vector3.normalized は長さ 1e-5 未満で 0 を返す（小さい四角の向きが 0 → 光の計算が NaN）。自分で割る
+                var cr = Vector3.Cross(b - a, c - a); if (cr.sqrMagnitude < 1e-24f) cr = Vector3.Cross(c - a, d - a); float cl = cr.magnitude;
+                int i0 = v.Count; var nn = normal ?? (cl > 1e-12f ? cr / cl : Vector3.up); if (nn.y < 0 && normal == null) nn = -nn;
                 v.Add(a); v.Add(b); v.Add(c); v.Add(d); n.Add(nn); n.Add(nn); n.Add(nn); n.Add(nn);
                 var sc = Scale(m);
                 if (uvs != null) foreach (var q in uvs) uv.Add(Vector2.Scale(q, sc));
@@ -160,7 +162,14 @@ namespace PixelCity.EditorTools
                 var mesh = new Mesh { name = Path.GetFileNameWithoutExtension(asset), indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                 mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, uv);
                 var mats = tri.Keys.ToArray(); mesh.subMeshCount = mats.Length; for (int i = 0; i < mats.Length; i++) mesh.SetTriangles(tri[mats[i]], i);
-                if (smoothNormals) mesh.RecalculateNormals();
+                if (smoothNormals)
+                {
+                    mesh.RecalculateNormals();
+                    // 2026-12-11 軽くする 塊0：つぶれた三角形（砂の州の中心など）だけに付く頂点は、向きの和が 0 になる。四角の向きで埋める
+                    var rn = mesh.normals; bool fixN = false;
+                    for (int i = 0; i < rn.Length; i++) if (float.IsNaN(rn[i].x) || rn[i].sqrMagnitude < 1e-6f) { rn[i] = n[i].sqrMagnitude > 1e-6f ? n[i] : Vector3.up; fixN = true; }
+                    if (fixN) mesh.normals = rn;
+                }
                 mesh.RecalculateBounds(); mesh.RecalculateTangents();
                 AssetDatabase.CreateAsset(mesh, asset);
                 var go = new GameObject(name); go.transform.SetParent(parent, false);

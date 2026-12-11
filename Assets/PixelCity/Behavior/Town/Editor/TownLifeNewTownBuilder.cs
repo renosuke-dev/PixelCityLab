@@ -95,6 +95,7 @@ namespace PixelCity.BehaviorEditor
             }
             log.Add($"信号機の灯り：{heads}基、バス停 {spec.BusStops.Count}");
             log.Add(PropGlowsC3.Build(scene, true)); // 2026-12-09 塊C：バス停を置き直したので、設備の光を作り直す
+            log.Add(BlenderCarScene.StopNaN()); // 2026-12-11 軽くする 塊0：念のための守り（車の形の傷は、VehicleForm で直した）
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             log.Add("保存：" + targetScene);

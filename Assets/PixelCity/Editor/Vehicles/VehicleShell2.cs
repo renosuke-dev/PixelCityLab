@@ -768,8 +768,8 @@ namespace PixelCity.EditorTools
 
         public struct MeshCheck
         {
-            public int triangles, shells, openEdges, nonManifoldEdges, flippedEdges, windingVsNormal, inwardShells;
-            public string Text => $"三角形 {triangles}、閉じた形 {shells}、穴（開いた辺）{openEdges}、3枚以上の面が付く辺 {nonManifoldEdges}、向きが食い違う辺（裏返った面）{flippedEdges}、法線と表裏が逆の面 {windingVsNormal}、内向きの形 {inwardShells}";
+            public int triangles, shells, openEdges, nonManifoldEdges, flippedEdges, windingVsNormal, inwardShells, zeroNormals;
+            public string Text => $"三角形 {triangles}、閉じた形 {shells}、穴（開いた辺）{openEdges}、3枚以上の面が付く辺 {nonManifoldEdges}、向きが食い違う辺（裏返った面）{flippedEdges}、法線と表裏が逆の面 {windingVsNormal}、内向きの形 {inwardShells}、向きの長さが 0 の頂点 {zeroNormals}";
         }
 
         /// <summary>
@@ -789,7 +789,7 @@ namespace PixelCity.EditorTools
             }
             var tris = new List<int>(); for (int s = 0; s < mesh.subMeshCount; s++) tris.AddRange(mesh.GetTriangles(s));
             var edges = new Dictionary<(int, int), (int fwd, int back)>();
-            var r = new MeshCheck { triangles = tris.Count / 3 };
+            var r = new MeshCheck { triangles = tris.Count / 3, zeroNormals = nrm.Count(q => float.IsNaN(q.x) || q.sqrMagnitude < 1e-6f) }; // 2026-12-11 軽くする 塊0：光の計算が NaN になる頂点
             var parent = Enumerable.Range(0, map.Count).ToArray();
             int Find(int a) { while (parent[a] != a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
             for (int t = 0; t < tris.Count; t += 3)

@@ -42542,6 +42542,8 @@ MonoBehaviour:
   day: {r: 0.877, g: 0.996, b: 1.055, a: 1}
   evening: {r: 0.745, g: 0.829, b: 0.826, a: 1}
   night: {r: 0.882, g: 1.002, b: 1.061, a: 1}
+  overviewFrom: 0
+  overviewPerUnit: {x: 0, y: 0}
 --- !u!4 &925106909
 Transform:
   m_ObjectHideFlags: 0
@@ -64613,6 +64615,8 @@ MonoBehaviour:
   lightsOn: 1
   halosOn: 1
   haze: 0
+  nearRange: 0
+  nearFade: 6
   hazeFromWeather: 1
 --- !u!4 &1464781784
 Transform:
@@ -93503,6 +93507,10 @@ PrefabInstance:
     - target: {fileID: 7258774355925906091, guid: f3746d9a9be26304a9126390b2210528, type: 3}
       propertyPath: m_Name
       value: CameraRig
+      objectReference: {fileID: 0}
+    - target: {fileID: 7506667570032745175, guid: f3746d9a9be26304a9126390b2210528, type: 3}
+      propertyPath: m_StopNaN
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7506667570032745175, guid: f3746d9a9be26304a9126390b2210528, type: 3}
       propertyPath: m_RendererIndex
