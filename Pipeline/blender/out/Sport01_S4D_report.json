@@ -1,0 +1,206 @@
+{
+ "name": "Sport01_S4D",
+ "sections": 20,
+ "cage_faces_half": 237,
+ "after_subsurf_check": {
+  "tris": 3792,
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "flipped_edges": 0,
+  "volume_m3": 6.75994,
+  "shells": 1
+ },
+ "after_subsurf_tris": 3792,
+ "recess_points": 251,
+ "cutter_check": {
+  "tris": 2264,
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "flipped_edges": 0,
+  "volume_m3": 1.20728,
+  "shells": 19
+ },
+ "cutter_bad": [],
+ "after_bool_bad": [],
+ "after_cut_check": {
+  "tris": 6946,
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "flipped_edges": 0,
+  "volume_m3": 6.37334,
+  "shells": 1
+ },
+ "after_cut_bad": [],
+ "groove_points": 87,
+ "extras": {
+  "scoop": 76,
+  "fins": 3,
+  "exhausts": 4,
+  "antenna": 1
+ },
+ "symmetry_before_asym": 0,
+ "symmetry_before_asym_at": [],
+ "build_s": 2.2,
+ "tris_total": 13226,
+ "check": {
+  "Body": {
+   "tris": 10218,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 6.42911,
+   "shells": 40
+  },
+  "Mirror": {
+   "tris": 112,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.0014,
+   "shells": 4
+  },
+  "Wheel_FR": {
+   "tris": 604,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.04012,
+   "shells": 12
+  },
+  "Wheel_FL": {
+   "tris": 604,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.04012,
+   "shells": 12
+  },
+  "Wheel_RR": {
+   "tris": 604,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.04012,
+   "shells": 12
+  },
+  "Wheel_RL": {
+   "tris": 604,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.04012,
+   "shells": 12
+  },
+  "Brake_FR": {
+   "tris": 120,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.00353,
+   "shells": 2
+  },
+  "Brake_FL": {
+   "tris": 120,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.00353,
+   "shells": 2
+  },
+  "Brake_RR": {
+   "tris": 120,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.00353,
+   "shells": 2
+  },
+  "Brake_RL": {
+   "tris": 120,
+   "open_edges": 0,
+   "nonmanifold_edges": 0,
+   "flipped_edges": 0,
+   "volume_m3": 0.00353,
+   "shells": 2
+  },
+  "Body_symmetry_missing": 126,
+  "Mirror_symmetry_missing": 0
+ },
+ "dims_m": [
+  1.784,
+  4.62,
+  1.216
+ ],
+ "uv": {
+  "islands": 946,
+  "mirrored": 4,
+  "density_err_max": 0.0,
+  "density_mean": 0.9999774577134507,
+  "density_p05": 0.9925539007390901,
+  "density_p95": 1.0053376537381764,
+  "atlas": [
+   1024,
+   720
+  ]
+ },
+ "bake_s": 11.7,
+ "ao_s": 5.0,
+ "textures": {
+  "Blue": "Sport01_S4D_Blue.png",
+  "White": "Sport01_S4D_White.png"
+ },
+ "paint_s": 36.2,
+ "role_tris": {
+  "Body": {
+   "Under": 850,
+   "Paint": 4914,
+   "Trim": 2570,
+   "Glass": 288,
+   "Bumper": 864,
+   "Light": 224,
+   "Chrome": 508
+  },
+  "Mirror": {
+   "Trim": 24,
+   "Paint": 84,
+   "Glass": 4
+  },
+  "Wheel_FR": {
+   "Rim": 284,
+   "Wheel": 240,
+   "Under": 80
+  },
+  "Wheel_FL": {
+   "Rim": 284,
+   "Wheel": 240,
+   "Under": 80
+  },
+  "Wheel_RR": {
+   "Rim": 284,
+   "Wheel": 240,
+   "Under": 80
+  },
+  "Wheel_RL": {
+   "Rim": 284,
+   "Wheel": 240,
+   "Under": 80
+  },
+  "Brake_FR": {
+   "Brake": 76,
+   "Light": 44
+  },
+  "Brake_FL": {
+   "Brake": 76,
+   "Light": 44
+  },
+  "Brake_RR": {
+   "Brake": 76,
+   "Light": 44
+  },
+  "Brake_RL": {
+   "Brake": 76,
+   "Light": 44
+  }
+ },
+ "total_s": 38.8
+}
