@@ -108,6 +108,33 @@ namespace PixelCity.EditorTools
             return string.Join("\n", log);
         }
 
+        // ---- 2026-12-13 Phase 2 AIの形の試し：直しを1つずつ分けて並べる ----
+        // Blender の Pipeline/blender/ai_pixel_split.py（bash から動かす。1回で3つ）で書き出した FBX と絵から、Prefab を作る。比べるためだけ。
+        // 試し1＝元の形・1m＝64ドット・焼いた色そのまま。試し2＝元の形・1m＝64ドット・明暗を残して段だけ。試し3＝軽い形（前回の展開）・試し2と同じ絵。
+        // 材質は前回と同じ作り（面の役割ごとの標準の材質とつや。色の絵だけ）。車輪は AI の形のまま（回らない）。
+        public static readonly BlenderCars.CarDef[] AITrials =
+        {
+            new BlenderCars.CarDef { key = "ai_t1", script = "ai_pixel_split.py", name = "Sport01_AI_T1", label = "AI 試し1（元の形、1m＝64ドット、色そのまま）", colors = new[] { "" } },
+            new BlenderCars.CarDef { key = "ai_t2", script = "ai_pixel_split.py", name = "Sport01_AI_T2", label = "AI 試し2（元の形、1m＝64ドット、明暗を残して段）", colors = new[] { "" } },
+            new BlenderCars.CarDef { key = "ai_t3", script = "ai_pixel_split.py", name = "Sport01_AI_T3", label = "AI 試し3（軽い形、試し2の色）", colors = new[] { "" } },
+        };
+
+        [MenuItem("PixelCity/作り込みの見本（4枚比べ）/AIの試し1・2・3の Prefab を作る")]
+        static void MenuAITrials() => Debug.Log("[PixelCity] " + BuildAITrials());
+
+        /// <summary>FBX と絵（Blender で書き出し済み）から、Prefab（Sport01_AI_T1・T2・T3）を作り、点検する。</summary>
+        public static string BuildAITrials()
+        {
+            var log = new List<string>();
+            foreach (var d in AITrials)
+            {
+                var l = new List<string> { d.name + "（Blender は動かさない。ai_pixel_split.py の出力を読む）" };
+                log.Add(BlenderCars.ImportAndPrefab(d, l));
+            }
+            AssetDatabase.SaveAssets();
+            return string.Join("\n", log);
+        }
+
         /// <summary>
         /// 車輪の点検（A〜D）：VehicleWheels の回る物が 4つあり、90°回したときに、車輪の見た目の中心が動かない（軸が車輪の中心）こと。
         /// </summary>

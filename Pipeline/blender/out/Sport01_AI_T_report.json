@@ -1,0 +1,383 @@
+{
+ "glb": "車_スポーツ寄り_Meshy6Lite_高詳細_色つき_20261212.glb",
+ "stage": "SPLIT",
+ "name": "Sport01_AI_T",
+ "script": "ai_pixel_split.py",
+ "glb_in_blender": {
+  "verts": 82005,
+  "tris": 128442,
+  "uv_layers": [
+   "UVMap"
+  ],
+  "min": [
+   -0.9508,
+   -0.4029,
+   -0.2834
+  ],
+  "max": [
+   0.9475,
+   0.4066,
+   0.2815
+  ]
+ },
+ "base_image": {
+  "name": "Image_0",
+  "size": [
+   2048,
+   2048
+  ],
+  "format": "JPEG"
+ },
+ "custom_normals_after_clear": false,
+ "scale": 2.5185,
+ "merged_verts": [
+  82005,
+  64049
+ ],
+ "dims_m": {
+  "length": 4.781,
+  "width": 2.039,
+  "height": 1.4225
+ },
+ "orig_tris": 128442,
+ "decimate_ratio": 0.108999,
+ "check_lite": {
+  "tris": 14000,
+  "verts": 6828,
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "zero_area_tris": 0,
+  "components": 1
+ },
+ "face_class_changed": 2391,
+ "uv_rounds": [
+  {
+   "round": 0,
+   "islands": 1558,
+   "min_stretch_used": 15,
+   "over_lim_islands": 10,
+   "over_lim_area_m2": 12.239
+  },
+  {
+   "round": 1,
+   "islands": 1592,
+   "min_stretch_used": 14,
+   "over_lim_islands": 9,
+   "over_lim_area_m2": 4.251
+  },
+  {
+   "round": 2,
+   "islands": 1618,
+   "min_stretch_used": 14,
+   "over_lim_islands": 5,
+   "over_lim_area_m2": 1.609
+  },
+  {
+   "round": 3,
+   "islands": 1635,
+   "min_stretch_used": 12,
+   "over_lim_islands": 0,
+   "over_lim_area_m2": 0.0
+  }
+ ],
+ "uv_lite": {
+  "islands": 1635,
+  "mirrored": 288,
+  "density_err_max": 0.0,
+  "density_mean": 0.9999,
+  "density_p05": 0.9616,
+  "density_p95": 1.0292,
+  "atlas": [
+   1024,
+   720
+  ]
+ },
+ "dens_lite": {
+  "min": 27.3,
+  "p05": 62.5,
+  "median": 64.0,
+  "p95": 65.6,
+  "max": 88.4,
+  "outside_10pct_area_pct": 0.26,
+  "zero_area_tris": 0
+ },
+ "bake_s": 7.9,
+ "role_smooth_px": 727,
+ "role_px": {
+  "Paint": 85473,
+  "Glass": 14063,
+  "Trim": 7017,
+  "Light": 1027,
+  "Wheel": 30785,
+  "Chrome": 253,
+  "Rim": 11512
+ },
+ "marks": {
+  "lamp_red_px": 562,
+  "lamp_mark_px": 85,
+  "trunk_box_px": 35,
+  "trunk_mark_px": 7,
+  "lamp_mark_where": {
+   "x": [
+    -0.728,
+    0.734
+   ],
+   "z": [
+    0.81,
+    0.901
+   ]
+  },
+  "trunk_mark_where": {
+   "x": [
+    -0.033,
+    -0.001
+   ],
+   "z": [
+    0.91,
+    0.942
+   ]
+  }
+ },
+ "role_px_after_marks": {
+  "Paint": 85473,
+  "Glass": 14063,
+  "Trim": 7017,
+  "Light": 1027,
+  "Wheel": 30785,
+  "Chrome": 253,
+  "Rim": 11512
+ },
+ "t1_colors": {
+  "Paint": 7695,
+  "Glass": 1392,
+  "Trim": 898,
+  "Light": 655,
+  "Wheel": 3205,
+  "Chrome": 244,
+  "Rim": 3804,
+  "合わせて": 15440
+ },
+ "t2_groups": [
+  {
+   "name": "塗装",
+   "px": 85473,
+   "Lref": 0.299,
+   "contrast": 0.7,
+   "blur": 2,
+   "band_lo_hi": [
+    0.198,
+    0.325
+   ],
+   "step": 0.0127,
+   "colors": 10,
+   "palette": [
+    "#22374E",
+    "#203B58",
+    "#203F60",
+    "#244261",
+    "#254666",
+    "#26496E",
+    "#244D7A",
+    "#215189",
+    "#23548D",
+    "#27578E"
+   ]
+  },
+  {
+   "name": "窓",
+   "px": 14063,
+   "Lref": 0.072,
+   "contrast": 0.7,
+   "blur": 2,
+   "band_lo_hi": [
+    0.068,
+    0.15
+   ],
+   "step": 0.0166,
+   "colors": 5,
+   "palette": [
+    "#131313",
+    "#171818",
+    "#1B1C1C",
+    "#1F2021",
+    "#232525"
+   ]
+  },
+  {
+   "name": "黒い樹脂",
+   "px": 7017,
+   "Lref": 0.162,
+   "contrast": 0.7,
+   "blur": 2,
+   "band_lo_hi": [
+    0.086,
+    0.179
+   ],
+   "step": 0.0186,
+   "colors": 5,
+   "palette": [
+    "#181819",
+    "#1D1D1E",
+    "#202224",
+    "#262727",
+    "#2B2B2B"
+   ]
+  },
+  {
+   "name": "タイヤ",
+   "px": 30785,
+   "Lref": 0.12,
+   "contrast": 0.7,
+   "blur": 2,
+   "band_lo_hi": [
+    0.069,
+    0.182
+   ],
+   "step": 0.0228,
+   "colors": 5,
+   "palette": [
+    "#141416",
+    "#191A1C",
+    "#1F2021",
+    "#252626",
+    "#2B2C2C"
+   ]
+  },
+  {
+   "name": "灯り（赤）",
+   "px": 562,
+   "Lref": 0.18,
+   "contrast": 0.7,
+   "blur": 1,
+   "band_lo_hi": [
+    0.152,
+    0.208
+   ],
+   "step": 0.0112,
+   "colors": 5,
+   "palette": [
+    "#890E0E",
+    "#950E0E",
+    "#A50E0C",
+    "#B10E0D",
+    "#BC0F11"
+   ]
+  },
+  {
+   "name": "灯り（白）",
+   "px": 465,
+   "Lref": 0.846,
+   "contrast": 0.7,
+   "blur": 1,
+   "band_lo_hi": [
+    0.819,
+    0.936
+   ],
+   "step": 0.0236,
+   "colors": 5,
+   "palette": [
+    "#D4D4D4",
+    "#DADADA",
+    "#E0E0E0",
+    "#E6E6E6",
+    "#ECECEC"
+   ]
+  },
+  {
+   "name": "金属（ホイール・めっき）",
+   "px": 11765,
+   "Lref": 0.725,
+   "contrast": 0.7,
+   "blur": 1,
+   "band_lo_hi": [
+    0.442,
+    0.793
+   ],
+   "step": 0.0703,
+   "colors": 5,
+   "palette": [
+    "#797A7B",
+    "#8B8C8D",
+    "#9D9E9E",
+    "#AFAFB0",
+    "#C2C1C1"
+   ]
+  }
+ ],
+ "t2_isolated_px": 0,
+ "t2_colors_used": {
+  "塗装": 10,
+  "窓": 5,
+  "黒い樹脂": 5,
+  "タイヤ": 5,
+  "灯り（赤）": 5,
+  "灯り（白）": 5,
+  "金属（ホイール・めっき）": 5
+ },
+ "t2_colors_total": 40,
+ "textures": {
+  "size": [
+   1024,
+   720
+  ],
+  "t1": "Sport01_AI_T1.png",
+  "t2": "Sport01_AI_T2.png",
+  "t3": "Sport01_AI_T3.png（試し2と同じ絵）"
+ },
+ "uv_orig": {
+  "how": "元の三角形ごとに、近くて向きのそろう軽い形の三角形（3cm 以内・向きの内積 0.5 以上で いちばん近い物）の UV の写し方で、3つの角の UV を決めた",
+  "picked_same_dir": 128315,
+  "picked_best_dot": 108,
+  "picked_nearest": 19,
+  "dist_p95_mm": 2.33,
+  "flipped_tris": 13,
+  "corner_outside_tri_p99_bary": 0.823,
+  "tris_touching_fill_pct_area": 4.07
+ },
+ "dens_orig": {
+  "min": 7.2,
+  "p05": 61.3,
+  "median": 64.0,
+  "p95": 65.3,
+  "max": 88.2,
+  "outside_10pct_area_pct": 1.21,
+  "zero_area_tris": 1
+ },
+ "role_tris_orig": {
+  "Paint": 53416,
+  "Glass": 9505,
+  "Trim": 4766,
+  "Light": 1607,
+  "Wheel": 36800,
+  "Chrome": 717,
+  "Rim": 21631
+ },
+ "role_tris_lite": {
+  "Paint": 5575,
+  "Glass": 866,
+  "Trim": 437,
+  "Light": 189,
+  "Wheel": 4335,
+  "Chrome": 77,
+  "Rim": 2521
+ },
+ "normals_t3": {
+  "how": "元の形から写した（DATA_TRANSFER、POLYINTERP_NEAREST）",
+  "kept_own_corners": 2554,
+  "corners": 42000
+ },
+ "check_orig": {
+  "tris": 128442,
+  "verts": 64049,
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "zero_area_tris": 0,
+  "components": 1
+ },
+ "fbx": [
+  "Sport01_AI_T1.fbx",
+  "Sport01_AI_T2.fbx",
+  "Sport01_AI_T3.fbx"
+ ],
+ "seconds": 32.9
+}
