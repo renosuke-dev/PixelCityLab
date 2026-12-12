@@ -80,6 +80,34 @@ namespace PixelCity.EditorTools
             return string.Join("\n", log);
         }
 
+        // ---- 2026-12-12 Phase 2 AIの形の試し：AI の色を下絵にして、ドット絵に直し、今の D と並べる ----
+        // Blender の Pipeline/blender/ai_pixel.py（bash から動かす。--stage A／B）で書き出した FBX と絵から、Prefab を作る。比べるためだけ（標準の街などに入れない）。
+        // 色そのまま＝元の形（128,442）・元の UV・Meshy の色の絵（2048×2048。金属とざらつき・凹凸の絵は使わない）。
+        // ドット絵＝軽い形（14,000）・作り直した展開（1m＝64ドット）・焼いてドット絵に直した絵。車輪は車体と1つの形のまま（回らない）。
+        // 材質は今の車と同じ作り：面の役割（Paint・Glass…）ごとの標準の材質（役割ごとのつや）に、それぞれの絵を貼る。
+        public static readonly BlenderCars.CarDef AITex = new BlenderCars.CarDef { key = "ai_tex", script = "ai_pixel.py", name = "Sport01_AI_Tex", label = "AI 色そのまま（Meshy の色の絵だけ。元の形）", colors = new[] { "" } };
+        public static readonly BlenderCars.CarDef AIPix = new BlenderCars.CarDef { key = "ai_pix", script = "ai_pixel.py", name = "Sport01_AI_Pix", label = "AI ドット絵（軽い形、1m＝64ドット）", colors = new[] { "" } };
+        /// <summary>色そのままの絵の密度（UV の 1m あたりのドットの中央値 321 ×4。ai_pixel.py --stage A の記録 Sport01_AI_Tex_report.json）。</summary>
+        public const int AITexDotsPerUnit = 1284;
+
+        [MenuItem("PixelCity/作り込みの見本（4枚比べ）/AIの色そのまま・AIドット絵の Prefab を作る")]
+        static void MenuAITexPix() => Debug.Log("[PixelCity] " + BuildAITexPix());
+
+        /// <summary>FBX と絵（Blender で書き出し済み）から、Prefab（Sport01_AI_Tex・Sport01_AI_Pix）を作り、点検する。</summary>
+        public static string BuildAITexPix()
+        {
+            var log = new List<string>();
+            foreach (var d in new[] { AITex, AIPix })
+            {
+                var l = new List<string> { d.name + "（Blender は動かさない。ai_pixel.py の出力を読む）" };
+                log.Add(BlenderCars.ImportAndPrefab(d, l));
+            }
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{BlenderCars.TexDir}/{AITex.name}.png");
+            if (tex != null) PixelDensitySettings.Set(tex, AITexDotsPerUnit);
+            AssetDatabase.SaveAssets();
+            return string.Join("\n", log);
+        }
+
         /// <summary>
         /// 車輪の点検（A〜D）：VehicleWheels の回る物が 4つあり、90°回したときに、車輪の見た目の中心が動かない（軸が車輪の中心）こと。
         /// </summary>
