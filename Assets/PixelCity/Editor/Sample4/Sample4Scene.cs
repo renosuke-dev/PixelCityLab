@@ -33,7 +33,7 @@ namespace PixelCity.EditorTools
         /// <summary>物ごとの、版 A〜D の Prefab の名前（無い版は null）と、市松模様の確かめで期待する 1m あたりのドット数。</summary>
         public static readonly (string key, string label, string[] prefabs, float dotsPerMeter)[] Items =
         {
-            ("Shop", "商店", new[] { "Sea2_Shop", "Sea2_Shop_S4B", "Sea2_Shop_S4C", "Sea2_Shop_S4D", "Sea2_Shop_S4E1", "Sea2_Shop_S4E2" }, 32f), // 2026-12-12：E1・E2（仕上げ）,
+            ("Shop", "商店", new[] { "Sea2_Shop", "Sea2_Shop_S4B", "Sea2_Shop_S4C", "Sea2_Shop_S4D", "Sea2_Shop_S4E1" }, 32f), // 2026-12-12：E1（仕上げ）。部品を直す：E2 は Z の切り替えから外した（ファイルは残す）
             ("Car", "車（スポーツ寄り・青）", new[] { "Sport01_B_Blue", "Sport01_S4B_Blue", "Sport01_S4C_Blue", "Sport01_S4D_Blue", "Sport01_S4D_White" }, 64f), // 2026-12-12：B・C・D（Blender の car_sport_s4.py）と、D の白
             ("Vending", "自動販売機", new[] { "Vending01_C3", null, null, null }, 32f),
         };

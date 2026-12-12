@@ -35,24 +35,32 @@ namespace PixelCity.EditorTools
             public float minY, maxY;
         }
 
+        /// <summary>2026-12-12 部品を直す：室外機の配管の、本体の裏の面から壁までの長さ（ドット）と、本体の奥行きの半分。</summary>
+        public const int RoofUnitPipeRun = 24, RoofUnitHalfDepth = 9;
+
+        /// <summary>
+        /// 2026-12-12 部品を直す：使う部品は 6種（①雨水 ②換気口 ④外の水道 ⑤入口の上の灯り ⑦基礎の通気口 ⑧屋上の設備の箱）。
+        /// ③メーターと⑥郵便受けは、使わない物として辞書に残す（本人の決定。作りは前のまま）。
+        /// 6種は「何の部品か」を輪郭と大きな明暗で読ませるため、正面の絵をやめて、形と1色の材質（Flat）にした（室外機だけ、ファンの口と羽板をコードで描いた絵）。
+        /// </summary>
         public static readonly Def[] All =
         {
-            new Def { key = "RainPipe", label = "雨水（集水器・縦どい・金具・足元の排水の口）", pictures = "part_rainhead（集水器の正面、切り抜き）", mount = Mount.地面と壁, w = 16, h = 0, outDots = 16,
-                rule = "軒の帯の下の端から地面まで（高さは建物ごと。同じ高さなら同じメッシュ）。角の柱の横（角から 柱の幅＋10ドット）。管は壁から 7〜11ドット離す（帯・腰の帯・基礎の出 6ドットまでをよける）。金具は 32ドットおき。足元に排水の口（コンクリート）。窓・扉の上を通さない" },
-            new Def { key = "Vent", label = "壁の換気口（四角いフード／丸いガラリ）", pictures = "part_vent_square・part_vent_round", mount = Mount.壁, w = 16, h = 16, outDots = 5, minY = 0.5f, maxY = 1.6f,
-                rule = "台所（四角いフード）と便所・浴室（丸）の位置。2階の天井の近く（床から 0.5マス上まで）。窓と窓の間。1面に 1つまで" },
-            new Def { key = "Meter", label = "電気のメーターの箱（上へ配管）", pictures = "part_meter", mount = Mount.壁, w = 12, h = 20, outDots = 5, minY = 0.25f, maxY = 0.4f,
+            new Def { key = "RainPipe", label = "雨水（集水器・縦どい・金具・足元の排水の口）", pictures = "（形と1色の材質）", mount = Mount.地面と壁, w = 21, h = 0, outDots = 16,
+                rule = "軒の帯の下の端から地面まで（高さは建物ごと。同じ高さなら同じメッシュ）。角の柱の横（角から 柱の幅＋10ドット）。管（8角、半径 2.5）の中心は壁から 9ドット（帯・腰の帯・基礎の出 6ドットまでをよける）。金具は 32ドットおき。足元に排水の口（コンクリート）。窓・扉の上を通さない" },
+            new Def { key = "Vent", label = "壁の換気口（四角＝羽板とひさし／丸＝筒とふた）", pictures = "（形と1色の材質）", mount = Mount.壁, w = 22, h = 21, outDots = 6, minY = 0.5f, maxY = 1.6f,
+                rule = "台所（四角）と便所・浴室（丸）の位置。2階の天井の近く（ひさしの上が軒の帯から 2ドット以上下）。窓と窓の間。1面に 1つまで" },
+            new Def { key = "Meter", label = "電気のメーターの箱（上へ配管）（2026-12-12 から使わない）", pictures = "part_meter", mount = Mount.壁, w = 12, h = 20, outDots = 5, minY = 0.25f, maxY = 0.4f,
                 rule = "裏か側面の、人の手の届く高さ（箱の中心が地面から 1.5m＝0.375マス前後）。道から見える正面には付けない。1棟に 1つ" },
-            new Def { key = "Faucet", label = "外の水道（蛇口と、コンクリートの受け）", pictures = "（形と塗装だけ）", mount = Mount.地面と壁, w = 20, h = 31, outDots = 18,
-                rule = "裏か側面の、勝手口・搬入口の近く。受けは基礎の外（基礎の出 6ドットの建物用。地面に置く）。1棟に 1つ" },
-            new Def { key = "Lamp", label = "入口の上の灯り（壁の台・腕・灯具・小さな屋根）", pictures = "part_lamp（正面の枠とガラス）。ガラスは M_LampGlowD（街灯と同じ時刻に光る）", mount = Mount.壁, w = 16, h = 17, outDots = 16, minY = 0.55f, maxY = 0.75f,
-                rule = "扉の上の中央（灯具の下の端が、扉の上の端より 4ドット上）。日よけ・ひさしの下になる入口には付けない（ひさしの下の灯りを使う）。入口ごとに 1つ" },
-            new Def { key = "Mailbox", label = "郵便受け", pictures = "part_mailbox", mount = Mount.壁, w = 16, h = 20, outDots = 6, minY = 0.25f, maxY = 0.35f,
+            new Def { key = "Faucet", label = "外の水道（立水栓と、コンクリートの受け）", pictures = "（形と1色の材質）", mount = Mount.地面と壁, w = 22, h = 34, outDots = 20,
+                rule = "裏か側面の、勝手口・搬入口の近く。受けと柱は基礎の外（基礎の出 6ドットの建物用。地面に置く）。1棟に 1つ" },
+            new Def { key = "Lamp", label = "入口の上の灯り（壁の台・ガラスの灯具・笠）", pictures = "ガラスは M_LampGlowD（街灯と同じ時刻に光る）。ほかは1色の材質", mount = Mount.壁, w = 16, h = 22, outDots = 17, minY = 0.55f, maxY = 0.75f,
+                rule = "扉の上の中央（壁の台の下の端が、扉の上の端より 2ドット以上上。上の端は階の境の帯より 2ドット以上下）。日よけ・ひさしの下になる入口には付けない（ひさしの下の灯りを使う）。入口ごとに 1つ" },
+            new Def { key = "Mailbox", label = "郵便受け（2026-12-12 から使わない）", pictures = "part_mailbox", mount = Mount.壁, w = 16, h = 20, outDots = 6, minY = 0.25f, maxY = 0.35f,
                 rule = "入口の横（扉の脇の壁、扉から 4ドット以上離す）、下の端が地面から 0.25〜0.35マス。表の入口に 1つ" },
-            new Def { key = "FoundationVent", label = "基礎の通気口", pictures = "part_fvent", mount = Mount.腰の帯, w = 20, h = 8, outDots = 1,
-                rule = "腰の帯（または基礎）の面に貼る。窓の下か、窓と窓の間。1面に 1〜2つ、間を 0.75マス以上あける。入口・管の足元にかけない" },
-            new Def { key = "RoofUnit", label = "屋上の設備の箱（室外機のような箱と、2本の台）", pictures = "part_unit_front（正面）・part_unit_side（左右）", mount = Mount.屋上, w = 48, h = 36, outDots = 32,
-                rule = "屋上の床の上。立ち上がりの内側から 8ドット以上、ほかの屋上の箱から 8ドット以上離す。正面（送風口）は、屋上の広い方へ向ける" },
+            new Def { key = "FoundationVent", label = "基礎の通気口", pictures = "（形と1色の材質）", mount = Mount.腰の帯, w = 25, h = 10, outDots = 2,
+                rule = "腰の帯（または基礎）の面に付ける（高さ 12ドット以上の帯）。窓の下か、窓と窓の間。1面に 1つ。入口・管の足元・店先の台の前にかけない" },
+            new Def { key = "RoofUnit", label = "屋上の設備の箱（空調の室外機と、2本の台、配管）", pictures = "part_ac_front（正面のファンの口）・part_ac_side（左右の羽板）。コードで描く", mount = Mount.屋上, w = 44, h = 33, outDots = 18,
+                rule = "屋上の床の上。立ち上がりの内側から 8ドット以上、ほかの屋上の箱から 8ドット以上離す。正面（ファンの口）は、屋上の広い方へ向ける。裏の面を、立ち上がりから 24ドット（配管の長さ）の所に置く" },
         };
 
         public static Def Get(string key) => All.First(d => d.key == key);
@@ -60,7 +68,7 @@ namespace PixelCity.EditorTools
         // ---- 材質 ----
         sealed class Kit
         {
-            public readonly PixelMeshBuilder b = new PixelMeshBuilder(8);
+            public readonly PixelMeshBuilder b = new PixelMeshBuilder(12);
             readonly List<Material> mats = new List<Material>();
             int Sub(Material m, bool pic)
             {
@@ -89,6 +97,87 @@ namespace PixelCity.EditorTools
                 }
             }
             public Material[] Mats => mats.ToArray();
+
+            // ---- 2026-12-12 部品を直す：平らな色の面で、輪郭の分かる形を作る補助（ドット） ----
+            static Vector2 UVp(Vector3 p, Vector3 n)
+            {
+                var a = new Vector3(Mathf.Abs(n.x), Mathf.Abs(n.y), Mathf.Abs(n.z));
+                if (a.y >= a.x && a.y >= a.z) return new Vector2(p.x, p.z);
+                return a.x >= a.z ? new Vector2(p.z, p.y) : new Vector2(p.x, p.y);
+            }
+            /// <summary>4点の面（ドット）。hint の側を表にする。</summary>
+            public void Quad(Material m, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 hint)
+            {
+                int s = Sub(m, false);
+                Vector3 a = p0 * D, q = p1 * D, c = p2 * D, d = p3 * D;
+                b.AddQuadFacing(s, a, q, c, d, UVp(a, hint), UVp(q, hint), UVp(c, hint), UVp(d, hint), hint);
+            }
+            /// <summary>3点の面（ドット）。hint の側を表にする。</summary>
+            public void Tri(Material m, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 hint)
+            {
+                int s = Sub(m, false);
+                Vector3 a = p0 * D, q = p1 * D, c = p2 * D;
+                var n = Vector3.Cross(q - a, c - a).normalized; if (Vector3.Dot(n, hint) < 0f) n = -n;
+                b.AddTriangle(s, a, q, c, UVp(a, n), UVp(q, n), UVp(c, n), n);
+            }
+            /// <summary>縦の n 角柱（面ごとに平らな陰影。1つの面が −Z を向く）。中心 (cx, cz)、半径 r、y0〜y1。caps：上と下の面。</summary>
+            public void PrismY(Material m, float cx, float cz, float r, float y0, float y1, int n, bool caps)
+            {
+                float a0 = -Mathf.PI * 0.5f - Mathf.PI / n;
+                var c = new Vector3(cx, 0f, cz);
+                for (int i = 0; i < n; i++)
+                {
+                    float t0 = a0 + 2f * Mathf.PI * i / n, t1 = a0 + 2f * Mathf.PI * (i + 1) / n;
+                    var q0 = c + new Vector3(Mathf.Cos(t0), 0f, Mathf.Sin(t0)) * r;
+                    var q1 = c + new Vector3(Mathf.Cos(t1), 0f, Mathf.Sin(t1)) * r;
+                    var o = new Vector3(Mathf.Cos((t0 + t1) * 0.5f), 0f, Mathf.Sin((t0 + t1) * 0.5f));
+                    Quad(m, q0 + Vector3.up * y0, q0 + Vector3.up * y1, q1 + Vector3.up * y1, q1 + Vector3.up * y0, o);
+                    if (!caps) continue;
+                    Tri(m, c + Vector3.up * y1, q0 + Vector3.up * y1, q1 + Vector3.up * y1, Vector3.up);
+                    Tri(m, c + Vector3.up * y0, q0 + Vector3.up * y0, q1 + Vector3.up * y0, Vector3.down);
+                }
+            }
+            /// <summary>壁に平行な n 角形の板（中心 c、z は c.z）。r0＞0 なら輪（内側の半径 r0）。</summary>
+            public void RingZ(Material m, Vector3 c, float r0, float r1, int n, Vector3 normal)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    float t0 = 2f * Mathf.PI * i / n, t1 = 2f * Mathf.PI * (i + 1) / n;
+                    Vector3 d0 = new Vector3(Mathf.Cos(t0), Mathf.Sin(t0), 0f), d1 = new Vector3(Mathf.Cos(t1), Mathf.Sin(t1), 0f);
+                    if (r0 <= 0f) Tri(m, c, c + d0 * r1, c + d1 * r1, normal);
+                    else Quad(m, c + d0 * r0, c + d0 * r1, c + d1 * r1, c + d1 * r0, normal);
+                }
+            }
+            /// <summary>Z の向きの筒の一部（角度 a0〜a1、厚み rIn〜rOut、z0〜z1）：外の面・内の面・前の縁・両端の切り口。</summary>
+            public void ArcZ(Material m, Vector3 c, float rIn, float rOut, float z0, float z1, float a0, float a1, int n)
+            {
+                Vector3 Z0 = new Vector3(0, 0, z0), Z1 = new Vector3(0, 0, z1), fwd = new Vector3(0, 0, Mathf.Sign(z1 - z0));
+                for (int i = 0; i < n; i++)
+                {
+                    float t0 = a0 + (a1 - a0) * i / n, t1 = a0 + (a1 - a0) * (i + 1) / n;
+                    Vector3 d0 = new Vector3(Mathf.Cos(t0), Mathf.Sin(t0), 0f), d1 = new Vector3(Mathf.Cos(t1), Mathf.Sin(t1), 0f), o = (d0 + d1).normalized;
+                    Quad(m, c + d0 * rOut + Z0, c + d0 * rOut + Z1, c + d1 * rOut + Z1, c + d1 * rOut + Z0, o);
+                    Quad(m, c + d0 * rIn + Z0, c + d0 * rIn + Z1, c + d1 * rIn + Z1, c + d1 * rIn + Z0, -o);
+                    Quad(m, c + d0 * rIn + Z1, c + d0 * rOut + Z1, c + d1 * rOut + Z1, c + d1 * rIn + Z1, fwd);
+                }
+                foreach (var (a, hint) in new[] { (a0, new Vector3(Mathf.Sin(a0), -Mathf.Cos(a0), 0f)), (a1, new Vector3(-Mathf.Sin(a1), Mathf.Cos(a1), 0f)) })
+                {
+                    var d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                    Quad(m, c + d * rIn + Z0, c + d * rOut + Z0, c + d * rOut + Z1, c + d * rIn + Z1, hint);
+                }
+            }
+            /// <summary>厚みのある丸い板（傾けてよい）。c：中心、right・up：板の面の単位ベクトル、normal：表、t：厚み。</summary>
+            public void Plate(Material m, Vector3 c, float r, Vector3 right, Vector3 up, Vector3 normal, float t, int n)
+            {
+                Vector3 f = c + normal * (t * 0.5f), k = c - normal * (t * 0.5f);
+                for (int i = 0; i < n; i++)
+                {
+                    float t0 = 2f * Mathf.PI * i / n, t1 = 2f * Mathf.PI * (i + 1) / n;
+                    Vector3 d0 = (right * Mathf.Cos(t0) + up * Mathf.Sin(t0)) * r, d1 = (right * Mathf.Cos(t1) + up * Mathf.Sin(t1)) * r;
+                    Tri(m, f, f + d0, f + d1, normal); Tri(m, k, k + d0, k + d1, -normal);
+                    Quad(m, f + d0, k + d0, k + d1, f + d1, (d0 + d1).normalized);
+                }
+            }
         }
 
         public sealed class PMats
@@ -96,6 +185,15 @@ namespace PixelCity.EditorTools
             public CornerC3.Mats c3;
             public Material gutter, concrete, concreteDark, dark, green, lightBox, ventGray, metal, brass, glow;
             public readonly Dictionary<string, Material> pic = new Dictionary<string, Material>();
+            /// <summary>2026-12-12 部品を直す：1色の材質（白い 8×8 の絵 part_flat.png に色を掛ける。今の塗装の絵 paint_metal_c3 は細かい点があり、むらに見えたため）。</summary>
+            public readonly Dictionary<string, Material> flat = new Dictionary<string, Material>();
+            public Material Flat(uint rgb, float smooth = 0.2f)
+            {
+                string hex = rgb.ToString("X6");
+                if (!flat.TryGetValue(hex, out var mat))
+                    flat[hex] = mat = CornerBuilder.Lit("M_Part_Flat_" + hex, $"{TexSub}/part_flat.png", new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255), smooth);
+                return mat;
+            }
         }
 
         /// <summary>部品の絵（D の作り）を作り、材質を用意する。</summary>
@@ -113,11 +211,23 @@ namespace PixelCity.EditorTools
             m.metal = c3.Paint(new Color32(0x8A, 0x8C, 0x88, 0xFF));
             m.brass = c3.Paint(new Color32(0x9A, 0x84, 0x56, 0xFF));
             m.glow = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_LampGlowD.mat");
-            // 絵：（元の切り出し、色の数、切り抜きか）
+            // 2026-12-12 部品を直す：1色の材質の白い絵と、室外機の2枚の絵（コードで描く。面ごとに 3〜5色、線は幅 2ドット以上、孤立した点なし）
+            string flatPath = $"{TexFolder}/part_flat.png";
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(flatPath) == null)
+                Sample4Scene.WritePng(Enumerable.Repeat(new Color32(255, 255, 255, 255), 64).ToArray(), 8, 8, flatPath);
+            foreach (var (name, px, w, h) in AcPictures())
+            {
+                string dst = $"{TexFolder}/part_{name}.png";
+                Sample4Scene.WritePng(px, w, h, dst);
+                var mat = CornerBuilder.Lit("M_Part_" + name, $"{TexSub}/part_{name}.png", Color.white, 0.2f);
+                mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dst)); EditorUtility.SetDirty(mat);
+                m.pic[name] = mat;
+                log.Add($"部品の絵 part_{name}.png（{w}×{h}、コードで描く）：色 {Sample4Shop.Colors(px)}");
+            }
+            // 絵：（元の切り出し、色の数、切り抜きか）。2026-12-12：使わなくなったメーターと郵便受けだけ（ほかの部品は、形と1色の材質に替えた）
             var pics = new (string name, int k, bool cutout)[]
             {
-                ("vent_square", 8, false), ("vent_round", 8, true), ("meter", 9, false), ("mailbox", 8, false), ("fvent", 6, false),
-                ("unit_front", 10, false), ("unit_side", 8, false), ("lamp", 8, false), ("rainhead", 7, true),
+                ("meter", 9, false), ("mailbox", 8, false),
             };
             foreach (var (name, k, cutout) in pics)
             {
@@ -137,6 +247,37 @@ namespace PixelCity.EditorTools
                 log.Add($"部品の絵 part_{name}.png（{tex.width}×{tex.height}）：色 {Sample4Shop.Colors(px)} → {Sample4Shop.Colors(outPx)}{(fixedN > 0 ? $"、縁のマゼンタ {fixedN}画素を内側の色に" : "")}");
             }
             return m;
+        }
+
+        /// <summary>
+        /// 室外機の絵（1画素＝1ドット）。正面 44×30：本体の色の上に、ファンの口（中心 30,15。半径 10.5 の暗い円の中に、太さ 2 の十字・半径 5.5〜7.5 の輪・半径 2.5 のハブ）。
+        /// 半径 10.5〜12.5 は丸い枠の色（形の枠の下）。横 18×30：縁 3〜4 を残し、縦の羽板（暗い 2・明るい 2 の縞）。
+        /// </summary>
+        static IEnumerable<(string name, Color32[] px, int w, int h)> AcPictures()
+        {
+            Color32 body = new Color32(0xD6, 0xD3, 0xC9, 255), frame = new Color32(0x8C, 0x90, 0x92, 255), dark = new Color32(0x30, 0x34, 0x38, 255),
+                    grille = new Color32(0x9C, 0xA0, 0xA2, 255), hub = new Color32(0x74, 0x78, 0x7C, 255), finDark = new Color32(0x5E, 0x62, 0x64, 255), finLight = new Color32(0xB2, 0xB0, 0xA8, 255);
+            int w = 44, h = 30; var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = x + 0.5f - 30f, dy = y + 0.5f - 15f, r = Mathf.Sqrt(dx * dx + dy * dy);
+                    var c = body;
+                    if (r < 12.5f) c = frame;
+                    if (r < 10.5f)
+                    {
+                        c = dark;
+                        if ((r >= 5.5f && r < 7.5f) || Mathf.Abs(dx) < 1f || Mathf.Abs(dy) < 1f) c = grille;
+                        if (r < 2.5f) c = hub;
+                    }
+                    px[y * w + x] = c;
+                }
+            yield return ("ac_front", px, w, h);
+            int sw = 18; var side = new Color32[sw * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < sw; x++)
+                    side[y * sw + x] = x >= 3 && x < 15 && y >= 4 && y < 26 ? ((x - 3) % 4 < 2 ? finDark : finLight) : body;
+            yield return ("ac_side", side, sw, h);
         }
 
         /// <summary>
@@ -176,33 +317,62 @@ namespace PixelCity.EditorTools
             {
                 case "RainPipe":
                 {
+                    // 2026-12-12 直し：集水器（上が広い箱）→ すぼまり（形の斜めの面）→ 8角の管（明るい面と暗い面）→ 太い金具の帯。全部1色の材質
                     int top = int.Parse(variant.Substring(1)); // 「H188」＝軒の帯の下の端（ドット）
-                    // 集水器：上の広い箱（16×7）と下のすぼまる箱（8×7）。正面に切り抜きの絵（16×16）
-                    k.Box(m.gutter, -8, top - 7, 0, 8, top, -12, BoxFaces.All & ~BoxFaces.Back);
-                    k.Box(m.gutter, -4, top - 14, -4, 4, top - 7, -12, BoxFaces.All & ~BoxFaces.Back & ~BoxFaces.Top);
-                    k.Pic(m.pic["rainhead"], new Vector3(0, top - 8, -12.5f), new Vector3(16, 0, 0), new Vector3(0, 16, 0), F);
-                    // 縦どい（4ドット角）：壁から 7〜11ドット
-                    k.Box(m.gutter, -2, 2, -7, 2, top - 14, -11, BoxFaces.Sides);
-                    // 金具（32ドットおき。壁から管の前まで、管を巻く帯）
-                    for (int y = 24; y < top - 24; y += 32) k.Box(m.gutter, -3, y, 0, 3, y + 2, -11.5f, BoxFaces.All & ~BoxFaces.Back);
+                    var pipe = m.Flat(0x7A8086); var rim = m.Flat(0xA0A6AC); var band = m.Flat(0x4C5257); var hole = m.Flat(0x2A2B2C);
+                    float h1 = top, h0 = top - 9, f1 = h0 - 8;
+                    // 集水器の箱：幅 20、高さ 9、壁から 2〜16。上の 2ドットは明るい縁（0.5 外へ）。上の口の中は暗い
+                    k.Box(pipe, -10, h0, -2, 10, h1 - 2, -16, BoxFaces.Front | BoxFaces.Left | BoxFaces.Right);
+                    k.Box(rim, -10.5f, h1 - 2, -1.5f, 10.5f, h1, -16.5f, BoxFaces.All & ~BoxFaces.Back);
+                    k.Quad(hole, new Vector3(-8.5f, h1 + 0.05f, -3.5f), new Vector3(8.5f, h1 + 0.05f, -3.5f), new Vector3(8.5f, h1 + 0.05f, -14.5f), new Vector3(-8.5f, h1 + 0.05f, -14.5f), Vector3.up);
+                    // すぼまり：箱の下（20×14）から、管の太さ（5×5）へ、高さ 8
+                    Vector3 a0 = new Vector3(-10, h0, -2), a1 = new Vector3(10, h0, -2), a2 = new Vector3(10, h0, -16), a3 = new Vector3(-10, h0, -16);
+                    Vector3 b0 = new Vector3(-2.5f, f1, -6.5f), b1 = new Vector3(2.5f, f1, -6.5f), b2 = new Vector3(2.5f, f1, -11.5f), b3 = new Vector3(-2.5f, f1, -11.5f);
+                    k.Quad(pipe, a3, a2, b2, b3, new Vector3(0, -0.6f, -1)); k.Quad(pipe, a0, a3, b3, b0, new Vector3(-1, -0.6f, 0)); k.Quad(pipe, a2, a1, b1, b2, new Vector3(1, -0.6f, 0));
+                    // 縦どい：8角、半径 2.5（直径 約16cm）、中心は壁から 9（帯・基礎の出 6 より外）
+                    k.PrismY(pipe, 0, -9, 2.5f, 3, f1 + 0.5f, 8, false);
+                    // 金具：管より太い帯（半径 3.6、高さ 3、暗い色）と、壁への腕。32ドットおき
+                    for (int y = 24; y < f1 - 12; y += 32) { k.PrismY(band, 0, -9, 3.6f, y, y + 3, 8, true); k.Box(band, -1, y + 0.5f, 0, 1, y + 2.5f, -6, BoxFaces.All & ~BoxFaces.Back); }
                     // 足元の排水の口（コンクリート）と、口の暗い所
-                    k.Box(m.concrete, -6, 0, -6, 6, 2, -15, BoxFaces.All & ~BoxFaces.Bottom & ~BoxFaces.Back);
-                    k.Paint(m.concreteDark, new Vector3(-3.5f, 2.05f, -12.5f), new Vector3(7, 0, 0), new Vector3(0, 0, 4), Vector3.up);
+                    k.Box(m.Flat(0x8E8C86), -6, 0, -4, 6, 3, -14, BoxFaces.All & ~BoxFaces.Bottom & ~BoxFaces.Back);
+                    k.Quad(hole, new Vector3(-3.5f, 3.05f, -5.5f), new Vector3(3.5f, 3.05f, -5.5f), new Vector3(3.5f, 3.05f, -12.5f), new Vector3(-3.5f, 3.05f, -12.5f), Vector3.up);
                     break;
                 }
                 case "Vent":
                     if (variant == "Round")
                     {
-                        // 丸いガラリ：縁の筒（2ドット）と、正面の丸い絵（切り抜き）
-                        k.TubeZ(m.ventGray, new Vector3(0, 8, 0), 7.5f, 0f, -2f);
-                        k.Disc(m.pic["vent_round"], new Vector3(0, 8, -2f), 8f, F);
+                        // 2026-12-12 直し（2回目）：丸＝丸い枠（半径 7.5、枠の幅 2、出 2）の中に、四角と同じ外へ下がる羽板 3枚（3.5ドットおき）と、奥の暗い面。
+                        // 上に半円のひさし（半径 8〜9、出 5）。1回目の「筒と、上を軸に開いた ふた」は、ふたが白い円盤に写り、換気口に読めなかった
+                        var fr = m.Flat(0xB0B4B6); var sl = m.Flat(0xC8CCCC); var dk = m.Flat(0x26292C);
+                        var c = new Vector3(0, 9, 0);
+                        k.TubeZ(fr, c, 7.5f, 0f, -2f, 16); k.RingZ(fr, c + new Vector3(0, 0, -2f), 5.5f, 7.5f, 16, F);
+                        k.RingZ(dk, c + new Vector3(0, 0, -0.3f), 0f, 5.5f, 16, F);
+                        for (int i = 0; i < 3; i++)
+                        {
+                            float sb = c.y - 5.5f + 3.5f * i, ym = sb + 2.1f - c.y, hw = Mathf.Sqrt(5.5f * 5.5f - ym * ym) - 0.2f;
+                            k.Quad(sl, new Vector3(-hw, sb + 3, -0.3f), new Vector3(hw, sb + 3, -0.3f), new Vector3(hw, sb + 2, -1.8f), new Vector3(-hw, sb + 2, -1.8f), new Vector3(0, 0.9f, -0.4f));
+                            k.Quad(sl, new Vector3(-hw, sb + 2, -1.8f), new Vector3(hw, sb + 2, -1.8f), new Vector3(hw, sb + 1.2f, -1.8f), new Vector3(-hw, sb + 1.2f, -1.8f), F);
+                            k.Quad(sl, new Vector3(-hw, sb + 1.2f, -1.8f), new Vector3(hw, sb + 1.2f, -1.8f), new Vector3(hw, sb + 2.2f, -0.3f), new Vector3(-hw, sb + 2.2f, -0.3f), new Vector3(0, -0.9f, 0.4f));
+                        }
+                        k.ArcZ(fr, c, 8f, 9f, 0f, -5f, 0f, Mathf.PI, 10);
                     }
                     else
                     {
-                        // 四角いフード：上と左右は塗装、正面に羽板の絵、下は暗い口
-                        k.Box(m.ventGray, -8, 0, 0, 8, 16, -5, BoxFaces.Left | BoxFaces.Right | BoxFaces.Top);
-                        k.Box(m.concreteDark, -8, 0, 0, 8, 16, -5, BoxFaces.Bottom);
-                        k.Pic(m.pic["vent_square"], new Vector3(0, 8, -5), new Vector3(16, 0, 0), new Vector3(0, 16, 0), F);
+                        // 2026-12-12 直し：四角＝枠（20×18、出 3）の中に、外へ下がる羽板 4枚（形。3.5ドットおき、明るい板 約2・暗いすき間 約1.5）と、上に ひさし（出 6、幅 22）
+                        var fr = m.Flat(0xB4B8BA); var sl = m.Flat(0xC8CCCC); var dk = m.Flat(0x2A2D30);
+                        k.Box(fr, -10, 0, 0, 10, 2, -3, BoxFaces.All & ~BoxFaces.Back); k.Box(fr, -10, 16, 0, 10, 18, -3, BoxFaces.All & ~BoxFaces.Back);
+                        k.Box(fr, -10, 2, 0, -8, 16, -3, BoxFaces.Front | BoxFaces.Left | BoxFaces.Right); k.Box(fr, 8, 2, 0, 10, 16, -3, BoxFaces.Front | BoxFaces.Left | BoxFaces.Right);
+                        k.Quad(dk, new Vector3(-8, 2, -0.3f), new Vector3(8, 2, -0.3f), new Vector3(8, 16, -0.3f), new Vector3(-8, 16, -0.3f), F);
+                        for (int i = 0; i < 4; i++)
+                        {
+                            float sb = 2 + 3.5f * i;
+                            k.Quad(sl, new Vector3(-8, sb + 3, -0.3f), new Vector3(8, sb + 3, -0.3f), new Vector3(8, sb + 2, -2.6f), new Vector3(-8, sb + 2, -2.6f), new Vector3(0, 0.9f, -0.4f)); // 上の面（外へ下がる）
+                            k.Quad(sl, new Vector3(-8, sb + 2, -2.6f), new Vector3(8, sb + 2, -2.6f), new Vector3(8, sb + 1.2f, -2.6f), new Vector3(-8, sb + 1.2f, -2.6f), F);                     // 前の縁
+                            k.Quad(sl, new Vector3(-8, sb + 1.2f, -2.6f), new Vector3(8, sb + 1.2f, -2.6f), new Vector3(8, sb + 2.2f, -0.3f), new Vector3(-8, sb + 2.2f, -0.3f), new Vector3(0, -0.9f, 0.4f)); // 下の面
+                        }
+                        Vector3 h0 = new Vector3(-11, 20, 0), h1 = new Vector3(11, 20, 0), h2 = new Vector3(11, 18.5f, -6), h3 = new Vector3(-11, 18.5f, -6), dn = Vector3.down;
+                        k.Quad(fr, h0, h1, h2, h3, new Vector3(0, 1, -0.25f)); k.Quad(fr, h3, h2, h2 + dn, h3 + dn, F); k.Quad(fr, h0 + dn, h1 + dn, h2 + dn, h3 + dn, new Vector3(0, -1, 0.25f));
+                        k.Quad(fr, h0, h3, h3 + dn, h0 + dn, Vector3.left); k.Quad(fr, h1, h2, h2 + dn, h1 + dn, Vector3.right);
                     }
                     break;
                 case "Meter":
@@ -211,36 +381,83 @@ namespace PixelCity.EditorTools
                     k.Box(m.metal, -1, 20, -1, 1, 44, -3, BoxFaces.Sides | BoxFaces.Top); // 上へ配管（2ドット角、24ドット）
                     break;
                 case "Faucet":
-                    k.Box(m.metal, -1.5f, 12, 0, 1.5f, 28, -3, BoxFaces.All & ~BoxFaces.Back); // 壁を立ち上がる管
-                    k.Box(m.brass, -2, 25, -3, 2, 29, -9); // 蛇口
-                    k.Box(m.brass, -1, 21, -7, 1, 25, -9, BoxFaces.Sides | BoxFaces.Bottom); // 吐水口
-                    k.Box(m.dark, -3.5f, 29, -5, 3.5f, 30.5f, -7); // ハンドル
-                    k.Box(m.concrete, -10, 0, -6, 10, 10, -18, BoxFaces.All & ~BoxFaces.Bottom & ~BoxFaces.Back); // 受け
-                    k.Paint(m.concreteDark, new Vector3(-8, 10.05f, -8), new Vector3(16, 0, 0), new Vector3(0, 0, -8), Vector3.up); // 受けの中（暗い）
+                {
+                    // 2026-12-12 直し：立水栓。暗い柱（6×6、高さ 32＋頭）と、明るいコンクリートの受け（22×14、縁の厚み 2、中の床 4）、受けの中の排水の口。
+                    // 蛇口は めっき（明るい）：柱の前から、横へ出る口（出 4）と下へ向く先、上の十字のハンドル（8×8）
+                    var post = m.Flat(0x6A665F); var bs = m.Flat(0xA6A29A); var bin = m.Flat(0x86827A); var dk = m.Flat(0x2C2A28); var cr = m.Flat(0xA4ACB2, 0.35f);
+                    k.Box(bs, -11, 0, -6, 11, 4, -20, BoxFaces.Front | BoxFaces.Left | BoxFaces.Right);
+                    k.Box(bs, -11, 4, -18, 11, 10, -20, BoxFaces.All & ~BoxFaces.Bottom);
+                    k.Box(bs, -11, 4, -6, 11, 10, -8, BoxFaces.All & ~BoxFaces.Bottom & ~BoxFaces.Back);
+                    k.Box(bs, -11, 4, -8, -9, 10, -18, BoxFaces.Left | BoxFaces.Right | BoxFaces.Top); k.Box(bs, 9, 4, -8, 11, 10, -18, BoxFaces.Left | BoxFaces.Right | BoxFaces.Top);
+                    k.Quad(bin, new Vector3(-9, 4, -8), new Vector3(9, 4, -8), new Vector3(9, 4, -18), new Vector3(-9, 4, -18), Vector3.up);
+                    k.Quad(dk, new Vector3(-2, 4.05f, -14.5f), new Vector3(2, 4.05f, -14.5f), new Vector3(2, 4.05f, -17.5f), new Vector3(-2, 4.05f, -17.5f), Vector3.up);
+                    k.Box(post, -3, 4, -6.5f, 3, 32, -12.5f, BoxFaces.All & ~BoxFaces.Bottom & ~BoxFaces.Top);
+                    k.Box(post, -3.5f, 32, -6, 3.5f, 33.5f, -13);
+                    k.Box(cr, -2, 22, -12.5f, 2, 26, -15.5f, BoxFaces.All & ~BoxFaces.Back);                  // 本体
+                    k.Box(cr, -1, 22.5f, -15.5f, 1, 24.5f, -19.5f, BoxFaces.Left | BoxFaces.Right | BoxFaces.Top | BoxFaces.Front); // 横へ出る口
+                    k.Box(cr, -1, 19.5f, -17.5f, 1, 22.5f, -19.5f, BoxFaces.Sides | BoxFaces.Bottom);           // 下へ向く先
+                    k.Box(cr, -0.75f, 26, -13.25f, 0.75f, 29, -14.75f, BoxFaces.Sides);                       // 軸（2回目：ハンドルを 1 上げ、本体と離す）
+                    k.Box(cr, -4.5f, 29, -13, 4.5f, 30.5f, -15); k.Box(cr, -1, 29, -9.5f, 1, 30.5f, -18.5f);  // 十字のハンドル（2回目：めっきの色を 0xD0D6DA→0xA4ACB2。1回目は白く飛び、形が読めなかった）
                     break;
+                }
                 case "Lamp":
-                    k.Box(m.dark, -4, 0, 0, 4, 10, -1.5f, BoxFaces.All & ~BoxFaces.Back); // 壁の台
-                    k.Box(m.dark, -1, 4, -1.5f, 1, 6, -4, BoxFaces.Sides | BoxFaces.Top | BoxFaces.Bottom); // 腕
-                    k.Box(m.dark, -6, -3, -4, 6, 13, -14, BoxFaces.Left | BoxFaces.Right | BoxFaces.Back | BoxFaces.Bottom); // 灯具（横と下は暗い金属）
-                    k.Pic(m.pic["lamp"], new Vector3(0, 5, -14), new Vector3(12, 0, 0), new Vector3(0, 16, 0), F); // 正面の枠とガラス
-                    k.Box(m.dark, -7.5f, 13, -2.5f, 7.5f, 15, -15.5f); // 屋根
-                    k.Box(m.dark, -4, 15, -5, 4, 16.5f, -13, BoxFaces.All & ~BoxFaces.Bottom); // 屋根の上の段
-                    if (m.glow != null) k.Paint(m.glow, new Vector3(-4, -0.5f, -14.3f), new Vector3(8, 0, 0), new Vector3(0, 11, 0), F); // ガラス（街灯と同じ時刻に光る）
+                {
+                    // 2026-12-12 直し：3つを、形と色で分ける。①壁の台（明るめの灰色、8×15、厚み 2。灯具の下から 6 出る）②ガラス（街灯と同じ M_LampGlowD。前と左右、9×8）と細い暗い枠
+                    // ③笠（いちばん暗い色。ガラスより左右に 2.5・前に 2 広い、四角すいの屋根と頭の飾り）。灯具は腕で壁から 5 離す
+                    // （2回目：1回目は台 7×10 が灯具の後ろに隠れ、正面から見えなかった）
+                    // （3回目：2回目も台が灯具の陰で見えなかった。灯具を台の上で 2 上げ、ガラスを 9→8 にして、台を灯具の下に 6 見せる。台は幅 8・明るめの灰色）
+                    var plate = m.Flat(0x7C8084); var fr = m.Flat(0x2C3034); var shade = m.Flat(0x1A1D20);
+                    k.Box(plate, -4, 0, 0, 4, 15, -2, BoxFaces.All & ~BoxFaces.Back);              // 壁の台
+                    k.Box(fr, -1, 10, -2, 1, 12, -5.5f, BoxFaces.Left | BoxFaces.Right | BoxFaces.Top | BoxFaces.Bottom); // 腕
+                    k.Box(fr, -5, 6, -5, 5, 7.5f, -15);                                                   // 下の台
+                    k.Box(fr, -5, 15.5f, -5, 5, 16.5f, -15, BoxFaces.All & ~BoxFaces.Top);                // 上の帯
+                    foreach (var (x, z) in new[] { (-5f, -15f), (4f, -15f), (-5f, -6f), (4f, -6f) }) k.Box(fr, x, 7.5f, z, x + 1, 15.5f, z + 1, BoxFaces.Sides); // 角の細い枠
+                    if (m.glow != null)
+                    {
+                        k.Paint(m.glow, new Vector3(-4.5f, 7.5f, -14.5f), new Vector3(9, 0, 0), new Vector3(0, 8, 0), F);
+                        k.Paint(m.glow, new Vector3(-4.5f, 7.5f, -5.5f), new Vector3(0, 0, -9), new Vector3(0, 8, 0), Vector3.left);
+                        k.Paint(m.glow, new Vector3(4.5f, 7.5f, -14.5f), new Vector3(0, 0, 9), new Vector3(0, 8, 0), Vector3.right);
+                    }
+                    k.Box(shade, -7.5f, 16.5f, -3.5f, 7.5f, 17.5f, -16.5f);                               // 笠の縁
+                    Vector3 s0 = new Vector3(-7.5f, 17.5f, -3.5f), s1 = new Vector3(7.5f, 17.5f, -3.5f), s2 = new Vector3(7.5f, 17.5f, -16.5f), s3 = new Vector3(-7.5f, 17.5f, -16.5f);
+                    Vector3 t0 = new Vector3(-2, 21, -8), t1 = new Vector3(2, 21, -8), t2 = new Vector3(2, 21, -12), t3 = new Vector3(-2, 21, -12);
+                    k.Quad(shade, s3, s2, t2, t3, new Vector3(0, 1, -1)); k.Quad(shade, s0, s3, t3, t0, new Vector3(-1, 1, 0)); k.Quad(shade, s2, s1, t1, t2, new Vector3(1, 1, 0)); k.Quad(shade, s1, s0, t0, t1, new Vector3(0, 1, 1));
+                    k.Quad(shade, t0, t1, t2, t3, Vector3.up);
+                    k.Box(shade, -1, 21, -9, 1, 22, -11, BoxFaces.All & ~BoxFaces.Bottom);                 // 頭の飾り（高さ 1。上の端を 22 にして、階の境の帯から 2ドット以上離す）
                     break;
+                }
                 case "Mailbox":
                     k.Box(m.green, -8, 0, 0, 8, 20, -6, BoxFaces.Left | BoxFaces.Right | BoxFaces.Top | BoxFaces.Bottom);
                     k.Pic(m.pic["mailbox"], new Vector3(0, 10, -6), new Vector3(16, 0, 0), new Vector3(0, 20, 0), F);
                     break;
                 case "FoundationVent":
-                    k.Pic(m.pic["fvent"], new Vector3(0, 4, -0.5f), new Vector3(20, 0, 0), new Vector3(0, 8, 0), F);
+                {
+                    // 2026-12-12 直し：25×10（腰の帯 12 の中）。明るい枠（幅 2、出 2）・奥の暗い面・縦の格子 3本（幅 3、すき間 3、枠の前から 0.5 奥）を、形で分ける
+                    var fr = m.Flat(0xC4C0B4); var bar = m.Flat(0x6C7072); var dk = m.Flat(0x1E2022);
+                    k.Box(fr, -12.5f, 0, 0, 12.5f, 2, -2, BoxFaces.All & ~BoxFaces.Back); k.Box(fr, -12.5f, 8, 0, 12.5f, 10, -2, BoxFaces.All & ~BoxFaces.Back);
+                    k.Box(fr, -12.5f, 2, 0, -10.5f, 8, -2, BoxFaces.Front | BoxFaces.Left | BoxFaces.Right); k.Box(fr, 10.5f, 2, 0, 12.5f, 8, -2, BoxFaces.Front | BoxFaces.Left | BoxFaces.Right);
+                    k.Quad(dk, new Vector3(-10.5f, 2, -0.2f), new Vector3(10.5f, 2, -0.2f), new Vector3(10.5f, 8, -0.2f), new Vector3(-10.5f, 8, -0.2f), F);
+                    foreach (float x in new[] { -7.5f, -1.5f, 4.5f }) k.Box(bar, x, 2, -0.2f, x + 3, 8, -1.5f, BoxFaces.Front | BoxFaces.Left | BoxFaces.Right);
                     break;
+                }
                 case "RoofUnit":
-                    k.Box(m.dark, -22, 0, -12, 22, 4, -8); k.Box(m.dark, -22, 0, 8, 22, 4, 12); // 2本の台
-                    k.Box(m.lightBox, -24, 4, -16, 24, 36, 16, BoxFaces.Top | BoxFaces.Back | BoxFaces.Bottom);
-                    k.Pic(m.pic["unit_front"], new Vector3(0, 20, -16), new Vector3(48, 0, 0), new Vector3(0, 32, 0), F);
-                    k.Pic(m.pic["unit_side"], new Vector3(-24, 20, 0), new Vector3(0, 0, -32), new Vector3(0, 32, 0), Vector3.left);
-                    k.Pic(m.pic["unit_side"], new Vector3(24, 20, 0), new Vector3(0, 0, 32), new Vector3(0, 32, 0), Vector3.right);
+                {
+                    // 2026-12-12 直し：空調の室外機。本体 44×30×18（台の上）、正面にファンの口（絵＋出 1.5 の丸い枠）、左右に縦の羽板の絵、上は1色。
+                    // 台は 2本の暗い棒（高さ 3）。配管 1本：裏の面の右寄りから下りて、床の上を後ろへ 24ドット、壁（立ち上がり）を上がり、壁に入る所に四角いカバー
+                    var body = m.Flat(0xD6D3C9); var ring = m.Flat(0x8C9092); var rail = m.Flat(0x3A3D40); var pipe = m.Flat(0xD2C9B0); var cap = m.Flat(0xB4AC96);
+                    k.Box(rail, -21, 0, -7, 21, 3, -4); k.Box(rail, -21, 0, 4, 21, 3, 7);
+                    k.Box(body, -22, 3, -9, 22, 33, 9, BoxFaces.Top | BoxFaces.Back | BoxFaces.Bottom);
+                    k.Pic(m.pic["ac_front"], new Vector3(0, 18, -9), new Vector3(44, 0, 0), new Vector3(0, 30, 0), F);
+                    k.Pic(m.pic["ac_side"], new Vector3(-22, 18, 0), new Vector3(0, 0, -18), new Vector3(0, 30, 0), Vector3.left);
+                    k.Pic(m.pic["ac_side"], new Vector3(22, 18, 0), new Vector3(0, 0, 18), new Vector3(0, 30, 0), Vector3.right);
+                    var fc = new Vector3(8, 18, 0);
+                    k.TubeZ(ring, fc, 12.5f, -9f, -10.5f, 20); k.RingZ(ring, fc + new Vector3(0, 0, -10.5f), 10.5f, 12.5f, 20, F);
+                    k.Box(pipe, 14, 2, 9, 18, 18, 13, BoxFaces.All & ~BoxFaces.Front & ~BoxFaces.Bottom);
+                    k.Box(pipe, 14, 2, 13, 18, 6, RoofUnitPipeRun + 9, BoxFaces.Left | BoxFaces.Right | BoxFaces.Top | BoxFaces.Bottom);
+                    k.Box(pipe, 14, 6, RoofUnitPipeRun + 5, 18, 21, RoofUnitPipeRun + 9, BoxFaces.Left | BoxFaces.Right | BoxFaces.Front);
+                    k.Box(cap, 13, 20, RoofUnitPipeRun + 4, 19, 25, RoofUnitPipeRun + 9, BoxFaces.All & ~BoxFaces.Back);
                     break;
+                }
                 default: throw new System.ArgumentException("部品がない: " + key);
             }
             var mats = k.b.KeepUsed(k.Mats);
@@ -359,8 +576,7 @@ namespace PixelCity.EditorTools
             var w = Wall(s, p.wall);
             float half = def.w * 0.5f * D;
             float s0 = p.s - half, s1 = p.s + half, y0 = p.y, y1 = p.y + def.h * D;
-            if (p.key == "RainPipe") { y0 = 0f; y1 = RainTop(s) * D; half = 8 * D; s0 = p.s - half; s1 = p.s + half; }
-            if (p.key == "Lamp") y0 = p.y - 3 * D;
+            if (p.key == "RainPipe") { y0 = 0f; y1 = RainTop(s) * D; half = 10.5f * D; s0 = p.s - half; s1 = p.s + half; }
             if (p.key == "Meter") y1 = p.y + 44 * D;
             // 開口部（窓台の出・段も含める）
             foreach (var o in s.openings.Where(o => o.wall == p.wall))

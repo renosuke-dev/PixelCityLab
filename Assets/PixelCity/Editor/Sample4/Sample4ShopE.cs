@@ -19,7 +19,8 @@ namespace PixelCity.EditorTools
     {
         const float Dot = 1f / PixelAssetUtil.DotsPerUnit;
         const string SrcSpec = PixelAssetUtil.ModelFolder + "/Seaside2/Sea2_Shop_Spec.asset";
-        public static readonly string[] Names = { "Sea2_Shop_S4E1", "Sea2_Shop_S4E2" };
+        /// <summary>2026-12-12 部品を直す：レンガの色は E1（D の色）に決まったので、E1 だけを作る（E2 のファイルは残す。作り直さない）。</summary>
+        public static readonly string[] Names = { "Sea2_Shop_S4E1" };
 
         [MenuItem("PixelCity/作り込みの見本（4枚比べ）/商店の E と部品を作る")]
         static void Menu() => Debug.Log("[PixelCity] " + BuildAll());
@@ -31,7 +32,7 @@ namespace PixelCity.EditorTools
             var pm = BuildingParts.Materials(c3, log);
             var A = AssetDatabase.LoadAssetAtPath<CafeSpec>(SrcSpec);
             var shopWin = ShopWindow(A, log);
-            var bricks = new[] { Brick(A, "E1", 0f, log), Brick(A, "E2", 0.12f, log) };
+            var bricks = new[] { Brick(A, "E1", 0f, log) };
             for (int i = 0; i < Names.Length; i++) log.Add(Build(Names[i], bricks[i], shopWin, c3, pm));
             AssetDatabase.SaveAssets();
             // 部品の表（三角形）
@@ -120,20 +121,17 @@ namespace PixelCity.EditorTools
         {
             var L = new List<BuildingParts.Place>();
             void W(string key, WallSide wall, float sAlong, float y, string why, string variant = "") => L.Add(new BuildingParts.Place { key = key, wall = wall, s = sAlong, y = y, why = why, variant = variant });
-            float vy = s.foundationHeight + 2 * Dot;            // 基礎の通気口：腰の帯の中
+            // 2026-12-12 部品を直す：③メーター・⑥郵便受けを外し、基礎の通気口を 6→4（1面に 1つ）にした。12個
+            float vy = s.foundationHeight + 1 * Dot;            // 基礎の通気口（高さ 10）：腰の帯（12）の中
             float doorTop = s.foundationHeight + s.doorSize.y;   // 入口の上の端
-            float lampY = doorTop + 7 * Dot;                    // 灯具の下の端が、扉の上の端より 4ドット上
+            float lampY = doorTop + 2.25f * Dot;                // 壁の台の下の端が扉の上の端より 2.25ドット上（灯具の下の台は さらに 6 上。上の端は 階の境の帯から 2ドット下）
             float upper = s.foundationHeight + s.floorHeight;   // 2階の床
-            // 表：郵便受け（入口の左の壁）、基礎の通気口（店の窓の下）
-            W("Mailbox", WallSide.Front, 1.19f, 0.30f, "表の入口の横");
-            W("FoundationVent", WallSide.Front, 0.625f, vy, "店の窓の下");
-            W("FoundationVent", WallSide.Front, 2.375f, vy, "店の窓の下");
-            // 左の側面（道から見える）：雨水（裏の角）、メーター（裏寄り、手の届く高さ）、基礎の通気口 2、台所の換気口（2階の窓の間、天井の近く）
+            // 表：基礎の通気口（右の店の窓の下。左の店の窓の前は店先の台）
+            W("FoundationVent", WallSide.Front, 2.375f, vy, "右の店の窓の下");
+            // 左の側面（道から見える）：雨水（裏の角）、基礎の通気口、台所の換気口（2階の窓の間、天井の近く）
             W("RainPipe", WallSide.Left, 0.20f, 0f, "屋上の水を、裏の角で下ろす");
-            W("Meter", WallSide.Left, 0.42f, 0.30f, "側面の裏寄り。検針の人の手の届く高さ");
-            W("FoundationVent", WallSide.Left, 0.60f, vy, "床下の通気");
-            W("FoundationVent", WallSide.Left, 1.45f, vy, "床下の通気");
-            W("Vent", WallSide.Left, 1.0f, upper + 0.49f, "2階の台所（窓の間）");
+            W("FoundationVent", WallSide.Left, 1.25f, vy, "床下の通気");
+            W("Vent", WallSide.Left, 1.0f, upper + 0.46f, "2階の台所（窓の間）");
             // 右の側面：入口の上の灯り、雨水（裏の角）、基礎の通気口
             W("Lamp", WallSide.Right, 1.375f, lampY, "横の入口の上");
             W("RainPipe", WallSide.Right, 1.80f, 0f, "屋上の水を、裏の角で下ろす");
@@ -143,18 +141,20 @@ namespace PixelCity.EditorTools
             W("Faucet", WallSide.Back, 1.0f, 0f, "搬入口の横（品物を洗う）");
             W("Vent", WallSide.Back, 1.5f, upper + 0.47f, "2階の便所（窓の間）", "Round");
             W("FoundationVent", WallSide.Back, 2.2f, vy, "床下の通気");
-            // 屋上：設備の箱（点検の口と反対の側。送風口を表へ）
-            L.Add(new BuildingParts.Place { key = "RoofUnit", roof = true, x = -0.75f, z = 0.40f, yaw = 0f, why = "屋上の、点検の口と反対の側" });
+            // 屋上：室外機（点検の口と反対の側。ファンの口を表へ。裏の面を、裏の立ち上がりの内側から配管の長さ 24ドットの所に）
+            float unitZ = s.depth * 0.5f - s.parapetThickness - (BuildingParts.RoofUnitPipeRun + BuildingParts.RoofUnitHalfDepth) * Dot;
+            L.Add(new BuildingParts.Place { key = "RoofUnit", roof = true, x = -0.75f, z = unitZ, yaw = 0f, why = "屋上の、点検の口と反対の側。配管は裏の立ち上がりへ" });
             return L;
         }
 
         // ---- 部品の見本帳（試験用のシーンに置く） ----
 
         public static readonly Vector3 SheetOrigin = new Vector3(60f, 30f, 40f);
+        /// <summary>2026-12-12 部品を直す：6種だけ（直す前の写真も、同じ並びで撮った）。</summary>
         public static readonly (string key, string variant, float x, float y)[] SheetItems =
         {
-            ("RainPipe", "", -1.45f, 0f), ("Vent", "", -1.15f, 0.35f), ("Vent", "Round", -0.95f, 0.35f), ("Meter", "", -0.65f, 0.3f), ("Faucet", "", -0.3f, 0f),
-            ("Lamp", "", 0.05f, 0.35f), ("Mailbox", "", 0.4f, 0.3f), ("FoundationVent", "", 0.75f, 0.05f), ("RoofUnit", "", 1.25f, 0f),
+            ("RainPipe", "", -1.45f, 0f), ("Vent", "", -1.0f, 0.40f), ("Vent", "Round", -0.70f, 0.40f), ("Faucet", "", -0.30f, 0f),
+            ("Lamp", "", 0.10f, 0.40f), ("FoundationVent", "", 0.45f, 0.06f), ("RoofUnit", "", 1.10f, 0f),
         };
 
         /// <summary>
@@ -187,9 +187,9 @@ namespace PixelCity.EditorTools
                 string pn = "Part_" + key + (key == "RainPipe" ? "_" + rain : string.IsNullOrEmpty(variant) ? "" : "_" + variant);
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{BuildingParts.PrefabFolder}/{pn}.prefab"); if (prefab == null) continue;
                 var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
-                // 屋上の箱は床の上、壁から 0.3 離す。ほかは壁の面（z＝0）
-                go.transform.localPosition = new Vector3(x, y, key == "RoofUnit" ? -0.3f : 0f);
-                go.transform.localRotation = key == "RoofUnit" ? Quaternion.Euler(0f, 25f, 0f) : Quaternion.identity; // 屋上の箱は、正面（送風口）をカメラの側へ
+                // 屋上の箱は床の上、正面を手前へ、配管が壁に届く位置（裏の面から壁まで 24ドット）。ほかは壁の面（z＝0）
+                go.transform.localPosition = new Vector3(x, y, key == "RoofUnit" ? -(BuildingParts.RoofUnitPipeRun + BuildingParts.RoofUnitHalfDepth) * Dot : 0f);
+                go.transform.localRotation = Quaternion.identity;
             }
             return root;
         }
