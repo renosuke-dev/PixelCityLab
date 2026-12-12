@@ -1,0 +1,249 @@
+{
+ "glb": "車_スポーツ寄り_Meshy6Lite_高詳細_色つき_20261212.glb",
+ "stage": "B",
+ "name": "Sport01_AI_Pix",
+ "glb_in_blender": {
+  "verts": 82005,
+  "tris": 128442,
+  "uv_layers": [
+   "UVMap"
+  ],
+  "min": [
+   -0.9508,
+   -0.4029,
+   -0.2834
+  ],
+  "max": [
+   0.9475,
+   0.4066,
+   0.2815
+  ]
+ },
+ "base_image": {
+  "name": "Image_0",
+  "size": [
+   2048,
+   2048
+  ],
+  "format": "JPEG"
+ },
+ "custom_normals_after_clear": false,
+ "scale": 2.5185,
+ "merged_verts": [
+  82005,
+  64049
+ ],
+ "dims_m": {
+  "length": 4.781,
+  "width": 2.039,
+  "height": 1.4225
+ },
+ "decimate_ratio": 0.108999,
+ "check_lite": {
+  "tris": 14000,
+  "verts": 6828,
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "zero_area_tris": 0,
+  "components": 1
+ },
+ "face_class_changed": 2391,
+ "uv_rounds": [
+  {
+   "round": 0,
+   "islands": 1558,
+   "min_stretch_used": 15,
+   "over_lim_islands": 10,
+   "over_lim_area_m2": 12.239
+  },
+  {
+   "round": 1,
+   "islands": 1592,
+   "min_stretch_used": 14,
+   "over_lim_islands": 9,
+   "over_lim_area_m2": 4.251
+  },
+  {
+   "round": 2,
+   "islands": 1618,
+   "min_stretch_used": 14,
+   "over_lim_islands": 5,
+   "over_lim_area_m2": 1.609
+  },
+  {
+   "round": 3,
+   "islands": 1635,
+   "min_stretch_used": 12,
+   "over_lim_islands": 0,
+   "over_lim_area_m2": 0.0
+  }
+ ],
+ "uv": {
+  "islands": 1635,
+  "mirrored": 288,
+  "density_err_max": 0.0,
+  "density_mean": 0.9999,
+  "density_p05": 0.9616,
+  "density_p95": 1.0292,
+  "atlas": [
+   1024,
+   720
+  ]
+ },
+ "uv_density_dots_per_m": {
+  "min": 27.3,
+  "p05": 62.5,
+  "median": 64.0,
+  "p95": 65.6,
+  "max": 88.4,
+  "outside_10pct_area_pct": 0.26
+ },
+ "bake_s": 8.9,
+ "role_smooth_px": 727,
+ "role_px": {
+  "Paint": 85473,
+  "Glass": 14063,
+  "Trim": 7017,
+  "Light": 1027,
+  "Wheel": 30785,
+  "Chrome": 253,
+  "Rim": 11512
+ },
+ "plate": {
+  "px": 264,
+  "x": [
+   -0.239,
+   0.219
+  ],
+  "z": [
+   0.73,
+   0.857
+  ],
+  "y": [
+   -2.289,
+   -2.264
+  ]
+ },
+ "groups": [
+  {
+   "name": "塗装",
+   "px": 85473,
+   "Lref": 0.299,
+   "colors": 3,
+   "palette": [
+    "#1F456F",
+    "#265285",
+    "#2C609B"
+   ]
+  },
+  {
+   "name": "窓",
+   "px": 14063,
+   "Lref": 0.072,
+   "colors": 2,
+   "palette": [
+    "#0F0F0F",
+    "#141514"
+   ]
+  },
+  {
+   "name": "黒い樹脂",
+   "px": 7017,
+   "Lref": 0.162,
+   "colors": 4,
+   "palette": [
+    "#1F1F1F",
+    "#262626",
+    "#2C2D2D",
+    "#333333"
+   ]
+  },
+  {
+   "name": "タイヤ",
+   "px": 30785,
+   "Lref": 0.12,
+   "colors": 3,
+   "palette": [
+    "#131314",
+    "#1D1E1F",
+    "#252628"
+   ]
+  },
+  {
+   "name": "灯り（赤）",
+   "px": 562,
+   "Lref": 0.177,
+   "colors": 1,
+   "palette": [
+    "#A40E0E"
+   ]
+  },
+  {
+   "name": "灯り（白）",
+   "px": 465,
+   "Lref": 0.846,
+   "colors": 2,
+   "palette": [
+    "#D6D6D6",
+    "#E6E5E6"
+   ]
+  },
+  {
+   "name": "金属（ホイール・めっき）",
+   "px": 11765,
+   "Lref": 0.725,
+   "colors": 4,
+   "palette": [
+    "#848484",
+    "#9F9F9F",
+    "#BBBBBB",
+    "#CCCCCC"
+   ]
+  }
+ ],
+ "edge_lines_px": {
+  "明るい（出っ張った角）": 185,
+  "暗い（へこんだ角）": 1366,
+  "colors": [
+   "#2B5E98",
+   "#1E426A"
+  ]
+ },
+ "cleanup": {
+  "isolated_px": 0,
+  "small_components": 319
+ },
+ "colors_used": {
+  "塗装": 5,
+  "窓": 2,
+  "黒い樹脂": 4,
+  "タイヤ": 3,
+  "灯り（赤）": 1,
+  "灯り（白）": 2,
+  "金属（ホイール・めっき）": 4
+ },
+ "colors_total": 21,
+ "texture": {
+  "file": "Sport01_AI_Pix.png",
+  "size": [
+   1024,
+   720
+  ]
+ },
+ "role_tris": {
+  "Paint": 5575,
+  "Glass": 866,
+  "Trim": 437,
+  "Light": 189,
+  "Wheel": 4335,
+  "Chrome": 77,
+  "Rim": 2521
+ },
+ "normals": {
+  "how": "元の形から写した（DATA_TRANSFER、POLYINTERP_NEAREST）",
+  "kept_own_corners": 2554,
+  "corners": 42000
+ },
+ "fbx": "Sport01_AI_Pix.fbx",
+ "seconds": 21.3
+}

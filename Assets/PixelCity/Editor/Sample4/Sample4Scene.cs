@@ -34,17 +34,17 @@ namespace PixelCity.EditorTools
         public static readonly (string key, string label, string[] prefabs, float dotsPerMeter)[] Items =
         {
             ("Shop", "商店", new[] { "Sea2_Shop", "Sea2_Shop_S4B", "Sea2_Shop_S4C", "Sea2_Shop_S4D", "Sea2_Shop_S4E1" }, 32f), // 2026-12-12：E1（仕上げ）。部品を直す：E2 は Z の切り替えから外した（ファイルは残す）
-            // 2026-12-12：B・C・D（Blender の car_sport_s4.py）と、D の白。AIの形の試し：AI（元）・AI（軽）（Meshy の GLB を Blender でそろえた形。灰色一色。比べるためだけ）
-            ("Car", "車（スポーツ寄り・青）", new[] { "Sport01_B_Blue", "Sport01_S4B_Blue", "Sport01_S4C_Blue", "Sport01_S4D_Blue", "Sport01_S4D_White", "Sport01_AI_Orig", "Sport01_AI_Lite" }, 64f),
+            // 2026-12-12：B・C・D（Blender の car_sport_s4.py）と、D の白。AIの形の試し：AI（元）・AI（軽）（Meshy の GLB を Blender でそろえた形。灰色一色。比べるためだけ）、AI（色そのまま）・AI（ドット絵）（Meshy の色の絵を下絵に。Sample4Car.BuildAITexPix）
+            ("Car", "車（スポーツ寄り・青）", new[] { "Sport01_B_Blue", "Sport01_S4B_Blue", "Sport01_S4C_Blue", "Sport01_S4D_Blue", "Sport01_S4D_White", "Sport01_AI_Orig", "Sport01_AI_Lite", "Sport01_AI_Tex", "Sport01_AI_Pix" }, 64f),
             ("Vending", "自動販売機", new[] { "Vending01_C3", null, null, null }, 32f),
         };
 
         public static readonly string[] VersionLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "E1（仕上げ・Dの色）", "E2（仕上げ・暗いレンガを少し）" };
         /// <summary>2026-12-12：車の 5番目は「D の白」（商店の 5・6番目は E1・E2）。</summary>
-        public static readonly string[] CarLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "D（白）", "AI（元）", "AI（軽）" };
+        public static readonly string[] CarLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "D（白）", "AI（元）", "AI（軽）", "AI（色そのまま）", "AI（ドット絵）" };
         public static string[] LabelsOf(string key) => key == "Car" ? CarLabels : VersionLabels;
-        static readonly string[] CarShort = { "A", "B", "C", "D", "D白", "AI元", "AI軽" };
-        /// <summary>版の短い名前（車は 7つ：A〜D・D白・AI元・AI軽。商店は A〜D・E1・E2）。</summary>
+        static readonly string[] CarShort = { "A", "B", "C", "D", "D白", "AI元", "AI軽", "AI色", "AIドット" };
+        /// <summary>版の短い名前（車は 9つ：A〜D・D白・AI元・AI軽・AI色・AIドット。商店は A〜D・E1・E2）。</summary>
         static string ShortOf(string key, int v) => key == "Car" ? (v < CarShort.Length ? CarShort[v] : v.ToString()) : (v < Sample4Switcher.VersionNames.Length ? Sample4Switcher.VersionNames[v] : v.ToString());
 
         [MenuItem("PixelCity/作り込みの見本（4枚比べ）/試験用のシーンを作る")]
@@ -136,7 +136,7 @@ namespace PixelCity.EditorTools
                 var c = new Vector3(56f + 1.5f * 4.25f, 0.8f, 20f);
                 shop.rowView = new Sample4View { name = "横に4つ並べた場所（正面から左へ20°、上へ15°）", focus = c, yaw = 20f, pitch = 15f, distance = 30f, fov = 30f };
             }
-            // ---- 横に並べた場所（車。2026-12-12）：商店の列の 5マス奥（z＝25）に、A・B・C・D・D白・AI元・AI軽 を 0.9マスおき（注視点は列の中央）。前は +Z（奥の空き地の側）。カメラは奥の側から（手前の側からは、商店の列の建物に隠れた） ----
+            // ---- 横に並べた場所（車。2026-12-12）：商店の列の 5マス奥（z＝25）に、A・B・C・D・D白・AI元・AI軽・AI色・AIドット を 0.9マスおき（注視点は列の中央）。前は +Z（奥の空き地の側）。カメラは奥の側から（手前の側からは、商店の列の建物に隠れた） ----
             var carItem = items.FirstOrDefault(x => x.name == Items[1].label);
             if (carItem != null)
             {
