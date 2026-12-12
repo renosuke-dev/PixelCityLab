@@ -37,6 +37,49 @@ namespace PixelCity.EditorTools
             return string.Join("\n", log);
         }
 
+        // ---- 2026-12-12 Phase 2 AIの形の試し（車1台）----
+        // Meshy（Meshy 6 Lite、高詳細、Free）で作った GLB（SourceArt/3D原案/車_スポーツ寄り/。比べるためだけに使う）を、
+        // Blender の Pipeline/blender/ai_shape_import.py で、向き（前 +Z）と大きさ（長さを C に合わせ、同じ倍率で全体）をそろえた FBX にした物。
+        // 元＝三角形そのまま（128,442）、軽＝Decimate で約14,000。材質は灰色一色（絵・UV なし）。車輪は車体と1つの形なので、回らない。
+        public static readonly string[] AIModels = { "Sport01_AI_Orig", "Sport01_AI_Lite" };
+
+        [MenuItem("PixelCity/作り込みの見本（4枚比べ）/AIの形（元・軽）の Prefab を作る（灰色）")]
+        static void MenuAI() => Debug.Log("[PixelCity] " + BuildAIPrefabs());
+
+        /// <summary>FBX（Blender で書き出し済み）から、灰色一色の Prefab（Sport01_AI_Orig・Sport01_AI_Lite）を作り、形を点検する。</summary>
+        public static string BuildAIPrefabs()
+        {
+            var log = new List<string>();
+            var gray = AssetDatabase.LoadAssetAtPath<Material>($"{Sample4Scene.MatFolder}/M_S4_Gray.mat");
+            if (gray == null) return "灰色の材質 M_S4_Gray が無い（先に試験用のシーンを作る）";
+            foreach (var name in AIModels)
+            {
+                string fbx = $"{BlenderCars.ModelDir}/{name}.fbx";
+                AssetDatabase.ImportAsset(fbx, ImportAssetOptions.ForceUpdate);
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
+                var src = model != null ? model.GetComponentInChildren<MeshFilter>() : null;
+                if (src == null || src.sharedMesh == null) { log.Add($"{name}：FBX のメッシュを読み込めない（{fbx}）"); continue; }
+                string pp = $"{PixelAssetUtil.PrefabFolder}/{name}.prefab";
+                bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(pp) != null;
+                var root = exists ? PrefabUtility.LoadPrefabContents(pp) : new GameObject(name);
+                try
+                {
+                    var mf = root.GetComponent<MeshFilter>(); if (mf == null) mf = root.AddComponent<MeshFilter>();
+                    var mr = root.GetComponent<MeshRenderer>(); if (mr == null) mr = root.AddComponent<MeshRenderer>();
+                    mf.sharedMesh = src.sharedMesh;
+                    mr.sharedMaterials = Enumerable.Repeat(gray, Mathf.Max(1, src.sharedMesh.subMeshCount)).ToArray();
+                    PrefabUtility.SaveAsPrefabAsset(root, pp);
+                }
+                finally { if (exists) PrefabUtility.UnloadPrefabContents(root); else Object.DestroyImmediate(root); }
+                var m = src.sharedMesh; var b = m.bounds; var c = VehicleShell2.CheckMesh(m);
+                bool idTf = src.transform == model.transform || (src.transform.localPosition.sqrMagnitude < 1e-10f && Quaternion.Angle(src.transform.localRotation, Quaternion.identity) < 0.01f && (src.transform.localScale - Vector3.one).sqrMagnitude < 1e-8f);
+                log.Add($"{name}：頂点 {m.vertexCount}、{c.Text}、索引 {m.indexFormat}、サブメッシュ {m.subMeshCount}、FBX の中の位置・回転・大きさ {(idTf ? "なし" : "あり（" + src.transform.localPosition + " " + src.transform.localEulerAngles + " " + src.transform.localScale + "）")}" +
+                        $"、外枠 x {b.min.x:F4}〜{b.max.x:F4} y {b.min.y:F4}〜{b.max.y:F4} z {b.min.z:F4}〜{b.max.z:F4}（m で 幅 {b.size.x * 4f:F3}×高さ {b.size.y * 4f:F3}×長さ {b.size.z * 4f:F3}）");
+            }
+            AssetDatabase.SaveAssets();
+            return string.Join("\n", log);
+        }
+
         /// <summary>
         /// 車輪の点検（A〜D）：VehicleWheels の回る物が 4つあり、90°回したときに、車輪の見た目の中心が動かない（軸が車輪の中心）こと。
         /// </summary>

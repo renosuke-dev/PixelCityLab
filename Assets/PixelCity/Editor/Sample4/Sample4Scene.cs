@@ -34,15 +34,18 @@ namespace PixelCity.EditorTools
         public static readonly (string key, string label, string[] prefabs, float dotsPerMeter)[] Items =
         {
             ("Shop", "商店", new[] { "Sea2_Shop", "Sea2_Shop_S4B", "Sea2_Shop_S4C", "Sea2_Shop_S4D", "Sea2_Shop_S4E1" }, 32f), // 2026-12-12：E1（仕上げ）。部品を直す：E2 は Z の切り替えから外した（ファイルは残す）
-            ("Car", "車（スポーツ寄り・青）", new[] { "Sport01_B_Blue", "Sport01_S4B_Blue", "Sport01_S4C_Blue", "Sport01_S4D_Blue", "Sport01_S4D_White" }, 64f), // 2026-12-12：B・C・D（Blender の car_sport_s4.py）と、D の白
+            // 2026-12-12：B・C・D（Blender の car_sport_s4.py）と、D の白。AIの形の試し：AI（元）・AI（軽）（Meshy の GLB を Blender でそろえた形。灰色一色。比べるためだけ）
+            ("Car", "車（スポーツ寄り・青）", new[] { "Sport01_B_Blue", "Sport01_S4B_Blue", "Sport01_S4C_Blue", "Sport01_S4D_Blue", "Sport01_S4D_White", "Sport01_AI_Orig", "Sport01_AI_Lite" }, 64f),
             ("Vending", "自動販売機", new[] { "Vending01_C3", null, null, null }, 32f),
         };
 
         public static readonly string[] VersionLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "E1（仕上げ・Dの色）", "E2（仕上げ・暗いレンガを少し）" };
         /// <summary>2026-12-12：車の 5番目は「D の白」（商店の 5・6番目は E1・E2）。</summary>
-        public static readonly string[] CarLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "D（白）" };
+        public static readonly string[] CarLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "D（白）", "AI（元）", "AI（軽）" };
         public static string[] LabelsOf(string key) => key == "Car" ? CarLabels : VersionLabels;
-        static readonly string[] CarShort = { "A", "B", "C", "D", "D白" };
+        static readonly string[] CarShort = { "A", "B", "C", "D", "D白", "AI元", "AI軽" };
+        /// <summary>版の短い名前（車は 7つ：A〜D・D白・AI元・AI軽。商店は A〜D・E1・E2）。</summary>
+        static string ShortOf(string key, int v) => key == "Car" ? (v < CarShort.Length ? CarShort[v] : v.ToString()) : (v < Sample4Switcher.VersionNames.Length ? Sample4Switcher.VersionNames[v] : v.ToString());
 
         [MenuItem("PixelCity/作り込みの見本（4枚比べ）/試験用のシーンを作る")]
         static void Menu() => Debug.Log("[PixelCity] " + Build());
@@ -87,7 +90,7 @@ namespace PixelCity.EditorTools
                     string pn = def.prefabs[v]; if (pn == null) continue;
                     if (def.key == "Vending" && v == 0 && vendSrc != null) pn = vendSrc.name;
                     var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{pn}.prefab");
-                    if (prefab == null) { log.Add($"{def.label} {Sample4Switcher.VersionNames[v]}：{pn} がまだ無い"); continue; }
+                    if (prefab == null) { log.Add($"{def.label} {ShortOf(def.key, v)}：{pn} がまだ無い"); continue; }
                     var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, holder.transform);
                     go.name = $"{def.label} {LabelsOf(def.key)[v]}";
                     go.transform.localPosition = Vector3.zero; go.transform.localRotation = Quaternion.identity;
@@ -112,7 +115,7 @@ namespace PixelCity.EditorTools
                 it.views = Views(def.key, holder.transform, lb);
                 it.lightYaw = holder.transform.eulerAngles.y + (def.key == "Car" ? 180f : 0f) + 60f;
                 items.Add(it);
-                log.Add($"{def.label}：版 {string.Join("", Enumerable.Range(0, it.versions.Length).Where(v => it.versions[v] != null).Select(v => Sample4Switcher.VersionNames[v]))}、大きさ {lb.size.x:F2}×{lb.size.y:F2}×{lb.size.z:F2}（マス）");
+                log.Add($"{def.label}：版 {string.Join("", Enumerable.Range(0, it.versions.Length).Where(v => it.versions[v] != null).Select(v => ShortOf(def.key, v)))}、大きさ {lb.size.x:F2}×{lb.size.y:F2}×{lb.size.z:F2}（マス）");
             }
 
             // ---- 横に4つ並べた場所（商店）----
@@ -133,7 +136,7 @@ namespace PixelCity.EditorTools
                 var c = new Vector3(56f + 1.5f * 4.25f, 0.8f, 20f);
                 shop.rowView = new Sample4View { name = "横に4つ並べた場所（正面から左へ20°、上へ15°）", focus = c, yaw = 20f, pitch = 15f, distance = 30f, fov = 30f };
             }
-            // ---- 横に並べた場所（車。2026-12-12）：商店の列の 5マス奥（z＝25）に、A・B・C・D・D白 を 0.9マスおき。前は +Z（奥の空き地の側）。カメラは奥の側から（手前の側からは、商店の列の建物に隠れた） ----
+            // ---- 横に並べた場所（車。2026-12-12）：商店の列の 5マス奥（z＝25）に、A・B・C・D・D白・AI元・AI軽 を 0.9マスおき（注視点は列の中央）。前は +Z（奥の空き地の側）。カメラは奥の側から（手前の側からは、商店の列の建物に隠れた） ----
             var carItem = items.FirstOrDefault(x => x.name == Items[1].label);
             if (carItem != null)
             {
@@ -149,7 +152,7 @@ namespace PixelCity.EditorTools
                     row.Add(go); allVersions.Add(go);
                 }
                 carItem.row = row.ToArray();
-                carItem.rowView = new Sample4View { name = "横に並べた場所（車。正面から左へ20°、上へ15°）", focus = new Vector3(56f + 2f * 0.9f, 0.15f, 25f), yaw = 200f, pitch = 15f, distance = 9f, fov = 30f };
+                carItem.rowView = new Sample4View { name = "横に並べた場所（車。正面から左へ20°、上へ15°）", focus = new Vector3(56f + (Items[1].prefabs.Length - 1) * 0.45f, 0.15f, 25f), yaw = 200f, pitch = 15f, distance = 9f, fov = 30f };
             }
 
             // ---- 部品の見本帳（2026-12-12 商店を仕上げる。空の上の灰色の壁と床）----
