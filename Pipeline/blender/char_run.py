@@ -661,7 +661,7 @@ def process():
             c[..., :3] = x["col_all"]; c[..., 3] = x["opaque"]
             c[:-OUTLINE] = c[OUTLINE:]; c[-OUTLINE:] = 0
             raw.append(c)
-    texdir = A.get("tex")
+    texdir = os.path.abspath(A["tex"]) if A.get("tex") else None   # Blender の画像の保存は、相対パスでは書かれない
     if texdir:
         sh = sheet(raw)
         L.save_png(os.path.join(texdir, "person_runner3d_raw.png"), sh[..., :3], sh[..., 3])
