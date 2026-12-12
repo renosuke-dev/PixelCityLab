@@ -1068,6 +1068,126 @@ def checks(D, raw, pix):
     R["checks"] = C
 
 
+
+# ---------------------------------------------------------------- 塊C：コマの表（PNG）と動く絵（GIF）
+def gif_write(path, frames, palette, delays_cs):
+    """frames：行が上からの 番号の配列（H×W、0〜len(palette)-1）。くり返し。透明は使わない。"""
+    H, W = frames[0].shape
+    n = len(palette); k = max(1, int(math.ceil(math.log2(max(n, 2)))))
+    size = 1 << k
+    pal = list(palette) + [(0, 0, 0)] * (size - n)
+    out = bytearray(b"GIF89a")
+    out += W.to_bytes(2, "little") + H.to_bytes(2, "little") + bytes([0x80 | ((k - 1) << 4) | (k - 1), 0, 0])
+    for c in pal:
+        out += bytes(int(v) for v in c)
+    out += b"\x21\xFF\x0BNETSCAPE2.0\x03\x01\x00\x00\x00"
+    mcs = max(2, k)
+    for fr, dl in zip(frames, delays_cs):
+        out += b"\x21\xF9\x04" + bytes([0x04]) + int(dl).to_bytes(2, "little") + b"\x00\x00"
+        out += b"\x2C" + (0).to_bytes(2, "little") * 2 + W.to_bytes(2, "little") + H.to_bytes(2, "little") + b"\x00"
+        out += bytes([mcs])
+        data = _lzw(fr.ravel().tolist(), mcs)
+        for i in range(0, len(data), 255):
+            ch = data[i:i + 255]; out += bytes([len(ch)]) + ch
+        out += b"\x00"
+    out += b"\x3B"
+    with open(path, "wb") as f:
+        f.write(out)
+
+
+def _lzw(idx, mcs):
+    """giflib と同じ順の LZW（出したあとに符号の長さを上げる。4095 で clear）。"""
+    clear = 1 << mcs; eoi = clear + 1
+    st = {"bits": mcs + 1, "next": eoi + 1, "buf": 0, "nb": 0}
+    res = bytearray()
+
+    def put(code):
+        st["buf"] |= code << st["nb"]; st["nb"] += st["bits"]
+        while st["nb"] >= 8:
+            res.append(st["buf"] & 0xFF); st["buf"] >>= 8; st["nb"] -= 8
+        if st["next"] >= (1 << st["bits"]) and st["bits"] < 12:
+            st["bits"] += 1
+    d = {}
+    put(clear)
+    pcode = idx[0]
+    for kx in idx[1:]:
+        key = (pcode << 8) | kx
+        c = d.get(key)
+        if c is not None:
+            pcode = c; continue
+        put(pcode)
+        pcode = kx
+        if st["next"] >= 4095:
+            put(clear); st["next"] = eoi + 1; st["bits"] = mcs + 1; d.clear()
+        else:
+            d[key] = st["next"]; st["next"] += 1
+    put(pcode)
+    put(eoi)
+    if st["nb"] > 0:
+        res.append(st["buf"] & 0xFF)
+    return bytes(res)
+
+
+def stage_c():
+    """--tex：絵のフォルダ（Assets/PixelCity/Art/Textures）、--cap：書き出す先（Captures）、--date。"""
+    tex = os.path.abspath(A["tex"]); cap = os.path.abspath(A["cap"]); date = A.get("date", "20261212")
+    raw = L.load_png(os.path.join(tex, "person_runner3d_raw.png"))
+    pix = L.load_png(os.path.join(tex, "person_runner3d_pix.png"))
+    p2 = L.load_png(os.path.join(tex, "person_man_2x.png"))
+    p1 = L.load_png(os.path.join(tex, "person_man_01.png"))
+    right = [3 * NFRAMES + f for f in range(NFRAMES)]
+    cell = lambda a, i, c=CELL: a[:, i * c:(i + 1) * c]
+    p2r = cell(p2, 3)
+    p1r = np.repeat(np.repeat(cell(p1, 3, 64), 2, 0), 2, 1)     # 1倍の人物は 2倍に（同じ m の大きさ）
+    allc = [cell(raw, i) for i in right] + [cell(pix, i) for i in right] + [p2r, p1r]
+    occ = np.zeros((CELL, CELL), dtype=bool)
+    for c in allc:
+        occ |= c[..., 3] > 0.5
+    ys = np.nonzero(occ.any(1))[0]; xs = np.nonzero(occ.any(0))[0]
+    y1 = min(CELL, ys.max() + 3); x0 = max(0, xs.min() - 2); x1 = min(CELL, xs.max() + 3)
+    crop = lambda c: c[0:y1, x0:x1]
+    K = 4
+    bg = np.array([0.80, 0.80, 0.80], dtype=np.float32)
+    def flat(c):
+        a = c[..., 3:4]
+        return c[..., :3] * a + bg * (1 - a)
+    def big(c):
+        return np.repeat(np.repeat(flat(crop(c)), K, 0), K, 1)
+    gap = np.ones(((y1) * K, 8, 3), dtype=np.float32) * 0.55     # コマの間の区切り（濃い灰）
+    def row(cells):
+        parts = []
+        for i, c in enumerate(cells):
+            if i:
+                parts.append(gap)
+            parts.append(big(c))
+        return np.concatenate(parts, 1)
+    top = row([cell(raw, i) for i in right] + [p2r])
+    bot = row([cell(pix, i) for i in right] + [p1r])
+    sep = np.ones((8, top.shape[1], 3), dtype=np.float32) * 0.55
+    img = np.concatenate([bot, sep, top], 0)    # 行は下から（上の段＝3Dそのまま）
+    path1 = os.path.join(cap, "%s_AIの形の試し_キャラの走り_コマの表_真横10コマ_上3Dそのまま_下3Dドット絵_右端今の人物_4倍.png" % date)
+    L.save_png(path1, img)
+    R["table"] = {"path": os.path.basename(path1), "size": [int(img.shape[1]), int(img.shape[0])], "crop_cols": [int(x0), int(x1)], "crop_rows_from_bottom": [0, int(y1)], "scale": K}
+    # 動く絵：3Dドット絵の真横（実際の速さ）＋ 今の人物（2倍の細かさ、右向き。動きの絵は無いので立った姿のまま）
+    frames_rgb = []
+    for i in right:
+        f = np.concatenate([big(cell(pix, i)), gap, big(p2r)], 1)[::-1]   # 上から
+        frames_rgb.append(np.clip(np.round(f * 255), 0, 255).astype(np.int32))
+    keys = [fr[..., 0] * 65536 + fr[..., 1] * 256 + fr[..., 2] for fr in frames_rgb]
+    uniq = np.unique(np.concatenate([k.ravel() for k in keys]))
+    assert len(uniq) <= 256, "色が 256 を超える：%d" % len(uniq)
+    palette = [((u >> 16) & 255, (u >> 8) & 255, u & 255) for u in uniq.tolist()]
+    lut = {u: i for i, u in enumerate(uniq.tolist())}
+    idx = [np.searchsorted(uniq, k).astype(np.int32) for k in keys]
+    delays = [6, 6, 7, 6, 6, 7, 6, 6, 7, 6]     # 合わせて 0.63秒（1回り 0.633秒。GIF は 1/100秒きざみ）
+    path3 = os.path.join(cap, "%s_AIの形の試し_キャラの走り_動く絵_3Dドット絵の真横_実際の速さ_右に今の人物（2倍の細かさ・立った姿）_4倍.gif" % date)
+    gif_write(path3, idx, palette, delays)
+    R["gif"] = {"path": os.path.basename(path3), "size": [int(idx[0].shape[1]), int(idx[0].shape[0])], "colours": len(palette), "delays_cs": delays, "bytes": os.path.getsize(path3)}
+    L.log("コマの表 %s、動く絵 %s" % (R["table"]["size"], R["gif"]))
+    write()
+
+
+
 def write():
     R["seconds"] = round(time.time() - T0, 1)
     if REPORT:
@@ -1082,3 +1202,5 @@ if __name__ == "__main__":
         stage_a()
     elif STAGE == "B":
         stage_b()
+    elif STAGE == "C":
+        stage_c()

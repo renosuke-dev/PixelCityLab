@@ -28,6 +28,7 @@ namespace PixelCity.LookTest
         [Tooltip("大きさの目安の人物（物の横に立つ）")] public GameObject person;
         [Tooltip("版の表示の名前（空なら A・B・C・D・E1・E2）。2026-12-12：車は 5番目が D の白")] public string[] labels = new string[0];
         [Tooltip("灰色の確かめの光の向き（水平。物の正面から左へ60°の方向へ進む光）")] public float lightYaw;
+        [Tooltip("2026-12-12：選んでいるときだけ表示する（走りの板。ほかの物のカメラに写り込まないように）")] public bool onlyWhenSelected;
     }
 
     /// <summary>
@@ -110,9 +111,9 @@ namespace PixelCity.LookTest
             // 見ている物は今の版だけ。ほかの物は、街の一部として A を表示する（灰色の確かめのときは隠す）
             for (int i = 0; i < items.Length; i++)
             {
-                var it = items[i]; int show = i == item ? version : (gray ? -1 : FirstVersionOf(it));
+                var it = items[i]; int show = i == item ? version : (gray || it.onlyWhenSelected ? -1 : FirstVersionOf(it));
                 for (int v = 0; v < it.versions.Length; v++) if (it.versions[v] != null) it.versions[v].SetActive(v == show);
-                if (it.person != null) it.person.SetActive(i == item || !gray);
+                if (it.person != null) it.person.SetActive(i == item || (!gray && !it.onlyWhenSelected));
             }
             ApplyGrayEnvironment(gray);
             if (gray && grayLight != null && Current != null) grayLight.transform.rotation = Quaternion.Euler(20f, Current.lightYaw, 0f);

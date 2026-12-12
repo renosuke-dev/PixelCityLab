@@ -199,6 +199,8 @@ namespace PixelCity.EditorTools
             // 隠す物の一覧は、設備の光を作り直したあとで取る（作り直すと、根の物が入れ替わる）
             var keep = new HashSet<string> { RootName, "CameraRig", "PixelWind" };
             sw.environment = scene.GetRootGameObjects().Where(g => !keep.Contains(g.name)).ToArray();
+            // 2026-12-12 AIの形の試し（キャラの走り）：4つ目の物「走り」（3Dから撮ったコマの板と、今の人物）
+            log.Add(Sample4Runner.AddItem(scene, sw));
             sw.Apply(true);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
