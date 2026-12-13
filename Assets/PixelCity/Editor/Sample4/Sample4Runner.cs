@@ -17,18 +17,26 @@ namespace PixelCity.EditorTools
     /// - 置き場所：見本の車の後ろ 2.2マス（同じ道の路面）。走る向き＝車の前（道の向き）。左から 今の人物（1倍）・今の人物（2倍の細かさ）・走りの板。
     /// - Sample4Switcher の 4つ目の物「走り」：X で選ぶ。Z で 3Dドット絵 ↔ 3Dそのまま。C でカメラ（ふつうの距離の真横・人物の目線の真横・近景の真横・ふつうの距離の斜め前）。
     /// 標準の街・街の暮らし・海辺の町・ビルドには入れない。メニュー「PixelCity > 作り込みの見本（4枚比べ） > 走りの板を作って試験用のシーンに足す」。
+    /// 2026-12-13 キャラ2人目（アニメ調）：板を3つ足す（2人目ドット絵 Running・2人目そのまま Running・2人目ドット絵 Run_03〔1回り 0.8秒〕）。
+    /// Z の並び：1人目ドット絵 → 1人目そのまま → 2人目ドット絵（Running）→ 2人目そのまま（Running）→ 2人目ドット絵（Run_03）
+    /// → 並べて走る（1人目ドット絵と 2人目ドット絵〔Running〕を、走る向きに 0.45マスずらして同時に）。今の人物（1倍・2倍の細かさ）は、どの版でも後ろに立つ。
     /// </summary>
     public static class Sample4Runner
     {
         public const string ItemName = "走り（3Dから撮ったコマ）";
-        public static readonly (string prefab, string tex, string label)[] Boards =
+        public static readonly (string prefab, string tex, string label, float cycle)[] Boards =
         {
-            ("Person_Runner3D_Pix", "person_runner3d_pix", "3Dドット絵"),
-            ("Person_Runner3D_Raw", "person_runner3d_raw", "3Dそのまま"),
+            ("Person_Runner3D_Pix", "person_runner3d_pix", "1人目ドット絵", 0.6333f),
+            ("Person_Runner3D_Raw", "person_runner3d_raw", "1人目そのまま", 0.6333f),
+            ("Person_Runner3D_Anime_Pix", "person_runner3d_anime_pix", "2人目ドット絵（Running）", 0.6333f),
+            ("Person_Runner3D_Anime_Raw", "person_runner3d_anime_raw", "2人目そのまま（Running）", 0.6333f),
+            ("Person_Runner3D_Anime_Run03_Pix", "person_runner3d_anime_run03_pix", "2人目ドット絵（Run_03）", 0.8f),
         };
-        public static readonly string[] Labels = { "3Dドット絵", "3Dそのまま" };
+        public const string PairLabel = "並べて走る（1人目ドット絵・2人目ドット絵 Running）";
+        /// <summary>並べて走る版の板（Boards の番号）と、走る向きのずらし（マス）。</summary>
+        static readonly (int board, float z)[] Pair = { (0, 0f), (2, 0.45f) };
+        public static string[] Labels => Boards.Select(b => b.label).Append(PairLabel).ToArray();
         const int Frames = 10;
-        const float Cycle = 0.6333f;      // Running の 1回り（秒）
         const float Behind = 2.2f;        // 車の後ろ（マス）
         const float Gap = 0.45f;          // 人物の間（マス）
 
@@ -50,7 +58,7 @@ namespace PixelCity.EditorTools
                 log.Add($"{b.tex}：{tex.width}×{tex.height}、{ti.filterMode}、ミップ {ti.mipmapEnabled}（Bias {ti.mipMapBias}）、圧縮 {ti.textureCompression}、最大 {ti.maxTextureSize}");
                 var mat = PixelAssetUtil.EnsureCutoutMaterial($"M_{b.prefab}", b.tex + ".png", 0.1f, PixelTextureImporter.CardAlphaCutoff);
                 P3Material(mat);
-                log.Add(SavePrefab(b.prefab, mat));
+                log.Add(SavePrefab(b.prefab, mat, b.cycle));
             }
             AssetDatabase.SaveAssets();
             return string.Join("\n", log);
@@ -73,7 +81,7 @@ namespace PixelCity.EditorTools
             return m;
         }
 
-        static string SavePrefab(string name, Material mat)
+        static string SavePrefab(string name, Material mat, float cycle)
         {
             string path = $"{PixelAssetUtil.PrefabFolder}/{name}.prefab";
             bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(path) != null;
@@ -83,7 +91,7 @@ namespace PixelCity.EditorTools
                 var pb = root.GetComponent<PersonBillboard>(); if (pb == null) pb = root.AddComponent<PersonBillboard>();
                 pb.material = mat; pb.cells = Frames * 4; pb.cellSize = 0.5f; pb.cellIndex = new Vector4(0, Frames, 2 * Frames, 3 * Frames); pb.sitting = false;
                 var rf = root.GetComponent<RunFramesBoard>(); if (rf == null) rf = root.AddComponent<RunFramesBoard>();
-                rf.frames = Frames; rf.cycleSeconds = Cycle; rf.editFrame = 0;
+                rf.frames = Frames; rf.cycleSeconds = cycle; rf.editFrame = 0;
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally { if (exists) PrefabUtility.UnloadPrefabContents(root); else Object.DestroyImmediate(root); }
@@ -131,16 +139,16 @@ namespace PixelCity.EditorTools
                 .Select(rd => rd.name).Distinct().Take(8).ToList();
             log.Add("まわり 0.36マス以内の物：" + (near.Count == 0 ? "なし" : string.Join("、", near)));
 
-            var it = new Sample4Item { name = ItemName, versions = new GameObject[Boards.Length], labels = Labels, onlyWhenSelected = true };
+            var it = new Sample4Item { name = ItemName, versions = new GameObject[Boards.Length + 1], labels = Labels, onlyWhenSelected = true };
             for (int v = 0; v < Boards.Length; v++)
             {
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{Boards[v].prefab}.prefab");
-                if (prefab == null) { log.Add(Boards[v].prefab + " が無い"); continue; }
-                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, holder.transform);
-                go.name = $"走りの板 {Boards[v].label}";
-                go.transform.localPosition = Vector3.zero; go.transform.localRotation = Quaternion.identity;
-                it.versions[v] = go;
+                var go = Board(v, holder.transform, $"走りの板 {Boards[v].label}", 0f, log);
+                if (go != null) it.versions[v] = go;
             }
+            // 並べて走る（1人目ドット絵・2人目ドット絵 Running）
+            var pair = new GameObject($"走りの板 {PairLabel}"); pair.transform.SetParent(holder.transform, false);
+            foreach (var (b, z) in Pair) Board(b, pair.transform, Boards[b].label, z, log);
+            it.versions[Boards.Length] = pair;
             // 今の人物（動きの絵は無い。立った姿）：走りの板の後ろ（画面の左）に、2倍の細かさ・1倍
             var people = new GameObject("今の人物（立った姿）"); people.transform.SetParent(holder.transform, false);
             foreach (var (pn, z) in new[] { ("Person_Man_2x", -Gap), ("Person_Man_A", -2f * Gap) })
@@ -177,18 +185,28 @@ namespace PixelCity.EditorTools
             return string.Join("\n", log);
         }
 
+        static GameObject Board(int b, Transform parent, string name, float z, List<string> log)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{Boards[b].prefab}.prefab");
+            if (prefab == null) { log.Add(Boards[b].prefab + " が無い"); return null; }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.name = name;
+            go.transform.localPosition = new Vector3(0f, 0f, z); go.transform.localRotation = Quaternion.identity;
+            return go;
+        }
+
         /// <summary>
         /// カメラ（★）：①ふつうの距離の真横（L2と同じ 俯角25°・距離10マス・画角30°。人物の右手の側から＝右向きの絵）
-        /// ②人物の目線の真横（地面から1.5m、画角50°、3人が画面の横に収まる距離 0.9マス）③近景の真横（上へ10°、走りの板の背丈が画面の約6割）
+        /// ②人物の目線の真横（地面から1.5m、画角50°、2026-12-13：並べて走る版の4人〔今の人物2・1人目・2人目〕が画面の横に収まる距離 1.15マス。中心は4人の真ん中）③近景の真横（上へ10°、走りの板の背丈が画面の約6割）
         /// ④ふつうの距離の斜め前（正面から左へ35°＝前の絵）。
         /// </summary>
         static Sample4View[] Views(Transform holder)
         {
             float yaw = holder.eulerAngles.y;
             float side = yaw - 90f;   // 人物の右手の側から見る向き
-            var groupC = holder.TransformPoint(new Vector3(0f, 0.22f, -Gap));
+            var groupC = holder.TransformPoint(new Vector3(0f, 0.22f, -0.5f * Gap));
             var runC = holder.TransformPoint(new Vector3(0f, 0.22f, 0f));
-            const float eye = 0.375f, hd = 0.9f;
+            const float eye = 0.375f, hd = 1.15f;
             float dy = eye - 0.22f;
             var list = new List<Sample4View>
             {
@@ -243,7 +261,7 @@ namespace PixelCity.EditorTools
         public static void SetEditFrame(Sample4Switcher sw, int f)
         {
             var it = sw.items[ItemIndex(sw)];
-            foreach (var go in it.versions) if (go != null) { var rf = go.GetComponent<RunFramesBoard>(); rf.editFrame = f; rf.SetFrame(f); }
+            foreach (var go in it.versions) if (go != null) foreach (var rf in go.GetComponentsInChildren<RunFramesBoard>(true)) { rf.editFrame = f; rf.SetFrame(f); }
         }
 
         /// <summary>カメラ view で、走りの板（版 version）を撮る。返り値：画面の上での、走りの板と今の人物の 1ドットの大きさ（画素）など。</summary>
@@ -256,9 +274,9 @@ namespace PixelCity.EditorTools
             sw.item = idx; sw.version = version; sw.view = view; sw.Apply(true);
             var cam = SceneShot.MainCamera();
             var it = sw.items[idx];
-            var run = it.versions[version].transform;
+            var runs = it.versions[version].GetComponentsInChildren<PersonBillboard>(true).Select(p => p.transform);
             var rows = new List<string>();
-            foreach (var t in new[] { run }.Concat(it.person.GetComponentsInChildren<PersonBillboard>().Select(p => p.transform)))
+            foreach (var t in runs.Concat(it.person.GetComponentsInChildren<PersonBillboard>().Select(p => p.transform)))
             {
                 var pb = t.GetComponent<PersonBillboard>();
                 Vector2 a = Project(cam, t.position), b = Project(cam, t.position + Vector3.up * pb.cellSize);

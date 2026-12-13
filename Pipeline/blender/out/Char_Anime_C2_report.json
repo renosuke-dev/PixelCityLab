@@ -1,0 +1,36 @@
+{
+ "glb": "x",
+ "stage": "C2",
+ "name": "Char_Anime",
+ "table": {
+  "path": "20261213_AIの形の試し_アニメ調のキャラの走り_コマの表_真横10コマ_上1人目ドット絵_中2人目ドット絵Running_下2人目ドット絵Run03_右端2人目の前と後ろ_4倍.png",
+  "size": [
+   4496,
+   1384
+  ],
+  "crop_cols": [
+   8,
+   108
+  ],
+  "crop_rows_from_bottom": [
+   0,
+   114
+  ],
+  "scale": 4,
+  "right_end": "上の段：2人目の前（Running の1コマ目）、中の段：2人目の後ろ（同じ）"
+ },
+ "gif": {
+  "path": "20261213_AIの形の試し_アニメ調のキャラの走り_動く絵_真横_左から1人目ドット絵・2人目ドット絵Running・2人目ドット絵Run03_実際の速さ_4倍.gif",
+  "size": [
+   1216,
+   456
+  ],
+  "frames": 80,
+  "loop_cs": 320,
+  "colours": 42,
+  "running_cycle_s": 0.64,
+  "run03_cycle_s": 0.8,
+  "bytes": 751373
+ },
+ "seconds": 6.0
+}
