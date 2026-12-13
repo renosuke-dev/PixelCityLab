@@ -1,0 +1,7 @@
+Sport01_AI_NewI（Blender は動かさない。ai_pixel_paid.py の出力を読む）
+  Prefab：Sport01_AI_NewI（絵 Sport01_AI_NewI.png）
+  Sport01_AI_NewI：位置 (0.0000, 0.0000, 0.0000)、回転 なし、大きさ 1、外枠 x -0.2730〜0.2730 y 0.0000〜0.3798 z -0.5976〜0.5976（m で 2.184×1.519×4.781）
+    点検：三角形 14000、閉じた形 1、穴（開いた辺）0、3枚以上の面が付く辺 0、向きが食い違う辺（裏返った面）0、法線と表裏が逆の面 0、内向きの形 0、向きの長さが 0 の頂点 0、左右の対称（相手がない頂点）18788
+    マテリアル（サブメッシュの順、三角形）：Wheel→Wheel 4136・Rim→Rim 2325・Trim→Trim 1215・Paint→Paint 4818・Chrome→Chrome 284・Light→Light 95・Bumper→Bumper 11・Glass→Glass 1116
+    UV：範囲の外 0、細かさ（1m あたりのドット）平均 63.99・5% 62.35・95% 65.72、絵 1024×1004
+  Unity の読み込みと Prefab：1.1 秒

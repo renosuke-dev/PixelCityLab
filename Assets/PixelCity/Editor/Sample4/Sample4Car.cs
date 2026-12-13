@@ -135,6 +135,34 @@ namespace PixelCity.EditorTools
             return string.Join("\n", log);
         }
 
+        // ---- 2026-12-14 Phase 2 AIの形の試し：有料の版（Meshy Pro）を取り込んで並べる ----
+        // Blender の Pipeline/blender/ai_pixel_paid.py（bash から動かす。--ver A／I／U で1つずつ）で書き出した FBX と絵から、Prefab を作る。比べるためだけ。
+        // 新ア＝Meshy 7.5 マルチビュー 高詳細（1,759,840）を Blender で 14,000 に減らした形。新イ＝それを Meshy の Remesh で 14,000 にした形。
+        // 新ウ＝Meshy T3 Preview スマートトポロジー（13,502、前の絵）。色は3つとも試し3と同じ作り（1m＝64ドット、明暗を残して段）。
+        // 新ア・新イは色の直し（後ろのライトを左右とも赤、ナンバーの板を無地、ウイングを車体の青）。車輪は AI の形のまま（回らない）。
+        public static readonly BlenderCars.CarDef[] AIPaid =
+        {
+            new BlenderCars.CarDef { key = "ai_new_a", script = "ai_pixel_paid.py", name = "Sport01_AI_NewA", label = "AI 新ア（Meshy 7.5 マルチビュー、Blender で 14,000、試し3の色）", colors = new[] { "" } },
+            new BlenderCars.CarDef { key = "ai_new_i", script = "ai_pixel_paid.py", name = "Sport01_AI_NewI", label = "AI 新イ（Meshy 7.5 マルチビュー、Meshy の Remesh 14,000、試し3の色）", colors = new[] { "" } },
+            new BlenderCars.CarDef { key = "ai_new_u", script = "ai_pixel_paid.py", name = "Sport01_AI_NewU", label = "AI 新ウ（Meshy T3 スマートトポロジー、前の絵、試し3の色。参考）", colors = new[] { "" } },
+        };
+
+        [MenuItem("PixelCity/作り込みの見本（4枚比べ）/AIの有料の版（新ア・新イ・新ウ）の Prefab を作る")]
+        static void MenuAIPaid() => Debug.Log("[PixelCity] " + BuildAIPaid());
+
+        /// <summary>FBX と絵（Blender で書き出し済み）から、Prefab（Sport01_AI_NewA・NewI・NewU）を作り、点検する。</summary>
+        public static string BuildAIPaid()
+        {
+            var log = new List<string>();
+            foreach (var d in AIPaid)
+            {
+                var l = new List<string> { d.name + "（Blender は動かさない。ai_pixel_paid.py の出力を読む）" };
+                log.Add(BlenderCars.ImportAndPrefab(d, l));
+            }
+            AssetDatabase.SaveAssets();
+            return string.Join("\n", log);
+        }
+
         /// <summary>
         /// 車輪の点検（A〜D）：VehicleWheels の回る物が 4つあり、90°回したときに、車輪の見た目の中心が動かない（軸が車輪の中心）こと。
         /// </summary>

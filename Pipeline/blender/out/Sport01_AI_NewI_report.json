@@ -1,0 +1,739 @@
+{
+ "glb": "車_スポーツ寄り_Meshy7.5_マルチビュー_Remesh14000_三角_色つき_20261213.glb",
+ "stage": "PAID",
+ "name": "Sport01_AI_NewI",
+ "script": "ai_pixel_paid.py",
+ "ver": "I",
+ "fix": true,
+ "glb_in_blender": {
+  "verts": 12065,
+  "tris": 14000,
+  "uv_layers": [
+   "UVMap"
+  ],
+  "min": [
+   -0.9516,
+   -0.434,
+   -0.3042
+  ],
+  "max": [
+   0.9503,
+   0.435,
+   0.3002
+  ]
+ },
+ "images": {
+  "色": {
+   "size": [
+    2048,
+    2048
+   ],
+   "format": "PNG"
+  },
+  "金属とざらつき": {
+   "size": [
+    2048,
+    2048
+   ],
+   "format": "PNG"
+  },
+  "凹凸（法線）": {
+   "size": [
+    2048,
+    2048
+   ],
+   "format": "PNG"
+  }
+ },
+ "orient": {
+  "rot_z_deg": 270.0,
+  "red_faces": 14,
+  "red_area_mean_y_before_turn": 2.276,
+  "turned_180": true
+ },
+ "scale": 2.51378,
+ "merged_verts": [
+  12065,
+  6850
+ ],
+ "dims_m": {
+  "length": 4.781,
+  "width": 2.1843,
+  "height": 1.5191,
+  "width_below_0_85m": 1.9799
+ },
+ "orig_tris": 14000,
+ "wheels": [
+  {
+   "name": "左前",
+   "y": 1.3906,
+   "r": 0.3925,
+   "abs_x": [
+    0.7301,
+    0.9432
+   ],
+   "ground_pts": 17,
+   "circle_pts": 152
+  },
+  {
+   "name": "右前",
+   "y": 1.3814,
+   "r": 0.3875,
+   "abs_x": [
+    0.7349,
+    0.9448
+   ],
+   "ground_pts": 19,
+   "circle_pts": 122
+  },
+  {
+   "name": "左後ろ",
+   "y": -1.3775,
+   "r": 0.39,
+   "abs_x": [
+    0.727,
+    0.9439
+   ],
+   "ground_pts": 16,
+   "circle_pts": 148
+  },
+  {
+   "name": "右後ろ",
+   "y": -1.3803,
+   "r": 0.3925,
+   "abs_x": [
+    0.73,
+    0.9086
+   ],
+   "ground_pts": 15,
+   "circle_pts": 142
+  }
+ ],
+ "classify_wheels": {
+  "WHEELS": [
+   [
+    1.386,
+    0.39
+   ],
+   [
+    -1.379,
+    0.391
+   ]
+  ],
+  "WHEEL_R": 0.391,
+  "WHEEL_X": [
+   0.647,
+   1.025
+  ]
+ },
+ "classify_CL": {
+  "paint_s": 0.3,
+  "paint_v": 0.12,
+  "dark_v": 0.22,
+  "gray_s": 0.28,
+  "white_v": 0.78,
+  "belt_z": 0.86,
+  "tyre_v": 0.3,
+  "front_lamp_y": 1.7,
+  "rear_lamp_y": -1.95,
+  "wheel_extra": 0.04
+ },
+ "check_orig": {
+  "tris": 14000,
+  "verts": 6850,
+  "open_edges": 0,
+  "holes": 0,
+  "nonmanifold_edges": 0,
+  "loose_edges": 0,
+  "flipped_edges": 0,
+  "volume_m3": 8.1752,
+  "zero_area_tris": 0,
+  "thin_under_1deg": 3,
+  "thin_under_5deg": 550,
+  "thin_under_5deg_pct": 3.93,
+  "edge_len_mm": {
+   "p05": 18.4,
+   "median": 55.2,
+   "p95": 215.3
+  },
+  "duplicate_faces": 0,
+  "intersecting_tri_pairs": 18,
+  "intersecting_tris": 26,
+  "intersect_where": [
+   {
+    "abs_x": 0.8,
+    "y": 1.6,
+    "z": 0.8,
+    "pct": 34.6
+   },
+   {
+    "abs_x": 0.8,
+    "y": 1.6,
+    "z": 0.4,
+    "pct": 11.5
+   },
+   {
+    "abs_x": 0.8,
+    "y": 0.8,
+    "z": 0.4,
+    "pct": 11.5
+   },
+   {
+    "abs_x": 0.8,
+    "y": -1.2,
+    "z": 0.4,
+    "pct": 7.7
+   },
+   {
+    "abs_x": 0.8,
+    "y": 1.2,
+    "z": 0.4,
+    "pct": 7.7
+   },
+   {
+    "abs_x": 0.8,
+    "y": -0.8,
+    "z": 0.4,
+    "pct": 7.7
+   }
+  ],
+  "overlap_s": 0.0,
+  "components": 1,
+  "components_list": [
+   {
+    "tris": 14000,
+    "verts": 6850,
+    "min": [
+     -1.092,
+     -2.391,
+     0.0
+    ],
+    "max": [
+     1.092,
+     2.391,
+     1.519
+    ]
+   }
+  ],
+  "seconds": 0.0,
+  "wheels": [
+   {
+    "name": "左前",
+    "separate_parts": 0,
+    "separate_tris": [],
+    "verts_inside_of_body": 870,
+    "tris_inside_of_body": 1750,
+    "edges_to_outside": 112,
+    "edges_up_side": 97,
+    "edges_inner_side": 3
+   },
+   {
+    "name": "右前",
+    "separate_parts": 0,
+    "separate_tris": [],
+    "verts_inside_of_body": 791,
+    "tris_inside_of_body": 1533,
+    "edges_to_outside": 167,
+    "edges_up_side": 162,
+    "edges_inner_side": 5
+   },
+   {
+    "name": "左後ろ",
+    "separate_parts": 0,
+    "separate_tris": [],
+    "verts_inside_of_body": 890,
+    "tris_inside_of_body": 1716,
+    "edges_to_outside": 192,
+    "edges_up_side": 170,
+    "edges_inner_side": 5
+   },
+   {
+    "name": "右後ろ",
+    "separate_parts": 0,
+    "separate_tris": [],
+    "verts_inside_of_body": 824,
+    "tris_inside_of_body": 1523,
+    "edges_to_outside": 330,
+    "edges_up_side": 101,
+    "edges_inner_side": 4
+   }
+  ],
+  "bottom": {
+   "rays": 549,
+   "hit_pct": 100.0,
+   "hit_facing_down_pct": 100.0,
+   "hit_z_m": {
+    "p10": 0.193,
+    "median": 0.194,
+    "p90": 0.208
+   }
+  }
+ },
+ "check_lite": {
+  "tris": 14000,
+  "verts": 6850,
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "zero_area_tris": 0,
+  "components": 1
+ },
+ "face_class_changed": 3284,
+ "uv_rounds": [
+  {
+   "round": 0,
+   "islands": 1973,
+   "min_stretch_used": 42,
+   "over_lim_islands": 23,
+   "over_lim_area_m2": 13.227
+  },
+  {
+   "round": 1,
+   "islands": 2033,
+   "min_stretch_used": 41,
+   "over_lim_islands": 26,
+   "over_lim_area_m2": 10.314
+  },
+  {
+   "round": 2,
+   "islands": 2108,
+   "min_stretch_used": 37,
+   "over_lim_islands": 17,
+   "over_lim_area_m2": 4.215
+  },
+  {
+   "round": 3,
+   "islands": 2161,
+   "min_stretch_used": 41,
+   "over_lim_islands": 11,
+   "over_lim_area_m2": 1.406
+  },
+  {
+   "round": 4,
+   "islands": 2189,
+   "min_stretch_used": 45,
+   "over_lim_islands": 7,
+   "over_lim_area_m2": 1.526
+  },
+  {
+   "round": 5,
+   "islands": 2206,
+   "min_stretch_used": 47,
+   "over_lim_islands": 5,
+   "over_lim_area_m2": 0.994
+  },
+  {
+   "round": 6,
+   "islands": 2219,
+   "min_stretch_used": 43,
+   "over_lim_islands": 4,
+   "over_lim_area_m2": 0.343
+  },
+  {
+   "round": 7,
+   "islands": 2233,
+   "min_stretch_used": 43,
+   "over_lim_islands": 2,
+   "over_lim_area_m2": 0.088
+  },
+  {
+   "round": 8,
+   "islands": 2237,
+   "min_stretch_used": 42,
+   "over_lim_islands": 1,
+   "over_lim_area_m2": 0.024
+  },
+  {
+   "round": 9,
+   "islands": 2240,
+   "min_stretch_used": 41,
+   "over_lim_islands": 0,
+   "over_lim_area_m2": 0.0
+  }
+ ],
+ "uv_lite": {
+  "islands": 2240,
+  "mirrored": 487,
+  "density_err_max": 0.0,
+  "density_mean": 0.9999,
+  "density_p05": 0.9743,
+  "density_p95": 1.0269,
+  "atlas": [
+   1024,
+   1004
+  ]
+ },
+ "dens_lite": {
+  "min": 40.1,
+  "p05": 62.7,
+  "median": 64.0,
+  "p95": 65.3,
+  "max": 123.8,
+  "outside_10pct_area_pct": 0.23,
+  "zero_area_tris": 0,
+  "off_50pct_tris": 2,
+  "off_50pct_area_cm2": 2.7,
+  "off_50pct_biggest": [
+   {
+    "area_cm2": 1.4,
+    "dens": 114.8,
+    "at": [
+     0.94,
+     0.88,
+     0.36
+    ]
+   },
+   {
+    "area_cm2": 1.3,
+    "dens": 123.8,
+    "at": [
+     0.66,
+     2.15,
+     0.78
+    ]
+   }
+  ]
+ },
+ "uv_overlap": {
+  "px": 30,
+  "tris": 45,
+  "area_cm2": 445.7,
+  "where": [
+   {
+    "abs_x": 0.6,
+    "y": 1.2,
+    "z": 0.9,
+    "pct": 27.8
+   },
+   {
+    "abs_x": 0.9,
+    "y": -1.2,
+    "z": 0.9,
+    "pct": 13.0
+   },
+   {
+    "abs_x": 0.9,
+    "y": -1.5,
+    "z": 0.6,
+    "pct": 12.7
+   },
+   {
+    "abs_x": 0.6,
+    "y": -2.4,
+    "z": 0.9,
+    "pct": 7.4
+   },
+   {
+    "abs_x": 0.6,
+    "y": 0.0,
+    "z": 1.5,
+    "pct": 5.4
+   },
+   {
+    "abs_x": 0.9,
+    "y": -1.2,
+    "z": 0.3,
+    "pct": 4.9
+   }
+  ]
+ },
+ "bake_s": 9.1,
+ "role_smooth_px": 1203,
+ "role_px": {
+  "Paint": 99292,
+  "Glass": 21565,
+  "Trim": 8779,
+  "Light": 560,
+  "Wheel": 30489,
+  "Chrome": 2349,
+  "Rim": 14163
+ },
+ "fix_boxes": {
+  "rear_window": {
+   "x": [
+    0.0,
+    0.7
+   ],
+   "y": [
+    -1.95,
+    -0.9
+   ],
+   "z": [
+    1.0,
+    1.45
+   ]
+  },
+  "wing": {
+   "x": [
+    0.0,
+    0.67
+   ],
+   "y": [
+    -2.32,
+    -1.95
+   ],
+   "z": [
+    1.085,
+    1.24
+   ]
+  },
+  "lamp": {
+   "x": [
+    0.38,
+    0.92
+   ],
+   "y": [
+    -2.35,
+    -2.04
+   ],
+   "z": [
+    0.82,
+    1.03
+   ]
+  },
+  "lamp_red": [
+   136,
+   54,
+   53
+  ],
+  "plate": {
+   "x": [
+    0.0,
+    0.215
+   ],
+   "y": [
+    -2.4,
+    -2.28
+   ],
+   "z": [
+    0.485,
+    0.675
+   ]
+  }
+ },
+ "fixes": {
+  "rear_window": {
+   "px": 4779,
+   "rear_median": "#131414",
+   "side_median": "#111212",
+   "rear_luma": 0.079,
+   "side_luma": 0.068,
+   "changed": false
+  },
+  "wing": {
+   "px": 2428,
+   "before": "#2F3031",
+   "color": "#2960A9",
+   "from": "上を向く塗装のドットの色の中央値（明るさの比を 0.5乗で残す）"
+  },
+  "lamp": {
+   "left_px": 252,
+   "right_px": 370,
+   "left_before": "#BE702D",
+   "right_before": "#A69C99",
+   "color": "#883635",
+   "from": "4面の絵の後ろの図の赤い画素の中央値（明るさの比を 0.5乗で残す）"
+  },
+  "plate": {
+   "px": 378,
+   "dark_marks_px": 113,
+   "color": "#939395"
+  }
+ },
+ "t2_groups": [
+  {
+   "name": "塗装",
+   "px": 101351,
+   "Lref": 0.339,
+   "contrast": 0.7,
+   "blur": 2,
+   "band_lo_hi": [
+    0.228,
+    0.35
+   ],
+   "step": 0.0122,
+   "colors": 10,
+   "palette": [
+    "#323D4B",
+    "#2D415B",
+    "#2E4563",
+    "#2B4870",
+    "#294C79",
+    "#255088",
+    "#26548E",
+    "#265797",
+    "#265BA0",
+    "#285EA5"
+   ]
+  },
+  {
+   "name": "窓",
+   "px": 18848,
+   "Lref": 0.08,
+   "contrast": 0.7,
+   "blur": 2,
+   "band_lo_hi": [
+    0.067,
+    0.409
+   ],
+   "step": 0.0683,
+   "colors": 5,
+   "palette": [
+    "#181A1A",
+    "#2A2B2C",
+    "#3C3D3E",
+    "#4C4E52",
+    "#5E6062"
+   ]
+  },
+  {
+   "name": "黒い樹脂",
+   "px": 8769,
+   "Lref": 0.185,
+   "contrast": 0.7,
+   "blur": 2,
+   "band_lo_hi": [
+    0.116,
+    0.191
+   ],
+   "step": 0.0151,
+   "colors": 5,
+   "palette": [
+    "#201F1F",
+    "#232324",
+    "#25272B",
+    "#2A2B2B",
+    "#2E2F30"
+   ]
+  },
+  {
+   "name": "タイヤ",
+   "px": 30489,
+   "Lref": 0.185,
+   "contrast": 0.7,
+   "blur": 2,
+   "band_lo_hi": [
+    0.126,
+    0.237
+   ],
+   "step": 0.0222,
+   "colors": 5,
+   "palette": [
+    "#202329",
+    "#27292B",
+    "#2D2F31",
+    "#333436",
+    "#393A3C"
+   ]
+  },
+  {
+   "name": "灯り（赤）",
+   "px": 622,
+   "Lref": 0.28,
+   "contrast": 0.7,
+   "blur": 1,
+   "band_lo_hi": [
+    0.266,
+    0.309
+   ],
+   "step": 0.0085,
+   "colors": 5,
+   "palette": [
+    "#833433",
+    "#873635",
+    "#8C3736",
+    "#903938",
+    "#943B3A"
+   ]
+  },
+  {
+   "name": "灯り（白）",
+   "px": 553,
+   "Lref": 0.906,
+   "contrast": 0.7,
+   "blur": 1,
+   "band_lo_hi": [
+    0.836,
+    0.957
+   ],
+   "step": 0.0241,
+   "colors": 5,
+   "palette": [
+    "#D8D8D9",
+    "#DFDEDF",
+    "#E5E4E5",
+    "#EBEBEB",
+    "#F1F1F1"
+   ]
+  },
+  {
+   "name": "金属（ホイール・めっき）",
+   "px": 16187,
+   "Lref": 0.583,
+   "contrast": 0.7,
+   "blur": 1,
+   "band_lo_hi": [
+    0.308,
+    0.723
+   ],
+   "step": 0.0829,
+   "colors": 5,
+   "palette": [
+    "#545A60",
+    "#6D6F71",
+    "#838485",
+    "#98999A",
+    "#AEAEAE"
+   ]
+  },
+  {
+   "name": "ナンバーの板",
+   "px": 378,
+   "colors": 1,
+   "palette": [
+    "#939395"
+   ]
+  }
+ ],
+ "t2_isolated_px": 0,
+ "t2_colors_used": {
+  "塗装": 10,
+  "窓": 5,
+  "黒い樹脂": 5,
+  "タイヤ": 5,
+  "灯り（赤）": 5,
+  "灯り（白）": 5,
+  "金属（ホイール・めっき）": 5,
+  "ナンバーの板": 1
+ },
+ "t2_colors_total": 41,
+ "texture": {
+  "file": "Sport01_AI_NewI.png",
+  "size": [
+   1024,
+   1004
+  ]
+ },
+ "role_tris_lite": {
+  "Paint": 4818,
+  "Glass": 1116,
+  "Trim": 1215,
+  "Light": 95,
+  "Bumper": 11,
+  "Wheel": 4136,
+  "Chrome": 284,
+  "Rim": 2325
+ },
+ "normals": {
+  "how": "この版の形のまま（GLB の法線は捨て、角度 36° で付け直した）"
+ },
+ "check_lite_final": {
+  "tris": 14000,
+  "verts": 6850,
+  "open_edges": 0,
+  "nonmanifold_edges": 0,
+  "zero_area_tris": 0,
+  "components": 1
+ },
+ "fbx": "Sport01_AI_NewI.fbx",
+ "seconds": 52.3
+}
