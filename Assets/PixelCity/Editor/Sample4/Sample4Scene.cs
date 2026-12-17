@@ -44,7 +44,7 @@ namespace PixelCity.EditorTools
             // 2026-12-17：角のカフェ（Sample4CafeE.BuildAll）。商店と同じ場所（標準の街の、元のカフェの場所）・同じカメラ。選んでいるときだけ表示し、その間は商店を隠す
             ("Cafe", "カフェ", new[] { Sample4CafeE.NameA, Sample4CafeE.Name }.Concat(Sample4CafeW.Versions.Select(v => v.name)).ToArray(), 32f), // 2026-12-17：窓の版 W1〜W4（Sample4CafeW）を、E のあとに足した
             // 2026-12-17：住宅（Sample4HouseE.BuildAll。切妻・板張り）。カフェと同じく、商店の場所・商店と同じ光の向き
-            ("House", "住宅", new[] { Sample4HouseE.NameA, Sample4HouseE.Name }, 32f),
+            ("House", "住宅", new[] { Sample4HouseE.NameA, Sample4HouseE.Name }.Concat(Sample4HouseK.Versions.Select(v => v.name)).ToArray(), 32f), // 2026-12-17：角の板と玄関の版 K1〜K4・G1・G2・KG（Sample4HouseK）を、E のあとに足した
         };
 
         public static readonly string[] VersionLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "E1（仕上げ・Dの色）", "E2（仕上げ・暗いレンガを少し）" };
@@ -54,8 +54,8 @@ namespace PixelCity.EditorTools
         static readonly string[] VendingShort = { "A", "AIの形", "軽い形＋ラッピング" };
         public static readonly string[] CafeLabels = new[] { "A（今のまま）", "E（商店 E1 の決まりを当てた）" }.Concat(Sample4CafeW.Versions.Select(v => v.label)).ToArray();
         static readonly string[] CafeShort = new[] { "A", "E" }.Concat(Sample4CafeW.Versions.Select(v => v.name.Substring(v.name.Length - 2))).ToArray();
-        public static readonly string[] ShopLabels = VersionLabels.Take(5).Append("E1＋窓 W4").ToArray(), HouseLabels = { "A（今のまま）", "E（商店の決まりを当てた）" };
-        static readonly string[] ShopShort = { "A", "B", "C", "D", "E1", "E1＋窓W4" }, HouseShort = { "A", "E" };
+        public static readonly string[] ShopLabels = VersionLabels.Take(5).Append("E1＋窓 W4").ToArray(), HouseLabels = new[] { "A（今のまま）", "E（商店の決まりを当てた）" }.Concat(Sample4HouseK.Versions.Select(v => v.label)).ToArray();
+        static readonly string[] ShopShort = { "A", "B", "C", "D", "E1", "E1＋窓W4" }, HouseShort = new[] { "A", "E" }.Concat(Sample4HouseK.Versions.Select(v => v.shortName)).ToArray();
         public static string[] LabelsOf(string key) => key == "Car" ? CarLabels : key == "Vending" ? VendingLabels : key == "Cafe" ? CafeLabels : key == "House" ? HouseLabels : ShopLabels;
         static readonly string[] CarShort = { "A", "B", "C", "D", "D白", "AI元", "AI軽", "AI色", "試し1", "試し2", "試し3", "新ア", "新イ", "新ウ", "新エ", "AIドット" };
         /// <summary>版の短い名前（車は 16：A〜D・D白・AI元・AI軽・AI色・試し1〜3・新ア・新イ・新ウ・新エ・AIドット。商店は A〜D・E1・E2）。</summary>

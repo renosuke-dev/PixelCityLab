@@ -14,6 +14,7 @@ namespace PixelCity.EditorTools
     ///   瓦の段と棟瓦だけは、HouseBuilder の作り（BuildGableRoof）をそのまま呼んで使う。
     /// - 数字は、商店の決まり（Sample4Shop.Shape・Sample4ShopE.ShapeRules）と同じ物と、切妻のために決めた物（★）を、下の定数に並べた。単位はドット（1＝1/128マス＝3.125cm）。
     /// - 窓は Sample4Window（W4）、部品は BuildingParts の辞書（6種＋軒どい）。
+    /// - 2026-12-17：角の板・帯の色・入口のへこみを変えた版（Sample4HouseK の K1〜K4・G1・G2・KG）も、同じ処理で作れるように、その数字だけを V にした（既定の値は E と同じ。E の形は変わらない）。
     /// メニュー「PixelCity > 作り込みの見本（4枚比べ） > 住宅の E を作る」。そのあと「… > 試験用のシーンを作る」。
     /// </summary>
     public static class Sample4HouseE
@@ -23,7 +24,7 @@ namespace PixelCity.EditorTools
         const string SrcSpec = PixelAssetUtil.ModelFolder + "/Detail3/" + NameA + "_Spec.asset";
 
         // ---- 商店と同じ数字 ----
-        const float DoorRecess = 24, BeltH = 10, BeltP = 4, PilW = 12, PilP = 3, FoundP = 6, PlinthH = 12, PlinthP = 4, CapP = 6, CapH = 8;
+        const float BeltH = 10, BeltP = 4, FoundP = 6, PlinthH = 12, PlinthP = 4, CapP = 6, CapH = 8;
         // ---- 切妻のために決めた数字（★） ----
         /// <summary>軒の出（壁から鼻隠しの前の面まで）。A は 24。軒どい 8 を足して、出っぱりの端は A と同じ 24。商店の「軒の帯 出12」から曲げた：雨水の集水器（壁から 16.5 まで）が軒の下に入る値。</summary>
         public const float EaveOut = 16;
@@ -34,56 +35,116 @@ namespace PixelCity.EditorTools
         /// <summary>軒どいの下の端の高さ（地面から）と長さ。</summary>
         const float GutterY = 196;
 
-        const int Wall = 0, Roof = 1, Board = 2, Win = 3, Door = 4, Stone = 5, Flue = 6, FlueDeep = 7, Brick = 8, Cap = 9, Subs = 10;
+        const int Wall = 0, Roof = 1, Board = 2, Win = 3, Door = 4, Stone = 5, Flue = 6, FlueDeep = 7, Brick = 8, Cap = 9, Corner = 10, Belt = 11, Subs = 12;
+
+        /// <summary>縁材の色（商店の縁材の石の色で、継ぎ目のない板の1色）。</summary>
+        public const uint BoardRgb = 0xE0CEAE;
+
+        /// <summary>版ごとに変える数字（2026-12-17。既定の値は E）。pilW・pilP：角の板の幅・出（幅 0 なら付けない）。corner・belt：角の板の色、帯（階の境・妻の三角の下）の色。doorRecess：入口のへこみ。doorFrame：扉の枠を形にして、壁の面の近くへ出す（窓 W4 と同じ、面から 1・厚み 3。幅 2）。</summary>
+        public sealed class V
+        {
+            public string name, shortName, label; public float pilW = 12, pilP = 3, doorRecess = 24; public uint corner = BoardRgb, belt = BoardRgb; public bool doorFrame;
+            public int CornerSub => corner == BoardRgb ? Board : Corner;
+            public int BeltSub => belt == BoardRgb ? Board : belt == corner ? Corner : Belt;
+        }
 
         [MenuItem("PixelCity/作り込みの見本（4枚比べ）/住宅の E を作る")]
         static void Menu() => Debug.Log("[PixelCity] " + BuildAll());
 
         public static string BuildAll()
         {
-            var log = new List<string>(); var c3 = CornerC3.Materials(); string F = Sample4Shop.Folder;
+            var log = new List<string>(); var src = AssetDatabase.LoadAssetAtPath<HouseSpec>(SrcSpec);
+            Picture(src.wallMaterial, "HouseWall", "wall_wood_s4e", Planks, log); Picture(src.roofMaterial, "HouseRoof", "roof_slate_s4e", Slates, log); Picture(src.doorMaterial, "HouseDoor", "door_house_s4e", DoorPic, log);
+            log.Add(Build(new V { name = Name })); log.Insert(log.Count - 1, Count(NameA));
+            return string.Join("\n", log);
+        }
+
+        /// <summary>E の材質（絵は BuildAll で作った物を使う）。</summary>
+        static Material[] Mats(HouseSpec src, BuildingParts.PMats pm, V v)
+        {
+            var m = new Material[Subs];
+            m[Wall] = Sample4Window.Mat("M_S4E_HouseWall"); m[Roof] = Sample4Window.Mat("M_S4E_HouseRoof"); m[Door] = Sample4Window.Mat("M_S4E_HouseDoor"); m[Win] = Sample4Window.SmallGlass;
+            m[Board] = pm.Flat(BoardRgb); m[Corner] = pm.Flat(v.corner); m[Belt] = pm.Flat(v.belt); m[Stone] = src.stoneMaterial;
+            m[Flue] = src.flueMaterial; m[FlueDeep] = src.flueDeepMaterial; m[Brick] = Sample4Window.Mat("M_S4E1_Brick"); m[Cap] = Sample4Window.Mat("M_S4B_Trim");
+            return m;
+        }
+
+        /// <summary>設定値（A の写しに、E の数字を入れた物）。アセットにしない（「住宅を再生成」は HouseSpec のアセットを全部作り直すので、E が A の作りに戻るため）。使い終わったら消す。</summary>
+        static HouseSpec Spec(HouseSpec src, string name)
+        {
+            var s = Object.Instantiate(src); s.name = name + "_Spec";
+            s.eaveOverhang = EaveOut * Dot; s.vergeOverhang = VergeOut * Dot; s.foundationOutset = FoundP * Dot; s.recessDepth = Sample4Window.Recess * Dot;
+            return s;
+        }
+
+        static PixelMeshBuilder Shape(HouseSpec s, Material[] mats, V v)
+        {
+            var b = new PixelMeshBuilder(Subs);
+            for (int i = 0; i < Subs; i++) if (i != Win && i != Door) b.SetUvScale(i, PixelAssetUtil.UvScaleFor(mats[i]));
+            Body(s, v, b); RoofTiles(s, b, mats[Roof]); RoofBoards(s, b); Chimney(s, b);
+            return b;
+        }
+
+        /// <summary>本体の形だけを作る（保存しない。E の形が変わっていないかの確かめ用）。</summary>
+        public static Mesh ShapeOnly(V v)
+        {
+            var src = AssetDatabase.LoadAssetAtPath<HouseSpec>(SrcSpec); var s = Spec(src, v.name);
+            try { var mats = Mats(src, new BuildingParts.PMats { c3 = CornerC3.Materials() }, v); var b = Shape(s, mats, v); b.KeepUsed(mats); var m = new Mesh(); b.WriteTo(m); return m; }
+            finally { Object.DestroyImmediate(s); }
+        }
+
+        /// <summary>1つの版を作る（本体・窓の枠・小物・縁の線・部品）。</summary>
+        public static string Build(V v)
+        {
+            var c3 = CornerC3.Materials(); string F = Sample4Shop.Folder, name = v.name;
             var src = AssetDatabase.LoadAssetAtPath<HouseSpec>(SrcSpec);
-            foreach (var p in new[] { $"{F}/{Name}_Mesh.asset", $"{F}/{Name}_Edges.asset", $"{F}/{Name}_Small_Mesh.asset" })
+            foreach (var p in new[] { $"{F}/{name}_Mesh.asset", $"{F}/{name}_Edges.asset", $"{F}/{name}_Small_Mesh.asset", $"{F}/{name}_DoorFrame_Mesh.asset" })
                 if (AssetDatabase.LoadAssetAtPath<Object>(p) != null) AssetDatabase.DeleteAsset(p);
-            // 設定値は、アセットにしない（「住宅を再生成」は HouseSpec のアセットを全部作り直すので、E が A の作りに戻るため）
-            var s = Object.Instantiate(src); s.name = Name + "_Spec";
+            var s = Spec(src, name);
             try
             {
-                s.eaveOverhang = EaveOut * Dot; s.vergeOverhang = VergeOut * Dot; s.foundationOutset = FoundP * Dot; s.recessDepth = Sample4Window.Recess * Dot;
-                var pm = new BuildingParts.PMats { c3 = c3 };
-                var board = pm.Flat(0xE0CEAE); // 縁材：商店の縁材（石の板）の色で、継ぎ目のない板の1色
-                var mats = new Material[Subs];
-                mats[Wall] = Picture(src.wallMaterial, "HouseWall", "wall_wood_s4e", Planks, log); mats[Roof] = Picture(src.roofMaterial, "HouseRoof", "roof_slate_s4e", Slates, log);
-                mats[Door] = Picture(src.doorMaterial, "HouseDoor", "door_house_s4e", DoorPic, log); mats[Win] = Sample4Window.SmallGlass; mats[Board] = board; mats[Stone] = src.stoneMaterial;
-                mats[Flue] = src.flueMaterial; mats[FlueDeep] = src.flueDeepMaterial; mats[Brick] = Sample4Window.Mat("M_S4E1_Brick"); mats[Cap] = Sample4Window.Mat("M_S4B_Trim");
-
-                var b = new PixelMeshBuilder(Subs);
-                for (int i = 0; i < Subs; i++) if (i != Win && i != Door) b.SetUvScale(i, PixelAssetUtil.UvScaleFor(mats[i]));
-                Body(s, b); RoofTiles(s, b, mats[Roof]); RoofBoards(s, b); Chimney(s, b);
-                var used = b.KeepUsed(mats);
-                string prefab = $"{PixelAssetUtil.PrefabFolder}/{Name}.prefab";
-                PixelAssetUtil.SavePrefab(prefab, PixelAssetUtil.SaveMesh(b, $"{F}/{Name}_Mesh.asset"), used);
+                var pm = new BuildingParts.PMats { c3 = c3 }; var mats = Mats(src, pm, v); var b = Shape(s, mats, v); var used = b.KeepUsed(mats);
+                string prefab = $"{PixelAssetUtil.PrefabFolder}/{name}.prefab";
+                PixelAssetUtil.SavePrefab(prefab, PixelAssetUtil.SaveMesh(b, $"{F}/{name}_Mesh.asset"), used);
 
                 var fb = new PixelMeshBuilder(1);
                 foreach (var o in s.openings.Where(o => o.kind == OpeningKind.Window))
                 { var w = WallOf(s, o.wall); var r = Rect(s, o); Sample4Window.AddFrame(fb, 0, Sample4Window.Small, w.P(r.s0, r.y0), w.right, w.normal); }
-                int frames = Sample4Window.SaveFrames(fb, new[] { Sample4Window.SmallFrame }, Name);
-                Small(s, c3, prefab);
-                string edges = Sample4Shop.PartialEdges(Name);
+                int frames = Sample4Window.SaveFrames(fb, new[] { Sample4Window.SmallFrame }, name);
+                if (v.doorFrame) DoorFrame(s, pm.Flat(FrameRgb), prefab, name);
+                Small(s, c3, prefab, name);
+                string edges = Sample4Shop.PartialEdges(name);
 
-                var places = Places(s); foreach (var v in places.Where(p => p.key == "EaveGutter").Select(p => p.variant).Distinct()) BuildingParts.Prefab(pm, "EaveGutter", v);
-                string attach = BuildingParts.Attach(null, AsCafe(s), prefab, places, out _, true);
+                var places = Places(s); foreach (var g in places.Where(p => p.key == "EaveGutter").Select(p => p.variant).Distinct()) if (AssetDatabase.LoadAssetAtPath<GameObject>($"{BuildingParts.PrefabFolder}/Part_EaveGutter_{g}.prefab") == null) BuildingParts.Prefab(pm, "EaveGutter", g);
+                string attach = BuildingParts.Attach(null, AsCafe(s, v), prefab, places, out _, true);
                 AssetDatabase.SaveAssets();
-                foreach (var n in new[] { NameA, Name })
-                {
-                    var go = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{n}.prefab");
-                    int Count(string prefix) => go.transform.Cast<Transform>().Where(t => t.name.StartsWith(prefix)).Sum(t => Sample4Shop.Triangles(t.gameObject));
-                    log.Add($"{n}：三角形 {Sample4Shop.Triangles(go)}（うち 部品 {Count("部品_")}、小物 {Count("小物")}、雨どい {Count("雨どい")}、縁の線 {Count("縁の線")}、窓の枠 {Count("窓の枠")}）");
-                }
-                log.Add($"{Name}：{edges}、窓の枠 {frames}、{attach}");
-                return string.Join("\n", log);
+                return $"{Count(name)}\n{name}：{edges}、窓の枠 {frames}、{attach}";
             }
             finally { Object.DestroyImmediate(s); }
+        }
+
+        static string Count(string n)
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{n}.prefab");
+            int C(string prefix) => go.transform.Cast<Transform>().Where(t => t.name.StartsWith(prefix)).Sum(t => Sample4Shop.Triangles(t.gameObject));
+            return $"{n}：三角形 {Sample4Shop.Triangles(go)}（うち 部品 {C("部品_")}、小物 {C("小物")}、雨どい {C("雨どい")}、縁の線 {C("縁の線")}、窓の枠 {C("窓の枠")}、扉の枠 {C("扉の枠")}）";
+        }
+
+        /// <summary>窓 W4 の枠の面の色（windowframe_cafe.png でいちばん広い色）。</summary>
+        const uint FrameRgb = 0xE5DBC4;
+
+        /// <summary>扉の枠（左右と上。下は段の石なので付けない）：前の面は壁から 1、厚み 3（窓 W4 と同じ）。幅 2（扉の絵の、はめ板とガラスにかからない幅）。</summary>
+        static void DoorFrame(HouseSpec s, Material mat, string prefab, string name)
+        {
+            var b = new PixelMeshBuilder(1); float f = Sample4Window.FrameFront * Dot, k = (Sample4Window.FrameFront + Sample4Window.FrameThickness) * Dot, t = 2 * Dot;
+            foreach (var o in s.openings.Where(o => o.kind == OpeningKind.Door))
+            {
+                var w = WallOf(s, o.wall); var r = Rect(s, o); var front = PixelMeshBuilder.FaceFor(w.normal);
+                Box(b, 0, w.P(r.s0, r.y0, -f), w.P(r.s0 + t, r.y1, -k), front | PixelMeshBuilder.FaceFor(w.right));
+                Box(b, 0, w.P(r.s1 - t, r.y0, -f), w.P(r.s1, r.y1, -k), front | PixelMeshBuilder.FaceFor(-w.right));
+                Box(b, 0, w.P(r.s0 + t, r.y1 - t, -f), w.P(r.s1 - t, r.y1, -k), front | BoxFaces.Bottom);
+            }
+            Sample4Window.SetChild(prefab, "扉の枠", PixelAssetUtil.SaveMesh(b, $"{Sample4Shop.Folder}/{name}_DoorFrame_Mesh.asset"), new[] { mat });
         }
 
         // ---- 形：壁 ----
@@ -118,9 +179,9 @@ namespace PixelCity.EditorTools
         static void Box(PixelMeshBuilder b, int sub, Vector3 p, Vector3 q, BoxFaces faces = BoxFaces.All) => b.AddBox(sub, Vector3.Min(p, q), Vector3.Max(p, q), faces);
 
         /// <summary>基礎（出 6）・壁・窓と扉の穴・腰の石の帯・階の境の帯・妻の三角の下の帯・角の板。</summary>
-        static void Body(HouseSpec s, PixelMeshBuilder b)
+        static void Body(HouseSpec s, V v, PixelMeshBuilder b)
         {
-            float hw = s.width * 0.5f, hd = s.depth * 0.5f, o = s.foundationOutset, fy = s.foundationHeight, top = s.WallTop;
+            float hw = s.width * 0.5f, hd = s.depth * 0.5f, o = s.foundationOutset, fy = s.foundationHeight, top = s.WallTop, pp = v.pilW > 0f ? v.pilP * Dot : 0f, pw = v.pilW * Dot;
             b.AddBox(Stone, new Vector3(-hw - o, 0f, -hd - o), new Vector3(hw + o, fy, hd + o), BoxFaces.Sides | BoxFaces.Top);
             foreach (WallSide side in Enum.GetValues(typeof(WallSide)))
             {
@@ -138,18 +199,18 @@ namespace PixelCity.EditorTools
                 if (gable)
                     b.AddTriangle(Wall, w.P(0f, top), w.P(w.length * 0.5f, top + s.roofRise), w.P(w.length, top),
                         new Vector2(w.u, top), new Vector2(w.u + w.length * 0.5f, top + s.roofRise), new Vector2(w.u + w.length, top), w.normal);
-                foreach (var (op, r) in ops) Opening(s, w, op, r, b);
+                foreach (var (op, r) in ops) Opening(s, v, w, op, r, b);
                 var rects = ops.Select(x => x.r).ToList();
                 // 帯：表と裏は角の外まで、左右はその間（商店の作りと同じ決まり）
                 Band(w, rects, !gable, fy, fy + PlinthH * Dot, PlinthP * Dot, Stone, b);
-                for (int f = 1; f < s.floors; f++) { float y = fy + f * s.floorHeight; Band(w, rects, !gable, y - BeltH * 0.5f * Dot, y + BeltH * 0.5f * Dot, BeltP * Dot, Board, b); }
+                for (int f = 1; f < s.floors; f++) { float y = fy + f * s.floorHeight; Band(w, rects, !gable, y - BeltH * 0.5f * Dot, y + BeltH * 0.5f * Dot, BeltP * Dot, v.BeltSub, b); }
                 // 妻の三角の下の帯★（階の境の帯と同じ 10・出 4。中心は壁の上の端の高さ。両端は角の板の面まで）
-                if (gable) Box(b, Board, w.P(-PilP * Dot, top - BeltH * 0.5f * Dot), w.P(w.length + PilP * Dot, top + BeltH * 0.5f * Dot, BeltP * Dot), BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal));
+                if (gable) Box(b, v.BeltSub, w.P(-pp, top - BeltH * 0.5f * Dot), w.P(w.length + pp, top + BeltH * 0.5f * Dot, BeltP * Dot), BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal));
             }
-            foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
+            if (v.pilW > 0f) foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
             {
-                float x0 = sx < 0 ? -hw - PilP * Dot : hw - PilW * Dot, x1 = sx < 0 ? -hw + PilW * Dot : hw + PilP * Dot, z0 = sz < 0 ? -hd - PilP * Dot : hd - PilW * Dot, z1 = sz < 0 ? -hd + PilW * Dot : hd + PilP * Dot;
-                b.AddBox(Board, new Vector3(x0, fy + PlinthH * Dot, z0), new Vector3(x1, top, z1), BoxFaces.Sides);
+                float x0 = sx < 0 ? -hw - pp : hw - pw, x1 = sx < 0 ? -hw + pw : hw + pp, z0 = sz < 0 ? -hd - pp : hd - pw, z1 = sz < 0 ? -hd + pw : hd + pp;
+                b.AddBox(v.CornerSub, new Vector3(x0, fy + PlinthH * Dot, z0), new Vector3(x1, top, z1), BoxFaces.Sides);
             }
         }
 
@@ -161,10 +222,10 @@ namespace PixelCity.EditorTools
             foreach (var (a, c) in segs) Box(b, sub, w.P(a, y0), w.P(c, y1, p), BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal) & (sub == Stone ? ~BoxFaces.Bottom : BoxFaces.All));
         }
 
-        static void Opening(HouseSpec s, WallF w, OpeningSpec o, R r, PixelMeshBuilder b)
+        static void Opening(HouseSpec s, V v, WallF w, OpeningSpec o, R r, PixelMeshBuilder b)
         {
             bool door = o.kind == OpeningKind.Door; float width = r.s1 - r.s0, height = r.y1 - r.y0, e = s.sillExtension;
-            Vector3 inward = -w.normal * (door ? DoorRecess * Dot : s.recessDepth); int side = door ? Wall : Board; // 入口の内側の左右は、外壁の板（商店と同じ決まり）
+            Vector3 inward = -w.normal * (door ? v.doorRecess * Dot : s.recessDepth); int side = door ? Wall : Board; // 入口の内側の左右は、外壁の板（商店と同じ決まり）
             if (!door) b.AddRect(Board, w.P(r.s0, r.y0), w.right * width, inward, new Vector2(r.s0, 0f), Vector3.up);
             b.AddRect(Board, w.P(r.s0, r.y1), w.right * width, inward, new Vector2(r.s0, 0f), Vector3.down);
             b.AddRect(side, w.P(r.s0, r.y0), inward, Vector3.up * height, new Vector2(0f, r.y0), w.right);
@@ -241,7 +302,7 @@ namespace PixelCity.EditorTools
 
         // ---- 小物（今の住宅にある物のうち、商店・カフェの E でも残した、雨だれと花台だけ） ----
 
-        static void Small(HouseSpec s, CornerC3.Mats c3, string prefab)
+        static void Small(HouseSpec s, CornerC3.Mats c3, string prefab, string name)
         {
             var mats = new[] { c3.Part("streaks"), c3.wood, c3.Part("flowerbox") }; var b = new PixelMeshBuilder(3); b.SetUvScale(1, PixelAssetUtil.UvScaleFor(c3.wood));
             foreach (var o in s.openings.Where(o => o.kind == OpeningKind.Window))
@@ -252,17 +313,17 @@ namespace PixelCity.EditorTools
                 Box(b, 1, w.P(o.center - 15 * Dot, y0, s.sillProjection - 7 * Dot), w.P(o.center + 15 * Dot, y0 + 8 * Dot, s.sillProjection - 1 * Dot));
                 PropMesh.Decal(b, 2, w.P(o.center, y0 + 7 * Dot, s.sillProjection - 0.5f * Dot), w.right * (32 * Dot), Vector3.up * (14 * Dot), w.normal);
             }
-            Sample4Window.SetChild(prefab, "小物", PixelAssetUtil.SaveMesh(b, $"{Sample4Shop.Folder}/{Name}_Small_Mesh.asset"), mats);
+            Sample4Window.SetChild(prefab, "小物", PixelAssetUtil.SaveMesh(b, $"{Sample4Shop.Folder}/{name}_Small_Mesh.asset"), mats);
         }
 
         // ---- 部品 ----
 
         /// <summary>部品の辞書の取り付けと点検（CafeSpec 用）に渡す、住宅の壁の大きさと窓の位置。軒の帯は無いので、「壁の部品は 軒どいの下の端より下」を、軒の帯の高さ 20（下の端 188）に置きかえる（雨水の高さも 188 になり、今ある Prefab がそのまま使える）。</summary>
-        static CafeSpec AsCafe(HouseSpec s)
+        static CafeSpec AsCafe(HouseSpec s, V v)
         {
             var c = ScriptableObject.CreateInstance<CafeSpec>(); c.hideFlags = HideFlags.DontSave;
             c.width = s.width; c.depth = s.depth; c.floors = s.floors; c.floorHeight = s.floorHeight; c.foundationHeight = s.foundationHeight; c.foundationOutset = FoundP * Dot;
-            c.corniceHeight = 20 * Dot; c.beltHeight = BeltH * Dot; c.beltProjection = BeltP * Dot; c.pilasterWidth = PilW * Dot; c.pilasterProjection = PilP * Dot; c.plinthHeight = PlinthH * Dot; c.plinthProjection = PlinthP * Dot;
+            c.corniceHeight = 20 * Dot; c.beltHeight = BeltH * Dot; c.beltProjection = BeltP * Dot; c.pilasterWidth = v.pilW * Dot; c.pilasterProjection = v.pilP * Dot; c.plinthHeight = PlinthH * Dot; c.plinthProjection = PlinthP * Dot;
             c.windowSize = s.windowSize; c.windowSillHeight = s.windowSillHeight; c.doorSize = s.doorSize; c.sillThickness = s.sillThickness; c.sillProjection = s.sillProjection; c.sillExtension = s.sillExtension;
             c.awnings = new List<CafeAwning>(); c.roofBoxes = new List<CafeRoofBox>();
             c.openings = s.openings.Select(o => new CafeOpening { kind = o.kind == OpeningKind.Door ? CafeOpeningKind.Door : CafeOpeningKind.Window, wall = o.wall, floor = o.floor, center = o.center }).ToList();
