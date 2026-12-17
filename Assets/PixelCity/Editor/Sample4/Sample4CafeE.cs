@@ -197,7 +197,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>屋上の客席の色を、今のカフェ（Cafe01_C3）と同じにする（CornerC3.Cafe と同じ差し替え）。</summary>
-        static void RemapAttachments(string path, CornerC3.Mats c3)
+        internal static void RemapAttachments(string path, CornerC3.Mats c3)
         {
             var root = PrefabUtility.LoadPrefabContents(path);
             try
