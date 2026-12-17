@@ -62,7 +62,7 @@ namespace PixelCity.EditorTools
             return Save(tag + "_Brick", "wall_brick_s4" + tag.ToLower(), src, outPx, tex, log, darkFrac > 0f ? $"暗いレンガ {darkFrac * 100f:F0}%" : "D の色");
         }
 
-        static Material Save(string key, string file, Material src, Color32[] px, Texture2D like, List<string> log, string note)
+        internal static Material Save(string key, string file, Material src, Color32[] px, Texture2D like, List<string> log, string note)
         {
             string tp = $"{Sample4Scene.TexFolder}/{file}.png";
             Sample4Scene.WritePng(px, like.width, like.height, tp, like);
@@ -104,13 +104,19 @@ namespace PixelCity.EditorTools
 
         static bool InParts(Transform t) { for (; t != null; t = t.parent) if (t.name.StartsWith("部品_")) return true; return false; }
 
-        /// <summary>E で足した形（★数字。1ドット＝3.125cm）。</summary>
-        static void Shape(CafeSpec s)
+        /// <summary>E で足した形のうち、ほかの建物にも当てる決まり（★数字。1ドット＝3.125cm。2026-12-17：カフェの E からも使うため、商店だけの点検の口と分けた。数字は同じ）。</summary>
+        internal static void ShapeRules(CafeSpec s)
         {
             s.parapetHeight = 20 * Dot; s.parapetThickness = 12 * Dot; s.roofDrop = 8 * Dot; // ① 立ち上がり（屋根の面から 28ドット）
-            s.roofBoxes = new List<CafeRoofBox> { new CafeRoofBox { center = new Vector2(0.25f, 0.5f), size = new Vector3(0.25f, 8 * Dot, 0.25f), brick = false, hatch = true } }; // ① 点検の口
             s.foundationOutset = 6 * Dot; s.plinthHeight = 12 * Dot; s.plinthProjection = 4 * Dot; // ② 基礎の出
             s.awningArms = 0; s.awningFrame = true; // ③
+        }
+
+        /// <summary>商店 E の形：決まり＋点検の口。</summary>
+        static void Shape(CafeSpec s)
+        {
+            ShapeRules(s);
+            s.roofBoxes = new List<CafeRoofBox> { new CafeRoofBox { center = new Vector2(0.25f, 0.5f), size = new Vector3(0.25f, 8 * Dot, 0.25f), brick = false, hatch = true } }; // ① 点検の口
         }
 
         /// <summary>

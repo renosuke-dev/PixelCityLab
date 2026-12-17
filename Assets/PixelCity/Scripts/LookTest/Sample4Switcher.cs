@@ -29,11 +29,12 @@ namespace PixelCity.LookTest
         [Tooltip("版の表示の名前（空なら A・B・C・D・E1・E2）。2026-12-12：車は 5番目が D の白")] public string[] labels = new string[0];
         [Tooltip("灰色の確かめの光の向き（水平。物の正面から左へ60°の方向へ進む光）")] public float lightYaw;
         [Tooltip("2026-12-12：選んでいるときだけ表示する（走りの板。ほかの物のカメラに写り込まないように）")] public bool onlyWhenSelected;
+        [Tooltip("2026-12-17：同じ場所に置いた物の名前（カフェは商店と同じ場所）。この物を選んでいるときは、その物を隠す")] public string sharesPlaceWith = "";
     }
 
     /// <summary>
     /// 2026-12-11 作り込みの見本（4枚比べ）塊A：試験用のシーン（Sample4_Town）で、同じカメラのまま物だけを切り替える。
-    /// - Z：版 A→B→C→D（Shift で逆）、X：物（商店 → 車 → 自動販売機）、C：カメラの位置（Shift で逆。順に、ふつうの距離・近景の斜め前（左）・近景の斜め前（右）・人物の目線・真横・正面）、
+    /// - Z：版 A→B→C→D（Shift で逆）、X：物（商店 → 車 → 自動販売機 → カフェ → 走り）、C：カメラの位置（Shift で逆。順に、ふつうの距離・近景の斜め前（左）・近景の斜め前（右）・人物の目線・真横・正面）、
     ///   T：灰色の確かめ（物を灰色一色にし、縁の線を消し、横からの低い光1つ。かすみ・色調整・まわりの物を外す）、Y：市松模様の確かめ、U：横に4つ並べた場所へ（もう一度で戻る）、H：表示。
     /// - ボケは、なしに固定する（4枚比べの決まり）。B キーの候補は、このシーンでは効かない。
     /// - 編集中も、同じ Apply で切り替えられる（撮影のスクリプトが使う。シーンは保存しない）。
@@ -111,9 +112,11 @@ namespace PixelCity.LookTest
             // 見ている物は今の版だけ。ほかの物は、街の一部として A を表示する（灰色の確かめのときは隠す）
             for (int i = 0; i < items.Length; i++)
             {
-                var it = items[i]; int show = i == item ? version : (gray || it.onlyWhenSelected ? -1 : FirstVersionOf(it));
+                var it = items[i];
+                bool covered = i != item && Current != null && !string.IsNullOrEmpty(Current.sharesPlaceWith) && Current.sharesPlaceWith == it.name; // 同じ場所の物は隠す
+                int show = i == item ? version : (gray || it.onlyWhenSelected || covered ? -1 : FirstVersionOf(it));
                 for (int v = 0; v < it.versions.Length; v++) if (it.versions[v] != null) it.versions[v].SetActive(v == show);
-                if (it.person != null) it.person.SetActive(i == item || (!gray && !it.onlyWhenSelected));
+                if (it.person != null) it.person.SetActive(i == item || (!gray && !it.onlyWhenSelected && !covered));
             }
             ApplyGrayEnvironment(gray);
             if (gray && grayLight != null && Current != null) grayLight.transform.rotation = Quaternion.Euler(20f, Current.lightYaw, 0f);

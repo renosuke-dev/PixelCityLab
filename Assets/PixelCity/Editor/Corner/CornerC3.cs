@@ -304,7 +304,8 @@ namespace PixelCity.EditorTools
             return $"{name}：{AssetDatabase.GetAssetPath(go)}（小物 {n}）";
         }
 
-        public static int CafeParts(CafeSpec s, string name, Mats m, bool signArm = true, bool vents = true)
+        /// <summary>signArmU・signArmTop（2026-12-17）：吊り看板の腕の、壁に沿った位置と上の端の高さ。負なら今まで通り（右の端から 0.12、日よけの上）。</summary>
+        public static int CafeParts(CafeSpec s, string name, Mats m, bool signArm = true, bool vents = true, float signArmU = -1f, float signArmTop = -1f)
         {
             var p = new Parts(16);
             foreach (var o in s.openings)
@@ -328,7 +329,7 @@ namespace PixelCity.EditorTools
             if (signArm)
             {
                 var f = Frame(WallSide.Front, s.width, s.depth);
-                float u = s.width - 0.12f, yTop = s.awningTop + 0.25f;
+                float u = signArmU >= 0f ? signArmU : s.width - 0.12f, yTop = signArmTop >= 0f ? signArmTop : s.awningTop + 0.25f;
                 p.Fin(m.Part("signarm"), f, u, yTop, 28, 20);
                 var board = m.Paint(new Color32(0x2F, 0x4A, 0x3A, 0xFF));
                 var c = f.P(u, yTop - 20 * Dot - 8 * Dot, 18 * Dot);

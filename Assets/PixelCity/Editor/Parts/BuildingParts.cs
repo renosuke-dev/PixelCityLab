@@ -522,8 +522,9 @@ namespace PixelCity.EditorTools
 
         /// <summary>
         /// 建物の Prefab に部品を取り付ける（子「部品_番号_名前」。前の部品は消す）。取り付けの前に、決まりで点検し、かかった所を返す（かかった部品も置く。点検の結果は報告に書く）。
+        /// reuse（2026-12-17）：今ある部品の Prefab をそのまま使う（作り直さない。無い部品があれば止める。m は要らない）。
         /// </summary>
-        public static string Attach(PMats m, CafeSpec spec, string buildingPrefab, List<Place> places, out int problems)
+        public static string Attach(PMats m, CafeSpec spec, string buildingPrefab, List<Place> places, out int problems, bool reuse = false)
         {
             var log = new StringBuilder(); problems = 0;
             var root = PrefabUtility.LoadPrefabContents(buildingPrefab);
@@ -536,7 +537,7 @@ namespace PixelCity.EditorTools
                     var p = places[i]; var def = Get(p.key);
                     string variant = p.key == "RainPipe" ? "H" + RainTop(spec) : (p.variant ?? "");
                     string ck = p.key + "_" + variant;
-                    if (!cache.TryGetValue(ck, out var prefab)) cache[ck] = prefab = Prefab(m, p.key, variant);
+                    if (!cache.TryGetValue(ck, out var prefab)) cache[ck] = prefab = reuse ? Existing(p.key, variant) : Prefab(m, p.key, variant);
                     var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
                     go.name = $"部品_{i:00}_{def.label.Split('（')[0]}";
                     if (p.roof)
@@ -557,6 +558,15 @@ namespace PixelCity.EditorTools
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
             return $"部品 {places.Count}個（種類 {places.Select(p => p.key).Distinct().Count()}）、取り付けの点検で かかった所 {problems}件" + (problems > 0 ? "\n" + log : "");
+        }
+
+        /// <summary>今ある部品の Prefab（2026-12-17。2棟目からは作り直さずに使う）。</summary>
+        static GameObject Existing(string key, string variant)
+        {
+            string path = $"{PrefabFolder}/Part_{key}{(string.IsNullOrEmpty(variant) ? "" : "_" + variant)}.prefab";
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (go == null) throw new System.InvalidOperationException("今ある部品の Prefab がない: " + path);
+            return go;
         }
 
         /// <summary>取り付けの決まりの点検。壁の上の部品の範囲（s0〜s1、y0〜y1）と、開口部・日よけ・帯・角の柱・腰の帯・軒の帯の範囲を比べる。</summary>
