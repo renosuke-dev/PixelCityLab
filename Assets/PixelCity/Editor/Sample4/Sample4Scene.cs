@@ -39,16 +39,19 @@ namespace PixelCity.EditorTools
             // 2026-12-14：有料の版 新ア・新イ・新ウ（Sample4Car.BuildAIPaid）を、試し3のあと、AI（ドット絵）の前に入れた
             // 2026-12-17：新エ（Sample4Car.BuildAIT3。車輪が回る）を、新ウのあと、AI（ドット絵）の前に入れた。シーンの上の新エにだけ、その場で車輪を回す部品 Sample4WheelSpin を付ける
             ("Car", "車（スポーツ寄り・青）", new[] { "Sport01_B_Blue", "Sport01_S4B_Blue", "Sport01_S4C_Blue", "Sport01_S4D_Blue", "Sport01_S4D_White", "Sport01_AI_Orig", "Sport01_AI_Lite", "Sport01_AI_Tex", "Sport01_AI_T1", "Sport01_AI_T2", "Sport01_AI_T3", "Sport01_AI_NewA", "Sport01_AI_NewI", "Sport01_AI_NewU", "Sport01_AI_NewE", "Sport01_AI_Pix" }, 64f),
-            ("Vending", "自動販売機", new[] { "Vending01_C3", null, null, null }, 32f),
+            // 2026-12-17：自動販売機に、AIの形（Sample4Vending.Build。Meshy T3 スマートトポロジー）を足した（B〜D は作っていないので、並びは A → AIの形）
+            ("Vending", "自動販売機", new[] { "Vending01_C3", Sample4Vending.Name }, 32f),
         };
 
         public static readonly string[] VersionLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "E1（仕上げ・Dの色）", "E2（仕上げ・暗いレンガを少し）" };
         /// <summary>2026-12-12：車の 5番目は「D の白」（商店の 5・6番目は E1・E2）。</summary>
         public static readonly string[] CarLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "D（白）", "AI（元）", "AI（軽）", "AI（色そのまま）", "AI 試し1（粗くするだけ）", "AI 試し2（明暗を残して段）", "AI 試し3（軽い形・試し2の色）", "AI 新ア（7.5 マルチビュー・Blender で 14,000）", "AI 新イ（7.5 マルチビュー・Meshy の Remesh 14,000）", "AI 新ウ（T3 スマートトポロジー・前の絵。参考）", "AI 新エ（T3 スマートトポロジー・新しいデザイン。車輪が回る）", "AI（ドット絵）" };
-        public static string[] LabelsOf(string key) => key == "Car" ? CarLabels : VersionLabels;
+        public static readonly string[] VendingLabels = { "A（今のまま）", "AIの形（Meshy T3 スマートトポロジー・車の新エと同じ作りの色）" };
+        static readonly string[] VendingShort = { "A", "AIの形" };
+        public static string[] LabelsOf(string key) => key == "Car" ? CarLabels : key == "Vending" ? VendingLabels : VersionLabels;
         static readonly string[] CarShort = { "A", "B", "C", "D", "D白", "AI元", "AI軽", "AI色", "試し1", "試し2", "試し3", "新ア", "新イ", "新ウ", "新エ", "AIドット" };
         /// <summary>版の短い名前（車は 16：A〜D・D白・AI元・AI軽・AI色・試し1〜3・新ア・新イ・新ウ・新エ・AIドット。商店は A〜D・E1・E2）。</summary>
-        static string ShortOf(string key, int v) => key == "Car" ? (v < CarShort.Length ? CarShort[v] : v.ToString()) : (v < Sample4Switcher.VersionNames.Length ? Sample4Switcher.VersionNames[v] : v.ToString());
+        static string ShortOf(string key, int v) => key == "Car" ? (v < CarShort.Length ? CarShort[v] : v.ToString()) : key == "Vending" ? VendingShort[v] : (v < Sample4Switcher.VersionNames.Length ? Sample4Switcher.VersionNames[v] : v.ToString());
 
         [MenuItem("PixelCity/作り込みの見本（4枚比べ）/試験用のシーンを作る")]
         static void Menu() => Debug.Log("[PixelCity] " + Build());
@@ -116,6 +119,7 @@ namespace PixelCity.EditorTools
                     person.transform.localPosition = lp; person.transform.localRotation = Quaternion.identity;
                     it.person = person;
                 }
+                if (def.key == "Vending") it.labels = VendingShort;
                 it.views = Views(def.key, holder.transform, lb);
                 it.lightYaw = holder.transform.eulerAngles.y + (def.key == "Car" ? 180f : 0f) + 60f;
                 items.Add(it);
@@ -261,7 +265,9 @@ namespace PixelCity.EditorTools
             Vector3 center = holder.TransformPoint(body.center);
             var corners = Enumerable.Range(0, 8).Select(i => holder.TransformPoint(new Vector3((i & 1) == 0 ? body.min.x : body.max.x, (i & 2) == 0 ? body.min.y : body.max.y, (i & 4) == 0 ? body.min.z : body.max.z))).ToArray();
             var list = new List<Sample4View>();
-            list.Add(new Sample4View { name = "ふつうの距離（L2と同じ：俯角25°・距離10マス・画角30°、正面から左へ35°）", focus = center, yaw = yaw + 35f, pitch = 25f, distance = 10f, fov = 30f });
+            // 2026-12-17：自動販売機だけ、右へ35°（左からは、手前の建物に隠れて見えなかった）
+            bool right = key == "Vending";
+            list.Add(new Sample4View { name = $"ふつうの距離（L2と同じ：俯角25°・距離10マス・画角30°、正面から{(right ? "右" : "左")}へ35°）", focus = center, yaw = yaw + (right ? -35f : 35f), pitch = 25f, distance = 10f, fov = 30f });
             // 近景：物の実際の高さが、注視点の位置で画面の高さの半分になる距離（箱の見かけの高さで測ると、建物は L2 とほぼ同じ距離になるため）
             // 横に長い物（車）は、幅が画面の85%に収まる距離も見て、遠いほうにする
             float dNear = Mathf.Max(body.size.y / (0.5f * 2f * Mathf.Tan(15f * Mathf.Deg2Rad)),

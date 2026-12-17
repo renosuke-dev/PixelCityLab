@@ -384,12 +384,12 @@ namespace PixelCity.EditorTools
         }
     }
 
-    /// <summary>Blender から書き出した FBX の読み込みの設定（Art/Models/Vehicles/Blender の下だけ）。</summary>
+    /// <summary>Blender から書き出した FBX の読み込みの設定（Art/Models/Vehicles/Blender と、2026-12-17 から設備の Art/Models/Props/Blender の下だけ）。</summary>
     public class BlenderModelImport : AssetPostprocessor
     {
         void OnPreprocessModel()
         {
-            if (!assetPath.StartsWith(BlenderCars.ModelDir + "/")) return;
+            if (!assetPath.StartsWith(BlenderCars.ModelDir + "/") && !assetPath.StartsWith(Sample4Vending.ModelDir + "/")) return;
             var mi = (ModelImporter)assetImporter;
             mi.globalScale = 1f;
             mi.useFileScale = true;
