@@ -7,14 +7,13 @@ using Object = UnityEngine.Object;
 namespace PixelCity.EditorTools
 {
     /// <summary>
-    /// 2026-12-17 窓の決まり W4（カフェで決まった物）を、ほかの建物に当てる道具。比べるためだけ。
-    /// 決まり：ガラスの面は壁から 6。枠は絵でなく形にし、前の面を壁から 1、厚み 3。ガラスの絵の平均の明るさは 145〜150（ここでは 147 になる γ を、絵ごとに計算で求める）。
-    /// 枠の位置は、絵ごとの表（Pattern）で持つ。カフェの窓の版（Sample4CafeW）は変えていない。
+    /// 2026-12-18 建物の作りの仕組み：窓の決まり W4 の道具（2026-12-17 の Sample4Window を移した物。中身は同じ）。
+    /// 決まりの数字（ガラスの面・枠の前の面・厚み・ガラスの絵の明るさ）は BuildingRules。ガラスの絵の γ は、絵ごとに、決まりの明るさになる値を計算で求める。
+    /// 枠の位置は、絵ごとの表（Pattern）で持つ。
     /// </summary>
-    public static class Sample4Window
+    public static class WindowKit
     {
         const float Dot = 1f / PixelAssetUtil.DotsPerUnit;
-        public const float Recess = 6f, FrameFront = 1f, FrameThickness = 3f, GlassLum = 147f;
         public const string FrameChild = "窓の枠";
 
         /// <summary>枠の位置の表（絵の画素。左上から）。left・top：外の枠の幅、right・bottom：外の枠が始まる位置、mullions：縦の桟（始め、終わり）、transoms：横の桟。solidBottom：下の枠の上の面を、ガラスの面まで延ばす（店の窓の腰）。</summary>
@@ -29,8 +28,10 @@ namespace PixelCity.EditorTools
 
         /// <summary>2階の窓・住宅の窓（32×48）：外の枠 3、中ほどの横の桟 2（カフェの W4 と同じ）。</summary>
         public static readonly Pattern Small = new Pattern { w = 32, h = 48, left = 3, top = 3, right = 29, bottom = 45, transoms = new[] { (23, 25) } };
-        /// <summary>商店の店の窓（96×64）：外の枠 8（下は 7）、縦の桟 3 が2本、上のほうの横の桟 4。カフェの店の窓（外の枠 3、縦の桟2本、下の枠と腰 17）とは位置が違う。</summary>
+        /// <summary>商店の店の窓（96×64）：外の枠 8（下は 7）、縦の桟 3 が2本、上のほうの横の桟 4。カフェの店の窓とは位置が違う。</summary>
         public static readonly Pattern ShopWin = new Pattern { w = 96, h = 64, left = 8, top = 8, right = 88, bottom = 57, mullions = new[] { (32, 35), (61, 64) }, transoms = new[] { (15, 19) }, solidBottom = true };
+        /// <summary>カフェの店の窓（96×64）：外の枠 3、縦の桟2本（3 と 2）、下の枠と腰 17。</summary>
+        public static readonly Pattern CafeWin = new Pattern { w = 96, h = 64, left = 3, top = 3, right = 93, bottom = 47, mullions = new[] { (31, 34), (63, 65) }, solidBottom = true };
 
         public static Material Mat(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{Sample4Scene.MatFolder}/{name}.mat");
         /// <summary>32×48 の窓の、ガラスの絵と枠の絵：カフェの W4 と同じ材質（元の絵が同じ）。</summary>
@@ -39,8 +40,8 @@ namespace PixelCity.EditorTools
 
         // ---- 絵 ----
 
-        /// <summary>ガラスの絵：枠の画素を、となりのガラスの色で埋め、くぼみの暗さを付け、平均の明るさが GlassLum になるまで明るくする（もともと明るい暖かい色は変えない。カフェの W4 と同じ作り方）。</summary>
-        public static Color32[] Glass(Color32[] src, Pattern p, out float before, out float after, out float gamma)
+        /// <summary>ガラスの絵：枠の画素を、となりのガラスの色で埋め、くぼみの暗さを付け、平均の明るさが lum（決まりの glassLum）になるまで明るくする（もともと明るい暖かい色は変えない。カフェの W4 と同じ作り方）。</summary>
+        public static Color32[] Glass(Color32[] src, Pattern p, float lum, out float before, out float after, out float gamma)
         {
             int w = p.w, h = p.h; var px = new Color32[src.Length];
             int I(int x, int y) => (h - 1 - y) * w + x;
@@ -65,7 +66,7 @@ namespace PixelCity.EditorTools
                 return s / n;
             }
             before = Mean(1f);
-            float lo = 0.2f, hi = 1f; for (int i = 0; i < 24; i++) { float m = (lo + hi) * 0.5f; if (Mean(m) > GlassLum) lo = m; else hi = m; }
+            float lo = 0.2f, hi = 1f; for (int i = 0; i < 24; i++) { float m = (lo + hi) * 0.5f; if (Mean(m) > lum) lo = m; else hi = m; }
             gamma = (lo + hi) * 0.5f; after = Mean(gamma);
             for (int i = 0; i < px.Length; i++) px[i] = G(px[i], gamma);
             return px;
@@ -89,8 +90,9 @@ namespace PixelCity.EditorTools
         // ---- 形 ----
 
         /// <summary>窓1つ分の枠の形を足す。origin：窓の穴の、外から見た左下の点（壁の面の上）。枠の前の面と、ガラスの側を向く面（厚み）だけを作る。</summary>
-        public static void AddFrame(PixelMeshBuilder b, int sub, Pattern p, Vector3 origin, Vector3 right, Vector3 normal)
+        public static void AddFrame(PixelMeshBuilder b, int sub, Pattern p, Vector3 origin, Vector3 right, Vector3 normal, BuildingRules rules)
         {
+            float FrameFront = rules.frameFront, FrameThickness = rules.frameThickness, Recess = rules.glassRecess;
             List<int> Cuts(int a, int b0, int max, (int a, int b)[] bars) => new[] { 0, a, b0, max }.Concat(bars.SelectMany(r => new[] { r.a, r.b })).Distinct().OrderBy(v => v).ToList();
             var xs = Cuts(p.left, p.right, p.w, p.mullions); var ys = Cuts(p.top, p.bottom, p.h, p.transoms);
             int nx = xs.Count - 1, ny = ys.Count - 1;
@@ -147,55 +149,6 @@ namespace PixelCity.EditorTools
                 PrefabUtility.SaveAsPrefabAsset(root, prefab);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
-        }
-    }
-
-    /// <summary>
-    /// 2026-12-17 商店 E1 に、窓の決まり W4 を当てた版（Sea2_Shop_S4W4）。E1 の設定値を写し、窓（2階・左・裏・右の窓と、店の窓）だけを変える。E1・部品・CafeBuilder は変えない。
-    /// メニュー「PixelCity > 作り込みの見本（4枚比べ） > 商店の窓 W4 を作る」。そのあと「… > 試験用のシーンを作る」。
-    /// </summary>
-    public static class Sample4ShopW
-    {
-        const float Dot = 1f / PixelAssetUtil.DotsPerUnit;
-        public const string Name = "Sea2_Shop_S4W4";
-
-        [MenuItem("PixelCity/作り込みの見本（4枚比べ）/商店の窓 W4 を作る")]
-        static void Menu() => Debug.Log("[PixelCity] " + Build());
-
-        public static string Build()
-        {
-            var log = new List<string>(); var c3 = CornerC3.Materials(); string F = Sample4Shop.Folder, e1 = Sample4ShopE.Names[0];
-            foreach (var old in new[] { $"{F}/{Name}_Mesh.asset", $"{F}/{Name}_Lights_Mesh.asset", $"{F}/{Name}_Edges.asset", $"{CornerC3.MeshFolder}/{Name}_Parts_Mesh.asset" })
-                if (AssetDatabase.LoadAssetAtPath<Object>(old) != null) AssetDatabase.DeleteAsset(old);
-            var e = AssetDatabase.LoadAssetAtPath<CafeSpec>($"{F}/{e1}_Spec.asset");
-            string path = $"{F}/{Name}_Spec.asset"; var s = AssetDatabase.LoadAssetAtPath<CafeSpec>(path);
-            if (s == null) { s = ScriptableObject.CreateInstance<CafeSpec>(); AssetDatabase.CreateAsset(s, path); }
-            EditorUtility.CopySerialized(e, s); s.name = Name + "_Spec";
-
-            s.recessDepth = Sample4Window.Recess * Dot; // 扉は doorRecessDepth（24）なので変わらない
-            var pat = Sample4Window.ShopWin; var tex = e.shopWindowMaterial.GetTexture("_BaseMap") as Texture2D;
-            var glass = Sample4Window.Glass(LookTestP4Builder.ReadPixels(tex), pat, out float before, out float after, out float gamma);
-            s.windowMaterial = Sample4Window.SmallGlass;
-            s.shopWindowMaterial = Sample4ShopE.Save("ShopW4_ShopWindow", "window_shop_w4", e.shopWindowMaterial, glass, tex, log, $"ガラスの平均の明るさ {before:F0} → {after:F0}（γ{gamma:F2}）");
-            var frameMat = Sample4ShopE.Save("ShopFrame_ShopWindow", "windowframe_shop", e.shopWindowMaterial, Sample4Window.ShopFrame(pat), tex, log, "前へ出す枠（緑4色で引き直し）");
-            EditorUtility.SetDirty(s);
-
-            CafeBuilder.Build(s);
-            CornerC3.CafeParts(s, Name, c3, false, false); Sample4Shop.ShopLights(Name, -0.03f, c3); // E1 と同じ小物と灯り
-            string edges = Sample4Shop.PartialEdges(Name), prefab = $"{PixelAssetUtil.PrefabFolder}/{Name}.prefab";
-            string attach = BuildingParts.Attach(null, s, prefab, Sample4ShopE.Places(s), out _, true);
-            var b = new PixelMeshBuilder(2);
-            foreach (var o in s.openings)
-            {
-                if (o.kind != CafeOpeningKind.Window && o.kind != CafeOpeningKind.ShopWindow) continue;
-                bool shop = o.kind == CafeOpeningKind.ShopWindow; var (origin, right, normal) = Sample4CafeW.Frame(s, o, shop);
-                Sample4Window.AddFrame(b, shop ? 1 : 0, shop ? pat : Sample4Window.Small, origin, right, normal);
-            }
-            int frames = Sample4Window.SaveFrames(b, new[] { Sample4Window.SmallFrame, frameMat }, Name);
-            AssetDatabase.SaveAssets();
-            int T(string n) => Sample4Shop.Triangles(AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{n}.prefab"));
-            log.Insert(0, $"{Name}：三角形 {T(Name)}（E1 {T(e1)}、うち枠 {frames}）、{edges}、{attach}");
-            return string.Join("\n  ", log);
         }
     }
 }

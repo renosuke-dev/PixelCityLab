@@ -58,7 +58,7 @@ namespace PixelCity.EditorTools
         static Material Brick(CafeSpec A, string tag, float darkFrac, List<string> log)
         {
             var src = A.wallMaterial; var tex = src.GetTexture("_BaseMap") as Texture2D;
-            var outPx = Sample4Shop.BrickE(LookTestP4Builder.ReadPixels(tex), tex.width, tex.height, 3, 0.5f, darkFrac);
+            var outPx = Sample4Shop.BrickE(LookTestP4Builder.ReadPixels(tex), tex.width, tex.height, BuildingRules.BrickShop.hiEvery, BuildingRules.BrickShop.hiMix, darkFrac);
             return Save(tag + "_Brick", "wall_brick_s4" + tag.ToLower(), src, outPx, tex, log, darkFrac > 0f ? $"暗いレンガ {darkFrac * 100f:F0}%" : "D の色");
         }
 
@@ -107,8 +107,9 @@ namespace PixelCity.EditorTools
         /// <summary>E で足した形のうち、ほかの建物にも当てる決まり（★数字。1ドット＝3.125cm。2026-12-17：カフェの E からも使うため、商店だけの点検の口と分けた。数字は同じ）。</summary>
         internal static void ShapeRules(CafeSpec s)
         {
-            s.parapetHeight = 20 * Dot; s.parapetThickness = 12 * Dot; s.roofDrop = 8 * Dot; // ① 立ち上がり（屋根の面から 28ドット）
-            s.foundationOutset = 6 * Dot; s.plinthHeight = 12 * Dot; s.plinthProjection = 4 * Dot; // ② 基礎の出
+            var r = BuildingRules.BrickShop; // 2026-12-18：数字は BuildingRules から
+            s.parapetHeight = r.parapetH * Dot; s.parapetThickness = r.parapetT * Dot; s.roofDrop = r.roofDrop * Dot; // ① 立ち上がり（屋根の面から 28ドット）
+            s.foundationOutset = r.foundationP * Dot; s.plinthHeight = r.plinthH * Dot; s.plinthProjection = r.plinthP * Dot; // ② 基礎の出
             s.awningArms = 0; s.awningFrame = true; // ③
         }
 
@@ -130,7 +131,7 @@ namespace PixelCity.EditorTools
             // 2026-12-12 部品を直す：③メーター・⑥郵便受けを外し、基礎の通気口を 6→4（1面に 1つ）にした。12個
             float vy = s.foundationHeight + 1 * Dot;            // 基礎の通気口（高さ 10）：腰の帯（12）の中
             float doorTop = s.foundationHeight + s.doorSize.y;   // 入口の上の端
-            float lampY = doorTop + 2.25f * Dot;                // 壁の台の下の端が扉の上の端より 2.25ドット上（灯具の下の台は さらに 6 上。上の端は 階の境の帯から 2ドット下）
+            float lampY = doorTop + BuildingRules.BrickShop.lampAboveDoor * Dot; // 壁の台の下の端が扉の上の端より 2.25ドット上（灯具の下の台は さらに 6 上。上の端は 階の境の帯から 2ドット下）
             float upper = s.foundationHeight + s.floorHeight;   // 2階の床
             // 表：基礎の通気口（右の店の窓の下。左の店の窓の前は店先の台）
             W("FoundationVent", WallSide.Front, 2.375f, vy, "右の店の窓の下");

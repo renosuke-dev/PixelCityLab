@@ -8,7 +8,7 @@ namespace PixelCity.EditorTools
 {
     /// <summary>
     /// 2026-12-17 商店の作り（E1）を、2棟目（角のカフェ）に当てる：カフェの E（Cafe01_S4E）。A は今の標準のカフェ（Cafe01_C3）のまま（変えない）。比べるためだけ。
-    /// - 形の作り（CafeBuilder）は変えない。商店 E1 の決まり（Sample4Shop.Shape・Sample4ShopE.ShapeRules）を設定値に当て、カフェだけの所を Fit で合わせる。
+    /// - 形の作り（CafeBuilder）は変えない。商店 E1 の決まり（Sample4Shop.Shape・Sample4ShopE.ShapeRules）を設定値に当て、ぶつかる所を RoofKit.Fit で合わせる。
     /// - 絵：レンガ・縁材・窓は商店 E1 と同じ材質を使う（元の絵が同じ）。扉・店の窓・日よけはカフェの絵を、枠・縞を先に分けてから、商店と同じまとめ方で直す。
     /// - 部品：辞書（BuildingParts）の6種の、今ある Prefab を使う（作り直さない）。
     /// メニュー「PixelCity > 作り込みの見本（4枚比べ） > カフェの E を作る」。そのあと「… > 試験用のシーンを作る」。
@@ -38,7 +38,7 @@ namespace PixelCity.EditorTools
 
             Sample4Shop.Shape(s, c3);     // 商店の決まり：へこみ・入口・軒の帯・笠木・階の境の帯・角の柱・日よけの厚み
             Sample4ShopE.ShapeRules(s);   // 商店の決まり：立ち上がり・屋上の床・足元の2段・日よけの金具
-            Fit(s);                       // カフェだけの所
+            RoofKit.Fit(s, BuildingRules.BrickShop); // 日よけの端・階段の小屋・屋上の客席・テラスの端（2026-12-18：どの陸屋根の建物でも使える形にして、RoofKit へ移した。数字は同じ）
 
             s.wallMaterial = M("M_S4E1_Brick"); s.trimMaterial = M("M_S4B_Trim"); s.windowMaterial = M("M_S4B_Window"); // 元の絵が商店と同じなので、商店 E1 の材質をそのまま
             s.doorMaterial = Picture(src.doorMaterial, "CafeDoor", "door_cafe_s4e", DoorPic, log);
@@ -170,32 +170,6 @@ namespace PixelCity.EditorTools
             return o;
         }
 
-        /// <summary>
-        /// カフェだけの所（★。1ドット＝3.125cm）。商店の決まりを当てると、ぶつかる・ずれる所を合わせる：
-        /// ① 日よけ：角の柱（幅 12）にかからないように、両端を壁の端から 16ドット以上内へ（表の右の端 −8、左の側面の表側の端 −8）。
-        ///    左の側面の裏側の端は、雨水の管を通すために 8ドット縮めた（店の窓の両端から 8ドットずつ外で、左右がそろう）。
-        /// ② 屋上の階段の小屋：厚くなった立ち上がりと笠木に食い込むので、笠木の内側の端から 4ドット空くまで内へ寄せる（前と同じ空き）。
-        /// ③ 屋上の客席（テーブル・パラソル）：下げた屋上の床に合わせて下げる。
-        /// ④ 前のテラス（敷石）の左の端：広げた基礎の出より 1ドット内に。
-        /// 点検の口は付けない（階段の小屋がある）。看板は屋根の縁の上なので「壁から 4」は使わない。
-        /// </summary>
-        static void Fit(CafeSpec s)
-        {
-            foreach (var a in s.awnings)
-            {
-                if (a.wall == WallSide.Front) { a.start = 16 * Dot; a.end = s.width - 16 * Dot; }
-                else if (a.wall == WallSide.Left) { a.start = 40 * Dot; a.end = s.depth - 16 * Dot; }
-            }
-            foreach (var b in s.roofBoxes)
-            {
-                float edge = s.parapetThickness + s.copingOverhang + 4 * Dot;
-                float mx = s.width * 0.5f - edge - b.size.x * 0.5f, mz = s.depth * 0.5f - edge - b.size.z * 0.5f;
-                b.center = new Vector2(Mathf.Clamp(b.center.x, -mx, mx), Mathf.Clamp(b.center.y, -mz, mz));
-            }
-            foreach (var a in s.attachments) if (a.position.y > s.WallTop - 0.01f) a.position.y -= s.roofDrop;
-            foreach (var f in s.forecourts) f.extendStart = s.foundationOutset - 1 * Dot;
-        }
-
         /// <summary>屋上の客席の色を、今のカフェ（Cafe01_C3）と同じにする（CornerC3.Cafe と同じ差し替え）。</summary>
         internal static void RemapAttachments(string path, CornerC3.Mats c3)
         {
@@ -226,9 +200,9 @@ namespace PixelCity.EditorTools
             var L = new List<BuildingParts.Place>();
             void W(string key, WallSide wall, float sAlong, float y, string why, string variant = "") => L.Add(new BuildingParts.Place { key = key, wall = wall, s = sAlong, y = y, why = why, variant = variant });
             float vy = s.foundationHeight + 1 * Dot;                              // 基礎の通気口：腰の帯の中
-            float lampY = s.foundationHeight + s.doorSize.y + 2.25f * Dot;       // 灯り：扉の上の端より 2.25ドット上
+            float lampY = s.foundationHeight + s.doorSize.y + BuildingRules.BrickShop.lampAboveDoor * Dot; // 灯り：扉の上の端より 2.25ドット上
             float upper = s.foundationHeight + s.floorHeight;                    // 2階の床
-            const float corner = 25 * Dot;                                       // 雨水：角から 25ドット（角の柱 12＋すき間 2.5＋集水器の半分 10.5）
+            float corner = BuildingRules.BrickShop.rainFromCorner * Dot;         // 雨水：角から 25ドット（角の柱 12＋すき間 2.5＋集水器の半分 10.5）
             // 表（道・テラス）
             W("FoundationVent", WallSide.Front, 2.0f, vy, "右の店の窓の下");
             // 左の側面（道）

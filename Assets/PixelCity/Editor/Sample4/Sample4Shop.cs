@@ -69,13 +69,14 @@ namespace PixelCity.EditorTools
         /// </summary>
         internal static void Shape(CafeSpec s, CornerC3.Mats c3)
         {
+            var r = BuildingRules.BrickShop; // 2026-12-18：決まりになった数字は BuildingRules から。決まりと違う所（前の版のへこみ 12、腕 3本）だけ、ここに残した
             s.recessDepth = 12 * Dot;
-            s.doorRecessDepth = 24 * Dot; s.doorRevealWall = true;
-            s.awningThickness = 3 * Dot; s.awningArms = 3;
-            s.corniceProjection = 12 * Dot; s.corniceHeight = 12 * Dot; s.copingOverhang = 6 * Dot;
-            s.beltHeight = 10 * Dot; s.beltProjection = 4 * Dot;
-            s.pilasterWidth = 12 * Dot; s.pilasterProjection = 3 * Dot;
-            s.signStandoff = 4 * Dot; s.signThickness = 3 * Dot;
+            s.doorRecessDepth = r.doorRecess * Dot; s.doorRevealWall = true;
+            s.awningThickness = r.awningT * Dot; s.awningArms = 3;
+            s.corniceProjection = r.corniceP * Dot; s.corniceHeight = r.corniceH * Dot; s.copingOverhang = r.copingP * Dot;
+            s.beltHeight = r.beltH * Dot; s.beltProjection = r.beltP * Dot;
+            s.pilasterWidth = r.cornerW * Dot; s.pilasterProjection = r.cornerP * Dot;
+            s.signStandoff = r.signOff * Dot; s.signThickness = r.signT * Dot;
             s.railMaterial = c3.Paint(new Color32(0x2A, 0x2C, 0x2E, 0xFF));
         }
 
@@ -283,7 +284,7 @@ namespace PixelCity.EditorTools
             int Rank(int l) => System.Array.IndexOf(order, l);
             for (int i = 0; i < px.Length; i++) outPx[i] = mortar;
             // 2026-12-12（E）：くぼみの暗さの列を、いちばん暗いレンガの 0.7倍に（目地の色の 0.7倍は、レンガより明るく、目地が2列の明るい線＝ふつうの距離の横縞になっていた）
-            var shadowRow = shadowFromBrick ? Mul(bpal[order[0]], 0.7f) : mortarDark;
+            var shadowRow = shadowFromBrick ? Mul(bpal[order[0]], BuildingRules.BrickShop.jointDark) : mortarDark;
             for (int y = 0; y < h; y++) if (jointRow[y] && !jointRow[(y + 1) % h]) for (int x = 0; x < w; x++) outPx[y * w + x] = shadowRow; // 上のレンガのすぐ下の列
             // 2026-12-12（E2）：元の絵の暗いレンガの色（暗い方から 10% のレンガの平均）
             Color32 dark = new Color32(0, 0, 0, 255);

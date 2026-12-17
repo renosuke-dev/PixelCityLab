@@ -533,28 +533,20 @@ namespace PixelCity.EditorTools
             public float off;
         }
 
-        struct WallF { public Vector3 origin, right, normal; public float length; public Vector3 P(float s, float y) => origin + right * s + Vector3.up * y; }
-
-        static WallF Wall(CafeSpec s, WallSide side)
-        {
-            float hw = s.width * 0.5f, hd = s.depth * 0.5f;
-            switch (side)
-            {
-                case WallSide.Front: return new WallF { origin = new Vector3(-hw, 0f, -hd), right = Vector3.right, normal = Vector3.back, length = s.width };
-                case WallSide.Right: return new WallF { origin = new Vector3(hw, 0f, -hd), right = Vector3.forward, normal = Vector3.right, length = s.depth };
-                case WallSide.Back: return new WallF { origin = new Vector3(hw, 0f, hd), right = Vector3.left, normal = Vector3.forward, length = s.width };
-                default: return new WallF { origin = new Vector3(-hw, 0f, hd), right = Vector3.back, normal = Vector3.left, length = s.depth };
-            }
-        }
-
         /// <summary>雨水の部品の高さ（軒の帯の下の端、ドット）。</summary>
         public static int RainTop(CafeSpec s) => Mathf.RoundToInt((s.WallTop - s.corniceHeight) / D);
+        /// <summary>2026-12-18：どの建物でも使える形（陸屋根は軒の帯の下の端、切妻は軒どいの下）。</summary>
+        public static int RainTop(BuildingShell s) => Mathf.RoundToInt(s.eaveBottom / D);
+
+        /// <summary>前の版（CafeSpec の設定値を持つ建物）からの呼び方。中身は、下の BuildingShell の処理と同じ物。</summary>
+        public static string Attach(PMats m, CafeSpec spec, string buildingPrefab, List<Place> places, out int problems, bool reuse = false) => Attach(m, BuildingShell.From(spec), buildingPrefab, places, out problems, reuse);
 
         /// <summary>
         /// 建物の Prefab に部品を取り付ける（子「部品_番号_名前」。前の部品は消す）。取り付けの前に、決まりで点検し、かかった所を返す（かかった部品も置く。点検の結果は報告に書く）。
-        /// reuse（2026-12-17）：今ある部品の Prefab をそのまま使う（作り直さない。無い部品があれば止める。m は要らない）。
+        /// reuse（2026-12-17）：今ある部品の Prefab をそのまま使う（作り直さない。無い部品があれば、m で作る。m がなければ止める）。
+        /// 2026-12-18：受け取る物を、カフェ用の設定値から、建物の寸法と窓・入口・日よけの位置（BuildingShell）に変えた。
         /// </summary>
-        public static string Attach(PMats m, CafeSpec spec, string buildingPrefab, List<Place> places, out int problems, bool reuse = false)
+        public static string Attach(PMats m, BuildingShell spec, string buildingPrefab, List<Place> places, out int problems, bool reuse = false)
         {
             var log = new StringBuilder(); problems = 0;
             var root = PrefabUtility.LoadPrefabContents(buildingPrefab);
@@ -567,22 +559,22 @@ namespace PixelCity.EditorTools
                     var p = places[i]; var def = Get(p.key);
                     string variant = p.key == "RainPipe" ? "H" + RainTop(spec) : (p.variant ?? "");
                     string ck = p.key + "_" + variant;
-                    if (!cache.TryGetValue(ck, out var prefab)) cache[ck] = prefab = reuse ? Existing(p.key, variant) : Prefab(m, p.key, variant);
+                    if (!cache.TryGetValue(ck, out var prefab)) cache[ck] = prefab = reuse && (m == null || Has(p.key, variant)) ? Existing(p.key, variant) : Prefab(m, p.key, variant);
                     var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
                     go.name = $"部品_{i:00}_{def.label.Split('（')[0]}";
                     if (p.roof)
                     {
-                        go.transform.localPosition = new Vector3(p.x, spec.WallTop - spec.roofDrop, p.z);
+                        go.transform.localPosition = new Vector3(p.x, spec.roofY, p.z);
                         go.transform.localRotation = Quaternion.Euler(0f, p.yaw, 0f);
                     }
                     else
                     {
-                        var w = Wall(spec, p.wall);
-                        float off = p.off + (def.mount == Mount.腰の帯 ? (spec.plinthHeight > 0f ? spec.plinthProjection : spec.foundationOutset) : 0f);
+                        var w = spec.Wall(p.wall);
+                        float off = p.off + (def.mount == Mount.腰の帯 ? (spec.plinthH > 0f ? spec.plinthP : spec.foundationP) : 0f);
                         go.transform.localPosition = w.P(p.s, p.y) + w.normal * off;
                         go.transform.localRotation = Quaternion.LookRotation(-w.normal, Vector3.up);
                     }
-                    foreach (var issue in Check(spec, def, p, variant)) { log.AppendLine($"  ×{go.name}：{issue}"); problems++; }
+                    foreach (var issue in Check(spec, p)) { log.AppendLine($"  ×{go.name}：{issue}"); problems++; }
                     if (def.mount == Mount.軒先) // 2026-12-17 軒どい：水の出口の真下に、同じ面の①雨水があるか
                     {
                         float outlet = p.s + int.Parse(variant.Substring(variant.IndexOf('X') + 1)) * D;
@@ -595,88 +587,66 @@ namespace PixelCity.EditorTools
             return $"部品 {places.Count}個（種類 {places.Select(p => p.key).Distinct().Count()}）、取り付けの点検で かかった所 {problems}件" + (problems > 0 ? "\n" + log : "");
         }
 
+        static string PathOf(string key, string variant) => $"{PrefabFolder}/Part_{key}{(string.IsNullOrEmpty(variant) ? "" : "_" + variant)}.prefab";
+        static bool Has(string key, string variant) => AssetDatabase.LoadAssetAtPath<GameObject>(PathOf(key, variant)) != null;
+
         /// <summary>今ある部品の Prefab（2026-12-17。2棟目からは作り直さずに使う）。</summary>
         static GameObject Existing(string key, string variant)
         {
-            string path = $"{PrefabFolder}/Part_{key}{(string.IsNullOrEmpty(variant) ? "" : "_" + variant)}.prefab";
+            string path = PathOf(key, variant);
             var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (go == null) throw new System.InvalidOperationException("今ある部品の Prefab がない: " + path);
             return go;
         }
 
-        /// <summary>取り付けの決まりの点検。壁の上の部品の範囲（s0〜s1、y0〜y1）と、開口部・日よけ・帯・角の柱・腰の帯・軒の帯の範囲を比べる。</summary>
-        static IEnumerable<string> Check(CafeSpec s, Def def, Place p, string variant)
+        /// <summary>部品が、壁の上で占める範囲（壁に沿って s0〜s1、地面から y0〜y1）。</summary>
+        public static (float s0, float s1, float y0, float y1) Range(BuildingShell s, Place p)
         {
-            const float m = 2 * D;
+            var def = Get(p.key); float half = def.w * 0.5f * D;
+            if (p.key == "RainPipe") return (p.s - 10.5f * D, p.s + 10.5f * D, 0f, RainTop(s) * D);
+            return (p.s - half, p.s + half, p.y, p.y + (p.key == "Meter" ? 44 : def.h) * D);
+        }
+
+        /// <summary>取り付けの決まりの点検。壁の上の部品の範囲と、開口部・日よけ・帯・角の柱・腰の帯・軒の帯の範囲を比べる。2026-12-18：どの建物でも使えるように、BuildingShell だけを受け取る（決まりは同じ）。</summary>
+        public static IEnumerable<string> Check(BuildingShell s, Place p)
+        {
+            var def = Get(p.key); const float m = 2 * D;
             if (p.roof)
             {
-                float hw = s.width * 0.5f - s.parapetThickness - 8 * D, hd = s.depth * 0.5f - s.parapetThickness - 8 * D;
+                float hw = s.width * 0.5f - s.parapetT - 8 * D, hd = s.depth * 0.5f - s.parapetT - 8 * D;
                 var ext = Quaternion.Euler(0f, p.yaw, 0f) * new Vector3(def.w * 0.5f * D, 0f, def.outDots * 0.5f * D);
                 float ex = Mathf.Abs(ext.x), ez = Mathf.Abs(ext.z);
                 if (Mathf.Abs(p.x) + ex > hw || Mathf.Abs(p.z) + ez > hd) yield return "屋上の立ち上がりの内側 8ドットより外";
                 foreach (var b in s.roofBoxes)
-                    if (Mathf.Abs(p.x - b.center.x) < ex + b.size.x * 0.5f + 8 * D && Mathf.Abs(p.z - b.center.y) < ez + b.size.z * 0.5f + 8 * D) yield return "屋上の箱から 8ドット以内";
+                    if (Mathf.Abs(p.x - b.x) < ex + b.w * 0.5f + 8 * D && Mathf.Abs(p.z - b.z) < ez + b.d * 0.5f + 8 * D) yield return "屋上の箱から 8ドット以内";
                 yield break;
             }
             if (def.mount == Mount.軒先) yield break; // 2026-12-17 軒どい：雨水との位置合わせは Attach で見る
-            var w = Wall(s, p.wall);
-            float half = def.w * 0.5f * D;
-            float s0 = p.s - half, s1 = p.s + half, y0 = p.y, y1 = p.y + def.h * D;
-            if (p.key == "RainPipe") { y0 = 0f; y1 = RainTop(s) * D; half = 10.5f * D; s0 = p.s - half; s1 = p.s + half; }
-            if (p.key == "Meter") y1 = p.y + 44 * D;
+            var (s0, s1, y0, y1) = Range(s, p); float length = s.Wall(p.wall).length;
             // 開口部（窓台の出・段も含める）
-            foreach (var o in s.openings.Where(o => o.wall == p.wall))
-            {
-                var r = OpeningRect(s, o);
-                float ra = r.s0 - s.sillExtension - m, rb = r.s1 + s.sillExtension + m, ry0 = r.y0 - s.sillThickness - m, ry1 = r.y1 + m;
-                if (s1 > ra && s0 < rb && y1 > ry0 && y0 < ry1) yield return $"{o.floor + 1}階の{o.kind}にかかる";
-            }
+            foreach (var o in s.On(p.wall))
+                if (s1 > o.s0 - s.sillE - m && s0 < o.s1 + s.sillE + m && y1 > o.y0 - s.sillT - m && y0 < o.y1 + m) yield return $"{o.floor + 1}階の{o.kind}にかかる";
             // 壁の外周の帯
-            if (s.pilasterWidth > 0f && (s0 < s.pilasterWidth + m || s1 > w.length - s.pilasterWidth - m)) yield return "角の柱にかかる";
-            bool standoff = p.key == "RainPipe"; // 管は帯の前を通る（壁から 7ドット）
-            float maxBand = Mathf.Max(s.beltProjection, Mathf.Max(s.plinthProjection, s.foundationOutset));
-            if (standoff) { if (7 * D < maxBand - 1e-4f) yield return "管が帯・基礎の出より壁に近い"; }
+            if (s.cornerW > 0f && (s0 < s.cornerW + m || s1 > length - s.cornerW - m)) yield return "角の柱にかかる";
+            if (p.key == "RainPipe") { if (7 * D < Mathf.Max(s.beltP, Mathf.Max(s.plinthP, s.foundationP)) - 1e-4f) yield return "管が帯・基礎の出より壁に近い"; } // 管は帯の前を通る（壁から 7ドット）
             else if (def.mount == Mount.壁)
             {
                 for (int f = 1; f < s.floors; f++)
-                {
-                    float by0 = s.foundationHeight + f * s.floorHeight - s.beltHeight * 0.5f, by1 = by0 + s.beltHeight;
-                    if (s.beltHeight > 0f && y1 > by0 - m && y0 < by1 + m) yield return "階の境の帯にかかる";
-                }
-                if (y0 < s.foundationHeight + s.plinthHeight + m) yield return "腰の帯・基礎にかかる";
-                if (y1 > s.WallTop - s.corniceHeight - m) yield return "軒の帯にかかる";
+                    if (s.beltH > 0f && y1 > s.FloorY(f) - s.beltH * 0.5f - m && y0 < s.FloorY(f) + s.beltH * 0.5f + m) yield return "階の境の帯にかかる";
+                if (y0 < s.foundationHeight + s.plinthH + m) yield return "腰の帯・基礎にかかる";
+                if (y1 > s.eaveBottom - m) yield return "軒の帯にかかる";
             }
             else if (def.mount == Mount.腰の帯)
             {
-                float top = s.plinthHeight > 0f ? s.foundationHeight + s.plinthHeight : s.foundationHeight;
-                float bottom = s.plinthHeight > 0f ? s.foundationHeight : 0f;
+                float top = s.foundationHeight + s.plinthH, bottom = s.plinthH > 0f ? s.foundationHeight : 0f;
                 if (y0 < bottom - 1e-4f || y1 > top + 1e-4f) yield return "腰の帯（基礎）の面からはみ出す";
             }
             // 日よけ
             foreach (var a in s.awnings.Where(a => a.wall == p.wall))
-            {
-                float ay1 = s.foundationHeight + s.awningTop + 3 * D, ay0 = ay1 - s.awningDrop - s.valanceHeight - 6 * D;
-                if (s1 > a.start - m && s0 < a.end + m && y1 > ay0 && y0 < ay1) yield return "日よけにかかる";
-            }
+                if (s1 > a.s0 - m && s0 < a.s1 + m && y1 > a.y0 && y0 < a.y1) yield return "日よけにかかる";
             // 壁の外（端から出る）
-            if (s0 < 0f || s1 > w.length) yield return "壁の端から出る";
+            if (s0 < 0f || s1 > length) yield return "壁の端から出る";
         }
-
-        static (float s0, float s1, float y0, float y1) OpeningRectRaw(CafeSpec s, CafeOpening o)
-        {
-            float floorBase = s.foundationHeight + o.floor * s.floorHeight; Vector2 size; float y0;
-            switch (o.kind)
-            {
-                case CafeOpeningKind.ShopWindow: size = s.shopWindowSize; y0 = floorBase + s.shopWindowSillHeight; break;
-                case CafeOpeningKind.Door: size = s.doorSize; y0 = floorBase; break;
-                case CafeOpeningKind.BalconyDoor: size = new Vector2(0.25f, 0.5f); y0 = floorBase; break;
-                default: size = s.windowSize; y0 = floorBase + s.windowSillHeight; break;
-            }
-            return (o.center - size.x * 0.5f, o.center + size.x * 0.5f, y0, y0 + size.y);
-        }
-
-        struct R { public float s0, s1, y0, y1; }
-        static R OpeningRect(CafeSpec s, CafeOpening o) { var t = OpeningRectRaw(s, o); return new R { s0 = t.s0, s1 = t.s1, y0 = t.y0, y1 = t.y1 }; }
 
         /// <summary>部品の三角形の数（縁の線を除く・含む）。</summary>
         public static (int body, int edges) Triangles(GameObject prefab)
