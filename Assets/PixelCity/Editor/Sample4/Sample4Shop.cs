@@ -250,7 +250,7 @@ namespace PixelCity.EditorTools
         static uint Hash(int i) { uint x = (uint)i * 2654435761u; x ^= x >> 15; x *= 2246822519u; x ^= x >> 13; return x; }
 
         /// <summary>目地で区切られた1個（レンガ・石）を1色で塗る。jointRow：横の目地の列。Mortar：縦の目地を探す画素の判定。tones：色の段の数。</summary>
-        static Color32[] Blocks(Color32[] px, int w, int h, bool[] jointRow, System.Func<Color32, bool> Mortar, int tones, int hiEvery = 1, float hiMix = 1f, float darkFrac = 0f, bool shadowFromBrick = false)
+        internal static Color32[] Blocks(Color32[] px, int w, int h, bool[] jointRow, System.Func<Color32, bool> Mortar, int tones, int hiEvery = 1, float hiMix = 1f, float darkFrac = 0f, bool shadowFromBrick = false)
         {
             var outPx = new Color32[px.Length];
             // 目地の色（明るい目地の画素の中央値）と、その暗い色

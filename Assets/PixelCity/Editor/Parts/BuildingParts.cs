@@ -24,7 +24,7 @@ namespace PixelCity.EditorTools
         public const string TexFolder = PixelAssetUtil.TextureFolder + "/" + TexSub;
         public const string PrefabFolder = PixelAssetUtil.PrefabFolder + "/Parts";
 
-        public enum Mount { 壁, 腰の帯, 地面と壁, 屋上 }
+        public enum Mount { 壁, 腰の帯, 地面と壁, 屋上, 軒先 }
 
         /// <summary>部品の決まり。大きさはドット（幅・高さ・壁からの出）。y は取り付ける面の下の端の、地面からの高さの範囲（マス）。</summary>
         public sealed class Def
@@ -60,7 +60,10 @@ namespace PixelCity.EditorTools
             new Def { key = "FoundationVent", label = "基礎の通気口", pictures = "（形と1色の材質）", mount = Mount.腰の帯, w = 25, h = 10, outDots = 2,
                 rule = "腰の帯（または基礎）の面に付ける（高さ 12ドット以上の帯）。窓の下か、窓と窓の間。1面に 1つ。入口・管の足元・店先の台の前にかけない" },
             new Def { key = "RoofUnit", label = "屋上の設備の箱（空調の室外機と、2本の台、配管）", pictures = "part_ac_front（正面のファンの口）・part_ac_side（左右の羽板）。コードで描く", mount = Mount.屋上, w = 44, h = 33, outDots = 18,
-                rule = "屋上の床の上。立ち上がりの内側から 8ドット以上、ほかの屋上の箱から 8ドット以上離す。正面（ファンの口）は、屋上の広い方へ向ける。裏の面を、立ち上がりから 24ドット（配管の長さ）の所に置く" },
+                rule = "屋上の床の上。立ち上がりの内側から 8ドット以上、ほかの屋上の箱から 8ドット以上離す。正面（ファンの口）は、屋上の広い方へ向ける。裏の面を、立ち上がりから 24ドット（配管の長さ）の所に置く。屋上のない建物では、壁から離して地面に置く（Place.off。2026-12-17）" },
+            // 2026-12-17 住宅の E：切妻の屋根の軒に付ける（本人の指示の範囲で足した、ただ1つの部品）。作りは①雨水と同じ（同じ4色、金具は 32おき）
+            new Def { key = "EaveGutter", label = "軒どい（樋・金具・集水器への管）", pictures = "（形と1色の材質）", mount = Mount.軒先, w = 0, h = 7, outDots = 8,
+                rule = "切妻・寄棟の、軒のある面の鼻隠しの前。長さは、破風の板の外の面まで（variant の L）。上の縁は、瓦の端より 1ドット以上下。水の出口（variant の X。中央から右へのドット）を、①雨水の真上に合わせる。鼻隠しの前の面は、壁から 16（集水器の出より外）" },
         };
 
         public static Def Get(string key) => All.First(d => d.key == key);
@@ -458,6 +461,31 @@ namespace PixelCity.EditorTools
                     k.Box(cap, 13, 20, RoofUnitPipeRun + 4, 19, 25, RoofUnitPipeRun + 9, BoxFaces.All & ~BoxFaces.Back);
                     break;
                 }
+                case "EaveGutter":
+                {
+                    // 2026-12-17：原点＝鼻隠しの前の面の上、樋の下の端の中央。断面は 幅 8・高さ 7（前の下の角は 2 の斜めの面）。前の上の縁は明るい帯、中は暗い面、金具は太い暗い帯（32おき）、
+                    // 水の出口は、縦の管（8角、半径 2.5）から、斜めの四角い管（太さ 4.4）で、壁ぎわの集水器の口へ。色は①雨水と同じ
+                    var mv = System.Text.RegularExpressions.Regex.Match(variant, "^L(\\d+)X(-?\\d+)$"); float hl = int.Parse(mv.Groups[1].Value) * 0.5f, gx = int.Parse(mv.Groups[2].Value);
+                    var pipe = m.Flat(0x7A8086); var rim = m.Flat(0xA0A6AC); var band = m.Flat(0x4C5257); var hole = m.Flat(0x2A2B2C);
+                    Vector3 P(float x, float y, float o) => new Vector3(x, y, -o);
+                    k.Quad(pipe, P(-hl, 6, 8), P(hl, 6, 8), P(hl, 2, 8), P(-hl, 2, 8), F);
+                    k.Quad(pipe, P(-hl, 2, 8), P(hl, 2, 8), P(hl, 0, 6), P(-hl, 0, 6), new Vector3(0, -1, -1));
+                    k.Quad(pipe, P(-hl, 0, 6), P(hl, 0, 6), P(hl, 0, 0), P(-hl, 0, 0), Vector3.down);
+                    k.Box(rim, -hl, 6, -6.5f, hl, 7, -8.5f);
+                    k.Quad(hole, P(-hl, 5, 0), P(hl, 5, 0), P(hl, 5, 7), P(-hl, 5, 7), Vector3.up);
+                    foreach (float e in new[] { -hl, hl })
+                    {
+                        var n = Vector3.right * Mathf.Sign(e);
+                        k.Quad(pipe, P(e, 7, 0), P(e, 7, 8), P(e, 2, 8), P(e, 2, 0), n); k.Quad(pipe, P(e, 2, 0), P(e, 2, 8), P(e, 0, 6), P(e, 0, 0), n);
+                    }
+                    for (float x = -hl + 16; x <= hl - 16 + 0.1f; x += 32) if (Mathf.Abs(x - gx) > 5) k.Box(band, x - 1.5f, -0.5f, 0, x + 1.5f, 5.5f, -8.4f, BoxFaces.Front | BoxFaces.Left | BoxFaces.Right | BoxFaces.Bottom);
+                    k.PrismY(pipe, gx, -4, 2.5f, -3, 0.5f, 8, false);
+                    Vector3 q0 = P(gx, -1.5f, 5), q1 = P(gx, -9, -6), dir = (q1 - q0).normalized, up = Vector3.Cross(dir, Vector3.right).normalized * 2.2f, rt = Vector3.right * 2.2f;
+                    foreach (var (u, v, n) in new[] { (up, rt, up), (up, rt, -up), (rt, up, rt), (rt, up, -rt) })
+                    { var c = n.normalized * 2.2f; k.Quad(pipe, q0 + c - v, q0 + c + v, q1 + c + v, q1 + c - v, n); }
+                    k.Quad(pipe, q0 + up - rt, q0 + up + rt, q0 - up + rt, q0 - up - rt, -dir);
+                    break;
+                }
                 default: throw new System.ArgumentException("部品がない: " + key);
             }
             var mats = k.b.KeepUsed(k.Mats);
@@ -501,6 +529,8 @@ namespace PixelCity.EditorTools
             public string key, variant, why;
             public WallSide wall; public float s, y;
             public bool roof; public float x, z, yaw;
+            /// <summary>2026-12-17：壁の面から外へ離す長さ（マス）。地面に置く室外機と、鼻隠しの前の軒どいに使う。0 なら今まで通り。</summary>
+            public float off;
         }
 
         struct WallF { public Vector3 origin, right, normal; public float length; public Vector3 P(float s, float y) => origin + right * s + Vector3.up * y; }
@@ -548,11 +578,16 @@ namespace PixelCity.EditorTools
                     else
                     {
                         var w = Wall(spec, p.wall);
-                        float off = def.mount == Mount.腰の帯 ? (spec.plinthHeight > 0f ? spec.plinthProjection : spec.foundationOutset) : 0f;
+                        float off = p.off + (def.mount == Mount.腰の帯 ? (spec.plinthHeight > 0f ? spec.plinthProjection : spec.foundationOutset) : 0f);
                         go.transform.localPosition = w.P(p.s, p.y) + w.normal * off;
                         go.transform.localRotation = Quaternion.LookRotation(-w.normal, Vector3.up);
                     }
                     foreach (var issue in Check(spec, def, p, variant)) { log.AppendLine($"  ×{go.name}：{issue}"); problems++; }
+                    if (def.mount == Mount.軒先) // 2026-12-17 軒どい：水の出口の真下に、同じ面の①雨水があるか
+                    {
+                        float outlet = p.s + int.Parse(variant.Substring(variant.IndexOf('X') + 1)) * D;
+                        if (!places.Any(q => q.key == "RainPipe" && q.wall == p.wall && Mathf.Abs(q.s - outlet) < 0.5f * D)) { log.AppendLine($"  ×{go.name}：水の出口の下に雨水がない"); problems++; }
+                    }
                 }
                 PrefabUtility.SaveAsPrefabAsset(root, buildingPrefab);
             }
@@ -583,6 +618,7 @@ namespace PixelCity.EditorTools
                     if (Mathf.Abs(p.x - b.center.x) < ex + b.size.x * 0.5f + 8 * D && Mathf.Abs(p.z - b.center.y) < ez + b.size.z * 0.5f + 8 * D) yield return "屋上の箱から 8ドット以内";
                 yield break;
             }
+            if (def.mount == Mount.軒先) yield break; // 2026-12-17 軒どい：雨水との位置合わせは Attach で見る
             var w = Wall(s, p.wall);
             float half = def.w * 0.5f * D;
             float s0 = p.s - half, s1 = p.s + half, y0 = p.y, y1 = p.y + def.h * D;
