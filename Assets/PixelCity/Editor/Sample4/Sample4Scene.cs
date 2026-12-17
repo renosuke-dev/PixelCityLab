@@ -39,15 +39,15 @@ namespace PixelCity.EditorTools
             // 2026-12-14：有料の版 新ア・新イ・新ウ（Sample4Car.BuildAIPaid）を、試し3のあと、AI（ドット絵）の前に入れた
             // 2026-12-17：新エ（Sample4Car.BuildAIT3。車輪が回る）を、新ウのあと、AI（ドット絵）の前に入れた。シーンの上の新エにだけ、その場で車輪を回す部品 Sample4WheelSpin を付ける
             ("Car", "車（スポーツ寄り・青）", new[] { "Sport01_B_Blue", "Sport01_S4B_Blue", "Sport01_S4C_Blue", "Sport01_S4D_Blue", "Sport01_S4D_White", "Sport01_AI_Orig", "Sport01_AI_Lite", "Sport01_AI_Tex", "Sport01_AI_T1", "Sport01_AI_T2", "Sport01_AI_T3", "Sport01_AI_NewA", "Sport01_AI_NewI", "Sport01_AI_NewU", "Sport01_AI_NewE", "Sport01_AI_Pix" }, 64f),
-            // 2026-12-17：自動販売機に、AIの形（Sample4Vending.Build。Meshy T3 スマートトポロジー）を足した（B〜D は作っていないので、並びは A → AIの形）
-            ("Vending", "自動販売機", new[] { "Vending01_C3", Sample4Vending.Name }, 32f),
+            // 2026-12-17：自動販売機に、AIの形（Sample4Vending.Build。Meshy T3 スマートトポロジー）を足した（B〜D は作っていないので、並びは A → AIの形）。続けて、軽い形＋ラッピング（Sample4VendingLite.Build。AIの形を見本に作った軽い形に、Codex の絵）を足した
+            ("Vending", "自動販売機", new[] { "Vending01_C3", Sample4Vending.Name, Sample4VendingLite.Name }, 32f),
         };
 
         public static readonly string[] VersionLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "E1（仕上げ・Dの色）", "E2（仕上げ・暗いレンガを少し）" };
         /// <summary>2026-12-12：車の 5番目は「D の白」（商店の 5・6番目は E1・E2）。</summary>
         public static readonly string[] CarLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "D（白）", "AI（元）", "AI（軽）", "AI（色そのまま）", "AI 試し1（粗くするだけ）", "AI 試し2（明暗を残して段）", "AI 試し3（軽い形・試し2の色）", "AI 新ア（7.5 マルチビュー・Blender で 14,000）", "AI 新イ（7.5 マルチビュー・Meshy の Remesh 14,000）", "AI 新ウ（T3 スマートトポロジー・前の絵。参考）", "AI 新エ（T3 スマートトポロジー・新しいデザイン。車輪が回る）", "AI（ドット絵）" };
-        public static readonly string[] VendingLabels = { "A（今のまま）", "AIの形（Meshy T3 スマートトポロジー・車の新エと同じ作りの色）" };
-        static readonly string[] VendingShort = { "A", "AIの形" };
+        public static readonly string[] VendingLabels = { "A（今のまま）", "AIの形（Meshy T3 スマートトポロジー・車の新エと同じ作りの色）", "軽い形＋ラッピング（コードの形・Codex の絵）" };
+        static readonly string[] VendingShort = { "A", "AIの形", "軽い形＋ラッピング" };
         public static string[] LabelsOf(string key) => key == "Car" ? CarLabels : key == "Vending" ? VendingLabels : VersionLabels;
         static readonly string[] CarShort = { "A", "B", "C", "D", "D白", "AI元", "AI軽", "AI色", "試し1", "試し2", "試し3", "新ア", "新イ", "新ウ", "新エ", "AIドット" };
         /// <summary>版の短い名前（車は 16：A〜D・D白・AI元・AI軽・AI色・試し1〜3・新ア・新イ・新ウ・新エ・AIドット。商店は A〜D・E1・E2）。</summary>

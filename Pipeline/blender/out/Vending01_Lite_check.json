@@ -1,0 +1,19 @@
+{
+ "tris": 302,
+ "verts": 236,
+ "open_edges": {
+  "total": 144,
+  "本体の下の縁・脚の上と下": 40,
+  "正面に接する、部品の裏の縁": 65,
+  "そのほか（ふたの裏・取り出し口の天井・作らない下の面）": 39
+ },
+ "crossing_pairs": 0,
+ "crossing_where": [],
+ "above_horizon": {
+  "dirs": 124,
+  "rays": 2985320,
+  "hit": 2654516,
+  "back_seen": 0,
+  "faces": []
+ }
+}
