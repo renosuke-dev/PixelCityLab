@@ -217,6 +217,7 @@ namespace PixelCity.EditorTools
             sw.environment = scene.GetRootGameObjects().Where(g => !keep.Contains(g.name)).ToArray();
             // 2026-12-12 AIの形の試し（キャラの走り）：4つ目の物「走り」（3Dから撮ったコマの板と、今の人物）
             log.Add(Sample4Runner.AddItem(scene, sw));
+            log.Add(Sample4AoTest.AddTo(sw)); // 2026-12-17：画面の陰影の効果の版 S0〜S5（F）
             sw.Apply(true);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);

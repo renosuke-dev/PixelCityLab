@@ -2752,6 +2752,7 @@ GameObject:
   m_Component:
   - component: {fileID: 74285650}
   - component: {fileID: 74285649}
+  - component: {fileID: 74285651}
   m_Layer: 0
   m_Name: "\u898B\u672C\uFF084\u679A\u6BD4\u3079\uFF09"
   m_TagString: Untagged
@@ -3590,6 +3591,33 @@ Transform:
   - {fileID: 1409476124}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &74285651
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 74285648}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7a6d37a8580b6e44ac17278b42fff99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.LookTest.Sample4Ao
+  rig: {fileID: 4299982522978230187}
+  switcher: {fileID: 74285649}
+  aoAsset: {fileID: 11400000, guid: ba9b66518bc803a4c914bcdb06c31166, type: 2}
+  labels:
+  - "S0 \u4ECA\u306E\u6A19\u6E96\uFF08\u5F37\u3055 2.4\u30FB\u534A\u5F84 25.6\u30C9\u30C3\u30C8\uFF09"
+  - "S1 \u5F37\u3055\u3092\u534A\u5206\uFF08\u5F37\u3055 1.2\u30FB\u534A\u5F84 25.6\u30C9\u30C3\u30C8\uFF09"
+  - "S2 \u534A\u5F84\u3092\u5C0F\u3055\u304F\uFF08\u5F37\u3055 2.4\u30FB\u534A\u5F84
+    8\u30C9\u30C3\u30C8\uFF09"
+  - "S3 \u5F37\u3055\u3092\u534A\u5206\u30FB\u534A\u5F84\u3092\u5C0F\u3055\u304F\uFF08\u5F37\u3055
+    1.2\u30FB\u534A\u5F84 8\u30C9\u30C3\u30C8\uFF09"
+  - "S4 \u5207\u308B\uFF08\u52B9\u679C\u306A\u3057\uFF09"
+  - "S5 Claude Code \u306E\u6848\uFF08\u5F37\u3055 3.2\u30FB\u534A\u5F84 16\u30C9\u30C3\u30C8\u30FB\u65E5\u306A\u305F\u3078\u306E\u52B9\u304D
+    0.5\uFF09"
+  renderers: 010000000200000003000000040000000500000006000000
+  version: 0
 --- !u!1001 &75008123
 PrefabInstance:
   m_ObjectHideFlags: 0
