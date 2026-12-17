@@ -15,7 +15,8 @@ namespace PixelCity.EditorTools
         /// <summary>材質の番号（サブメッシュ）。0〜14 は CafeBuilder と同じ（0〜5 は HouseBuilder とも同じ）。そのため、CafeBuilder の屋根の処理が、同じメッシュにそのまま足せる。</summary>
         public const int Wall = CafeBuilder.SubWall, Roof = CafeBuilder.SubRoof, Trim = CafeBuilder.SubTrim, Window = CafeBuilder.SubWindow, Door = CafeBuilder.SubDoor, Stone = CafeBuilder.SubStone,
             ShopWindow = CafeBuilder.SubShop, Awning = CafeBuilder.SubAwning, Sign = CafeBuilder.SubSign, Forecourt = CafeBuilder.SubForecourt, Line = CafeBuilder.SubLine, Balcony = CafeBuilder.SubBalcony,
-            Rail = CafeBuilder.SubRail, BalconyDoor = CafeBuilder.SubBalconyDoor, Flue = 15, FlueDeep = 16, Chimney = 17, ChimneyCap = 18, Corner = 19, Belt = 20, Subs = 21;
+            Rail = CafeBuilder.SubRail, BalconyDoor = CafeBuilder.SubBalconyDoor, Flue = 15, FlueDeep = 16, Chimney = 17, ChimneyCap = 18, Corner = 19, Belt = 20,
+            Wall2 = 21, Glow = 22, Glass = 23, Subs = 31; // 2026-12-18 モダンな家：2つ目の壁の色、灯り、種類ごとの窓の絵（Glass＋種類の番号。8種類まで）
         /// <summary>絵を1枚そのまま貼る材質（繰り返さないので、倍率を付けない）。</summary>
         public static readonly int[] Pictures = { Window, Door, ShopWindow, Sign, BalconyDoor };
 
@@ -23,11 +24,16 @@ namespace PixelCity.EditorTools
 
         public static void Box(PixelMeshBuilder b, int sub, Vector3 p, Vector3 q, BoxFaces faces = BoxFaces.All) => b.AddBox(sub, Vector3.Min(p, q), Vector3.Max(p, q), faces);
 
-        /// <summary>基礎と、壁4面と、角。corner・belt：角の柱（板）と帯の材質の番号（ふつうは縁材と同じ）。</summary>
-        public static void Build(BuildingShell s, PixelMeshBuilder b, int corner = Trim, int belt = Trim)
+        /// <summary>この番号の材質は、絵を1枚そのまま貼る物か。</summary>
+        public static bool IsPicture(int sub) => sub >= Glass || Pictures.Contains(sub);
+
+        /// <summary>基礎と、壁4面と、角。corner・belt：角の柱（板）と帯の材質の番号（ふつうは縁材と同じ）。箱を重ねた建物は、箱ごとにくり返す（基礎は、いちばん下の箱だけ）。</summary>
+        public static void Build(BuildingShell s, PixelMeshBuilder b, int corner = Trim, int belt = Trim) { foreach (var x in s.Boxes) BuildBox(x, b, corner, belt); }
+
+        static void BuildBox(BuildingShell s, PixelMeshBuilder b, int corner, int belt)
         {
             float hw = s.width * 0.5f, hd = s.depth * 0.5f, o = s.foundationP;
-            b.AddBox(Stone, new Vector3(-hw - o, 0f, -hd - o), new Vector3(hw + o, s.foundationHeight, hd + o), BoxFaces.Sides | BoxFaces.Top);
+            if (s.ground == null) b.AddBox(Stone, new Vector3(-hw - o, 0f, -hd - o), new Vector3(hw + o, s.foundationHeight, hd + o), BoxFaces.Sides | BoxFaces.Top);
             foreach (WallSide side in Enum.GetValues(typeof(WallSide))) Face(s, side, b, belt);
             Corners(s, b, corner);
         }
@@ -44,7 +50,7 @@ namespace PixelCity.EditorTools
                 {
                     float sw = xs[i + 1] - xs[i], sh = ys[j + 1] - ys[j], cs = (xs[i] + xs[i + 1]) * 0.5f, cy = (ys[j] + ys[j + 1]) * 0.5f;
                     if (sw < 1e-5f || sh < 1e-5f || ops.Any(o => cs > o.s0 && cs < o.s1 && cy > o.y0 && cy < o.y1)) continue;
-                    b.AddRect(Wall, w.P(xs[i], ys[j]), w.right * sw, Vector3.up * sh, new Vector2(w.u + xs[i], ys[j]), w.normal);
+                    b.AddRect(s.wallSub, w.P(xs[i], ys[j]), w.right * sw, Vector3.up * sh, new Vector2(w.u + xs[i], ys[j]), w.normal);
                 }
             if (gable)
                 b.AddTriangle(Wall, w.P(0f, top), w.P(w.length * 0.5f, top + s.roofRise), w.P(w.length, top),
@@ -77,7 +83,7 @@ namespace PixelCity.EditorTools
             if (s.cornerW <= 0f) return;
             float hw = s.width * 0.5f, hd = s.depth * 0.5f, pw = s.cornerW, pp = s.cornerP;
             foreach (var (sx, sz) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
-                b.AddBox(sub, new Vector3(sx < 0 ? -hw - pp : hw - pw, s.foundationHeight + s.plinthH, sz < 0 ? -hd - pp : hd - pw), new Vector3(sx < 0 ? -hw + pw : hw + pp, s.cornerTop, sz < 0 ? -hd + pw : hd + pp),
+                b.AddBox(sub, new Vector3(s.at.x + (sx < 0 ? -hw - pp : hw - pw), s.foundationHeight + s.plinthH, s.at.y + (sz < 0 ? -hd - pp : hd - pw)), new Vector3(s.at.x + (sx < 0 ? -hw + pw : hw + pp), s.cornerTop, s.at.y + (sz < 0 ? -hd + pw : hd + pp)),
                     s.cornerCap ? BoxFaces.Sides | BoxFaces.Top : BoxFaces.Sides);
         }
 
@@ -85,12 +91,12 @@ namespace PixelCity.EditorTools
         static void Opening(BuildingShell s, BuildingShell.Face w, BuildingShell.Opening o, PixelMeshBuilder b)
         {
             bool door = o.IsDoor; float width = o.s1 - o.s0, height = o.y1 - o.y0, e = s.sillE;
-            Vector3 inward = -w.normal * (door ? s.doorRecess : s.recess); int side = door ? Wall : Trim;
+            Vector3 inward = -w.normal * (door ? s.doorRecess : s.recess); int side = door ? s.wallSub : Trim;
             if (!door) b.AddRect(Trim, w.P(o.s0, o.y0), w.right * width, inward, new Vector2(o.s0, 0f), Vector3.up);
             b.AddRect(Trim, w.P(o.s0, o.y1), w.right * width, inward, new Vector2(o.s0, 0f), Vector3.down);
             b.AddRect(side, w.P(o.s0, o.y0), inward, Vector3.up * height, new Vector2(0f, o.y0), w.right);
             b.AddRect(side, w.P(o.s1, o.y0), inward, Vector3.up * height, new Vector2(0f, o.y0), -w.right);
-            int sub = door ? Door : o.kind == CafeOpeningKind.ShopWindow ? ShopWindow : o.kind == CafeOpeningKind.BalconyDoor ? BalconyDoor : Window;
+            int sub = o.style >= 0 ? Glass + o.style : door ? Door : o.kind == CafeOpeningKind.ShopWindow ? ShopWindow : o.kind == CafeOpeningKind.BalconyDoor ? BalconyDoor : Window;
             Vector3 p0 = w.P(o.s0, o.y0) + inward;
             b.AddQuad(sub, p0, p0 + Vector3.up * height, p0 + Vector3.up * height + w.right * width, p0 + w.right * width, Vector2.zero, Vector2.up, Vector2.one, Vector2.right, w.normal);
             var except = BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal);
@@ -114,9 +120,15 @@ namespace PixelCity.EditorTools
         /// <summary>窓の枠（W4）：frames に枠の表がある種類の窓の全部に付ける。サブメッシュは frames の順。</summary>
         public static void WindowFrames(BuildingShell s, IReadOnlyList<(CafeOpeningKind kind, WindowKit.Pattern pattern)> frames, PixelMeshBuilder b)
         {
-            foreach (var o in s.openings)
+            foreach (var o in s.openings.Where(o => o.style < 0))
                 for (int i = 0; i < frames.Count; i++)
                     if (frames[i].kind == o.kind) { var w = s.Wall(o.wall); WindowKit.AddFrame(b, i, frames[i].pattern, w.P(o.s0, o.y0), w.right, w.normal, s.rules); }
+        }
+
+        /// <summary>2026-12-18 モダンな家：種類（style）を決めてある窓の枠。サブメッシュは first＋種類の番号。箱を重ねた建物の、全部の箱。</summary>
+        public static void StyleFrames(BuildingShell s, IReadOnlyList<WindowKit.Style> styles, int first, PixelMeshBuilder b)
+        {
+            foreach (var x in s.Boxes) foreach (var o in x.openings.Where(o => o.style >= 0)) { var w = x.Wall(o.wall); WindowKit.AddFrame(b, first + o.style, styles[o.style].pattern, w.P(o.s0, o.y0), w.right, w.normal, s.rules); }
         }
 
         /// <summary>扉の枠（G2。左右と上。下は段の石なので付けない）：前の面と厚みは、窓の枠と同じ。幅は rules.doorFrameW。返り値：付けた数。</summary>

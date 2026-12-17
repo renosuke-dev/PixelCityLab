@@ -23,6 +23,8 @@ namespace PixelCity.EditorTools
         {
             public CafeOpeningKind kind; public WallSide wall; public int floor; public float s0, s1, y0, y1;
             public bool IsDoor => kind == CafeOpeningKind.Door;
+            /// <summary>2026-12-18 モダンな家：この窓の種類（BuildingDef.styles の番号。絵と枠の表と枠の絵を、種類ごとに持つ）。-1 なら、今まで通り kind で決まる。</summary>
+            public int style = -1;
             public float Center => (s0 + s1) * 0.5f;
         }
 
@@ -54,6 +56,33 @@ namespace PixelCity.EditorTools
         public List<Cover> awnings = new List<Cover>();
         public List<RoofBox> roofBoxes = new List<RoofBox>();
 
+        // ---- 2026-12-18 モダンな家：箱を重ねた形 ----
+        /// <summary>箱の中心のずれ（x・z）。高さは、どの数字も地面から測る（上の箱は、foundationHeight＝下の箱の上の面）。</summary>
+        public Vector2 at;
+        /// <summary>上に重ねた箱（いちばん下の箱だけが持つ）。窓・枠・部品・点検は、箱ごとに同じ処理をくり返す。ground：いちばん下の箱（自分がそうなら空）。</summary>
+        public readonly List<BuildingShell> upper = new List<BuildingShell>();
+        public BuildingShell ground;
+        /// <summary>壁の材質の番号（箱ごとに、壁の色を変えるとき）。</summary>
+        public int wallSub = WallKit.Wall;
+
+        /// <summary>全部の箱（下から）。箱が1つなら、自分だけ。</summary>
+        public IReadOnlyList<BuildingShell> Boxes => ground != null ? ground.Boxes : new[] { this }.Concat(upper).ToList();
+        public BuildingShell Box(int i) => Boxes[i];
+        /// <summary>上に箱を重ねる。</summary>
+        public BuildingShell Stack(BuildingShell u) { u.ground = this; upper.Add(u); return u; }
+        /// <summary>箱 o の壁（side）が、この箱の同じ側の壁と、同じ面にあるか（面がそろって、下から上まで続いている）。</summary>
+        public bool SamePlane(BuildingShell o, WallSide side) => o == this || Mathf.Abs(Vector3.Dot(o.Wall(side).origin - Wall(side).origin, Wall(side).normal)) < 1e-4f;
+        /// <summary>箱 o の壁の左の端が、この箱の壁の左の端から、どれだけ右にあるか。</summary>
+        public float Shift(BuildingShell o, WallSide side) => o == this ? 0f : Vector3.Dot(o.Wall(side).origin - Wall(side).origin, Wall(side).right);
+        /// <summary>この側の壁と同じ面の箱のうち、いちばん上の箱（箱が1つなら自分）。</summary>
+        public int Top(WallSide side) { var l = Boxes; int best = 0; for (int i = 1; i < l.Count; i++) if (SamePlane(l[i], side) && l[i].wallTop > l[best].wallTop) best = i; return best; }
+        /// <summary>この側の壁と同じ面にある、全部の箱の穴（位置は、この箱の壁の左の端から）。</summary>
+        public IEnumerable<Opening> OnPlane(WallSide side) => Boxes.Where(o => SamePlane(o, side)).SelectMany(o =>
+        {
+            float d = Shift(o, side);
+            return o.On(side).Select(p => o == this ? p : new Opening { kind = p.kind, wall = p.wall, floor = p.floor, s0 = p.s0 + d, s1 = p.s1 + d, y0 = p.y0, y1 = p.y1, style = p.style });
+        });
+
         public bool Gable => roofRise > 0f;
         public bool IsGableWall(WallSide side) => Gable && (side == WallSide.Left || side == WallSide.Right);
         public float FloorY(int floor) => foundationHeight + floor * floorHeight;
@@ -61,21 +90,21 @@ namespace PixelCity.EditorTools
 
         public Face Wall(WallSide side)
         {
-            float hw = width * 0.5f, hd = depth * 0.5f;
+            float hw = width * 0.5f, hd = depth * 0.5f; var c = new Vector3(at.x, 0f, at.y);
             switch (side)
             {
-                case WallSide.Front: return new Face { origin = new Vector3(-hw, 0f, -hd), right = Vector3.right, normal = Vector3.back, length = width, u = 0f };
-                case WallSide.Right: return new Face { origin = new Vector3(hw, 0f, -hd), right = Vector3.forward, normal = Vector3.right, length = depth, u = width };
-                case WallSide.Back: return new Face { origin = new Vector3(hw, 0f, hd), right = Vector3.left, normal = Vector3.forward, length = width, u = width + depth };
-                default: return new Face { origin = new Vector3(-hw, 0f, hd), right = Vector3.back, normal = Vector3.left, length = depth, u = 2f * width + depth };
+                case WallSide.Front: return new Face { origin = c + new Vector3(-hw, 0f, -hd), right = Vector3.right, normal = Vector3.back, length = width, u = 0f };
+                case WallSide.Right: return new Face { origin = c + new Vector3(hw, 0f, -hd), right = Vector3.forward, normal = Vector3.right, length = depth, u = width };
+                case WallSide.Back: return new Face { origin = c + new Vector3(hw, 0f, hd), right = Vector3.left, normal = Vector3.forward, length = width, u = width + depth };
+                default: return new Face { origin = c + new Vector3(-hw, 0f, hd), right = Vector3.back, normal = Vector3.left, length = depth, u = 2f * width + depth };
             }
         }
 
         /// <summary>穴を1つ足す（center：外から見た左の端から中心まで。sill：その階の床から下の端まで）。</summary>
-        public void Add(CafeOpeningKind kind, WallSide wall, int floor, float center, Vector2 size, float sill)
+        public void Add(CafeOpeningKind kind, WallSide wall, int floor, float center, Vector2 size, float sill, int style = -1)
         {
             float y0 = FloorY(floor) + sill;
-            openings.Add(new Opening { kind = kind, wall = wall, floor = floor, s0 = center - size.x * 0.5f, s1 = center + size.x * 0.5f, y0 = y0, y1 = y0 + size.y });
+            openings.Add(new Opening { kind = kind, wall = wall, floor = floor, s0 = center - size.x * 0.5f, s1 = center + size.x * 0.5f, y0 = y0, y1 = y0 + size.y, style = style });
         }
 
         /// <summary>陸屋根の建物の設定値から（数字は設定値に入っている物。決まりを当てた設定値は RoofKit.FlatSpec で作る）。</summary>

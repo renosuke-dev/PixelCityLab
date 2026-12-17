@@ -85,6 +85,16 @@ namespace PixelCity.EditorTools
         [RuleRow("なし", "軒どい", "下の端（鼻隠しの上の端から下へ）")] public float gutterBelowFascia;
         [RuleRow("なし", "軒どい", "雨水の集水器の上の端（軒どいの下の端から下へ）")] public float rainBelowGutter;
 
+        // ---- モダンな家（2026-12-18 の案★。文書にはまだない。本人が選んだあとで、文書に表ができたら、行の名前を直す） ----
+        [RuleRow("なし", "屋根の縁（薄い平らな屋根）", "高さ")] public float edgeH;
+        [RuleRow("なし", "屋根の縁（薄い平らな屋根）", "屋上の床から上へ出る分")] public float edgeAbove;
+        [RuleRow("なし", "屋根の縁（薄い平らな屋根）", "上の面の幅（外の端から内へ）")] public float edgeW;
+        [RuleRow("なし", "屋根の縁（薄い平らな屋根）", "出（人が出る屋上）")] public float edgeOut;
+        [RuleRow("なし", "屋根の縁（薄い平らな屋根）", "出（いちばん上の屋根）")] public float topOut;
+        [RuleRow("なし", "玄関の上（縁を前へ延ばす）", "出")] public float canopyOut;
+        [RuleRow("なし", "屋上の手すり", "高さ（屋上の床から）")] public float railH;
+        [RuleRow("なし", "足元（1段）", "基礎の高さ")] public float footH;
+
         /// <summary>レンガの店（商店・カフェ。陸屋根）。文書の 2-2。</summary>
         public static readonly BuildingRules BrickShop = new BuildingRules
         {
@@ -103,7 +113,18 @@ namespace PixelCity.EditorTools
             gutterBelowFascia = 10, rainBelowGutter = 8,
         };
 
-        public static readonly BuildingRules[] Kinds = { BrickShop, WoodHouse };
+        /// <summary>
+        /// モダンな家（2026-12-18 の案。白と黒・平らな屋根・大きな窓。本人はまだ選んでいない）。窓（W4）の数字は共通のまま。
+        /// 共通から変えた所：階の境の帯なし、石の帯なし、基礎の出 6→3。絵の段は共通の 4。frameRgb は窓・扉の枠と屋根の縁の黒、trimRgb は使わない。
+        /// </summary>
+        public static readonly BuildingRules ModernHouse = new BuildingRules
+        {
+            kind = "モダンな家（案）", section = "案",
+            beltH = 0, beltP = 0, plinthH = 0, plinthP = 0, foundationP = 3, footH = 8, doorRecess = 8, doorFrameW = 2, frameRgb = 0x2E3135,
+            edgeH = 6, edgeAbove = 4, edgeW = 8, edgeOut = 6, topOut = 12, canopyOut = 28, railH = 36,
+        };
+
+        public static readonly BuildingRules[] Kinds = { BrickShop, WoodHouse, ModernHouse };
 
         /// <summary>1棟だけの例外：写しを作って、数字を変える（元の組は変わらない）。</summary>
         public BuildingRules With(Action<BuildingRules> change) { var r = (BuildingRules)MemberwiseClone(); change(r); return r; }

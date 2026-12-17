@@ -531,6 +531,8 @@ namespace PixelCity.EditorTools
             public bool roof; public float x, z, yaw;
             /// <summary>2026-12-17：壁の面から外へ離す長さ（マス）。地面に置く室外機と、鼻隠しの前の軒どいに使う。0 なら今まで通り。</summary>
             public float off;
+            /// <summary>2026-12-18 モダンな家：箱を重ねた建物の、どの箱に付けるか（0＝いちばん下）。s・x・z は、その箱の壁・建物の原点から。</summary>
+            public int box;
         }
 
         /// <summary>雨水の部品の高さ（軒の帯の下の端、ドット）。</summary>
@@ -557,20 +559,21 @@ namespace PixelCity.EditorTools
                 for (int i = 0; i < places.Count; i++)
                 {
                     var p = places[i]; var def = Get(p.key);
-                    string variant = p.key == "RainPipe" ? "H" + RainTop(spec) : (p.variant ?? "");
+                    var sh = spec.Box(p.box); // 箱を重ねた建物は、付ける箱の寸法を使う
+                    string variant = p.key == "RainPipe" ? "H" + RainTop(sh) : (p.variant ?? "");
                     string ck = p.key + "_" + variant;
                     if (!cache.TryGetValue(ck, out var prefab)) cache[ck] = prefab = reuse && (m == null || Has(p.key, variant)) ? Existing(p.key, variant) : Prefab(m, p.key, variant);
                     var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
                     go.name = $"部品_{i:00}_{def.label.Split('（')[0]}";
                     if (p.roof)
                     {
-                        go.transform.localPosition = new Vector3(p.x, spec.roofY, p.z);
+                        go.transform.localPosition = new Vector3(p.x, sh.roofY, p.z);
                         go.transform.localRotation = Quaternion.Euler(0f, p.yaw, 0f);
                     }
                     else
                     {
-                        var w = spec.Wall(p.wall);
-                        float off = p.off + (def.mount == Mount.腰の帯 ? (spec.plinthH > 0f ? spec.plinthP : spec.foundationP) : 0f);
+                        var w = sh.Wall(p.wall);
+                        float off = p.off + (def.mount == Mount.腰の帯 ? (sh.plinthH > 0f ? sh.plinthP : sh.foundationP) : 0f);
                         go.transform.localPosition = w.P(p.s, p.y) + w.normal * off;
                         go.transform.localRotation = Quaternion.LookRotation(-w.normal, Vector3.up);
                     }
@@ -602,29 +605,32 @@ namespace PixelCity.EditorTools
         /// <summary>部品が、壁の上で占める範囲（壁に沿って s0〜s1、地面から y0〜y1）。</summary>
         public static (float s0, float s1, float y0, float y1) Range(BuildingShell s, Place p)
         {
-            var def = Get(p.key); float half = def.w * 0.5f * D;
+            var def = Get(p.key); float half = def.w * 0.5f * D; s = s.Box(p.box);
             if (p.key == "RainPipe") return (p.s - 10.5f * D, p.s + 10.5f * D, 0f, RainTop(s) * D);
             return (p.s - half, p.s + half, p.y, p.y + (p.key == "Meter" ? 44 : def.h) * D);
         }
 
+        /// <summary>付ける箱が分かっているとき（s はその箱）。</summary>
+        static (float s0, float s1, float y0, float y1) RangeIn(BuildingShell s, Place p) { p.box = s.Boxes.ToList().IndexOf(s); return Range(s, p); }
+
         /// <summary>取り付けの決まりの点検。壁の上の部品の範囲と、開口部・日よけ・帯・角の柱・腰の帯・軒の帯の範囲を比べる。2026-12-18：どの建物でも使えるように、BuildingShell だけを受け取る（決まりは同じ）。</summary>
         public static IEnumerable<string> Check(BuildingShell s, Place p)
         {
-            var def = Get(p.key); const float m = 2 * D;
+            var def = Get(p.key); const float m = 2 * D; s = s.Box(p.box); // ここから先は、付ける箱だけを見る
             if (p.roof)
             {
                 float hw = s.width * 0.5f - s.parapetT - 8 * D, hd = s.depth * 0.5f - s.parapetT - 8 * D;
                 var ext = Quaternion.Euler(0f, p.yaw, 0f) * new Vector3(def.w * 0.5f * D, 0f, def.outDots * 0.5f * D);
                 float ex = Mathf.Abs(ext.x), ez = Mathf.Abs(ext.z);
-                if (Mathf.Abs(p.x) + ex > hw || Mathf.Abs(p.z) + ez > hd) yield return "屋上の立ち上がりの内側 8ドットより外";
+                if (Mathf.Abs(p.x - s.at.x) + ex > hw || Mathf.Abs(p.z - s.at.y) + ez > hd) yield return "屋上の立ち上がりの内側 8ドットより外";
                 foreach (var b in s.roofBoxes)
                     if (Mathf.Abs(p.x - b.x) < ex + b.w * 0.5f + 8 * D && Mathf.Abs(p.z - b.z) < ez + b.d * 0.5f + 8 * D) yield return "屋上の箱から 8ドット以内";
                 yield break;
             }
             if (def.mount == Mount.軒先) yield break; // 2026-12-17 軒どい：雨水との位置合わせは Attach で見る
-            var (s0, s1, y0, y1) = Range(s, p); float length = s.Wall(p.wall).length;
+            var (s0, s1, y0, y1) = RangeIn(s, p); float length = s.Wall(p.wall).length;
             // 開口部（窓台の出・段も含める）
-            foreach (var o in s.On(p.wall))
+            foreach (var o in s.OnPlane(p.wall)) // 箱を重ねた建物は、同じ面にある、ほかの箱の窓も（雨水の管は、上の箱から地面まで通る）
                 if (s1 > o.s0 - s.sillE - m && s0 < o.s1 + s.sillE + m && y1 > o.y0 - s.sillT - m && y0 < o.y1 + m) yield return $"{o.floor + 1}階の{o.kind}にかかる";
             // 壁の外周の帯
             if (s.cornerW > 0f && (s0 < s.cornerW + m || s1 > length - s.cornerW - m)) yield return "角の柱にかかる";

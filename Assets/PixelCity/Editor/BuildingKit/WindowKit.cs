@@ -33,6 +33,9 @@ namespace PixelCity.EditorTools
         /// <summary>カフェの店の窓（96×64）：外の枠 3、縦の桟2本（3 と 2）、下の枠と腰 17。</summary>
         public static readonly Pattern CafeWin = new Pattern { w = 96, h = 64, left = 3, top = 3, right = 93, bottom = 47, mullions = new[] { (31, 34), (63, 65) }, solidBottom = true };
 
+        /// <summary>2026-12-18 モダンな家：窓の種類（絵・枠の表・枠の絵の組）。大きさ（ドット）は、枠の表の w・h。</summary>
+        public sealed class Style { public string name; public Pattern pattern; public Material glass, frame; }
+
         public static Material Mat(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{Sample4Scene.MatFolder}/{name}.mat");
         /// <summary>32×48 の窓の、ガラスの絵と枠の絵：カフェの W4 と同じ材質（元の絵が同じ）。</summary>
         public static Material SmallGlass => Mat("M_S4E_CafeW4_Window");
@@ -75,7 +78,12 @@ namespace PixelCity.EditorTools
         /// <summary>前へ出す枠の絵（商店の店の窓）。元の絵の枠には、茶色い点と途切れた線があるので、元の絵の緑4色で引き直す：外の上と左の線 L、面 M、外の右と下の線 D、ガラス側の線 K、桟は L・M・K。</summary>
         public static Color32[] ShopFrame(Pattern p)
         {
-            Color32 L = new Color32(0x51, 0x68, 0x4C, 255), M = new Color32(0x41, 0x5B, 0x41, 255), D = new Color32(0x2F, 0x42, 0x33, 255), K = new Color32(0x1D, 0x2D, 0x26, 255);
+            return Frame(p, new Color32(0x51, 0x68, 0x4C, 255), new Color32(0x41, 0x5B, 0x41, 255), new Color32(0x2F, 0x42, 0x33, 255), new Color32(0x1D, 0x2D, 0x26, 255));
+        }
+
+        /// <summary>枠の絵を、4色で引く（2026-12-18：商店の緑の枠の引き方を、色を選べる形にした）。L：外の上と左の線、M：面、D：外の右と下の線、K：ガラス側の線。</summary>
+        public static Color32[] Frame(Pattern p, Color32 L, Color32 M, Color32 D, Color32 K)
+        {
             int w = p.w, h = p.h; var px = new Color32[w * h];
             void Rect(int x0, int y0, int x1, int y1, Color32 c) { for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) px[(h - 1 - y) * w + x] = c; }
             Rect(0, 0, w - 1, h - 1, M);

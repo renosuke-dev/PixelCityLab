@@ -23,6 +23,11 @@ namespace PixelCity.EditorTools
         public Action<PixelMeshBuilder> roof;
         /// <summary>前へ出す窓の枠（W4）：窓の種類、枠の位置の表、枠の絵。</summary>
         public readonly List<(CafeOpeningKind kind, WindowKit.Pattern pattern, Material mat)> frames = new List<(CafeOpeningKind, WindowKit.Pattern, Material)>();
+        /// <summary>2026-12-18 モダンな家：窓の種類（BuildingShell.Opening.style の番号の順）。大きさの違う窓を、何種類でも持てる。</summary>
+        public readonly List<WindowKit.Style> styles = new List<WindowKit.Style>();
+        /// <summary>自動の置き場所で、使わない部品の名前。adjust：自動で選んだ一覧を、人が直す処理。</summary>
+        public readonly HashSet<string> skip = new HashSet<string>();
+        public Action<List<BuildingParts.Place>> adjust;
         /// <summary>扉の枠の材質（rules.doorFrameW が 0 なら使わない）。</summary>
         public Material doorFrame;
         /// <summary>付ける物（屋上の客席など）を、Prefab の根に置く処理。</summary>
@@ -50,7 +55,8 @@ namespace PixelCity.EditorTools
         {
             if (d.rules.frameFront > d.rules.brightEdge) Debug.LogWarning($"[PixelCity] {d.name}：窓の枠の前の面が、壁から {d.rules.frameFront} 奥（決まりは {d.rules.brightEdge} 以内。奥だと画面の陰影の効果で黒くなる）");
             var b = new PixelMeshBuilder(WallKit.Subs);
-            for (int i = 0; i < WallKit.Subs; i++) if (d.mats[i] != null && !WallKit.Pictures.Contains(i)) b.SetUvScale(i, PixelAssetUtil.UvScaleFor(d.mats[i]));
+            for (int i = 0; i < d.styles.Count; i++) d.mats[WallKit.Glass + i] = d.styles[i].glass;
+            for (int i = 0; i < WallKit.Subs; i++) if (d.mats[i] != null && !WallKit.IsPicture(i)) b.SetUvScale(i, PixelAssetUtil.UvScaleFor(d.mats[i]));
             WallKit.Build(d.shell, b, d.cornerSub, d.beltSub); d.roof?.Invoke(b);
             var used = b.KeepUsed(d.mats);
             if (used.Any(m => m == null)) throw new InvalidOperationException($"{d.name}：材質が入っていない面がある（BuildingDef.mats）");
@@ -78,10 +84,10 @@ namespace PixelCity.EditorTools
                 var (b, used) = Body(d);
                 PixelAssetUtil.SavePrefab(prefab, PixelAssetUtil.SaveMesh(b, MeshPath(name, "")), used, root => d.attach?.Invoke(root));
                 int frames = 0;
-                if (d.frames.Count > 0)
+                if (d.frames.Count + d.styles.Count > 0)
                 {
-                    var fb = new PixelMeshBuilder(d.frames.Count); WallKit.WindowFrames(d.shell, d.frames.Select(f => (f.kind, f.pattern)).ToList(), fb);
-                    frames = WindowKit.SaveFrames(fb, d.frames.Select(f => f.mat).ToArray(), name);
+                    var fb = new PixelMeshBuilder(d.frames.Count + d.styles.Count); WallKit.WindowFrames(d.shell, d.frames.Select(f => (f.kind, f.pattern)).ToList(), fb); WallKit.StyleFrames(d.shell, d.styles, d.frames.Count, fb);
+                    frames = WindowKit.SaveFrames(fb, d.frames.Select(f => f.mat).Concat(d.styles.Select(f => f.frame)).ToArray(), name);
                 }
                 if (d.rules.doorFrameW > 0f && d.doorFrame != null)
                 {
@@ -91,7 +97,8 @@ namespace PixelCity.EditorTools
                 d.small?.Invoke();
                 string edges = Sample4Shop.PartialEdges(name);
                 var autoLog = new List<string>(); bool auto = d.places == null;
-                var places = auto ? PartsAuto.Places(d.shell, d.streets, d.service, autoLog) : d.places;
+                var places = auto ? PartsAuto.Places(d.shell, d.streets, d.service, autoLog, d.skip) : d.places;
+                if (auto) d.adjust?.Invoke(places);
                 string attach = BuildingParts.Attach(new BuildingParts.PMats { c3 = CornerC3.Materials() }, d.shell, prefab, places, out _, true);
                 AssetDatabase.SaveAssets();
                 return $"{Count(name)}\n{name}：{edges}、窓の枠 {frames}、{attach}（置き場所は{(auto ? "自動" : "人が決めた物")}）、{t.Elapsed.TotalSeconds:F1}秒" + string.Concat(autoLog.Select(l => "\n  " + l));

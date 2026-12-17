@@ -44,9 +44,14 @@ namespace PixelCity.EditorTools
             // 2026-12-17：角のカフェ（Sample4CafeE.BuildAll）。商店と同じ場所（標準の街の、元のカフェの場所）・同じカメラ。選んでいるときだけ表示し、その間は商店を隠す
             ("Cafe", "カフェ", new[] { Sample4CafeE.NameA, Sample4CafeE.Name }.Concat(Sample4CafeW.Versions.Select(v => v.name)).Append(DecidedBuildings.Cafe).ToArray(), 32f), // 2026-12-17：窓の版 W1〜W4（Sample4CafeW）を、E のあとに足した
             // 2026-12-17：住宅（Sample4HouseE.BuildAll。切妻・板張り）。カフェと同じく、商店の場所・商店と同じ光の向き
-            ("House", "住宅", new[] { Sample4HouseE.NameA, Sample4HouseE.Name }.Concat(Sample4HouseK.Versions.Select(v => v.name)).Append(DecidedBuildings.House).ToArray(), 32f), // 2026-12-17：角の板と玄関の版 K1〜K4・G1・G2・KG（Sample4HouseK）を、E のあとに足した
+            ("House", "住宅", new[] { Sample4HouseE.NameA, Sample4HouseE.Name }.Concat(Sample4HouseK.Versions.Select(v => v.name)).Append(DecidedBuildings.House).Concat(Sample4HouseB.Versions.Select(v => v.name)).ToArray(), 32f), // 2026-12-18：最後に、帯を細くした版 B1〜B3（Sample4HouseB）。  2026-12-17：角の板と玄関の版 K1〜K4・G1・G2・KG（Sample4HouseK）を、E のあとに足した
+            // 2026-12-18：モダンな家（ModernHouses.BuildAll）。A は、標準の街の今のモダンな家（変えない）。住宅と同じく、商店の場所・商店と同じ光の向き
+            ("Modern", "モダンな家", new[] { ModernHouses.NameA, ModernHouses.M1, ModernHouses.M2 }, 32f),
         };
 
+        /// <summary>2026-12-18：モダンな家（A＝標準の街の物、M1・M2＝建物の作りの仕組み ModernHouses）の、版の表示の名前。</summary>
+        public static readonly string[] ModernLabels = { "A（今のまま）", "M1（白が主。窓を大きく・平らな屋根）", "M2（M1 の2階を黒に）" };
+        static readonly string[] ModernShort = { "A", "M1", "M2" };
         public static readonly string[] VersionLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "E1（仕上げ・Dの色）", "E2（仕上げ・暗いレンガを少し）" };
         /// <summary>2026-12-12：車の 5番目は「D の白」（商店の 5・6番目は E1・E2）。</summary>
         public static readonly string[] CarLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "D（白）", "AI（元）", "AI（軽）", "AI（色そのまま）", "AI 試し1（粗くするだけ）", "AI 試し2（明暗を残して段）", "AI 試し3（軽い形・試し2の色）", "AI 新ア（7.5 マルチビュー・Blender で 14,000）", "AI 新イ（7.5 マルチビュー・Meshy の Remesh 14,000）", "AI 新ウ（T3 スマートトポロジー・前の絵。参考）", "AI 新エ（T3 スマートトポロジー・新しいデザイン。車輪が回る）", "AI（ドット絵）" };
@@ -54,12 +59,12 @@ namespace PixelCity.EditorTools
         static readonly string[] VendingShort = { "A", "AIの形", "軽い形＋ラッピング" };
         public static readonly string[] CafeLabels = new[] { "A（今のまま）", "E（商店 E1 の決まりを当てた）" }.Concat(Sample4CafeW.Versions.Select(v => v.label)).Append("決定版（E＋窓 W4。仕組みから作った物）").ToArray();
         static readonly string[] CafeShort = new[] { "A", "E" }.Concat(Sample4CafeW.Versions.Select(v => v.name.Substring(v.name.Length - 2))).Append("決定版").ToArray();
-        public static readonly string[] ShopLabels = VersionLabels.Take(5).Append("E1＋窓 W4").Append("決定版（E1＋窓 W4。仕組みから作った物）").ToArray(), HouseLabels = new[] { "A（今のまま）", "E（商店の決まりを当てた）" }.Concat(Sample4HouseK.Versions.Select(v => v.label)).Append("決定版（E＋角の板 K1＋玄関 G2。仕組みから作った物）").ToArray();
-        static readonly string[] ShopShort = { "A", "B", "C", "D", "E1", "E1＋窓W4", "決定版" }, HouseShort = new[] { "A", "E" }.Concat(Sample4HouseK.Versions.Select(v => v.shortName)).Append("決定版").ToArray();
-        public static string[] LabelsOf(string key) => key == "Car" ? CarLabels : key == "Vending" ? VendingLabels : key == "Cafe" ? CafeLabels : key == "House" ? HouseLabels : ShopLabels;
+        public static readonly string[] ShopLabels = VersionLabels.Take(5).Append("E1＋窓 W4").Append("決定版（E1＋窓 W4。仕組みから作った物）").ToArray(), HouseLabels = new[] { "A（今のまま）", "E（商店の決まりを当てた）" }.Concat(Sample4HouseK.Versions.Select(v => v.label)).Append("決定版（E＋角の板 K1＋玄関 G2。仕組みから作った物）").Concat(Sample4HouseB.Versions.Select(v => v.label)).ToArray();
+        static readonly string[] ShopShort = { "A", "B", "C", "D", "E1", "E1＋窓W4", "決定版" }, HouseShort = new[] { "A", "E" }.Concat(Sample4HouseK.Versions.Select(v => v.shortName)).Append("決定版").Concat(Sample4HouseB.Versions.Select(v => v.shortName)).ToArray();
+        public static string[] LabelsOf(string key) => key == "Car" ? CarLabels : key == "Vending" ? VendingLabels : key == "Cafe" ? CafeLabels : key == "House" ? HouseLabels : key == "Modern" ? ModernLabels : ShopLabels;
         static readonly string[] CarShort = { "A", "B", "C", "D", "D白", "AI元", "AI軽", "AI色", "試し1", "試し2", "試し3", "新ア", "新イ", "新ウ", "新エ", "AIドット" };
         /// <summary>版の短い名前（車は 16：A〜D・D白・AI元・AI軽・AI色・試し1〜3・新ア・新イ・新ウ・新エ・AIドット。商店は A〜D・E1・E2）。</summary>
-        static string ShortOf(string key, int v) => key == "Car" ? (v < CarShort.Length ? CarShort[v] : v.ToString()) : key == "Vending" ? VendingShort[v] : key == "Cafe" ? CafeShort[v] : key == "House" ? HouseShort[v] : ShopShort[v];
+        static string ShortOf(string key, int v) => key == "Car" ? (v < CarShort.Length ? CarShort[v] : v.ToString()) : key == "Vending" ? VendingShort[v] : key == "Cafe" ? CafeShort[v] : key == "House" ? HouseShort[v] : key == "Modern" ? ModernShort[v] : ShopShort[v];
 
         [MenuItem("PixelCity/作り込みの見本（4枚比べ）/試験用のシーンを作る")]
         static void Menu() => Debug.Log("[PixelCity] " + Build());
@@ -87,6 +92,7 @@ namespace PixelCity.EditorTools
                 ["Vending"] = (vend.position, vend.eulerAngles.y),
                 ["Cafe"] = (cafe.position, cafe.eulerAngles.y),
                 ["House"] = (cafe.position, cafe.eulerAngles.y),
+                ["Modern"] = (cafe.position, cafe.eulerAngles.y),
             };
             cafe.gameObject.SetActive(false); parked.gameObject.SetActive(false); vend.gameObject.SetActive(false);
             log.Add("隠した物：S1 角のカフェ、車（曲がった大通り 4）、自動販売機（今回）");
@@ -126,6 +132,7 @@ namespace PixelCity.EditorTools
                     Vector3 lp = def.key == "Shop" ? new Vector3(-1.32f, 0f, -1.42f)
                         : def.key == "Cafe" ? new Vector3(-1.46f, 0f, -1.42f) // テラス（敷石）の左の外
                         : def.key == "House" ? new Vector3(0.16f, 0f, -1.22f) // 表の、玄関と窓の間の壁の前（左の角は、外の水道が隠れるため）
+                        : def.key == "Modern" ? new Vector3(1.2f, 0f, -1.15f) // 右の端の壁の前（玄関・窓・灯りを隠さない所）
                         : def.key == "Car" ? new Vector3(lb.max.x + 0.15f, 0f, lb.min.z + 0.2f)
                         : new Vector3(lb.min.x - 0.12f, 0f, lb.min.z + 0.15f);
                     person.transform.localPosition = lp; person.transform.localRotation = Quaternion.identity;
@@ -134,6 +141,7 @@ namespace PixelCity.EditorTools
                 if (def.key == "Vending") it.labels = VendingShort;
                 if (def.key == "Shop") it.labels = ShopShort;
                 if (def.key == "House") { it.labels = HouseShort; it.onlyWhenSelected = true; it.sharesPlaceWith = Items[0].label; }
+                if (def.key == "Modern") { it.labels = ModernShort; it.onlyWhenSelected = true; it.sharesPlaceWith = Items[0].label; }
                 if (def.key == "Cafe") { it.labels = CafeShort; it.onlyWhenSelected = true; it.sharesPlaceWith = Items[0].label; }
                 it.views = Views(def.key, holder.transform, lb);
                 it.lightYaw = holder.transform.eulerAngles.y + (def.key == "Car" ? 180f : 0f) + 60f;
@@ -279,6 +287,7 @@ namespace PixelCity.EditorTools
             Bounds body = lb;
             if (key == "Shop" || key == "Cafe") body = new Bounds(new Vector3(0f, 0.9f, 0f), new Vector3(3.1f, 1.8f, 2.1f));
             if (key == "House") body = new Bounds(new Vector3(0f, 1.25f, 0f), new Vector3(2.4f, 2.5f, 2.4f)); // 壁と屋根（煙突の頭は含めない）
+            if (key == "Modern") body = new Bounds(new Vector3(0f, 0.8f, 0f), new Vector3(2.9f, 1.6f, 1.95f)); // 箱と屋根の縁（手すり・ポーチは含めない）
             Vector3 center = holder.TransformPoint(body.center);
             var corners = Enumerable.Range(0, 8).Select(i => holder.TransformPoint(new Vector3((i & 1) == 0 ? body.min.x : body.max.x, (i & 2) == 0 ? body.min.y : body.max.y, (i & 4) == 0 ? body.min.z : body.max.z))).ToArray();
             var list = new List<Sample4View>();
@@ -293,7 +302,7 @@ namespace PixelCity.EditorTools
             list.Add(new Sample4View { name = "近景の斜め前（左へ35°・上へ20°、物の高さが画面の約半分）", focus = center, yaw = yaw + 35f, pitch = 20f, distance = dNear, fov = 30f });
             list.Add(new Sample4View { name = "近景の斜め前（右へ35°・上へ20°）", focus = center, yaw = yaw - 35f, pitch = 20f, distance = dNear, fov = 30f });
             // 2026-12-17：カフェだけ、街灯とバス停より建物の側に立つ（同じ角度の遠い所からは、入口と店の窓が、街灯とバス停に隠れた）
-            list.Add(key == "Cafe" ? EyeAt(holder, new Vector3(-1.3f, 0.375f, -2.8f), new Vector3(-0.35f, 0.7f, -1.125f)) : key == "House" ? EyeAt(holder, new Vector3(-1.35f, 0.375f, -2.95f), new Vector3(-0.30f, 0.62f, -1f)) : EyeView(corners, holder, body, yaw + 35f, plusZ));
+            list.Add(key == "Cafe" ? EyeAt(holder, new Vector3(-1.3f, 0.375f, -2.8f), new Vector3(-0.35f, 0.7f, -1.125f)) : key == "House" ? EyeAt(holder, new Vector3(-1.35f, 0.375f, -2.95f), new Vector3(-0.30f, 0.62f, -1f)) : key == "Modern" ? EyeAt(holder, new Vector3(-1.35f, 0.375f, -2.95f), new Vector3(-0.30f, 0.70f, -0.875f)) : EyeView(corners, holder, body, yaw + 35f, plusZ));
             list.Add(new Sample4View { name = "真横（左の側面、上へ10°）", focus = center, yaw = yaw + 90f, pitch = 10f, distance = dNear, fov = 30f });
             list.Add(new Sample4View { name = "正面（上へ10°）", focus = center, yaw = yaw, pitch = 10f, distance = dNear, fov = 30f });
             return list.ToArray();
