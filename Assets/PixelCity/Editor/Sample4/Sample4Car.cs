@@ -163,6 +163,55 @@ namespace PixelCity.EditorTools
             return string.Join("\n", log);
         }
 
+        // ---- 2026-12-17 Phase 2 AIの形の試し：新しいデザインのスマートトポロジーの版（新エ）。車輪が回る ----
+        // Blender の Pipeline/blender/ai_pixel_t3.py（bash から動かす）で書き出した FBX（Body と、車輪 Wheel_FL・FR・RL・RR。車輪の原点＝測った中心）と絵から、Prefab を作る。比べるためだけ。
+        // Prefab の作り（軸の子「車輪_FL」の下に回る物「Wheel_FL」、VehicleWheels）は、BlenderCars.BuildPrefab が、今の車と同じに作る。
+        public static readonly BlenderCars.CarDef AIT3 = new BlenderCars.CarDef { key = "ai_new_e", script = "ai_pixel_t3.py", name = "Sport01_AI_NewE", label = "AI 新エ（Meshy T3 スマートトポロジー、新しいデザイン、試し3の色、車輪が回る）", colors = new[] { "" } };
+
+        [MenuItem("PixelCity/作り込みの見本（4枚比べ）/AIの新エ（車輪が回る）の Prefab を作る")]
+        static void MenuAIT3() => Debug.Log("[PixelCity] " + BuildAIT3());
+
+        /// <summary>FBX と絵（Blender で書き出し済み）から、Prefab（Sport01_AI_NewE）を作り、形と車輪の回り方を点検する。</summary>
+        public static string BuildAIT3()
+        {
+            var log = new List<string> { BlenderCars.ImportAndPrefab(AIT3, new List<string> { AIT3.name + "（Blender は動かさない。ai_pixel_t3.py の出力を読む）" }) };
+            AssetDatabase.SaveAssets();
+            log.Add(SpinReport(AIT3.name));
+            return string.Join("\n", log);
+        }
+
+        /// <summary>
+        /// 車輪の回り方の点検：5° ずつ1周させ、車輪ごとに、外枠（上下・前後）の中心が軸からずれる量の最大と、いちばん低い所の高さの幅（m に直して mm）。
+        /// VehicleWheels の半径と軸距、1/4 回転ぶん進めたときの角度も書く。
+        /// </summary>
+        public static string SpinReport(string prefabName)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{prefabName}.prefab");
+            if (prefab == null) return prefabName + "：Prefab がない";
+            var go = (GameObject)Object.Instantiate(prefab); go.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                var w = go.GetComponent<VehicleWheels>(); if (w == null) return prefabName + "：VehicleWheels がない";
+                var sb = new StringBuilder($"{prefabName} の車輪：回る物 {w.spin.Length}、向きを変える軸 {w.steer.Length}、半径 {w.radius * 4f:F4}m、前後の軸の間 {w.wheelbase * 4f:F3}m");
+                w.Set(0f, 0f); w.Advance(Mathf.PI * w.radius / 2f, 0f, 0.1f); sb.Append($"、前へ 1/4 回転ぶん進めた角度 {w.SpinAngle:F1}°");
+                foreach (var s in w.spin)
+                {
+                    var v = s.GetComponent<MeshFilter>().sharedMesh.vertices; float worst = 0f, lo = float.MaxValue, hi = float.MinValue;
+                    for (int a = 0; a < 360; a += 5)
+                    {
+                        w.Set(a, 0f); var m = s.localToWorldMatrix; var p0 = s.position;
+                        float y0 = float.MaxValue, y1 = float.MinValue, z0 = float.MaxValue, z1 = float.MinValue;
+                        foreach (var q in v) { var p = m.MultiplyPoint3x4(q); y0 = Mathf.Min(y0, p.y); y1 = Mathf.Max(y1, p.y); z0 = Mathf.Min(z0, p.z); z1 = Mathf.Max(z1, p.z); }
+                        worst = Mathf.Max(worst, new Vector2((y0 + y1) / 2f - p0.y, (z0 + z1) / 2f - p0.z).magnitude); lo = Mathf.Min(lo, y0); hi = Mathf.Max(hi, y0);
+                    }
+                    sb.Append($"\n  {s.name}：軸 ({s.position.x * 4f:F4}, {s.position.y * 4f:F4}, {s.position.z * 4f:F4})m、外枠の中心のずれ 最大 {worst * 4000f:F1}mm、いちばん低い所の高さ {lo * 4000f:F1}〜{hi * 4000f:F1}mm");
+                }
+                return sb.ToString();
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         /// <summary>
         /// 車輪の点検（A〜D）：VehicleWheels の回る物が 4つあり、90°回したときに、車輪の見た目の中心が動かない（軸が車輪の中心）こと。
         /// </summary>

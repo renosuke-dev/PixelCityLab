@@ -37,16 +37,17 @@ namespace PixelCity.EditorTools
             // 2026-12-12：B・C・D（Blender の car_sport_s4.py）と、D の白。AIの形の試し：AI（元）・AI（軽）（Meshy の GLB を Blender でそろえた形。灰色一色。比べるためだけ）、AI（色そのまま）・AI（ドット絵）（Meshy の色の絵を下絵に。Sample4Car.BuildAITexPix）
             // 2026-12-13：直しを1つずつ分けた AI 試し1・2・3（Sample4Car.BuildAITrials）を、AI（色そのまま）のあと、AI（ドット絵）の前に入れた
             // 2026-12-14：有料の版 新ア・新イ・新ウ（Sample4Car.BuildAIPaid）を、試し3のあと、AI（ドット絵）の前に入れた
-            ("Car", "車（スポーツ寄り・青）", new[] { "Sport01_B_Blue", "Sport01_S4B_Blue", "Sport01_S4C_Blue", "Sport01_S4D_Blue", "Sport01_S4D_White", "Sport01_AI_Orig", "Sport01_AI_Lite", "Sport01_AI_Tex", "Sport01_AI_T1", "Sport01_AI_T2", "Sport01_AI_T3", "Sport01_AI_NewA", "Sport01_AI_NewI", "Sport01_AI_NewU", "Sport01_AI_Pix" }, 64f),
+            // 2026-12-17：新エ（Sample4Car.BuildAIT3。車輪が回る）を、新ウのあと、AI（ドット絵）の前に入れた。シーンの上の新エにだけ、その場で車輪を回す部品 Sample4WheelSpin を付ける
+            ("Car", "車（スポーツ寄り・青）", new[] { "Sport01_B_Blue", "Sport01_S4B_Blue", "Sport01_S4C_Blue", "Sport01_S4D_Blue", "Sport01_S4D_White", "Sport01_AI_Orig", "Sport01_AI_Lite", "Sport01_AI_Tex", "Sport01_AI_T1", "Sport01_AI_T2", "Sport01_AI_T3", "Sport01_AI_NewA", "Sport01_AI_NewI", "Sport01_AI_NewU", "Sport01_AI_NewE", "Sport01_AI_Pix" }, 64f),
             ("Vending", "自動販売機", new[] { "Vending01_C3", null, null, null }, 32f),
         };
 
         public static readonly string[] VersionLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "E1（仕上げ・Dの色）", "E2（仕上げ・暗いレンガを少し）" };
         /// <summary>2026-12-12：車の 5番目は「D の白」（商店の 5・6番目は E1・E2）。</summary>
-        public static readonly string[] CarLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "D（白）", "AI（元）", "AI（軽）", "AI（色そのまま）", "AI 試し1（粗くするだけ）", "AI 試し2（明暗を残して段）", "AI 試し3（軽い形・試し2の色）", "AI 新ア（7.5 マルチビュー・Blender で 14,000）", "AI 新イ（7.5 マルチビュー・Meshy の Remesh 14,000）", "AI 新ウ（T3 スマートトポロジー・前の絵。参考）", "AI（ドット絵）" };
+        public static readonly string[] CarLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "D（白）", "AI（元）", "AI（軽）", "AI（色そのまま）", "AI 試し1（粗くするだけ）", "AI 試し2（明暗を残して段）", "AI 試し3（軽い形・試し2の色）", "AI 新ア（7.5 マルチビュー・Blender で 14,000）", "AI 新イ（7.5 マルチビュー・Meshy の Remesh 14,000）", "AI 新ウ（T3 スマートトポロジー・前の絵。参考）", "AI 新エ（T3 スマートトポロジー・新しいデザイン。車輪が回る）", "AI（ドット絵）" };
         public static string[] LabelsOf(string key) => key == "Car" ? CarLabels : VersionLabels;
-        static readonly string[] CarShort = { "A", "B", "C", "D", "D白", "AI元", "AI軽", "AI色", "試し1", "試し2", "試し3", "新ア", "新イ", "新ウ", "AIドット" };
-        /// <summary>版の短い名前（車は 15：A〜D・D白・AI元・AI軽・AI色・試し1〜3・新ア・新イ・新ウ・AIドット。商店は A〜D・E1・E2）。</summary>
+        static readonly string[] CarShort = { "A", "B", "C", "D", "D白", "AI元", "AI軽", "AI色", "試し1", "試し2", "試し3", "新ア", "新イ", "新ウ", "新エ", "AIドット" };
+        /// <summary>版の短い名前（車は 16：A〜D・D白・AI元・AI軽・AI色・試し1〜3・新ア・新イ・新ウ・新エ・AIドット。商店は A〜D・E1・E2）。</summary>
         static string ShortOf(string key, int v) => key == "Car" ? (v < CarShort.Length ? CarShort[v] : v.ToString()) : (v < Sample4Switcher.VersionNames.Length ? Sample4Switcher.VersionNames[v] : v.ToString());
 
         [MenuItem("PixelCity/作り込みの見本（4枚比べ）/試験用のシーンを作る")]
@@ -96,6 +97,7 @@ namespace PixelCity.EditorTools
                     var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, holder.transform);
                     go.name = $"{def.label} {LabelsOf(def.key)[v]}";
                     go.transform.localPosition = Vector3.zero; go.transform.localRotation = Quaternion.identity;
+                    AddWheelSpin(go, pn);
                     it.versions[v] = go; allVersions.Add(go);
                 }
                 var a = it.versions.FirstOrDefault(g => g != null);
@@ -151,6 +153,7 @@ namespace PixelCity.EditorTools
                     var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, rowRoot.transform);
                     go.name = $"車 {CarLabels[v]}";
                     go.transform.SetPositionAndRotation(new Vector3(56f + v * 0.9f, 0f, 25f), Quaternion.identity);
+                    AddWheelSpin(go, Items[1].prefabs[v]);
                     row.Add(go); allVersions.Add(go);
                 }
                 carItem.row = row.ToArray();
@@ -208,6 +211,12 @@ namespace PixelCity.EditorTools
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             return "試験用のシーン：" + ScenePath + "\n" + string.Join("\n", log);
+        }
+
+        /// <summary>2026-12-17：新エだけ、その場で車輪を回す（シーンの上の物にだけ付ける。Prefab は変えない）。</summary>
+        static void AddWheelSpin(GameObject go, string prefabName)
+        {
+            if (prefabName == Sample4Car.AIT3.name && go.GetComponent<VehicleWheels>() != null) go.AddComponent<Sample4WheelSpin>();
         }
 
         static void EnsureFolder(string path)
