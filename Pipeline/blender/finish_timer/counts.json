@@ -1,0 +1,118 @@
+{
+  "blender": "5.2.5 LTS",
+  "dimensions_m_width_height_depth": [
+    1.22,
+    1.23,
+    0.5335
+  ],
+  "box_m_width_height_depth": [
+    1.1,
+    0.32,
+    0.13
+  ],
+  "display_centre_height_m": 1.05,
+  "window_m": [
+    0.98438,
+    0.21875
+  ],
+  "window_recess_m": 0.025,
+  "visor_out_m": 0.045,
+  "leg_m": 0.065,
+  "legs_x_m": [
+    -0.38,
+    0.38
+  ],
+  "foot_m": [
+    0.12,
+    0.4,
+    0.03
+  ],
+  "triangles": 360,
+  "triangles_by_part": {
+    "body": 12,
+    "frame": 48,
+    "display": 12,
+    "visor": 12,
+    "lid": 12,
+    "handle": 36,
+    "grip": 72,
+    "gland": 12,
+    "cable": 12,
+    "pads": 24,
+    "leg": 24,
+    "socket": 72,
+    "brace": 12
+  },
+  "triangles_by_material": {
+    "TimerBody": 358,
+    "TimerDisplay": 2
+  },
+  "material_slots": 2,
+  "outline_triangles": 0,
+  "closed_parts": true,
+  "ground_y_min_m": 0.0,
+  "front": "-Y in Blender (+Z in OBJ before Unity mirrors X)",
+  "atlas": {
+    "size": [
+      256,
+      128
+    ],
+    "dots_per_m": 64,
+    "colours": 12,
+    "palette_srgb": [
+      [
+        "20262B",
+        "343C43",
+        "4F5961",
+        "76838C"
+      ],
+      [
+        "303D47",
+        "637787",
+        "9AACB4",
+        "D9E2DE"
+      ],
+      [
+        "192129",
+        "2A343D",
+        "425058",
+        "5E7078"
+      ]
+    ]
+  },
+  "display": {
+    "size": [
+      256,
+      256
+    ],
+    "slot": [
+      72,
+      24
+    ],
+    "window_in_slot": [
+      4,
+      5,
+      63,
+      14
+    ],
+    "versions": [
+      "T1 dot row + blinking lamp",
+      "T2 ring + moving dot",
+      "T3 two bars"
+    ],
+    "frames": 8,
+    "seconds_per_frame": [
+      0.5,
+      0.5,
+      0.75
+    ],
+    "colours_base": 4,
+    "colours_emit": 3,
+    "palette_srgb": [
+      "120E0A",
+      "3A2C1C",
+      "C8761E",
+      "FFC45C"
+    ]
+  }
+}

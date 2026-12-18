@@ -20,11 +20,14 @@ namespace PixelCity.EditorTools
     ///   絵の、妻（三角の面）の「文字のように見える四角の列」は、取り込むときに、まわりの色で塗る（CleanTextRow）。
     /// - V4：同じスクリプトを Blender 5.2.5 で動かして作り直した物（脚 0.07m。イ）。その列を描く1行を外した写し：Pipeline/blender/hq_tent/tent_study_notext.py。
     /// 取り込みの設定（実装メモ 1.1・README のとおり）：1m＝0.25マス、法線は OBJ の物、材質は URP/Lit 1つ（白・金属 0・滑らかさ 0.1・不透明・影あり）、
-    /// 絵は sRGB・Point・圧縮なし・縮小画像なし・Clamp（★プロジェクトの標準〔縮小画像あり・Mip Bias −0.5〕と違う）。縁の線は付けない。三角形の並びは OBJ のまま（最適化しない）。
+    /// 絵は sRGB・Point・圧縮なし・縮小画像なし・Clamp（★プロジェクトの標準〔縮小画像あり・Mip Bias −0.5〕と違う）。2026-12-19 その1c：V4 だけ、標準（縮小画像あり・Mip Bias −0.5）にした（全体の斜め上で、カメラを少し動かしたときの明るさの変わりが、縮小画像なしは約1.9倍。Imported.mips）。縁の線は付けない。三角形の並びは OBJ のまま（最適化しない）。
     /// 元の OBJ と絵：SourceArt/3D原案/設備_本部テント/ の ZIP（変えない）。Art/Models/Seaside2/HqTent と Art/Textures/Seaside2/HqTent に、名前を変えて写した。
+    /// 2026-12-19（その1c。本人の決定：本部テントは V4）：再生の始めの版を V4 にした（StartIndex。作り直しても V4）。V0〜V3 は、キー − の切り替えに残す。
     /// </summary>
     public static class Dan2HqTent
     {
+        /// <summary>再生の始めに出す版（2026-12-19 その1c から V4。本人の決定）。</summary>
+        public const int StartIndex = 4;
         public const string HolderName = "本部テントの版（その1b。2026-12-19）";
         public const string HqName = "本部席（テント・長机・椅子）";
         public const string Desk = "Sea2_HqDesk", TentV1 = "Sea2_HqTentV1";
@@ -33,12 +36,12 @@ namespace PixelCity.EditorTools
         /// <summary>OBJ の 1（m）を、0.25マスにする。</summary>
         public const float Scale = 0.25f;
 
-        public sealed class Imported { public string ver, prefab, obj, png, mat; public bool cleanRow; }
+        public sealed class Imported { public string ver, prefab, obj, png, mat; public bool cleanRow, mips; }
         public static readonly Imported[] Imports =
         {
             new Imported { ver = "V2", prefab = "Sea2_HqTentV2", obj = "HqTent_V2_ChatGPT_thin.obj", png = "hqtent_atlas_v2_chatgpt_thin.png", mat = "M_Sea2_HqTentV2", cleanRow = true },
             new Imported { ver = "V3", prefab = "Sea2_HqTentV3", obj = "HqTent_V3_ChatGPT_model.obj", png = "hqtent_atlas_v3_chatgpt_model.png", mat = "M_Sea2_HqTentV3", cleanRow = true },
-            new Imported { ver = "V4", prefab = "Sea2_HqTentV4", obj = "HqTent_V4_Blender525.obj", png = "hqtent_atlas_v4_blender525.png", mat = "M_Sea2_HqTentV4", cleanRow = false },
+            new Imported { ver = "V4", prefab = "Sea2_HqTentV4", obj = "HqTent_V4_Blender525.obj", png = "hqtent_atlas_v4_blender525.png", mat = "M_Sea2_HqTentV4", cleanRow = false, mips = true },
         };
 
         public static readonly string[] Labels =
@@ -97,9 +100,9 @@ namespace PixelCity.EditorTools
             int painted = im.cleanRow ? CleanTextRow(pngPath) : 0;
             AssetDatabase.ImportAsset(pngPath, ImportAssetOptions.ForceUpdate);
             var ti = (TextureImporter)AssetImporter.GetAtPath(pngPath);
-            ti.textureType = TextureImporterType.Default; ti.sRGBTexture = true; ti.filterMode = FilterMode.Point; ti.mipmapEnabled = false;
+            ti.textureType = TextureImporterType.Default; ti.sRGBTexture = true; ti.filterMode = FilterMode.Point; ti.mipmapEnabled = im.mips;
             ti.textureCompression = TextureImporterCompression.Uncompressed; ti.wrapMode = TextureWrapMode.Clamp; ti.npotScale = TextureImporterNPOTScale.None;
-            ti.alphaSource = TextureImporterAlphaSource.None; ti.mipMapBias = 0f; ti.SaveAndReimport();
+            ti.alphaSource = TextureImporterAlphaSource.None; ti.mipMapBias = im.mips ? -0.5f : 0f; ti.SaveAndReimport();
             // 形
             var mi = (ModelImporter)AssetImporter.GetAtPath(objPath);
             mi.globalScale = Scale; mi.useFileScale = true; mi.importNormals = ModelImporterNormals.Import;
@@ -169,13 +172,13 @@ namespace PixelCity.EditorTools
             };
             for (int i = 0; i < Imports.Length; i++)
                 list.Add(new HqTentVersions.Version { label = Labels[2 + i], show = new[] { desk, Put(Imports[i].prefab, $"テント {Imports[i].ver}（{Labels[2 + i].Substring(3)}）") } });
-            var sw = holder.AddComponent<HqTentVersions>(); sw.versions = list.ToArray(); sw.index = 0; sw.Apply(); EditorUtility.SetDirty(sw);
+            var sw = holder.AddComponent<HqTentVersions>(); sw.versions = list.ToArray(); sw.index = Mathf.Min(StartIndex, list.Count - 1); sw.Apply(); EditorUtility.SetDirty(sw);
             if (tg != null)
             {
                 tg.added = tg.added.Where(g => g != null && g != hq.gameObject).Append(holder).ToArray();
                 tg.Apply(); EditorUtility.SetDirty(tg);
             }
-            return $"本部テントの版：{list.Count}（キー −。始めは V0）。机と椅子は V1〜V{list.Count - 1} で共通";
+            return $"本部テントの版：{list.Count}（キー −。始めは V{sw.index}）。机と椅子は V1〜V{list.Count - 1} で共通";
         }
     }
 }

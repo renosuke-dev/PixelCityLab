@@ -20,6 +20,7 @@ namespace PixelCity.EditorTools
     /// - 寸法は m（1m＝0.25マス＝32ドット）。絵：Codex の原案 finish-sea2-codex-20261218.png（3×3 の見本の表）→ レシピ sea2_lap_plate など 9 → Art/Textures/Seaside2/（32×32、1個1色・4段）。
     /// - 出す・消す：キー 0（StadiumFinishToggle。根に付く）。消すと、人物もスタンドの元の位置に戻る。
     /// - 2026-12-19（その1b）：本部席は「本部テントの版」の親の下（Dan2HqTent。V0＝この本部席、V1〜V4。キー − で切り替え）。
+    /// - 2026-12-19（その1c）：本部テントの始めの版を V4 に。電光のタイマーを足す（Dan2FinishTimer。表示はキー ^ で T1〜T3）。
     /// メニュー「PixelCity > 海辺の町（段2） > 競技場のフィニッシュ一式を置く（今の SeasideTown に）」。シーン全体の作り直し（段1b）でも、Dan2Place から置く。
     /// </summary>
     public static class Dan2Finish
@@ -214,6 +215,8 @@ namespace PixelCity.EditorTools
             tg.Apply(); EditorUtility.SetDirty(tg);
             // 2026-12-19 その1b：本部テントの版（V0〜V4。キー −）。本部席を版の親の下へ移し、キー 0 は版の親ごと出す・消す
             string vmsg = Dan2HqTent.Place(root.transform, tg, hqT);
+            // 2026-12-19 その1c：電光のタイマー（キー ^ で表示の版。キー 0 で一式ごと出す・消す）
+            vmsg += "\n" + Dan2FinishTimer.Place(root.transform, tg);
             // ★位置の切り替え（N）に、フィニッシュのまわりを1つ足す（報告の画像1と同じ：俯角 22°・距離 6・画角 30°。いつも最後に置くので、ほかの位置の番号は変わらない）
             var views = Object.FindFirstObjectByType<NewTownViews>();
             if (views != null)
