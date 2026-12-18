@@ -64,6 +64,11 @@ namespace PixelCity.EditorTools
         public BuildingShell ground;
         /// <summary>壁の材質の番号（箱ごとに、壁の色を変えるとき）。</summary>
         public int wallSub = WallKit.Wall;
+        /// <summary>
+        /// 2026-12-18 ログハウス：壁の面を作る処理の差し替え口。空なら、今まで通りの平らな面（穴のない升目と、妻の三角1枚）。
+        /// 入れると、壁1面の「面」だけをこの処理が作る（穴の内側・ガラス・枠・帯・角は、今まで通り WallKit が作る）。引数：この箱、どの面、穴の一覧、作る先。
+        /// </summary>
+        public System.Action<BuildingShell, WallSide, List<Opening>, PixelMeshBuilder> wallFace;
 
         /// <summary>全部の箱（下から）。箱が1つなら、自分だけ。</summary>
         public IReadOnlyList<BuildingShell> Boxes => ground != null ? ground.Boxes : new[] { this }.Concat(upper).ToList();

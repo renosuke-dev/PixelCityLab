@@ -81,18 +81,20 @@ namespace PixelCity.EditorTools
 
         // ---- テスト ----
 
-        /// <summary>決定版の3棟：今の仕組みと決まりの数字で作り直した形（本体・窓の枠・扉の枠）が、保存してある Prefab と同じか。数字や処理を変えて、作り直していないときに、ここで分かる。</summary>
+        /// <summary>決定版（商店・カフェ・住宅・モダンな家）：今の仕組みと決まりの数字で作り直した形（本体・窓の枠・扉の枠）が、保存してある Prefab と同じか。数字や処理を変えて、作り直していないときに、ここで分かる。</summary>
         public static string[] Shapes()
         {
             var bad = new List<string>();
             foreach (var name in DecidedBuildings.Names)
             {
-                var go = AssetDatabase.LoadAssetAtPath<GameObject>(BuildingKit.PrefabPath(name)); if (go == null) { bad.Add(name + "：Prefab がない（メニュー「建物の仕組み > 決定版の3棟を作る」）"); continue; }
+                var go = AssetDatabase.LoadAssetAtPath<GameObject>(BuildingKit.PrefabPath(name)); if (go == null) { bad.Add(name + "：Prefab がない（メニュー「建物の仕組み > 決定版を作る」）"); continue; }
                 var d = DecidedBuildings.Def(name);
                 try
                 {
                     var (mesh, mats) = BuildingKit.BodyOnly(d); Against(name, "本体", mesh, mats, go.transform, bad);
-                    var fb = new PixelMeshBuilder(d.frames.Count); WallKit.WindowFrames(d.shell, d.frames.Select(f => (f.kind, f.pattern)).ToList(), fb); Against(name, "窓の枠", fb, d.frames.Select(f => f.mat).ToArray(), go.transform.Find(WindowKit.FrameChild), bad);
+                    // 2026-12-18：種類ごとの窓（モダンな家）の枠も、BuildingKit.Build と同じ順で
+                    var fb = new PixelMeshBuilder(d.frames.Count + d.styles.Count); WallKit.WindowFrames(d.shell, d.frames.Select(f => (f.kind, f.pattern)).ToList(), fb); WallKit.StyleFrames(d.shell, d.styles, d.frames.Count, fb);
+                    Against(name, "窓の枠", fb, d.frames.Select(f => f.mat).Concat(d.styles.Select(f => f.frame)).ToArray(), go.transform.Find(WindowKit.FrameChild), bad);
                     if (d.rules.doorFrameW > 0f) { var db = new PixelMeshBuilder(1); WallKit.DoorFrames(d.shell, db); Against(name, "扉の枠", db, new[] { d.doorFrame }, go.transform.Find("扉の枠"), bad); }
                 }
                 finally { d.Dispose(); }
@@ -111,7 +113,7 @@ namespace PixelCity.EditorTools
             finally { Object.DestroyImmediate(m); }
         }
 
-        /// <summary>決定版の3棟：部品の置き場所を、人が決めた物でも、自動で選んだ物でも、取り付けの点検が 0件か。自動が、全部の部品を置けたか。</summary>
+        /// <summary>決定版：部品の置き場所を、人が決めた物でも（ある建物だけ）、自動で選んだ物でも、取り付けの点検が 0件か。自動が、全部の部品を置けたか（使わない部品〔skip〕は除く）。</summary>
         public static string[] Parts()
         {
             var bad = new List<string>();
@@ -120,9 +122,9 @@ namespace PixelCity.EditorTools
                 var d = DecidedBuildings.Def(name);
                 try
                 {
-                    var log = new List<string>(); var auto = PartsAuto.Places(d.shell, d.streets, d.service, log); bad.AddRange(log.Select(l => $"{name}：{l}"));
+                    var log = new List<string>(); var auto = PartsAuto.Places(d.shell, d.streets, d.service, log, d.skip); bad.AddRange(log.Select(l => $"{name}：{l}"));
                     foreach (var (kind, list) in new[] { ("人", d.places), ("自動", auto) })
-                        foreach (var p in list) bad.AddRange(BuildingParts.Check(d.shell, p).Select(i => $"{name}（{kind}）：{p.key} {p.wall}：{i}"));
+                        if (list != null) foreach (var p in list) bad.AddRange(BuildingParts.Check(d.shell, p).Select(i => $"{name}（{kind}）：{p.key} {p.wall}：{i}"));
                 }
                 finally { d.Dispose(); }
             }

@@ -20,10 +20,10 @@ namespace PixelCity.Behavior.Tests
 
         static void Expect(string[] problems) => Assert.That(problems, Is.Empty, string.Join("\n", problems));
 
-        /// <summary>決定版の3棟の、保存してある形が、今の仕組みと決まりの数字で作り直した形と同じ。</summary>
+        /// <summary>決定版（商店・カフェ・住宅・モダンな家。2026-12-18 にモダンな家 M2 を足した）の、保存してある形が、今の仕組みと決まりの数字で作り直した形と同じ。</summary>
         [Test] public void DecidedBuildings_SavedShapesMatchRules() => Expect(Run("Shapes"));
 
-        /// <summary>決定版の3棟の部品は、人が決めた位置でも、自動で選んだ位置でも、取り付けの点検にかからない。</summary>
+        /// <summary>決定版の部品は、人が決めた位置でも、自動で選んだ位置でも、取り付けの点検にかからない。</summary>
         [Test] public void DecidedBuildings_PartsPassPlacementCheck() => Expect(Run("Parts"));
 
         /// <summary>決まりの数字は、全部、決まりの文書の行とつながっている。</summary>

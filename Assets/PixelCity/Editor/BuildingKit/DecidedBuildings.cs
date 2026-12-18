@@ -8,24 +8,25 @@ using Object = UnityEngine.Object;
 namespace PixelCity.EditorTools
 {
     /// <summary>
-    /// 2026-12-18 建物の作りの仕組み：本人が決めた3棟の決定版（商店 E1＋窓 W4、カフェ E＋窓 W4、住宅 E＋角の板 K1＋玄関 G2）の定義。
+    /// 2026-12-18 建物の作りの仕組み：本人が決めた決定版（商店 E1＋窓 W4、カフェ E＋窓 W4、住宅 E＋角の板 K1＋玄関 G2＋帯 B2、モダンな家 M2）の定義。
+    /// 2026-12-18（2回目）：住宅の帯を B2（BuildingRules.WoodHouse の高さ 6）に。モダンな家 M2 を足した（形・絵は ModernHouses と同じ。名前だけ決定版）。
     /// 大きさと窓の位置は、標準の街・海辺の町の設定値から読む（書き換えない）。作りの数字は BuildingRules。絵と材質は、前の版で作った物を使い回す。
-    /// メニュー「PixelCity > 建物の仕組み > 決定版の3棟を作る」。比べる前の版（Sample4 の各版）は、変えない。
+    /// メニュー「PixelCity > 建物の仕組み > 決定版を作る（商店・カフェ・住宅・モダンな家）」。比べる前の版（Sample4 の各版）は、変えない。
     /// </summary>
     public static class DecidedBuildings
     {
         const float Dot = BuildingRules.Dot;
-        public const string Shop = "Sea2_Shop_Kit", Cafe = "Cafe01_Kit", House = "House01_Kit";
-        public static readonly string[] Names = { Shop, Cafe, House };
+        public const string Shop = "Sea2_Shop_Kit", Cafe = "Cafe01_Kit", House = "House01_Kit", Modern = "House04_Kit";
+        public static readonly string[] Names = { Shop, Cafe, House, Modern };
 
-        [MenuItem("PixelCity/建物の仕組み/決定版の3棟を作る")]
+        [MenuItem("PixelCity/建物の仕組み/決定版を作る（商店・カフェ・住宅・モダンな家）")]
         static void Menu() => Debug.Log("[PixelCity] " + BuildAll());
         [MenuItem("PixelCity/建物の仕組み/決まりの数字の表をコンソールに出す")]
         static void TableMenu() => Debug.Log("[PixelCity] 決まりの数字\n" + BuildingRules.Table());
 
         public static string BuildAll() => string.Join("\n", Names.Select(n => BuildingKit.Build(Def(n))));
 
-        public static BuildingDef Def(string name) => name == Shop ? ShopDef() : name == Cafe ? CafeDef() : name == House ? HouseDef(House, BuildingRules.WoodHouse) : throw new ArgumentException("決定版にない名前: " + name);
+        public static BuildingDef Def(string name) => name == Shop ? ShopDef() : name == Cafe ? CafeDef() : name == House ? HouseDef(House, BuildingRules.WoodHouse) : name == Modern ? ModernHouses.Def(Modern) : throw new ArgumentException("決定版にない名前: " + name);
 
         static T Load<T>(string path) where T : Object
         {

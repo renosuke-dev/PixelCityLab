@@ -65,9 +65,9 @@ namespace PixelCity.EditorTools
 
         public static BuildingDef Def(string name)
         {
-            if (name != M1 && name != M2) throw new ArgumentException("モダンな家にない名前: " + name);
+            if (name != M1 && name != M2 && name != DecidedBuildings.Modern) throw new ArgumentException("モダンな家にない名前: " + name);
             var r = BuildingRules.ModernHouse; var c3 = CornerC3.Materials(); var pm = new BuildingParts.PMats { c3 = c3 };
-            var s = Shell(r, name == M2); var d = new BuildingDef { name = name, label = "モダンな家", rules = r, shell = s, service = WallSide.Left };
+            var s = Shell(r, name != M1); /* 2026-12-18：決定版（House04_Kit）は M2 と同じ */ var d = new BuildingDef { name = name, label = "モダンな家", rules = r, shell = s, service = WallSide.Left };
             var m = d.mats; m[WallKit.Wall] = Mat("WallWhite"); m[WallKit.Wall2] = Mat("WallBlack"); m[WallKit.Trim] = pm.Flat(r.frameRgb); m[WallKit.Stone] = pm.Flat(Foot); m[WallKit.Roof] = Mat("Tile"); m[WallKit.Door] = Mat("Door");
             m[WallKit.Glow] = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_LampGlowD.mat");
             foreach (var (key, p, f) in new[] { ("Wide1", Wide, "FrameWide"), ("Wide2", Wide, "FrameWide"), ("Strip", Strip, "FrameStrip"), ("Slit", Slit, "FrameSlit") })

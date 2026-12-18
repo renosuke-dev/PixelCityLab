@@ -33,8 +33,9 @@ namespace PixelCity.EditorTools
         [RuleRow("2-1", "窓（W4）", "枠の厚み")] public float frameThickness = 3;
         [RuleRow("2-1", "窓（W4）", "ガラスの絵の平均の明るさ（145〜150）")] public float glassLum = 147;
         [RuleRow("2-1", "明るい縁", "見せたい明るい縁は、面からこの値以内（点検に使う）")] public float brightEdge = 1;
-        [RuleRow("2-1", "階の境の帯", "高さ")] public float beltH = 10;
-        [RuleRow("2-1", "階の境の帯", "出")] public float beltP = 4;
+        // 2026-12-18 帯 B2：階の境の帯の高さは、共通の行から、種類ごとの数字へ（レンガの店 10、今の見た目の家 6、モダンな家は付けない）。出は共通の 4
+        [RuleRow("2-1", "階の境の帯", "高さ（種類ごと。レンガの店 10、今の見た目の家 6、モダンな家 0）"), RuleRow("2-3", "帯（B2）", "階の境の帯の高さ")] public float beltH;
+        [RuleRow("2-1", "階の境の帯", "出"), RuleRow("2-3", "帯（B2）", "階の境の帯の出")] public float beltP = 4;
         [RuleRow("2-1", "足元", "基礎の出")] public float foundationP = 6;
         [RuleRow("2-1", "足元", "腰の石の帯の高さ")] public float plinthH = 12;
         [RuleRow("2-1", "足元", "腰の石の帯の出")] public float plinthP = 4;
@@ -73,8 +74,8 @@ namespace PixelCity.EditorTools
         [RuleRow("2-3", "屋根の縁（切妻）", "けらばの出")] public float vergeOut;
         [RuleRow("2-3", "屋根の縁（切妻）", "破風の板の幅（屋根の面に直角）")] public float bargeW;
         [RuleRow("2-3", "屋根の縁（切妻）", "破風の板の厚み")] public float bargeT;
-        [RuleRow("2-3", "屋根の縁（切妻）", "妻の三角の下の帯の高さ")] public float gableBandH;
-        [RuleRow("2-3", "屋根の縁（切妻）", "妻の三角の下の帯の出")] public float gableBandP;
+        [RuleRow("2-3", "帯（B2）", "妻の三角の下の帯の高さ")] public float gableBandH;
+        [RuleRow("2-3", "帯（B2）", "妻の三角の下の帯の出")] public float gableBandP;
         [RuleRow("2-3", "屋根の上", "煙突の笠石の出")] public float chimneyCapP;
         [RuleRow("2-3", "屋根の上", "煙突の笠石の厚み")] public float chimneyCapH;
         [RuleRow("2-3", "角（K1）", "色（縁材と同じ1色）"), RuleRow("2-3", "壁", "縁材の色")] public uint trimRgb;
@@ -85,46 +86,68 @@ namespace PixelCity.EditorTools
         [RuleRow("なし", "軒どい", "下の端（鼻隠しの上の端から下へ）")] public float gutterBelowFascia;
         [RuleRow("なし", "軒どい", "雨水の集水器の上の端（軒どいの下の端から下へ）")] public float rainBelowGutter;
 
-        // ---- モダンな家（2026-12-18 の案★。文書にはまだない。本人が選んだあとで、文書に表ができたら、行の名前を直す） ----
-        [RuleRow("なし", "屋根の縁（薄い平らな屋根）", "高さ")] public float edgeH;
-        [RuleRow("なし", "屋根の縁（薄い平らな屋根）", "屋上の床から上へ出る分")] public float edgeAbove;
-        [RuleRow("なし", "屋根の縁（薄い平らな屋根）", "上の面の幅（外の端から内へ）")] public float edgeW;
-        [RuleRow("なし", "屋根の縁（薄い平らな屋根）", "出（人が出る屋上）")] public float edgeOut;
-        [RuleRow("なし", "屋根の縁（薄い平らな屋根）", "出（いちばん上の屋根）")] public float topOut;
-        [RuleRow("なし", "玄関の上（縁を前へ延ばす）", "出")] public float canopyOut;
-        [RuleRow("なし", "屋上の手すり", "高さ（屋上の床から）")] public float railH;
-        [RuleRow("なし", "足元（1段）", "基礎の高さ")] public float footH;
+        // ---- 2-4 モダンな家（M2。2026-12-18 本人が選んだ。文書の 2-4 の表） ----
+        [RuleRow("2-4", "屋根の縁", "高さ")] public float edgeH;
+        [RuleRow("2-4", "屋根の縁", "屋上の床から上へ出る分")] public float edgeAbove;
+        [RuleRow("2-4", "屋根の縁", "上の面の幅（外の端から内へ）")] public float edgeW;
+        [RuleRow("2-4", "屋根の縁", "出（人が出る屋上）")] public float edgeOut;
+        [RuleRow("2-4", "屋根の縁", "出（いちばん上の屋根）")] public float topOut;
+        [RuleRow("2-4", "玄関", "庇の出（屋根の縁を前へ延ばす）")] public float canopyOut;
+        [RuleRow("2-4", "屋根の上", "手すりの高さ（屋上の床から）")] public float railH;
+        [RuleRow("2-4", "足元", "基礎の高さ")] public float footH;
+
+        // ---- ログハウス（2026-12-18 の案★。見本〔Meshy〕を測った数字。文書にはまだない。本人が選んだあとで、文書に表ができたら、行の名前を直す） ----
+        [RuleRow("なし", "ログハウスの丸太", "1段の高さ（丸太の太さ）")] public float logCourse;
+        [RuleRow("なし", "ログハウスの丸太", "谷の深さ（山の面から奥へ）")] public float logRelief;
+        [RuleRow("なし", "ログハウスの丸太", "角の突き出し（となりの壁の面から）")] public float logEnd;
+        [RuleRow("なし", "ログハウスの丸太", "妻の壁の段のずれ（側面の段から上へ。半段）")] public float logPhase;
+        [RuleRow("なし", "ログハウスのポーチ", "奥行き（壁の面から床の前の端まで）")] public float porchDepth;
+        [RuleRow("なし", "ログハウスのポーチ", "床の高さ")] public float porchFloorH;
+        [RuleRow("なし", "ログハウスのポーチ", "屋根の出（壁の面から）")] public float porchRoofOut;
 
         /// <summary>レンガの店（商店・カフェ。陸屋根）。文書の 2-2。</summary>
         public static readonly BuildingRules BrickShop = new BuildingRules
         {
-            kind = "レンガの店", section = "2-2",
+            kind = "レンガの店", section = "2-2", beltH = 10,
             cornerW = 12, cornerP = 3, doorRecess = 24,
             corniceP = 12, corniceH = 12, copingP = 6, copingH = 8, parapetH = 20, parapetT = 12, roofDrop = 8, roofBoxGap = 4,
             awningT = 3, awningEnd = 16, awningEndPipe = 40, signOff = 4, signT = 3, terraceInset = 1,
         };
 
-        /// <summary>住宅（今の見た目の家。板張り・切妻）。文書の 2-3。角の板は K1、玄関は G2（2026-12-17 本人の決定）。</summary>
+        /// <summary>住宅（今の見た目の家。板張り・切妻）。文書の 2-3。角の板は K1、玄関は G2（2026-12-17 本人の決定）。帯は B2（高さ 6。2026-12-18 本人の決定）。</summary>
         public static readonly BuildingRules WoodHouse = new BuildingRules
         {
-            kind = "住宅（今の見た目の家）", section = "2-3",
+            kind = "住宅（今の見た目の家）", section = "2-3", beltH = 6,
             cornerW = 6, cornerP = 2, doorRecess = 8, doorFrameW = 2, trimRgb = 0xE0CEAE, frameRgb = 0xE5DBC4,
-            eaveOut = 16, fasciaH = 12, fasciaT = 3, vergeOut = 16, bargeW = 12, bargeT = 4, gableBandH = 10, gableBandP = 4, chimneyCapP = 6, chimneyCapH = 8,
+            eaveOut = 16, fasciaH = 12, fasciaT = 3, vergeOut = 16, bargeW = 12, bargeT = 4, gableBandH = 6, gableBandP = 4, chimneyCapP = 6, chimneyCapH = 8,
             gutterBelowFascia = 10, rainBelowGutter = 8,
         };
 
         /// <summary>
-        /// モダンな家（2026-12-18 の案。白と黒・平らな屋根・大きな窓。本人はまだ選んでいない）。窓（W4）の数字は共通のまま。
+        /// モダンな家（M2。白と黒・平らな屋根・大きな窓。2026-12-18 本人が選んだ）。文書の 2-4。窓（W4）の数字は共通のまま。
         /// 共通から変えた所：階の境の帯なし、石の帯なし、基礎の出 6→3。絵の段は共通の 4。frameRgb は窓・扉の枠と屋根の縁の黒、trimRgb は使わない。
         /// </summary>
         public static readonly BuildingRules ModernHouse = new BuildingRules
         {
-            kind = "モダンな家（案）", section = "案",
+            kind = "モダンな家（M2）", section = "2-4",
             beltH = 0, beltP = 0, plinthH = 0, plinthP = 0, foundationP = 3, footH = 8, doorRecess = 8, doorFrameW = 2, frameRgb = 0x2E3135,
             edgeH = 6, edgeAbove = 4, edgeW = 8, edgeOut = 6, topOut = 12, canopyOut = 28, railH = 36,
         };
 
-        public static readonly BuildingRules[] Kinds = { BrickShop, WoodHouse, ModernHouse };
+        /// <summary>
+        /// ログハウス（2026-12-18 の案★。山や森の近く。本人はまだ選んでいない）。数字は、Meshy の見本を、扉の高さを住宅の扉（64）にそろえて測った物（報告の表）。
+        /// 共通から変えた所：階の境の帯・石の帯・角の板なし（角は丸太の突き出しが受け持つ）、基礎の出 6→2（見本は 1〜2）。窓（W4）と玄関（G2）の数字は、そのまま。
+        /// 「壁の面」は、丸太の山の面（いちばん外）。窓の枠の前の面・ガラス・扉のへこみ・部品は、この面から測る。
+        /// </summary>
+        public static readonly BuildingRules LogHouse = new BuildingRules
+        {
+            kind = "ログハウス（案）", section = "案",
+            beltH = 0, beltP = 0, plinthH = 0, plinthP = 0, foundationP = 2, doorRecess = 8, doorFrameW = 2, frameRgb = 0x453221, trimRgb = 0x4A3628,
+            eaveOut = 20, fasciaH = 8, fasciaT = 3, vergeOut = 22, bargeW = 10, bargeT = 3, chimneyCapP = 2, chimneyCapH = 6,
+            logCourse = 8, logRelief = 2, logEnd = 9, logPhase = 4, porchDepth = 58, porchFloorH = 14, porchRoofOut = 76,
+        };
+
+        public static readonly BuildingRules[] Kinds = { BrickShop, WoodHouse, ModernHouse, LogHouse };
 
         /// <summary>1棟だけの例外：写しを作って、数字を変える（元の組は変わらない）。</summary>
         public BuildingRules With(Action<BuildingRules> change) { var r = (BuildingRules)MemberwiseClone(); change(r); return r; }
@@ -134,7 +157,7 @@ namespace PixelCity.EditorTools
         {
             var rows = new List<string> { "| 文書の行 | 中身 | コードの名前 | 数字 |", "| --- | --- | --- | --- |" };
             var fields = typeof(BuildingRules).GetFields(BindingFlags.Public | BindingFlags.Instance).SelectMany(f => f.GetCustomAttributes<RuleRowAttribute>().Select(a => (f, a))).ToList();
-            foreach (var sec in new[] { "2-1", "2-2", "2-3", "なし" })
+            foreach (var sec in new[] { "2-1", "2-2", "2-3", "2-4", "なし" })
                 foreach (var (f, a) in fields.Where(x => x.a.section == sec))
                 {
                     var r = Kinds.FirstOrDefault(k => k.section == sec) ?? Kinds.FirstOrDefault(k => Convert.ToDouble(f.GetValue(k)) != 0) ?? BrickShop;

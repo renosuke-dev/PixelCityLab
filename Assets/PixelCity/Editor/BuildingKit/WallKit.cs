@@ -42,7 +42,25 @@ namespace PixelCity.EditorTools
         public static void Face(BuildingShell s, WallSide side, PixelMeshBuilder b, int belt = Trim)
         {
             var w = s.Wall(side); float fy = s.foundationHeight, top = s.wallHigh; var ops = s.On(side).ToList(); bool gable = s.IsGableWall(side);
-            foreach (var o in ops.Where(o => o.s0 < 0f || o.s1 > w.length || o.y0 < fy || o.y1 > s.wallTop)) Debug.LogWarning($"[PixelCity] 窓・入口が壁からはみ出しています: {side} {o.floor + 1}階 {o.kind} 中心{o.Center}");
+            // 2026-12-18：妻の壁の穴は、三角の中まで（ログハウスの妻の窓）。それ以外の壁は、今まで通り壁の上の端まで
+            foreach (var o in ops.Where(o => o.s0 < 0f || o.s1 > w.length || o.y0 < fy || o.y1 > (gable ? s.wallTop + s.roofRise * (1f - Mathf.Abs(o.Center - w.length * 0.5f) / (w.length * 0.5f)) : s.wallTop))) Debug.LogWarning($"[PixelCity] 窓・入口が壁からはみ出しています: {side} {o.floor + 1}階 {o.kind} 中心{o.Center}");
+            if (s.wallFace != null) s.wallFace(s, side, ops, b); // 2026-12-18 ログハウス：壁の面を差し替える
+            else FlatFace(s, w, side, ops, gable, b);
+            foreach (var o in ops) Opening(s, w, o, b);
+            if (s.beltH > 0f) for (int f = 1; f < s.floors; f++) { float y = s.FloorY(f); Band(s, side, y - s.beltH * 0.5f, y + s.beltH * 0.5f, s.beltP, belt, b); }
+            if (s.plinthH > 0f) Band(s, side, fy, fy + s.plinthH, s.plinthP, Stone, b);
+            // 妻の三角の下の帯：中心は壁の上の端の高さ。両端は角の板の面まで（角の板がなければ、壁の角まで）
+            if (gable && s.gableBandH > 0f)
+            {
+                float pp = s.cornerW > 0f ? s.cornerP : 0f;
+                Box(b, belt, w.P(-pp, s.wallTop - s.gableBandH * 0.5f), w.P(w.length + pp, s.wallTop + s.gableBandH * 0.5f, s.gableBandP), BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal));
+            }
+        }
+
+        /// <summary>今まで通りの平らな壁の面：穴の辺で升目に分けて、穴でない所だけ面を作る。妻の三角は1枚。</summary>
+        static void FlatFace(BuildingShell s, BuildingShell.Face w, WallSide side, List<BuildingShell.Opening> ops, bool gable, PixelMeshBuilder b)
+        {
+            float fy = s.foundationHeight, top = s.wallHigh;
             var xs = new[] { 0f, w.length }.Concat(ops.SelectMany(o => new[] { o.s0, o.s1 })).Distinct().OrderBy(v => v).ToList();
             var ys = new[] { fy, top }.Concat(ops.SelectMany(o => new[] { o.y0, o.y1 })).Distinct().OrderBy(v => v).ToList();
             for (int i = 0; i + 1 < xs.Count; i++)
@@ -55,15 +73,6 @@ namespace PixelCity.EditorTools
             if (gable)
                 b.AddTriangle(Wall, w.P(0f, top), w.P(w.length * 0.5f, top + s.roofRise), w.P(w.length, top),
                     new Vector2(w.u, top), new Vector2(w.u + w.length * 0.5f, top + s.roofRise), new Vector2(w.u + w.length, top), w.normal);
-            foreach (var o in ops) Opening(s, w, o, b);
-            if (s.beltH > 0f) for (int f = 1; f < s.floors; f++) { float y = s.FloorY(f); Band(s, side, y - s.beltH * 0.5f, y + s.beltH * 0.5f, s.beltP, belt, b); }
-            if (s.plinthH > 0f) Band(s, side, fy, fy + s.plinthH, s.plinthP, Stone, b);
-            // 妻の三角の下の帯：中心は壁の上の端の高さ。両端は角の板の面まで（角の板がなければ、壁の角まで）
-            if (gable && s.gableBandH > 0f)
-            {
-                float pp = s.cornerW > 0f ? s.cornerP : 0f;
-                Box(b, belt, w.P(-pp, s.wallTop - s.gableBandH * 0.5f), w.P(w.length + pp, s.wallTop + s.gableBandH * 0.5f, s.gableBandP), BoxFaces.All & ~PixelMeshBuilder.FaceFor(-w.normal));
-            }
         }
 
         /// <summary>壁に回す横の帯（y0〜y1、壁から p 出る）。窓・入口と重なる所は、1ドットあけて切る。表と裏は角の外まで、左右はその間（角で重ならない）。石の帯は、下の面を作らない（基礎の上にのる）。</summary>
