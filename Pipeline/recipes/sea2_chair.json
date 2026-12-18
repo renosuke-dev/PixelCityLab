@@ -1,0 +1,9 @@
+{
+  // 2026-12-18 陸上競技場その1 フィニッシュ一式。Codex の原案の見本の表（finish）の 6 番目を切り出し、32×32ドットに読み取る（1m＝32ドット）。1個1色・4段（4色）
+  "name": "sea2_chair",
+  "description": "陸上競技場 フィニッシュ一式：chair",
+  "source": "SourceArt/テクスチャ原案/finish-sea2-codex-20261218.png",
+  "kind": "tile",
+  "expect": { "width": 32, "height": 32 },
+  "steps": [ { "op": "crop", "x": 0.666667, "y": 0.333333, "w": 0.333333, "h": 0.333333 }, { "op": "trimKey", "inset": 3, "loose": true }, { "op": "fit", "dots": 32, "dotsY": 32, "colors": 4, "key": "none" } ]
+}

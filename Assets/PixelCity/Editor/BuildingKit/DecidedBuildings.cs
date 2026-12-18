@@ -11,7 +11,8 @@ namespace PixelCity.EditorTools
     /// 2026-12-18 建物の作りの仕組み：本人が決めた決定版（商店 E1＋窓 W4、カフェ E＋窓 W4、住宅 E＋角の板 K1＋玄関 G2＋帯 B2、モダンな家 M2）の定義。
     /// 2026-12-18（2回目）：住宅の帯を B2（BuildingRules.WoodHouse の高さ 6）に。モダンな家 M2 を足した（形・絵は ModernHouses と同じ。名前だけ決定版）。
     /// 大きさと窓の位置は、標準の街・海辺の町の設定値から読む（書き換えない）。作りの数字は BuildingRules。絵と材質は、前の版で作った物を使い回す。
-    /// 2026-12-18（3回目）：ログハウス L1 を足した（形・絵は LogHouses の L1 と同じ。名前だけ決定版。屋根の色は、本人が R1・R2 から選ぶまで、今の色）。
+    /// 2026-12-18（3回目）：ログハウス L1 を足した（形・絵は LogHouses の L1 と同じ。名前だけ決定版）。
+    /// 2026-12-18（4回目）：ログハウスの屋根の色を R2 に（本人の選択。色は BuildingRules.LogHouse.roofRgb〜roofRgb4。材質は M_LH_ShinglesR2）。
     /// メニュー「PixelCity > 建物の仕組み > 決定版を作る（商店・カフェ・住宅・モダンな家・ログハウス）」。比べる前の版（Sample4 の各版）は、変えない。
     /// </summary>
     public static class DecidedBuildings

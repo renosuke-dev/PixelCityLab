@@ -104,6 +104,11 @@ namespace PixelCity.EditorTools
         [RuleRow("2-5", "ポーチ", "奥行き（壁の面から床の前の端まで）")] public float porchDepth;
         [RuleRow("2-5", "ポーチ", "床の高さ")] public float porchFloorH;
         [RuleRow("2-5", "ポーチ", "片流れの屋根の出（壁の面から）")] public float porchRoofOut;
+        // 2026-12-18（陸上競技場その1 の小さい作業）：屋根の板の色 R2（本人が選んだ。今の色と見本の色の、中ほど）。1枚1色・4段の4色（ポーチの屋根も同じ）
+        [RuleRow("2-5", "屋根の上", "屋根の板の色 1（R2。中心の色）")] public uint roofRgb;
+        [RuleRow("2-5", "屋根の上", "屋根の板の色 2（R2。×0.91）")] public uint roofRgb2;
+        [RuleRow("2-5", "屋根の上", "屋根の板の色 3（R2。×1.08）")] public uint roofRgb3;
+        [RuleRow("2-5", "屋根の上", "屋根の板の色 4（R2。×0.87）")] public uint roofRgb4;
 
         /// <summary>レンガの店（商店・カフェ。陸屋根）。文書の 2-2。</summary>
         public static readonly BuildingRules BrickShop = new BuildingRules
@@ -135,7 +140,7 @@ namespace PixelCity.EditorTools
         };
 
         /// <summary>
-        /// ログハウス（L1。山や森の近く。2026-12-18 本人が選んだ。文書の 2-5）。数字は、Meshy の見本を、扉の高さを住宅の扉（64）にそろえて測った物（報告の表）。屋根の色は、本人が R1・R2 から選ぶまで、今の色（LogHouses.Shingles）。
+        /// ログハウス（L1。山や森の近く。2026-12-18 本人が選んだ。文書の 2-5）。数字は、Meshy の見本を、扉の高さを住宅の扉（64）にそろえて測った物（報告の表）。屋根の色は R2（2026-12-18 本人が選んだ。roofRgb〜roofRgb4。決定版 LogHouse_Kit と比べる版 LogHouse_R2 が使う）。
         /// 共通から変えた所：階の境の帯・石の帯・角の板なし（角は丸太の突き出しが受け持つ）、基礎の出 6→2（見本は 1〜2）。窓（W4）と玄関（G2）の数字は、そのまま。
         /// 「壁の面」は、丸太の山の面（いちばん外）。窓の枠の前の面・ガラス・扉のへこみ・部品は、この面から測る。
         /// </summary>
@@ -145,6 +150,7 @@ namespace PixelCity.EditorTools
             beltH = 0, beltP = 0, plinthH = 0, plinthP = 0, foundationP = 2, doorRecess = 8, doorFrameW = 2, frameRgb = 0x453221, trimRgb = 0x4A3628,
             eaveOut = 20, fasciaH = 8, fasciaT = 3, vergeOut = 22, bargeW = 10, bargeT = 3, chimneyCapP = 2, chimneyCapH = 6,
             logCourse = 8, logRelief = 2, logEnd = 9, logPhase = 4, porchDepth = 58, porchFloorH = 14, porchRoofOut = 76,
+            roofRgb = 0x44372E, roofRgb2 = 0x3E322A, roofRgb3 = 0x493B32, roofRgb4 = 0x3B3028,
         };
 
         public static readonly BuildingRules[] Kinds = { BrickShop, WoodHouse, ModernHouse, LogHouse };

@@ -127,6 +127,7 @@ namespace PixelCity.EditorTools
             log.Add(Lots(top.transform, m, Put));
             log.Add(Views(scene));
             log.Add(People(top.transform));
+            log.Add(Dan2Finish.Place(top.transform)); // 2026-12-18 陸上競技場その1：フィニッシュ一式（周回板と鐘・ポスト・本部席。キー 0 で出す・消す）
             log.Add(ClearS2(scene, top.transform));
             return string.Join("\n", log);
         }

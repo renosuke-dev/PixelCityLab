@@ -55,7 +55,7 @@ namespace PixelCity.EditorTools
         public static readonly string[] ModernLabels = { "A（今のまま）", "M1（白が主。窓を大きく・平らな屋根）", "M2（M1 の2階を黒に）", "決定版（M2。仕組みから作った物）" };
         static readonly string[] ModernShort = { "A", "M1", "M2", "決定版" };
         /// <summary>2026-12-18：ログハウス（見本＝Meshy の形、L1・L2＝建物の作りの仕組み LogHouses）。</summary>
-        public static readonly string[] LogLabels = { "見本（Meshy の形。大きさだけそろえた）", "L1（丸太を形に）", "L2（丸太を絵に）", "決定版（L1。仕組みから作った物）", "R1（L1 の屋根の色を、見本の色 #2E241E に）", "R2（L1 の屋根の色を、今と見本の中ほど #44372E に）" };
+        public static readonly string[] LogLabels = { "見本（Meshy の形。大きさだけそろえた）", "L1（丸太を形に）", "L2（丸太を絵に）", "決定版（L1＋屋根の色 R2。仕組みから作った物）", "R1（L1 の屋根の色を、見本の色 #2E241E に）", "R2（L1 の屋根の色を、今と見本の中ほど #44372E に）" };
         static readonly string[] LogShort = { "見本", "L1", "L2", "決定版", "R1", "R2" };
         public static readonly string[] VersionLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "E1（仕上げ・Dの色）", "E2（仕上げ・暗いレンガを少し）" };
         /// <summary>2026-12-12：車の 5番目は「D の白」（商店の 5・6番目は E1・E2）。</summary>

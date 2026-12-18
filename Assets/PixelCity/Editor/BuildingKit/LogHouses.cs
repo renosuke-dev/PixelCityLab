@@ -38,7 +38,9 @@ namespace PixelCity.EditorTools
         public static uint EndColor = 0xB59472, ShingleBase = 0x5A4A3E, DoorWood = 0x8E6C4C;
         public static uint[] Shingles = { 0x5A4A3E, 0x524438, 0x615142, 0x4E4136 };
         /// <summary>2026-12-18 屋根の色の版（★）。4色の比は L1 と同じ（×1・×0.91・×1.08・×0.87）。R1：見本の屋根の色 #2E241E（46,36,30）を中心に。R2：L1 の #5A4A3E と見本の、各色の中ほど #44372E。</summary>
-        public static uint[] ShinglesR1 = { 0x2E241E, 0x2A211B, 0x322720, 0x281F1A }, ShinglesR2 = { 0x44372E, 0x3E322A, 0x493B32, 0x3B3028 };
+        public static uint[] ShinglesR1 = { 0x2E241E, 0x2A211B, 0x322720, 0x281F1A };
+        /// <summary>2026-12-18（陸上競技場その1 の小さい作業）：本人が R2 を選んだ。R2 の4色は、決まりの数字（BuildingRules.LogHouse.roofRgb〜roofRgb4、文書 2-5「屋根の上」）から読む。決定版（LogHouse_Kit）も、この色の材質（M_LH_ShinglesR2）を使う。</summary>
+        public static uint[] ShinglesR2 => new[] { BuildingRules.LogHouse.roofRgb, BuildingRules.LogHouse.roofRgb2, BuildingRules.LogHouse.roofRgb3, BuildingRules.LogHouse.roofRgb4 };
 
         /// <summary>窓の枠（W4）：32×40 は外の枠 4・十字の桟 2（4枚のガラス）、妻の窓 24×24 は外の枠 3・十字の桟 2。</summary>
         public static readonly WindowKit.Pattern WinP = new WindowKit.Pattern { w = 32, h = 40, left = 4, top = 4, right = 28, bottom = 36, mullions = new[] { (15, 17) }, transoms = new[] { (19, 21) } };
@@ -93,7 +95,7 @@ namespace PixelCity.EditorTools
             var d = new BuildingDef { name = name, label = "ログハウス", rules = r, shell = s, streets = new[] { WallSide.Left }, service = WallSide.Right }; d.temp.Add(spec);
             d.roof = b => { RoofKit.Gable(spec, r, b); LogKit.Corners(s, b, logs ? r.logCourse * Dot : 0f); LogKit.Porch(s, WallSide.Left, b); };
             var m = d.mats;
-            m[WallKit.Wall] = Mat("Logs"); m[WallKit.Corner] = Mat("LogEnd"); m[WallKit.Roof] = Mat(name == R1 ? "ShinglesR1" : name == R2 ? "ShinglesR2" : "Shingles"); m[WallKit.Door] = Mat("Door");
+            m[WallKit.Wall] = Mat("Logs"); m[WallKit.Corner] = Mat("LogEnd"); m[WallKit.Roof] = Mat(name == R1 ? "ShinglesR1" : name == R2 || name == DecidedBuildings.Log ? "ShinglesR2" : "Shingles"); /* 2026-12-18：決定版は R2（本人の選択） */ m[WallKit.Door] = Mat("Door");
             m[WallKit.Trim] = pm.Flat(r.trimRgb); m[WallKit.Belt] = Mat("Logs"); m[WallKit.Stone] = spec.stoneMaterial; // ポーチの板：丸太の絵（8ドットの段が、床の板に見える。街の木の絵 M_C3_Wood は赤く写ったため）
             m[WallKit.Chimney] = spec.stoneMaterial; m[WallKit.ChimneyCap] = pm.Flat(0x8C8984); m[WallKit.Flue] = spec.flueMaterial; m[WallKit.FlueDeep] = spec.flueDeepMaterial;
             d.styles.Add(new WindowKit.Style { name = "Win", pattern = WinP, glass = Mat("GlassWin"), frame = Mat("FrameWin") });
