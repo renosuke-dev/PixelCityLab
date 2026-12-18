@@ -15,12 +15,13 @@ namespace PixelCity.EditorTools
     ///   どちらも、角の突き出し（8角の筒と端の丸い面）・窓・扉・屋根・ポーチ・煙突・基礎・色は同じ。
     /// - 向き：屋根は切妻（RoofKit。棟は x の向き）なので、妻の壁（BuildingShell の Left）を正面にした。置くときは y に −90° 回す（試験用のシーンでは回してある）。
     /// - 数字は BuildingRules.LogHouse と、ここの定数（ドット）。見本を測った値は、報告の表。
+    /// - 2026-12-18（2回目）：本人が L1 を選んだ。L1 は決定版（DecidedBuildings.Log）にもなった。屋根の色を見本に近づける版 R1（見本の色）・R2（中ほど）は、L1 の屋根の板の色だけを変えた物（ポーチの屋根も同じ材質）。
     /// メニュー「PixelCity > 建物の仕組み > ログハウス（見本・L1・L2）を作る」。そのあと「作り込みの見本（4枚比べ） > 試験用のシーンを作る」。
     /// </summary>
     public static class LogHouses
     {
         const float Dot = BuildingRules.Dot;
-        public const string Sample = "LogHouse_Sample", L1 = "LogHouse_L1", L2 = "LogHouse_L2";
+        public const string Sample = "LogHouse_Sample", L1 = "LogHouse_L1", L2 = "LogHouse_L2", R1 = "LogHouse_R1", R2 = "LogHouse_R2";
         public static readonly string[] Names = { Sample, L1, L2 };
         /// <summary>試験用のシーンで、L1・L2 を正面（−Z）へ向ける回転。</summary>
         public const float Yaw = -90f;
@@ -36,6 +37,8 @@ namespace PixelCity.EditorTools
         public static uint[] LogColors = { 0x9C7C5A, 0xA2825F, 0x977755, 0xA6876A };
         public static uint EndColor = 0xB59472, ShingleBase = 0x5A4A3E, DoorWood = 0x8E6C4C;
         public static uint[] Shingles = { 0x5A4A3E, 0x524438, 0x615142, 0x4E4136 };
+        /// <summary>2026-12-18 屋根の色の版（★）。4色の比は L1 と同じ（×1・×0.91・×1.08・×0.87）。R1：見本の屋根の色 #2E241E（46,36,30）を中心に。R2：L1 の #5A4A3E と見本の、各色の中ほど #44372E。</summary>
+        public static uint[] ShinglesR1 = { 0x2E241E, 0x2A211B, 0x322720, 0x281F1A }, ShinglesR2 = { 0x44372E, 0x3E322A, 0x493B32, 0x3B3028 };
 
         /// <summary>窓の枠（W4）：32×40 は外の枠 4・十字の桟 2（4枚のガラス）、妻の窓 24×24 は外の枠 3・十字の桟 2。</summary>
         public static readonly WindowKit.Pattern WinP = new WindowKit.Pattern { w = 32, h = 40, left = 4, top = 4, right = 28, bottom = 36, mullions = new[] { (15, 17) }, transoms = new[] { (19, 21) } };
@@ -84,20 +87,30 @@ namespace PixelCity.EditorTools
 
         public static BuildingDef Def(string name)
         {
-            if (name != L1 && name != L2) throw new ArgumentException("ログハウスにない名前: " + name);
+            if (name != L1 && name != L2 && name != R1 && name != R2 && name != DecidedBuildings.Log) throw new ArgumentException("ログハウスにない名前: " + name);
             var r = BuildingRules.LogHouse; var c3 = CornerC3.Materials(); var pm = new BuildingParts.PMats { c3 = c3 };
-            bool logs = name == L1; var spec = Spec(name, r); var s = Shell(r, logs ? r.logRelief : 0f);
+            bool logs = name != L2; var spec = Spec(name, r); var s = Shell(r, logs ? r.logRelief : 0f);
             var d = new BuildingDef { name = name, label = "ログハウス", rules = r, shell = s, streets = new[] { WallSide.Left }, service = WallSide.Right }; d.temp.Add(spec);
             d.roof = b => { RoofKit.Gable(spec, r, b); LogKit.Corners(s, b, logs ? r.logCourse * Dot : 0f); LogKit.Porch(s, WallSide.Left, b); };
             var m = d.mats;
-            m[WallKit.Wall] = Mat("Logs"); m[WallKit.Corner] = Mat("LogEnd"); m[WallKit.Roof] = Mat("Shingles"); m[WallKit.Door] = Mat("Door");
+            m[WallKit.Wall] = Mat("Logs"); m[WallKit.Corner] = Mat("LogEnd"); m[WallKit.Roof] = Mat(name == R1 ? "ShinglesR1" : name == R2 ? "ShinglesR2" : "Shingles"); m[WallKit.Door] = Mat("Door");
             m[WallKit.Trim] = pm.Flat(r.trimRgb); m[WallKit.Belt] = Mat("Logs"); m[WallKit.Stone] = spec.stoneMaterial; // ポーチの板：丸太の絵（8ドットの段が、床の板に見える。街の木の絵 M_C3_Wood は赤く写ったため）
             m[WallKit.Chimney] = spec.stoneMaterial; m[WallKit.ChimneyCap] = pm.Flat(0x8C8984); m[WallKit.Flue] = spec.flueMaterial; m[WallKit.FlueDeep] = spec.flueDeepMaterial;
             d.styles.Add(new WindowKit.Style { name = "Win", pattern = WinP, glass = Mat("GlassWin"), frame = Mat("FrameWin") });
             d.styles.Add(new WindowKit.Style { name = "Gable", pattern = GWinP, glass = Mat("GlassGable"), frame = Mat("FrameGable") });
             d.doorFrame = pm.Flat(r.frameRgb);
             d.places = Places(s);
+            foreach (var k in new[] { "RainPipe", "Lamp", "RoofUnit", "FoundationVent" }) d.skip.Add(k); // 2026-12-18 決定版の点検（自動の置き場所）でも、使わない部品
             return d;
+        }
+
+        /// <summary>2026-12-18 屋根の色の版 R1・R2 を作る（絵と材質 → 形）。L1 と違うのは、屋根の板の材質だけ。</summary>
+        public static string BuildRoofVersions()
+        {
+            Material roof = AssetDatabase.LoadAssetAtPath<Material>($"{Sample4Scene.MatFolder}/M_S4E_HouseRoof.mat");
+            SavePicture("ShinglesR1", "loghouse_shingles_r1", roof, ShinglePic(ShinglesR1), 256, 256); SavePicture("ShinglesR2", "loghouse_shingles_r2", roof, ShinglePic(ShinglesR2), 256, 256);
+            AssetDatabase.SaveAssets();
+            return BuildingKit.Build(Def(R1)) + "\n" + BuildingKit.Build(Def(R2));
         }
 
         /// <summary>部品（★人が決めた物）：外の水道と換気口だけ。雨水の管と軒どいは付けない（理由は報告。見本にない、角の突き出しと谷の段で管の金具が浮く）。玄関の灯りも付けない（ポーチの屋根の下）。</summary>
@@ -165,7 +178,8 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>屋根の板（256×256。1段 16）：板の幅 9〜15（絵の端でつなぐ板は 8〜22）、段ごとにずらす。1枚1色・4段（下から ×0.88・×0.95・×1.0・×1.05）。段の下の端の1列と、板の境の1列は、継ぎ目の暗い線。明るい列は付けない（住宅の瓦と同じ）。</summary>
-        static Color32[] ShinglePic()
+        static Color32[] ShinglePic() => ShinglePic(Shingles);
+        static Color32[] ShinglePic(uint[] shingles)
         {
             var px = new Color32[256 * 256]; int[] widths = { 12, 10, 14, 11, 13, 9, 15, 12, 10, 13, 11, 14 };
             for (int course = 0; course < 16; course++)
@@ -177,7 +191,7 @@ namespace PixelCity.EditorTools
                 starts.Add((x0 + 256, 0));
                 for (int k = 0; k + 1 < starts.Count; k++)
                 {
-                    var c = C(Shingles[starts[k].col]); var dark = Mul(c, 0.88f * BuildingRules.LogHouse.jointDark);
+                    var c = C(shingles[starts[k].col]); var dark = Mul(c, 0.88f * BuildingRules.LogHouse.jointDark);
                     for (int xx = starts[k].x; xx < starts[k + 1].x; xx++)
                         for (int t = 0; t < 16; t++)
                         {
@@ -224,16 +238,19 @@ namespace PixelCity.EditorTools
             return g;
         }
 
+        /// <summary>絵を1枚書き、その絵の材質（src の写し）を作る・入れ直す。</summary>
+        static void SavePicture(string key, string file, Material src, Color32[] px, int w, int h)
+        {
+            string tp = $"{Sample4Scene.TexFolder}/{file}.png"; Sample4Scene.WritePng(px, w, h, tp, src.GetTexture("_BaseMap") as Texture2D);
+            var m = AssetDatabase.LoadAssetAtPath<Material>(MatPath(key)); if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, MatPath(key)); } else m.CopyPropertiesFromMaterial(src);
+            m.SetColor("_BaseColor", Color.white); m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tp)); if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null); m.DisableKeyword("_NORMALMAP"); EditorUtility.SetDirty(m);
+        }
+
         public static void Pictures(List<string> log)
         {
-            Material Src(string n) => AssetDatabase.LoadAssetAtPath<Material>($"{Sample4Scene.MatFolder}/{n}.mat"); Texture2D Tex(Material m) => m.GetTexture("_BaseMap") as Texture2D;
+            Material Src(string n) => AssetDatabase.LoadAssetAtPath<Material>($"{Sample4Scene.MatFolder}/{n}.mat");
             Material wall = Src("M_S4E_HouseWall"), roof = Src("M_S4E_HouseRoof"), door = Src("M_S4E_HouseDoor"), glass = WindowKit.SmallGlass, frame = WindowKit.SmallFrame;
-            void Save(string key, string file, Material src, Color32[] px, int w, int h)
-            {
-                string tp = $"{Sample4Scene.TexFolder}/{file}.png"; Sample4Scene.WritePng(px, w, h, tp, Tex(src));
-                var m = AssetDatabase.LoadAssetAtPath<Material>(MatPath(key)); if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, MatPath(key)); } else m.CopyPropertiesFromMaterial(src);
-                m.SetColor("_BaseColor", Color.white); m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tp)); if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null); m.DisableKeyword("_NORMALMAP"); EditorUtility.SetDirty(m);
-            }
+            void Save(string key, string file, Material src, Color32[] px, int w, int h) => SavePicture(key, file, src, px, w, h);
             Save("Logs", "loghouse_logs", wall, Logs(), 128, 128); Save("LogEnd", "loghouse_logend", wall, LogEnd(), 8, 8); Save("Shingles", "loghouse_shingles", roof, ShinglePic(), 256, 256);
             Save("Door", "loghouse_door", door, DoorPic(), 32, 64);
             Save("GlassWin", "loghouse_window", glass, GlassPic(WinP, log, "窓 32×40"), WinP.w, WinP.h); Save("GlassGable", "loghouse_window_gable", glass, GlassPic(GWinP, log, "妻の窓 24×24"), GWinP.w, GWinP.h);

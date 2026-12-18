@@ -36,7 +36,7 @@ namespace PixelCity.EditorTools
         // 2026-12-18 帯 B2：階の境の帯の高さは、共通の行から、種類ごとの数字へ（レンガの店 10、今の見た目の家 6、モダンな家は付けない）。出は共通の 4
         [RuleRow("2-1", "階の境の帯", "高さ（種類ごと。レンガの店 10、今の見た目の家 6、モダンな家 0）"), RuleRow("2-3", "帯（B2）", "階の境の帯の高さ")] public float beltH;
         [RuleRow("2-1", "階の境の帯", "出"), RuleRow("2-3", "帯（B2）", "階の境の帯の出")] public float beltP = 4;
-        [RuleRow("2-1", "足元", "基礎の出")] public float foundationP = 6;
+        [RuleRow("2-1", "足元", "基礎の出"), RuleRow("2-5", "足元", "石の基礎の出")] public float foundationP = 6;
         [RuleRow("2-1", "足元", "腰の石の帯の高さ")] public float plinthH = 12;
         [RuleRow("2-1", "足元", "腰の石の帯の出")] public float plinthP = 4;
         [RuleRow("2-1", "部品", "雨水の管（角から）")] public float rainFromCorner = 25;
@@ -49,8 +49,8 @@ namespace PixelCity.EditorTools
         // ---- 角・入口（種類ごとに違う） ----
         [RuleRow("2-2", "角", "石の柱の幅"), RuleRow("2-3", "角（K1）", "板の幅")] public float cornerW;
         [RuleRow("2-2", "角", "石の柱の出"), RuleRow("2-3", "角（K1）", "板の出")] public float cornerP;
-        [RuleRow("2-2", "入口", "へこみ"), RuleRow("2-3", "玄関（G2）", "へこみ")] public float doorRecess;
-        [RuleRow("2-3", "玄関（G2）", "扉の枠の幅（前の面・厚み・色は、窓の枠と同じ。0 なら、枠を付けない）")] public float doorFrameW;
+        [RuleRow("2-2", "入口", "へこみ"), RuleRow("2-3", "玄関（G2）", "へこみ"), RuleRow("2-5", "窓・玄関", "玄関（G2）のへこみ")] public float doorRecess;
+        [RuleRow("2-3", "玄関（G2）", "扉の枠の幅（前の面・厚み・色は、窓の枠と同じ。0 なら、枠を付けない）"), RuleRow("2-5", "窓・玄関", "玄関（G2）の扉の枠の幅")] public float doorFrameW;
 
         // ---- 2-2 レンガの店（陸屋根） ----
         [RuleRow("2-2", "屋根の縁（陸屋根）", "軒の帯の出")] public float corniceP;
@@ -68,18 +68,18 @@ namespace PixelCity.EditorTools
         [RuleRow("2-2", "そのほか", "テラスの端（基礎の出より内へ）")] public float terraceInset;
 
         // ---- 2-3 住宅（切妻） ----
-        [RuleRow("2-3", "屋根の縁（切妻）", "軒の出")] public float eaveOut;
-        [RuleRow("2-3", "屋根の縁（切妻）", "鼻隠しの高さ")] public float fasciaH;
-        [RuleRow("2-3", "屋根の縁（切妻）", "鼻隠しの厚み")] public float fasciaT;
-        [RuleRow("2-3", "屋根の縁（切妻）", "けらばの出")] public float vergeOut;
-        [RuleRow("2-3", "屋根の縁（切妻）", "破風の板の幅（屋根の面に直角）")] public float bargeW;
-        [RuleRow("2-3", "屋根の縁（切妻）", "破風の板の厚み")] public float bargeT;
+        [RuleRow("2-3", "屋根の縁（切妻）", "軒の出"), RuleRow("2-5", "屋根の縁", "軒の出")] public float eaveOut;
+        [RuleRow("2-3", "屋根の縁（切妻）", "鼻隠しの高さ"), RuleRow("2-5", "屋根の縁", "鼻隠しの高さ")] public float fasciaH;
+        [RuleRow("2-3", "屋根の縁（切妻）", "鼻隠しの厚み"), RuleRow("2-5", "屋根の縁", "鼻隠しの厚み")] public float fasciaT;
+        [RuleRow("2-3", "屋根の縁（切妻）", "けらばの出"), RuleRow("2-5", "屋根の縁", "けらばの出")] public float vergeOut;
+        [RuleRow("2-3", "屋根の縁（切妻）", "破風の板の幅（屋根の面に直角）"), RuleRow("2-5", "屋根の縁", "破風の板の幅（屋根の面に直角）")] public float bargeW;
+        [RuleRow("2-3", "屋根の縁（切妻）", "破風の板の厚み"), RuleRow("2-5", "屋根の縁", "破風の板の厚み")] public float bargeT;
         [RuleRow("2-3", "帯（B2）", "妻の三角の下の帯の高さ")] public float gableBandH;
         [RuleRow("2-3", "帯（B2）", "妻の三角の下の帯の出")] public float gableBandP;
-        [RuleRow("2-3", "屋根の上", "煙突の笠石の出")] public float chimneyCapP;
-        [RuleRow("2-3", "屋根の上", "煙突の笠石の厚み")] public float chimneyCapH;
-        [RuleRow("2-3", "角（K1）", "色（縁材と同じ1色）"), RuleRow("2-3", "壁", "縁材の色")] public uint trimRgb;
-        [RuleRow("2-3", "玄関（G2）", "扉の枠の色（窓の枠と同じ）")] public uint frameRgb;
+        [RuleRow("2-3", "屋根の上", "煙突の笠石の出"), RuleRow("2-5", "屋根の上", "石の煙突の笠の出")] public float chimneyCapP;
+        [RuleRow("2-3", "屋根の上", "煙突の笠石の厚み"), RuleRow("2-5", "屋根の上", "石の煙突の笠の厚み")] public float chimneyCapH;
+        [RuleRow("2-3", "角（K1）", "色（縁材と同じ1色）"), RuleRow("2-3", "壁", "縁材の色"), RuleRow("2-5", "色", "軒の板の色")] public uint trimRgb;
+        [RuleRow("2-3", "玄関（G2）", "扉の枠の色（窓の枠と同じ）"), RuleRow("2-5", "色", "窓・扉の枠の色")] public uint frameRgb;
 
         // ---- 文書にない数字（★ Claude Code が決めた物。3棟で使っている） ----
         [RuleRow("なし", "看板", "板の厚み")] public float signT;
@@ -96,14 +96,14 @@ namespace PixelCity.EditorTools
         [RuleRow("2-4", "屋根の上", "手すりの高さ（屋上の床から）")] public float railH;
         [RuleRow("2-4", "足元", "基礎の高さ")] public float footH;
 
-        // ---- ログハウス（2026-12-18 の案★。見本〔Meshy〕を測った数字。文書にはまだない。本人が選んだあとで、文書に表ができたら、行の名前を直す） ----
-        [RuleRow("なし", "ログハウスの丸太", "1段の高さ（丸太の太さ）")] public float logCourse;
-        [RuleRow("なし", "ログハウスの丸太", "谷の深さ（山の面から奥へ）")] public float logRelief;
-        [RuleRow("なし", "ログハウスの丸太", "角の突き出し（となりの壁の面から）")] public float logEnd;
-        [RuleRow("なし", "ログハウスの丸太", "妻の壁の段のずれ（側面の段から上へ。半段）")] public float logPhase;
-        [RuleRow("なし", "ログハウスのポーチ", "奥行き（壁の面から床の前の端まで）")] public float porchDepth;
-        [RuleRow("なし", "ログハウスのポーチ", "床の高さ")] public float porchFloorH;
-        [RuleRow("なし", "ログハウスのポーチ", "屋根の出（壁の面から）")] public float porchRoofOut;
+        // ---- 2-5 ログハウス（L1。2026-12-18 本人が選んだ。文書の 2-5 の表。数字は、Meshy の見本を測った物★） ----
+        [RuleRow("2-5", "丸太（L1）", "1段の高さ（丸太の太さ）")] public float logCourse;
+        [RuleRow("2-5", "丸太（L1）", "谷の深さ（山の面から奥へ）")] public float logRelief;
+        [RuleRow("2-5", "角", "丸太の突き出し（となりの壁の面から）")] public float logEnd;
+        [RuleRow("2-5", "丸太（L1）", "妻の壁の段のずれ（側面の段から上へ。半段）")] public float logPhase;
+        [RuleRow("2-5", "ポーチ", "奥行き（壁の面から床の前の端まで）")] public float porchDepth;
+        [RuleRow("2-5", "ポーチ", "床の高さ")] public float porchFloorH;
+        [RuleRow("2-5", "ポーチ", "片流れの屋根の出（壁の面から）")] public float porchRoofOut;
 
         /// <summary>レンガの店（商店・カフェ。陸屋根）。文書の 2-2。</summary>
         public static readonly BuildingRules BrickShop = new BuildingRules
@@ -135,13 +135,13 @@ namespace PixelCity.EditorTools
         };
 
         /// <summary>
-        /// ログハウス（2026-12-18 の案★。山や森の近く。本人はまだ選んでいない）。数字は、Meshy の見本を、扉の高さを住宅の扉（64）にそろえて測った物（報告の表）。
+        /// ログハウス（L1。山や森の近く。2026-12-18 本人が選んだ。文書の 2-5）。数字は、Meshy の見本を、扉の高さを住宅の扉（64）にそろえて測った物（報告の表）。屋根の色は、本人が R1・R2 から選ぶまで、今の色（LogHouses.Shingles）。
         /// 共通から変えた所：階の境の帯・石の帯・角の板なし（角は丸太の突き出しが受け持つ）、基礎の出 6→2（見本は 1〜2）。窓（W4）と玄関（G2）の数字は、そのまま。
         /// 「壁の面」は、丸太の山の面（いちばん外）。窓の枠の前の面・ガラス・扉のへこみ・部品は、この面から測る。
         /// </summary>
         public static readonly BuildingRules LogHouse = new BuildingRules
         {
-            kind = "ログハウス（案）", section = "案",
+            kind = "ログハウス（L1）", section = "2-5",
             beltH = 0, beltP = 0, plinthH = 0, plinthP = 0, foundationP = 2, doorRecess = 8, doorFrameW = 2, frameRgb = 0x453221, trimRgb = 0x4A3628,
             eaveOut = 20, fasciaH = 8, fasciaT = 3, vergeOut = 22, bargeW = 10, bargeT = 3, chimneyCapP = 2, chimneyCapH = 6,
             logCourse = 8, logRelief = 2, logEnd = 9, logPhase = 4, porchDepth = 58, porchFloorH = 14, porchRoofOut = 76,
@@ -157,7 +157,7 @@ namespace PixelCity.EditorTools
         {
             var rows = new List<string> { "| 文書の行 | 中身 | コードの名前 | 数字 |", "| --- | --- | --- | --- |" };
             var fields = typeof(BuildingRules).GetFields(BindingFlags.Public | BindingFlags.Instance).SelectMany(f => f.GetCustomAttributes<RuleRowAttribute>().Select(a => (f, a))).ToList();
-            foreach (var sec in new[] { "2-1", "2-2", "2-3", "2-4", "なし" })
+            foreach (var sec in new[] { "2-1", "2-2", "2-3", "2-4", "2-5", "なし" })
                 foreach (var (f, a) in fields.Where(x => x.a.section == sec))
                 {
                     var r = Kinds.FirstOrDefault(k => k.section == sec) ?? Kinds.FirstOrDefault(k => Convert.ToDouble(f.GetValue(k)) != 0) ?? BrickShop;

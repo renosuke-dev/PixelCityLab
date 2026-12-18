@@ -33,7 +33,7 @@ namespace PixelCity.EditorTools
         /// <summary>物ごとの、版 A〜D の Prefab の名前（無い版は null）と、市松模様の確かめで期待する 1m あたりのドット数。</summary>
         public static readonly (string key, string label, string[] prefabs, float dotsPerMeter)[] Items =
         {
-            ("Shop", "商店", new[] { "Sea2_Shop", "Sea2_Shop_S4B", "Sea2_Shop_S4C", "Sea2_Shop_S4D", "Sea2_Shop_S4E1", Sample4ShopW.Name, DecidedBuildings.Shop }, 32f), // 2026-12-18：商店・カフェ・住宅の最後に「決定版」（建物の作りの仕組み DecidedBuildings で作った物）を足した。 2026-12-17：E1 のあとに、窓の決まり W4 を当てた版。2026-12-12：E1（仕上げ）。部品を直す：E2 は Z の切り替えから外した（ファイルは残す）
+            ("Shop", "商店", new[] { "Sea2_Shop", "Sea2_Shop_S4B", "Sea2_Shop_S4C", "Sea2_Shop_S4D", "Sea2_Shop_S4E1", Sample4ShopW.Name, DecidedBuildings.Shop }.Concat(Sample4BigEaves.ShopVersions.Select(v => v.name)).ToArray(), 32f), // 2026-12-18（3回目）：最後に、軒の帯を深くした版 C1・C2（Sample4BigEaves） // 2026-12-18：商店・カフェ・住宅の最後に「決定版」（建物の作りの仕組み DecidedBuildings で作った物）を足した。 2026-12-17：E1 のあとに、窓の決まり W4 を当てた版。2026-12-12：E1（仕上げ）。部品を直す：E2 は Z の切り替えから外した（ファイルは残す）
             // 2026-12-12：B・C・D（Blender の car_sport_s4.py）と、D の白。AIの形の試し：AI（元）・AI（軽）（Meshy の GLB を Blender でそろえた形。灰色一色。比べるためだけ）、AI（色そのまま）・AI（ドット絵）（Meshy の色の絵を下絵に。Sample4Car.BuildAITexPix）
             // 2026-12-13：直しを1つずつ分けた AI 試し1・2・3（Sample4Car.BuildAITrials）を、AI（色そのまま）のあと、AI（ドット絵）の前に入れた
             // 2026-12-14：有料の版 新ア・新イ・新ウ（Sample4Car.BuildAIPaid）を、試し3のあと、AI（ドット絵）の前に入れた
@@ -44,19 +44,19 @@ namespace PixelCity.EditorTools
             // 2026-12-17：角のカフェ（Sample4CafeE.BuildAll）。商店と同じ場所（標準の街の、元のカフェの場所）・同じカメラ。選んでいるときだけ表示し、その間は商店を隠す
             ("Cafe", "カフェ", new[] { Sample4CafeE.NameA, Sample4CafeE.Name }.Concat(Sample4CafeW.Versions.Select(v => v.name)).Append(DecidedBuildings.Cafe).ToArray(), 32f), // 2026-12-17：窓の版 W1〜W4（Sample4CafeW）を、E のあとに足した
             // 2026-12-17：住宅（Sample4HouseE.BuildAll。切妻・板張り）。カフェと同じく、商店の場所・商店と同じ光の向き
-            ("House", "住宅", new[] { Sample4HouseE.NameA, Sample4HouseE.Name }.Concat(Sample4HouseK.Versions.Select(v => v.name)).Append(DecidedBuildings.House).Concat(Sample4HouseB.Versions.Select(v => v.name)).ToArray(), 32f), // 2026-12-18：最後に、帯を細くした版 B1〜B3（Sample4HouseB）。  2026-12-17：角の板と玄関の版 K1〜K4・G1・G2・KG（Sample4HouseK）を、E のあとに足した
+            ("House", "住宅", new[] { Sample4HouseE.NameA, Sample4HouseE.Name }.Concat(Sample4HouseK.Versions.Select(v => v.name)).Append(DecidedBuildings.House).Concat(Sample4HouseB.Versions.Select(v => v.name)).Concat(Sample4BigEaves.HouseVersions.Select(v => v.name)).ToArray(), 32f), // 2026-12-18（3回目）：最後に、大きな出っぱりの版 D1〜D4（Sample4BigEaves） // 2026-12-18：最後に、帯を細くした版 B1〜B3（Sample4HouseB）。  2026-12-17：角の板と玄関の版 K1〜K4・G1・G2・KG（Sample4HouseK）を、E のあとに足した
             // 2026-12-18：モダンな家（ModernHouses.BuildAll）。A は、標準の街の今のモダンな家（変えない）。住宅と同じく、商店の場所・商店と同じ光の向き
             ("Modern", "モダンな家", new[] { ModernHouses.NameA, ModernHouses.M1, ModernHouses.M2, DecidedBuildings.Modern }, 32f), // 2026-12-18（2回目）：最後に、決定版（M2。DecidedBuildings）
             // 2026-12-18：ログハウス（LogHouses.BuildAll）。見本（Meshy の形）→ L1（丸太を形に）→ L2（丸太を絵に）。住宅と同じく、商店の場所・商店と同じ光の向き。L1・L2 は y に −90° 回して置く
-            ("Log", "ログハウス", LogHouses.Names, 32f),
+            ("Log", "ログハウス", LogHouses.Names.Append(DecidedBuildings.Log).Append(LogHouses.R1).Append(LogHouses.R2).ToArray(), 32f), // 2026-12-18（3回目）：最後に、決定版（L1）と、屋根の色の版 R1・R2
         };
 
         /// <summary>2026-12-18：モダンな家（A＝標準の街の物、M1・M2＝建物の作りの仕組み ModernHouses）の、版の表示の名前。</summary>
         public static readonly string[] ModernLabels = { "A（今のまま）", "M1（白が主。窓を大きく・平らな屋根）", "M2（M1 の2階を黒に）", "決定版（M2。仕組みから作った物）" };
         static readonly string[] ModernShort = { "A", "M1", "M2", "決定版" };
         /// <summary>2026-12-18：ログハウス（見本＝Meshy の形、L1・L2＝建物の作りの仕組み LogHouses）。</summary>
-        public static readonly string[] LogLabels = { "見本（Meshy の形。大きさだけそろえた）", "L1（丸太を形に）", "L2（丸太を絵に）" };
-        static readonly string[] LogShort = { "見本", "L1", "L2" };
+        public static readonly string[] LogLabels = { "見本（Meshy の形。大きさだけそろえた）", "L1（丸太を形に）", "L2（丸太を絵に）", "決定版（L1。仕組みから作った物）", "R1（L1 の屋根の色を、見本の色 #2E241E に）", "R2（L1 の屋根の色を、今と見本の中ほど #44372E に）" };
+        static readonly string[] LogShort = { "見本", "L1", "L2", "決定版", "R1", "R2" };
         public static readonly string[] VersionLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "E1（仕上げ・Dの色）", "E2（仕上げ・暗いレンガを少し）" };
         /// <summary>2026-12-12：車の 5番目は「D の白」（商店の 5・6番目は E1・E2）。</summary>
         public static readonly string[] CarLabels = { "A（今のまま）", "B（絵だけ直す）", "C（形だけ直す）", "D（Cの形にBの絵）", "D（白）", "AI（元）", "AI（軽）", "AI（色そのまま）", "AI 試し1（粗くするだけ）", "AI 試し2（明暗を残して段）", "AI 試し3（軽い形・試し2の色）", "AI 新ア（7.5 マルチビュー・Blender で 14,000）", "AI 新イ（7.5 マルチビュー・Meshy の Remesh 14,000）", "AI 新ウ（T3 スマートトポロジー・前の絵。参考）", "AI 新エ（T3 スマートトポロジー・新しいデザイン。車輪が回る）", "AI（ドット絵）" };
@@ -64,8 +64,8 @@ namespace PixelCity.EditorTools
         static readonly string[] VendingShort = { "A", "AIの形", "軽い形＋ラッピング" };
         public static readonly string[] CafeLabels = new[] { "A（今のまま）", "E（商店 E1 の決まりを当てた）" }.Concat(Sample4CafeW.Versions.Select(v => v.label)).Append("決定版（E＋窓 W4。仕組みから作った物）").ToArray();
         static readonly string[] CafeShort = new[] { "A", "E" }.Concat(Sample4CafeW.Versions.Select(v => v.name.Substring(v.name.Length - 2))).Append("決定版").ToArray();
-        public static readonly string[] ShopLabels = VersionLabels.Take(5).Append("E1＋窓 W4").Append("決定版（E1＋窓 W4。仕組みから作った物）").ToArray(), HouseLabels = new[] { "A（今のまま）", "E（商店の決まりを当てた）" }.Concat(Sample4HouseK.Versions.Select(v => v.label)).Append("決定版（E＋角の板 K1＋玄関 G2＋帯 B2。仕組みから作った物）").Concat(Sample4HouseB.Versions.Select(v => v.label)).ToArray();
-        static readonly string[] ShopShort = { "A", "B", "C", "D", "E1", "E1＋窓W4", "決定版" }, HouseShort = new[] { "A", "E" }.Concat(Sample4HouseK.Versions.Select(v => v.shortName)).Append("決定版").Concat(Sample4HouseB.Versions.Select(v => v.shortName)).ToArray();
+        public static readonly string[] ShopLabels = VersionLabels.Take(5).Append("E1＋窓 W4").Append("決定版（E1＋窓 W4。仕組みから作った物）").Concat(Sample4BigEaves.ShopVersions.Select(v => v.label)).ToArray(), HouseLabels = new[] { "A（今のまま）", "E（商店の決まりを当てた）" }.Concat(Sample4HouseK.Versions.Select(v => v.label)).Append("決定版（E＋角の板 K1＋玄関 G2＋帯 B2。仕組みから作った物）").Concat(Sample4HouseB.Versions.Select(v => v.label)).Concat(Sample4BigEaves.HouseVersions.Select(v => v.label)).ToArray();
+        static readonly string[] ShopShort = new[] { "A", "B", "C", "D", "E1", "E1＋窓W4", "決定版" }.Concat(Sample4BigEaves.ShopVersions.Select(v => v.shortName)).ToArray(), HouseShort = new[] { "A", "E" }.Concat(Sample4HouseK.Versions.Select(v => v.shortName)).Append("決定版").Concat(Sample4HouseB.Versions.Select(v => v.shortName)).Concat(Sample4BigEaves.HouseVersions.Select(v => v.shortName)).ToArray();
         public static string[] LabelsOf(string key) => key == "Car" ? CarLabels : key == "Vending" ? VendingLabels : key == "Cafe" ? CafeLabels : key == "House" ? HouseLabels : key == "Modern" ? ModernLabels : key == "Log" ? LogLabels : ShopLabels;
         static readonly string[] CarShort = { "A", "B", "C", "D", "D白", "AI元", "AI軽", "AI色", "試し1", "試し2", "試し3", "新ア", "新イ", "新ウ", "新エ", "AIドット" };
         /// <summary>版の短い名前（車は 16：A〜D・D白・AI元・AI軽・AI色・試し1〜3・新ア・新イ・新ウ・新エ・AIドット。商店は A〜D・E1・E2）。</summary>

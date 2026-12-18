@@ -11,22 +11,23 @@ namespace PixelCity.EditorTools
     /// 2026-12-18 建物の作りの仕組み：本人が決めた決定版（商店 E1＋窓 W4、カフェ E＋窓 W4、住宅 E＋角の板 K1＋玄関 G2＋帯 B2、モダンな家 M2）の定義。
     /// 2026-12-18（2回目）：住宅の帯を B2（BuildingRules.WoodHouse の高さ 6）に。モダンな家 M2 を足した（形・絵は ModernHouses と同じ。名前だけ決定版）。
     /// 大きさと窓の位置は、標準の街・海辺の町の設定値から読む（書き換えない）。作りの数字は BuildingRules。絵と材質は、前の版で作った物を使い回す。
-    /// メニュー「PixelCity > 建物の仕組み > 決定版を作る（商店・カフェ・住宅・モダンな家）」。比べる前の版（Sample4 の各版）は、変えない。
+    /// 2026-12-18（3回目）：ログハウス L1 を足した（形・絵は LogHouses の L1 と同じ。名前だけ決定版。屋根の色は、本人が R1・R2 から選ぶまで、今の色）。
+    /// メニュー「PixelCity > 建物の仕組み > 決定版を作る（商店・カフェ・住宅・モダンな家・ログハウス）」。比べる前の版（Sample4 の各版）は、変えない。
     /// </summary>
     public static class DecidedBuildings
     {
         const float Dot = BuildingRules.Dot;
-        public const string Shop = "Sea2_Shop_Kit", Cafe = "Cafe01_Kit", House = "House01_Kit", Modern = "House04_Kit";
-        public static readonly string[] Names = { Shop, Cafe, House, Modern };
+        public const string Shop = "Sea2_Shop_Kit", Cafe = "Cafe01_Kit", House = "House01_Kit", Modern = "House04_Kit", Log = "LogHouse_Kit";
+        public static readonly string[] Names = { Shop, Cafe, House, Modern, Log };
 
-        [MenuItem("PixelCity/建物の仕組み/決定版を作る（商店・カフェ・住宅・モダンな家）")]
+        [MenuItem("PixelCity/建物の仕組み/決定版を作る（商店・カフェ・住宅・モダンな家・ログハウス）")]
         static void Menu() => Debug.Log("[PixelCity] " + BuildAll());
         [MenuItem("PixelCity/建物の仕組み/決まりの数字の表をコンソールに出す")]
         static void TableMenu() => Debug.Log("[PixelCity] 決まりの数字\n" + BuildingRules.Table());
 
         public static string BuildAll() => string.Join("\n", Names.Select(n => BuildingKit.Build(Def(n))));
 
-        public static BuildingDef Def(string name) => name == Shop ? ShopDef() : name == Cafe ? CafeDef() : name == House ? HouseDef(House, BuildingRules.WoodHouse) : name == Modern ? ModernHouses.Def(Modern) : throw new ArgumentException("決定版にない名前: " + name);
+        public static BuildingDef Def(string name) => name == Shop ? ShopDef() : name == Cafe ? CafeDef() : name == House ? HouseDef(House, BuildingRules.WoodHouse) : name == Modern ? ModernHouses.Def(Modern) : name == Log ? LogHouses.Def(Log) : throw new ArgumentException("決定版にない名前: " + name);
 
         static T Load<T>(string path) where T : Object
         {
@@ -50,15 +51,15 @@ namespace PixelCity.EditorTools
             return d;
         }
 
-        /// <summary>商店：E1 ＋ 窓 W4（前の版 Sea2_Shop_S4W4 と同じ）。表が道、裏に搬入口。</summary>
-        static BuildingDef ShopDef()
+        /// <summary>商店：E1 ＋ 窓 W4（前の版 Sea2_Shop_S4W4 と同じ）。表が道、裏に搬入口。2026-12-18：name・rules を変えると、比べる版（Sample4BigEaves の C1・C2）も同じ処理で作れる。</summary>
+        public static BuildingDef ShopDef(string name = Shop, BuildingRules rules = null)
         {
-            var c3 = CornerC3.Materials(); var r = BuildingRules.BrickShop;
-            var d = Flat(Shop, "商店", PixelAssetUtil.ModelFolder + "/Seaside2/Sea2_Shop_Spec.asset", r, c3, out var s,
+            var c3 = CornerC3.Materials(); var r = rules ?? BuildingRules.BrickShop;
+            var d = Flat(name, "商店", PixelAssetUtil.ModelFolder + "/Seaside2/Sea2_Shop_Spec.asset", r, c3, out var s,
                 x => x.roofBoxes = new List<CafeRoofBox> { new CafeRoofBox { center = new Vector2(0.25f, 0.5f), size = new Vector3(0.25f, 8 * Dot, 0.25f), brick = false, hatch = true } }); // 点検の口
             d.mats[WallKit.Door] = Mat("M_S4B_Door"); d.mats[WallKit.ShopWindow] = Mat("M_S4E_ShopW4_ShopWindow"); d.mats[WallKit.Awning] = Mat("M_S4B_Awning");
             d.frames.Add((CafeOpeningKind.ShopWindow, WindowKit.ShopWin, Mat("M_S4E_ShopFrame_ShopWindow")));
-            d.small = () => { CornerC3.CafeParts(s, Shop, c3, false, false); Sample4Shop.ShopLights(Shop, -0.03f, c3); };
+            d.small = () => { CornerC3.CafeParts(s, name, c3, false, false); Sample4Shop.ShopLights(name, -0.03f, c3); };
             d.service = WallSide.Back;
             // 雨水の管：前の版は、角から 25.6（0.20マス）。決まりの 25 にそろえる
             float a = r.rainFromCorner * Dot, depth = s.depth;
