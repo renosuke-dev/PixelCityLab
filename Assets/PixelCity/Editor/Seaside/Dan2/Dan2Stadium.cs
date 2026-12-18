@@ -208,12 +208,12 @@ namespace PixelCity.EditorTools
                 }
             }
             AddHalos(halos); log.Add("照明 4（光の輪は夜だけ）");
-            // 小物：ハードル、スターティングブロック、ベンチ、給水の机、記録の表示の板
+            // 小物：ハードル、スターティングブロック、ベンチ、記録の表示の板
             Put("Sea2_Hurdles", "ハードル（積んだ物）", new Vector2(c.x - h - Chute - 0.6f, c.y - ROut - 0.5f), 90f);
             Put("Sea2_Hurdles", "ハードル（積んだ物）", new Vector2(c.x - h - Chute - 0.6f, c.y - ROut - 1.3f), 90f);
             for (int ln = 1; ln <= Lanes; ln++) Put("Sea2_StartBlock", "スターティングブロック", new Vector2(c.x + h - 100f * U - 0.12f, c.y - (InnerR + (ln - 0.5f) * Lane)), 90f, 0.004f);
             foreach (float x in new[] { 0f, 2f, 5f }) Put("Bench01_C3", "ベンチ（スタンドの前）", new Vector2(c.x + x, c.y - ROut - 0.45f), 0f);
-            Put("Sea2_WaterTable", "給水の机", new Vector2(c.x + h + 1.2f, c.y - ROut - 0.4f), 0f);
+            // 給水の机は、2026-12-19（その1b。本人の決定「不要」）から置かない（プレハブ Sea2_WaterTable は残す。どこにも置いていない）
             Put("Sea2_Scoreboard", "記録の表示の板（★）", new Vector2(c.x - h - RIn - 2.5f, c.y + 3.5f), 90f);
             return string.Join("、", log);
         }

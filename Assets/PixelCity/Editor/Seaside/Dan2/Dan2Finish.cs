@@ -19,6 +19,7 @@ namespace PixelCity.EditorTools
     /// - 人物：確かめ用の人物のうち、スタンドにいた1人（Person_Man_B）を、本部席の前（走路の外）へ動かし、走ってくる向き（西）へ向ける。
     /// - 寸法は m（1m＝0.25マス＝32ドット）。絵：Codex の原案 finish-sea2-codex-20261218.png（3×3 の見本の表）→ レシピ sea2_lap_plate など 9 → Art/Textures/Seaside2/（32×32、1個1色・4段）。
     /// - 出す・消す：キー 0（StadiumFinishToggle。根に付く）。消すと、人物もスタンドの元の位置に戻る。
+    /// - 2026-12-19（その1b）：本部席は「本部テントの版」の親の下（Dan2HqTent。V0＝この本部席、V1〜V4。キー − で切り替え）。
     /// メニュー「PixelCity > 海辺の町（段2） > 競技場のフィニッシュ一式を置く（今の SeasideTown に）」。シーン全体の作り直し（段1b）でも、Dan2Place から置く。
     /// </summary>
     public static class Dan2Finish
@@ -119,13 +120,28 @@ namespace PixelCity.EditorTools
         /// <summary>本部席（表＝−Z＝走路の側。原点は床の中心）。柱 4本（角から 5cm 内）、軒の高さ 2.25m の梁、妻の垂木、切妻の屋根の布（棟 3.0m、厚み 1ドット）。長机は前寄り、椅子 3 は机の後ろで前を向く。</summary>
         static Dan2Kit HqKit(FM m)
         {
-            var k = new Dan2Kit(m.tent, m.pipe, m.table, m.chair);
+            var k = HqKitEmpty(m);
+            HqTentPart(k); HqDeskPart(k);
+            return k;
+        }
+
+        /// <summary>本部席の材質の並び（0 屋根の布、1 銀色のパイプ、2 机の天板、3 椅子の座面）。2026-12-19 その1b：テントと、机・椅子を分けて作れるようにした（HqKit の形は前と同じ）。</summary>
+        public static Dan2Kit HqKitEmpty(FM m) => new Dan2Kit(m.tent, m.pipe, m.table, m.chair);
+
+        /// <summary>本部席のテントの部分（柱 4本・梁・妻の垂木・屋根の布）。</summary>
+        public static void HqTentPart(Dan2Kit k)
+        {
             float hx = HqW * 0.5f, hz = HqD * 0.5f, px = hx - 0.05f, pz = hz - 0.05f, p = 0.02f;
             foreach (float x in new[] { -px, px }) foreach (float z in new[] { -pz, pz }) B(k, 1, x - p, 0f, z - p, x + p, HqEave, z + p, BoxFaces.Sides);       // 柱
             foreach (float z in new[] { -pz, pz }) B(k, 1, -px - p, HqEave - 0.04f, z - p, px + p, HqEave, z + p, BoxFaces.Sides | BoxFaces.Bottom);           // 軒の梁
             foreach (float x in new[] { -px, px }) B(k, 1, x - p, HqEave - 0.04f, -pz + p, x + p, HqEave, pz - p, BoxFaces.Sides | BoxFaces.Bottom);          // 妻の梁
             foreach (float x in new[] { -px, px }) foreach (float z in new[] { -pz, pz }) k.Beam(1, M(x, HqEave, z), M(x, HqRidge - 0.02f, 0f), 0.04f * U, 0.04f * U); // 妻の垂木
             k.Gable(0, 0, -hx * U, hx * U, -hz * U, hz * U, HqEave * U, HqRidge * U, 1f / 128f);         // 屋根の布（棟は x の向き）
+        }
+
+        /// <summary>本部席の机と椅子の部分（長机 1・椅子 3）。</summary>
+        public static void HqDeskPart(Dan2Kit k)
+        {
             // 長机（前寄り）
             float tz = -0.6f, th = 0.03f;
             B(k, 2, -TableW * 0.5f, TableH - th, tz - TableD * 0.5f, TableW * 0.5f, TableH, tz + TableD * 0.5f);
@@ -143,7 +159,6 @@ namespace PixelCity.EditorTools
                     B(k, 1, x - 0.01f, 0f, cz + 0.20f, x + 0.01f, 0.92f, cz + 0.22f, BoxFaces.Sides | BoxFaces.Top); // 後ろの脚（背もたれまで）
                 }
             }
-            return k;
         }
 
         // ================= 置く =================
@@ -186,7 +201,7 @@ namespace PixelCity.EditorTools
             Put(Post, "フィニッシュポスト（内）", new Vector2(fx, zIn + gap + half), 90f, y + 0.003f);
             Put(Post, "フィニッシュポスト（外）", new Vector2(fx, zOut - gap - half), 90f, SeasidePlan.Hg(fx, zOut - gap - half));
             // 本部席（表＝走路の側＝北。yaw 180）
-            var hq = HqPos; Put(Hq, "本部席（テント・長机・椅子）", hq, 180f, SeasidePlan.Hg(hq.x, hq.y));
+            var hq = HqPos; var hqT = Put(Hq, "本部席（テント・長机・椅子）", hq, 180f, SeasidePlan.Hg(hq.x, hq.y));
             // 出す・消す（キー 0）。人物は、本部席の前で、走ってくる向き（西）を向く
             var tg = root.AddComponent<StadiumFinishToggle>(); tg.added = added.ToArray(); tg.shown = true;
             string pmsg = "人物：見つからない（" + PersonSource + "）";
@@ -197,6 +212,8 @@ namespace PixelCity.EditorTools
                 pmsg = $"人物：{PersonSource} をスタンド（{offPos.x:F2},{offPos.z:F2}）から本部席の前（{pp.x:F2},{pp.y:F2}。フィニッシュの {(fx - pp.x) / U:F1}m 手前、走路の縁から {(zOut - pp.y) / U:F1}m）へ。西を向く";
             }
             tg.Apply(); EditorUtility.SetDirty(tg);
+            // 2026-12-19 その1b：本部テントの版（V0〜V4。キー −）。本部席を版の親の下へ移し、キー 0 は版の親ごと出す・消す
+            string vmsg = Dan2HqTent.Place(root.transform, tg, hqT);
             // ★位置の切り替え（N）に、フィニッシュのまわりを1つ足す（報告の画像1と同じ：俯角 22°・距離 6・画角 30°。いつも最後に置くので、ほかの位置の番号は変わらない）
             var views = Object.FindFirstObjectByType<NewTownViews>();
             if (views != null)
@@ -207,7 +224,7 @@ namespace PixelCity.EditorTools
                 var dd = views.defaultDof.Take(views.views.Length).ToList(); while (dd.Count < views.views.Length) dd.Add(PersonDof.なし); views.defaultDof = dd.ToArray();
                 EditorUtility.SetDirty(views);
             }
-            return $"フィニッシュ一式：周回板（フィニッシュの {LapBefore}m 手前・内側の縁から {LapInside}m・向き {lapYaw:F1}°）、ポスト 2（走路の縁から {PostGap}m）、本部席（中心 {hq.x:F3},{hq.y:F3}。フィニッシュの {(fx - hq.x) / U:F1}m 手前）。{pmsg}";
+            return $"フィニッシュ一式：周回板（フィニッシュの {LapBefore}m 手前・内側の縁から {LapInside}m・向き {lapYaw:F1}°）、ポスト 2（走路の縁から {PostGap}m）、本部席（中心 {hq.x:F3},{hq.y:F3}。フィニッシュの {(fx - hq.x) / U:F1}m 手前）。{pmsg}\n{vmsg}";
         }
     }
 }
