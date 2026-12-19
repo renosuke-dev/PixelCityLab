@@ -20,15 +20,16 @@ namespace PixelCity.EditorTools
     ///   芝の面（地面＋0.003マス）より 0.0015マス（6mm）上（走幅跳の助走路と同じ）。手前の縁はマットの前の面。影は落とさない（走路と同じ）。
     /// - 置く所：マットの中心＝今のマットの中心（段2）。★向きを 90° 回した：今のマットは長い辺が東西。新しい物は、バーを南北に置き、助走面を西（フィールドのまん中の側）へ伸ばす。
     /// - 今の物：段2のマット（走路のメッシュの中の箱）を、走路のメッシュから外して、同じ形・同じ材質・同じ位置の別の物（Dan2Stadium.OldMatName）にした。走路のメッシュのほかの三角形は変えない。
-    /// - 切り替え：キー ^（HighJumpToggle。高跳びの一式の根に付く）。再生の始めは新しい物。位置の切り替え N に「（N）競技場：高跳び（その2）」を足す（フィニッシュのまわりの次。F9 → N を9回）。
+    /// - 切り替え：キー ^（HighJumpToggle。高跳びの一式の根に付く）。再生の始めは新しい物。（2026-12-19 その2b で外した。下）位置の切り替え N に「（N）競技場：高跳び（その2）」を足す（フィニッシュのまわりの次。F9 → N を9回）。
     /// メニュー「PixelCity > 海辺の町（段2） > 高跳びの一式を作り直して置く（その2。今の SeasideTown に）」。シーン全体の作り直し（Dan2Place）でも、フィニッシュ一式の次に置く。
+    /// - 2026-12-19（その2b。本人の決定「見た目はよい」「タータンをマットの下まで広げる。芝は長方形だけ」）：半円がぜんぶ舗装になった（Dan2Stadium.InfieldPaving）ので、
+    ///   助走面（別の形）は置かない。キー ^ の切り替え（HighJumpToggle）も付けない。段2のマットは、消さずに、出ない状態（SetActive(false)）で残す。
     /// </summary>
     public static class Dan2HighJump
     {
         const float U = 0.25f; // 1m（マス）
         public const string RootName = "高跳びの一式（競技場その2。2026-12-19）";
         public const string SetName = "高跳びのマット・支柱・バー（その2）";
-        public const string RunupName = "高跳びの助走面（その2）";
         public const string ViewName = "（N）競技場：高跳び（その2）";
         public const string Prefab = "Sea2_HighJump";
         public const string ModelDir = PixelAssetUtil.ModelFolder + "/Seaside2/HighJump";
@@ -42,13 +43,9 @@ namespace PixelCity.EditorTools
         public const float BarLine = 1.63125f;
         /// <summary>マットの中心から、足の板の前の端まで。</summary>
         public const float PlateFront = 2.15f;
+        /// <summary>Pave：形の中で、足の板の下の面が、すのこの下の面より上にある量（m。その2 の助走面〔芝＋6mm〕に合わせた。2026-12-19 その2b で助走面を外したあとも、形は変えていない）。</summary>
         public const float BarTop = 1.60f, BarHalf = 2.0f, UprightX = 2.05125f, UprightTop = 2.31f, Pave = 0.006f;
 
-        // ---- 助走面（m。★は自分で決めた値） ----
-        /// <summary>バーの線からの長さと、幅（資料：助走 15 以上×幅 16 以上）。</summary>
-        public const float RunLen = 15f, RunW = 16f;
-        /// <summary>★奥の2つの角の丸みの半径（扇形に近づける）。</summary>
-        public const float RunCorner = 6f;
         /// <summary>向き：形の前（+Z。バーと助走の側）を西へ。</summary>
         public const float Yaw = -90f;
 
@@ -131,36 +128,6 @@ namespace PixelCity.EditorTools
                    $"外形 幅 {b.size.x / Scale:F3}×奥行 {b.size.z / Scale:F3}×高さ {b.size.y / Scale:F3}m、下の端 {b.min.y / Scale:F4}m）";
         }
 
-        // ================= 助走面 =================
-        /// <summary>助走面の縁（マス。世界の xz）。手前の縁＝マットの前の面、奥＝バーの線から RunLen、幅 RunW、奥の2つの角を RunCorner の円弧で丸める（各 8 区切り）。</summary>
-        public static List<Vector2> RunupOutline()
-        {
-            float s0 = MatD * 0.5f - BarLine; // バーの線から、マットの前の面まで（マットの側が負。-0.13125m）
-            float hw = RunW * 0.5f, r = RunCorner, L = RunLen; var st = new List<Vector2>();
-            st.Add(new Vector2(s0, -hw)); st.Add(new Vector2(s0, hw));
-            for (int i = 0; i <= 8; i++) { float a = Mathf.PI * 0.5f * (1f - i / 8f); st.Add(new Vector2(L - r + Mathf.Cos(a) * r, hw - r + Mathf.Sin(a) * r)); }
-            for (int i = 0; i <= 8; i++) { float a = -Mathf.PI * 0.5f * (i / 8f); st.Add(new Vector2(L - r + Mathf.Cos(a) * r, -hw + r + Mathf.Sin(a) * r)); }
-            // (s, t)：s はバーの線から西へ、t は北へ（m） → 世界（マス）
-            return st.Select(p => new Vector2(BarX - p.x * U, Centre.y + p.y * U)).ToList();
-        }
-
-        static GameObject Runup(Transform parent)
-        {
-            var track = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_Sea2_Track.mat");
-            var k = new Dan2Kit(track); var ol = RunupOutline(); float y = Dan2Stadium.Y0 + 0.0045f;
-            var cen = new Vector2(ol.Average(p => p.x), ol.Average(p => p.y));
-            Vector3 P(Vector2 q) => new Vector3(q.x, y, q.y);
-            for (int i = 0; i < ol.Count; i++)
-            {
-                var a = ol[i]; var b = ol[(i + 1) % ol.Count]; if ((a - b).sqrMagnitude < 1e-10f) continue;
-                k.b.AddTriangle(0, P(cen), P(a), P(b), cen, a, b, Vector3.up); // 凸な形。中心から扇に分ける（向きは上）
-            }
-            var used = k.b.KeepUsed(k.mats); var mesh = k.Save($"{SeasideBuilder.Folder}/Dan2_HighJumpRunup_Mesh.asset");
-            var go = new GameObject(RunupName); go.transform.SetParent(parent, false); go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = used; r.shadowCastingMode = ShadowCastingMode.Off;
-            return go;
-        }
-
         // ================= 置く =================
         /// <summary>点 p（マス）から、1レーンの内側の縁（芝の縁）までの距離（マス。芝の側が正）。直線の間は z、半円は中心からの半径で測る。</summary>
         public static float EdgeDist(Vector2 p)
@@ -177,14 +144,13 @@ namespace PixelCity.EditorTools
             if (!Ready) BuildPrefab();
             var stadium = top.Find(Dan2Stadium.RootName); if (stadium == null) return "高跳び：競技場がない";
             var oldMat = stadium.Find(Dan2Stadium.OldMatName);
-            var prev = top.Find(RootName); if (prev != null) Object.DestroyImmediate(prev.gameObject);
+            if (oldMat != null) oldMat.gameObject.SetActive(false); // 2026-12-19 その2b：段2のマットは、出ない状態で残す（キー ^ の切り替えは外した）
+            var prev = top.Find(RootName); if (prev != null) Object.DestroyImmediate(prev.gameObject); // 前の根（助走面・キー ^ の切り替えを含む）ごと作り直す
             var root = new GameObject(RootName); root.transform.SetParent(top, false);
             var src = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{Prefab}.prefab"); if (src == null) return "高跳び：プレハブがない";
             var g = (GameObject)PrefabUtility.InstantiatePrefab(src, root.transform); g.name = SetName;
             var c = Centre; var pos = new Vector3(c.x, Dan2Stadium.Y0 + 0.003f, c.y); var rot = Quaternion.Euler(0, Yaw, 0);
             g.transform.SetPositionAndRotation(pos, rot);
-            var run = Runup(root.transform);
-            var tg = root.AddComponent<HighJumpToggle>(); tg.oldSet = oldMat != null ? new[] { oldMat.gameObject } : new GameObject[0]; tg.newSet = new[] { g, run }; tg.showNew = true; tg.Apply(); EditorUtility.SetDirty(tg);
             // ★位置の切り替え（N）に、高跳びの近景を1つ足す（フィニッシュのまわりの次。いつも最後に置く）
             var views = Object.FindFirstObjectByType<NewTownViews>();
             if (views != null)
@@ -197,9 +163,9 @@ namespace PixelCity.EditorTools
             }
             // まわりとの距離（m）
             var mesh = src.GetComponent<MeshFilter>().sharedMesh;
-            var setV = mesh.vertices.Select(v => pos + rot * v).ToList(); var runV = run.GetComponent<MeshFilter>().sharedMesh.vertices.ToList();
-            var all = setV.Concat(runV).Select(v => new Vector2(v.x, v.z)).ToList();
-            float edgeSet = setV.Min(v => EdgeDist(new Vector2(v.x, v.z))) / U, edgeRun = runV.Min(v => EdgeDist(new Vector2(v.x, v.z))) / U;
+            var setV = mesh.vertices.Select(v => pos + rot * v).ToList();
+            var all = setV.Select(v => new Vector2(v.x, v.z)).ToList();
+            float edgeSet = setV.Min(v => EdgeDist(new Vector2(v.x, v.z))) / U;
             string Gap(string name)
             {
                 var t = top.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == name); if (t == null) return name + "：なし";
@@ -208,11 +174,9 @@ namespace PixelCity.EditorTools
             }
             var sc = Dan2Stadium.C; float h = Dan2Stadium.HalfS, zc = sc.y + 1.5f, rx0 = sc.x - h - 6f, rx1 = sc.x - h + 4f;
             float lj = all.Min(p => Mathf.Min(RectDist(p, new Vector2(rx0, zc - 0.15f), new Vector2(rx1, zc + 0.15f)), RectDist(p, new Vector2(rx0 - 2.3f, zc - 0.39f), new Vector2(rx0 + 0.02f, zc + 0.39f)))) / U;
-            var ol = RunupOutline();
-            return $"高跳び：マットの中心 {pos.x:F4},{pos.y:F4},{pos.z:F4}（段2のマットと同じ中心）、向き {Yaw:F0}°（バーと助走面は西）、バーの線 x {BarX:F4}。" +
-                   $"助走面：x {ol.Min(p => p.x):F4}〜{ol.Max(p => p.x):F4}、z {ol.Min(p => p.y):F4}〜{ol.Max(p => p.y):F4}（{(ol.Max(p => p.x) - ol.Min(p => p.x)) / U:F2}×{(ol.Max(p => p.y) - ol.Min(p => p.y)) / U:F2}m）、三角形 {run.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3}。" +
-                   $"1レーンの内側の縁から：一式 {edgeSet:F2}m・助走面 {edgeRun:F2}m。まわりとの間：{Gap(Dan2LedTimer.ObjectName)}、{Gap("周回板と鐘")}、走幅跳（助走路と砂場）{lj:F2}m。" +
-                   $"今の物：{(oldMat != null ? oldMat.name : "なし")}。キー ^ で切り替え（始めは新しい物）";
+            return $"高跳び：マットの中心 {pos.x:F4},{pos.y:F4},{pos.z:F4}（段2のマットと同じ中心）、向き {Yaw:F0}°（バーと助走は西）、バーの線 x {BarX:F4}。" +
+                   $"1レーンの内側の縁から：一式 {edgeSet:F2}m。まわりとの間：{Gap(Dan2LedTimer.ObjectName)}、{Gap("周回板と鐘")}、走幅跳（助走路と砂場）{lj:F2}m。" +
+                   $"段2のマット：{(oldMat != null ? oldMat.name + "（出ない状態で残す）" : "なし")}。助走面・キー ^ の切り替えは、2026-12-19 その2b から置かない（半円がぜんぶ舗装）";
         }
 
         /// <summary>近景（N）の注視点と向き（★南西の斜め上から、北東を見る）。</summary>

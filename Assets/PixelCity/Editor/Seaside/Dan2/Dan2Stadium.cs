@@ -14,6 +14,9 @@ namespace PixelCity.EditorTools
     /// - 線：レーンの線、フィニッシュ、100m・110m のスタート、200m（西の曲走路で階段式）、400m（東の曲走路で階段式）、800m（同、1つ目の曲走路の分）、レーンの番号（線で描いた 1〜4）。
     ///   ★1500m・リレーの印は省いた。線は、走路の形に沿った帯のメッシュ（なめらか）。
     /// - フィールド：刈り目の縞の芝、西の半円に走幅跳の助走路と砂場、東の半円に高跳びのマット（★1つずつ）。
+    ///   2026-12-19（陸上競技場その2b。本人の決定）：2つの半円（1レーンの内側の縁の内側）は、ぜんぶ走路と同じ舗装。芝は、2本の直線の間の長方形だけ（境目はまっすぐな線）。
+    ///   ★東の境目は、半円の始まり（フィニッシュの線）から西へ TurfCutEast（1.0m）ずらした（タイマーと内側のポストを、ぜんぶ舗装の上に載せるため）。
+    ///   ★舗装の高さは、芝の面と同じ（地面＋0.003マス。走路の面より 4mm 低い。境目は、今までの芝と走路の境目と同じく、縁石の下）。芝の面に置いてある物（タイマー・ポスト・周回板・高跳びのすのこ）の接地を変えないため。
     /// - スタンド（南の直線の外）、用具庫と更衣室、まわりの低い柵、南口と学校側の入口（門と案内の板）、照明の柱 4本（★本物の光源なし、灯具の発光と光の輪）、小物。
     /// </summary>
     public static class Dan2Stadium
@@ -24,6 +27,13 @@ namespace PixelCity.EditorTools
         public static float ROut => InnerR + Lanes * Lane + 0.5f * U; // 外側の縁（50cm のゆとり）
         public static float RIn => InnerR - 0.05f * U;               // 内側の縁石の内
         public const float Chute = 6.6f; // 100m・110m の延長（マス）
+        /// <summary>2026-12-19（その2b）：芝の長方形の端を、半円の始まりの線から直線の側へずらす量（m）。★東 1.0（タイマーの西の端がフィニッシュの線の 0.96m 手前のため）、西 0。</summary>
+        public const float TurfCutEast = 1.0f, TurfCutWest = 0f;
+        /// <summary>芝の長方形の東西の端（マス）。この間が芝、外（半円の側）は舗装。</summary>
+        public static float TurfEastX => C.x + HalfS - TurfCutEast * U;
+        public static float TurfWestX => C.x - HalfS + TurfCutWest * U;
+        /// <summary>半円の舗装の面の高さ（地面からのマス）。芝の面と同じ。</summary>
+        public const float InfieldPaveY = 0.003f;
 
         public static Vector2 C => SeasidePlan.V(SeasidePlan.L.SiteOf("S04").pos);
         public static float Y0 => SeasidePlan.Hg(C.x, C.y);
@@ -89,9 +99,35 @@ namespace PixelCity.EditorTools
             string F = SeasideBuilder.Folder; var log = new List<string>();
             var k = TrackKit(m, log);
             Save(root.transform, k, "走路・線・フィールド", $"{F}/Dan2_Track_Mesh.asset", false);
-            OldMat(root.transform, m.mat); // 高跳びのマット（東の半円）。2026-12-19（その2）から別の物（キー ^ で、新しい高跳びと切り替える）
+            OldMat(root.transform, m.mat); // 高跳びのマット（東の半円）。2026-12-19（その2）から別の物。その2b から、出ない状態で残す（Dan2HighJump.Place が隠す）
             BuildRest(root, m, log);
             return string.Join("、", log);
+        }
+
+        [MenuItem("PixelCity/海辺の町（段2）/競技場の内側の地面を作り直す（その2b。半円を舗装、芝は長方形。今の SeasideTown に）")]
+        static void MenuInfield() { SeasideCompact.On = true; Debug.Log("[PixelCity] " + ApplyInfield()); }
+
+        /// <summary>
+        /// 2026-12-19（その2b）：今の SeasideTown の競技場で、走路のメッシュ（走路・線・フィールド）を TrackKit で作り直し（同じファイルに上書き。芝は長方形だけ、半円は舗装）、
+        /// 高跳びの一式を置き直す（助走面とキー ^ の切り替えを外し、段2のマットは出ない状態で残す）。使わなくなった助走面の形のファイルを消す。シーンを保存する。
+        /// </summary>
+        public static string ApplyInfield()
+        {
+            SeasideCompact.On = true; SeasidePlan.Prepare();
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            if (scene.path != SeasideBuilder.ScenePath) scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(SeasideBuilder.ScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+            var root = scene.GetRootGameObjects().First(g => g.name == SeasideBuilder.Root);
+            var top = root.transform.Find("段2の設備（2026-12-11）"); if (top == null) return "段2の設備がない（段2を先に）";
+            var stadium = top.Find(RootName); if (stadium == null) return "競技場がない";
+            var trk = stadium.Find("走路・線・フィールド"); if (trk == null) return "走路の形がない";
+            var m = Dan2Buildings.Mats(); var lg = new List<string>();
+            var k = TrackKit(m, lg); var used = k.b.KeepUsed(k.mats); var mesh = k.Save($"{SeasideBuilder.Folder}/Dan2_Track_Mesh.asset");
+            trk.GetComponent<MeshFilter>().sharedMesh = mesh; trk.GetComponent<MeshRenderer>().sharedMaterials = used;
+            var hj = Dan2HighJump.Place(top);
+            bool del = AssetDatabase.DeleteAsset($"{SeasideBuilder.Folder}/Dan2_HighJumpRunup_Mesh.asset"); // その2 の助走面の形（もう使わない）
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene); UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
+            return $"競技場の内側の地面：走路のメッシュ 三角形 {mesh.triangles.Length / 3}・材質 {used.Length}。芝 x {TurfWestX:F4}〜{TurfEastX:F4}（東の端をフィニッシュの線から {TurfCutEast:F2}m 手前へ）、半円は舗装（高さ 地面＋{InfieldPaveY}）。" +
+                   $"助走面の形のファイル：{(del ? "消した" : "なし")}\n{hj}";
         }
 
         /// <summary>段2の高跳びのマットを、別の物として置く（同じ名前の物は作り直す）。形・材質・位置は、走路のメッシュの中にあった時と同じ。</summary>
@@ -103,7 +139,7 @@ namespace PixelCity.EditorTools
             return parent.Find(OldMatName).gameObject;
         }
 
-        /// <summary>走路（舗装の帯）・延長・縁石・線・フィールドの芝・走幅跳の形（1つのメッシュ。材質の並びは前と同じ。高跳びのマットは 2026-12-19 から入れない）。</summary>
+        /// <summary>走路（舗装の帯）・延長・縁石・線・フィールドの芝・半円の舗装（2026-12-19 その2b から）・走幅跳の形（1つのメッシュ。材質の並びは前と同じ。高跳びのマットは 2026-12-19 から入れない）。</summary>
         public static Dan2Kit TrackKit(Dan2Buildings.M m, List<string> log)
         {
             var c = C; float y = Y0, h = HalfS;
@@ -150,16 +186,20 @@ namespace PixelCity.EditorTools
             for (int ln = 1; ln <= Lanes; ln++) Digit(k, 7, ln, new Vector2(c.x + h - 1.2f, c.y - (InnerR + (ln - 0.5f) * Lane)), yL, 0.11f);
             log.Add($"走路：1レーン {Lane1Meters:F2}m（内の線から 0.30m 外）、レーン {Lanes}、線 {nLines}＋延長");
             // ---- フィールド：刈り目の縞（南北の縞、幅 1マス） ----
-            float x0f = c.x - h - RIn, x1f = c.x + h + RIn; int stripe = 0;
+            // 2026-12-19（その2b）：芝は、直線の間の長方形（TurfWestX〜TurfEastX）だけ。縞の位置と色の並びは前と同じ（前の縞を、長方形で切り取る）
+            float x0f = c.x - h - RIn, x1f = c.x + h + RIn; int stripe = 0; float tw = TurfWestX, te = TurfEastX;
             for (float x = x0f; x < x1f - 1e-3f; x += 1f, stripe++)
             {
                 float xa = x, xb = Mathf.Min(x1f, x + 1f);
                 for (float xs = xa; xs < xb - 1e-4f; xs += 0.25f)
                 {
-                    float xe = Mathf.Min(xb, xs + 0.25f); float za = HalfZ(xs, c, h), zb = HalfZ(xe, c, h);
-                    Quad(k, 2 + (stripe % 2), new Vector2(xs, c.y + za), new Vector2(xs, c.y - za), new Vector2(xe, c.y - zb), new Vector2(xe, c.y + zb), y + 0.003f);
+                    float xe = Mathf.Min(xb, xs + 0.25f);
+                    float qa = Mathf.Max(xs, tw), qb = Mathf.Min(xe, te); if (qb - qa < 1e-4f) continue;
+                    Quad(k, 2 + (stripe % 2), new Vector2(qa, c.y + RIn), new Vector2(qa, c.y - RIn), new Vector2(qb, c.y - RIn), new Vector2(qb, c.y + RIn), y + 0.003f);
                 }
             }
+            // ---- 2つの半円（と、芝を切った直線の端の帯）：走路と同じ舗装（材質 0。UV は世界の xz で、走路と同じ） ----
+            InfieldPaving(k, c, h, y + InfieldPaveY);
             // 走幅跳（西の半円）：助走路 40m と砂場
             { float zc = c.y + 1.5f; float rx0 = c.x - h - 6f, rx1 = c.x - h + 4f; Quad(k, 0, new Vector2(rx0, zc + 0.15f), new Vector2(rx0, zc - 0.15f), new Vector2(rx1, zc - 0.15f), new Vector2(rx1, zc + 0.15f), y + 0.0045f);
               k.Box(4, new Vector3(rx0 - 2.25f, y, zc - 0.34f), new Vector3(rx0, y + 0.006f, zc + 0.34f), BoxFaces.Top); k.Box(5, new Vector3(rx0 - 2.3f, y, zc - 0.39f), new Vector3(rx0 + 0.02f, y + 0.02f, zc + 0.39f), BoxFaces.Sides); }
@@ -254,7 +294,32 @@ namespace PixelCity.EditorTools
             ll.halos = ll.halos.Where(h => h != null).Concat(rs).Distinct().ToArray(); EditorUtility.SetDirty(ll);
         }
 
-        static float HalfZ(float x, Vector2 c, float h) { float dx = Mathf.Abs(x - c.x); if (dx <= h) return RIn; float e = dx - h; return e >= RIn ? 0.002f : Mathf.Max(0.002f, Mathf.Sqrt(RIn * RIn - e * e)); } // 端でも幅 0 にしない（三角形の向きが決まらなくなるため）
+        /// <summary>
+        /// 2026-12-19（その2b）：東と西の半円の舗装。縁は、1レーンの内側の縁（走路の内側の縁と同じ点 Loop(RIn)）と、芝の長方形の端のまっすぐな線。
+        /// 凸な形なので、形の中の点（点の平均）から扇に分ける（縁の線は、走路・芝の三角形の辺と同じ所で切れる）。
+        /// </summary>
+        static void InfieldPaving(Dan2Kit k, Vector2 c, float h, float y)
+        {
+            var l = Loop(RIn); int n = (l.Count - 1) / 2; // 東の半円 l[0..n-1]（南の東の端 → 北の東の端）、西の半円 l[n..2n-1]（北の西の端 → 南の西の端）。最後の点は l[0] の繰り返し
+            void Fan(List<Vector2> ol)
+            {
+                var cen = Vector2.zero; foreach (var p in ol) cen += p; cen /= ol.Count;
+                for (int i = 0; i < ol.Count; i++)
+                {
+                    var a = ol[i]; var b = ol[(i + 1) % ol.Count]; if ((a - b).sqrMagnitude < 1e-12f) continue;
+                    k.b.AddTriangle(0, new Vector3(cen.x, y, cen.y), new Vector3(a.x, y, a.y), new Vector3(b.x, y, b.y), cen, a, b, Vector3.up);
+                }
+            }
+            List<Vector2> Side(Vector2 cornerA, IEnumerable<Vector2> arc, Vector2 cornerB)
+            {
+                var ol = new List<Vector2> { cornerA };
+                foreach (var p in arc) if ((p - ol[ol.Count - 1]).sqrMagnitude > 1e-10f && (p - cornerB).sqrMagnitude > 1e-10f) ol.Add(p);
+                ol.Add(cornerB); return ol;
+            }
+            float te = TurfEastX, tw = TurfWestX;
+            Fan(Side(new Vector2(te, c.y - RIn), l.GetRange(0, n), new Vector2(te, c.y + RIn)));
+            Fan(Side(new Vector2(tw, c.y + RIn), l.GetRange(n, n), new Vector2(tw, c.y - RIn)));
+        }
 
         static void Quad(Dan2Kit k, int m, Vector2 a, Vector2 b, Vector2 c, Vector2 d, float y)
         {
