@@ -1,0 +1,202 @@
+{
+  "atlas": "Steps.png (stair_kit)",
+  "axis": "OBJ = (-east, up, north) like stair_kit; Unity import mirrors X back",
+  "eastMarkUnity": [
+    0.031,
+    0.234,
+    0.0
+  ],
+  "parts": {
+    "GateDoorSchool": {
+      "closed_shells": 19,
+      "degenerate_triangles": 0,
+      "duplicate_xyz_7dp": 0,
+      "max_metric_uv_error_m": 0.0,
+      "max_xyz": [
+        2.1,
+        1.6,
+        0.0201
+      ],
+      "min_xyz": [
+        0.0,
+        0.0,
+        -0.0201
+      ],
+      "open_or_inconsistent_edges": 0,
+      "positions": 184,
+      "sha256": "72609c1c681e39f9ef0af0c7fa138bc46a388165e0f50f1137ececbc918a6bd4",
+      "triangles": 292,
+      "trianglesObj": 292
+    },
+    "GateDoorStadium": {
+      "closed_shells": 19,
+      "degenerate_triangles": 0,
+      "duplicate_xyz_7dp": 0,
+      "max_metric_uv_error_m": 0.0,
+      "max_xyz": [
+        2.1,
+        1.6,
+        0.0201
+      ],
+      "min_xyz": [
+        0.0,
+        0.0,
+        -0.0201
+      ],
+      "open_or_inconsistent_edges": 0,
+      "positions": 184,
+      "sha256": "b1ed402f1d7f88cb23bd0f04c66a984c178b2f34e119703319004e150393506a",
+      "triangles": 292,
+      "trianglesObj": 292
+    },
+    "GatePillar": {
+      "closed_shells": 2,
+      "degenerate_triangles": 0,
+      "duplicate_xyz_7dp": 0,
+      "max_metric_uv_error_m": 0.0,
+      "max_xyz": [
+        0.22,
+        2.03,
+        0.22
+      ],
+      "min_xyz": [
+        -0.22,
+        0.0,
+        -0.22
+      ],
+      "open_or_inconsistent_edges": 0,
+      "positions": 16,
+      "sha256": "952b47549df7c273ec9a805c59d0a00278589f501dfda7e220643c4cb869644f",
+      "triangles": 24,
+      "trianglesObj": 24
+    },
+    "GuardPost": {
+      "closed_shells": 6,
+      "degenerate_triangles": 0,
+      "duplicate_xyz_7dp": 0,
+      "max_metric_uv_error_m": 0.0,
+      "max_xyz": [
+        0.081,
+        1.1,
+        0.081
+      ],
+      "min_xyz": [
+        -0.081,
+        0.0,
+        -0.081
+      ],
+      "open_or_inconsistent_edges": 0,
+      "positions": 240,
+      "sha256": "188e254666584414408ae1fc2329144ddad263afe9b32dfd38f0f40e61e8fba2",
+      "triangles": 456,
+      "trianglesObj": 456
+    },
+    "RailEndReturn": {
+      "closed_shells": 1,
+      "degenerate_triangles": 0,
+      "duplicate_xyz_7dp": 0,
+      "max_metric_uv_error_m": 0.0,
+      "max_xyz": [
+        0.375,
+        0.035,
+        0.035
+      ],
+      "min_xyz": [
+        0.0,
+        -0.17,
+        -0.035
+      ],
+      "open_or_inconsistent_edges": 0,
+      "positions": 84,
+      "sha256": "d9a82f0f687d2b0fc2d4b83e493abe2346ed856c491dc75cf82b4a74bebd4df4",
+      "triangles": 164,
+      "trianglesObj": 164
+    },
+    "RailSleeve": {
+      "closed_shells": 1,
+      "degenerate_triangles": 0,
+      "duplicate_xyz_7dp": 0,
+      "max_metric_uv_error_m": 0.0,
+      "max_xyz": [
+        0.03,
+        0.041,
+        0.041
+      ],
+      "min_xyz": [
+        -0.03,
+        -0.041,
+        -0.041
+      ],
+      "open_or_inconsistent_edges": 0,
+      "positions": 24,
+      "sha256": "233502066855556d6a7ee6fac82c7243a8d40b335650af637a187f0b760a43a1",
+      "triangles": 44,
+      "trianglesObj": 44
+    },
+    "RampPost": {
+      "closed_shells": 6,
+      "degenerate_triangles": 0,
+      "duplicate_xyz_7dp": 0,
+      "max_metric_uv_error_m": 0.0,
+      "max_xyz": [
+        0.081,
+        0.85,
+        0.081
+      ],
+      "min_xyz": [
+        -0.081,
+        0.0,
+        -0.081
+      ],
+      "open_or_inconsistent_edges": 0,
+      "positions": 240,
+      "sha256": "3a19fdad83cebe323ea261920535397ce916369518902cff658d650e453e880f",
+      "triangles": 456,
+      "trianglesObj": 456
+    },
+    "SchoolPanel": {
+      "closed_shells": 21,
+      "degenerate_triangles": 0,
+      "duplicate_xyz_7dp": 0,
+      "max_metric_uv_error_m": 0.0,
+      "max_xyz": [
+        1.969,
+        1.742,
+        0.02
+      ],
+      "min_xyz": [
+        0.031,
+        0.068,
+        -0.02
+      ],
+      "open_or_inconsistent_edges": 0,
+      "positions": 168,
+      "sha256": "ddc0e3d84a2099f8e737b075b615d477aa898d6f51a8fdd04050a824f7ea69b6",
+      "triangles": 252,
+      "trianglesObj": 252
+    },
+    "SchoolPost": {
+      "closed_shells": 2,
+      "degenerate_triangles": 0,
+      "duplicate_xyz_7dp": 0,
+      "max_metric_uv_error_m": 0.0,
+      "max_xyz": [
+        0.038,
+        1.8,
+        0.038
+      ],
+      "min_xyz": [
+        -0.038,
+        0.0,
+        -0.038
+      ],
+      "open_or_inconsistent_edges": 0,
+      "positions": 16,
+      "sha256": "b245bf28b7a33973d41fb3e92994a729e69341ec5e6523c67fa33069d28d185b",
+      "triangles": 24,
+      "trianglesObj": 24
+    }
+  },
+  "schema": 1,
+  "units": "m"
+}

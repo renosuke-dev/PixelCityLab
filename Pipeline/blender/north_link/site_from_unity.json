@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "units": "m",
+  "axes": "X_east_Y_up_Z_north",
+  "origin": [39.9, 0.0, 55.1],
+  "upper": [39.9, 1.4, 57.9],
+  "risers": 9,
+  "clear_width": 3.0,
+  "side_margin": 0.2,
+  "landing": 0.75,
+  "base_depth": 0.18,
+  "rail_height": 0.9,
+  "body_px_per_m": 32,
+  "rail_px_per_m": 64,
+  "source": "Unity Dan2NorthLink（2026-12-19 その3c-1）。座標は走路の中心から（m）"
+}

@@ -1,0 +1,227 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using PixelCity.Behavior;
+
+namespace PixelCity.EditorTools
+{
+    /// <summary>
+    /// 2026-12-19（指示：Phase 2 陸上競技場 その3c-1 の6。`Docs/決まり_敷地と道の作り.md` の5）：点検を足す。海辺の町ぜんぶで数える。
+    /// 行の数（合格は 0）は、今回作った所（北側のつなぎ・校内の道・新しい柵と手すり・競技場の柵）の数。今回触らない所で出た数は、直さずに、備考に一覧で書く。
+    /// ① 道の端のつながり ② 道の勾配（0.5m ごと。中心と両端。縦 5%・横 1%） ③ 柵の埋まり・浮き（と、手すり・柵の柱の足と歩く面の差） ④ 行けるか（3つの棟の玄関 → 集合の場所。階段あり・なし。車道を渡る回数）。
+    /// 位置は m（走路の中心から）。高さは、最後にできた面（地面・道の形）に、上から光線を当てて測る。
+    /// </summary>
+    public static class Dan2NorthLinkChecks
+    {
+        const float U = 0.25f;
+        public sealed class Line { public string name; public List<Vector2> pts; public double width; public bool mine; public (double z0, double z1)? stairs; }
+
+        /// <summary>北側のつなぎの中の道（m）：階段の道（G2 → 階段 → G3 → 集合の場所）と、坂の道（G2 の前 → 上の坂 → 折り返し → 下の坂 → G3 の前）。</summary>
+        public static List<Line> ZoneLines => new List<Line>
+        {
+            new Line { name = "北側のつなぎ：階段の道（G2 → 階段 → G3 → 北の選手の道 → 集合の場所）", width = 3.0, mine = true, stairs = (Dan2NorthLink.SZ0, Dan2NorthLink.SZ1),
+                pts = new List<Vector2> { new Vector2(39.9f, (float)Dan2NorthLink.PZ1), new Vector2(39.9f, 61.0f), new Vector2(39.9f, 57.9f), new Vector2(39.9f, 55.1f), new Vector2(39.9f, 52.0f), new Vector2(39.9f, 48.5f), new Vector2(45.0f, 48.5f), new Vector2(48.0f, 47.0f) } },
+            new Line { name = "北側のつなぎ：坂の道（上の平らな所 → 上の坂 → 折り返し → 下の坂 → 下の平らな所）", width = 2.4, mine = true,
+                pts = new List<Vector2> { new Vector2(39.9f, 59.5f), new Vector2(42.0f, 59.5f), new Vector2(58.0f, 59.5f), new Vector2(59.6f, 59.5f), new Vector2(59.6f, 53.5f), new Vector2(58.0f, 53.5f), new Vector2(42.0f, 53.5f), new Vector2(39.9f, 53.5f) } },
+        };
+
+        static Vector2 M(Vector2 u) { var (x, z) = Dan2NorthLink.Mm(u); return new Vector2((float)x, (float)z); }
+        /// <summary>海辺の町の道（m）：町の人の道、競技場の中の道、学校の玄関の通路、校内の道（新）、北側のつなぎの道（新）。</summary>
+        public static List<Line> AllLines()
+        {
+            var o = new List<Line>();
+            foreach (var p in SeasidePlan.L.Paths.Where(SeasideLayout.Stage1Path)) o.Add(new Line { name = $"{p.id} {p.name}", pts = p.pts.Select(SeasidePlan.V).Select(M).ToList(), width = p.width * 4 });
+            var ls = Dan2WaitArea.Lines; for (int i = 0; i < ls.Count; i++) o.Add(new Line { name = i == 0 ? "競技場の道・北東" : "競技場の道・南", pts = ls[i].Select(M).ToList(), width = Dan2WaitArea.LineHalf[i] * 8 });
+            foreach (var b in SeasidePlan.Buildings) { var fp = SeasidePlan.FrontPath(b); if (fp != null && fp.Count >= 2) o.Add(new Line { name = $"玄関の通路（{b.label}）", pts = fp.Select(M).ToList(), width = 0.16 * 8 }); }
+            foreach (var np in Dan2NorthLink.SchoolPaths) o.Add(new Line { name = np.name, pts = np.pts.ToList(), width = np.width, mine = true });
+            o.AddRange(ZoneLines);
+            return o;
+        }
+
+        static double SegDist(Vector2 q, Vector2 a, Vector2 b, out Vector2 at) { var ab = b - a; float l2 = ab.sqrMagnitude; float t = l2 < 1e-9f ? 0f : Mathf.Clamp01(Vector2.Dot(q - a, ab) / l2); at = a + ab * t; return (at - q).magnitude; }
+        static double LineDist(Vector2 q, List<Vector2> l, out Vector2 at) { double best = double.MaxValue; at = l[0]; for (int i = 1; i < l.Count; i++) { double d = SegDist(q, l[i - 1], l[i], out var a); if (d < best) { best = d; at = a; } } return best; }
+
+        public static void Rows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows, Func<float, float, float?> groundU)
+        {
+            double? G(double x, double z) { var p = Dan2NorthLink.P2(x, z); var y = groundU(p.x, p.y); return y.HasValue ? (y.Value - Dan2NorthLink.Y0) / U : (double?)null; }
+            var lines = AllLines();
+            // ---- ① 道の端のつながり ----
+            var gates = new List<(string n, Vector2 p)>();
+            foreach (var g in SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03"))) gates.Add(("競技場の" + g.label, M(SeasidePlan.V(g.p))));
+            gates.Add(("学校の通用門（G2）", new Vector2((float)Dan2NorthLink.GX, (float)Dan2NorthLink.G2Z)));
+            gates.Add(("校門（S05）", M(SeasidePlan.V(SeasidePlan.L.SiteOf("S05").pos))));
+            var doors = SeasidePlan.Buildings.Select(b => M(b.door)).ToList();
+            var sites = SeasidePlan.L.Sites.Where(s => s.sx > 0 && s.sz > 0).Select(s => (s.name, Rect.MinMaxRect(M(SeasidePlan.V(new Vec2(s.pos.X - s.sx / 2, s.pos.Z - s.sz / 2))).x, M(SeasidePlan.V(new Vec2(s.pos.X - s.sx / 2, s.pos.Z - s.sz / 2))).y, M(SeasidePlan.V(new Vec2(s.pos.X + s.sx / 2, s.pos.Z + s.sz / 2))).x, M(SeasidePlan.V(new Vec2(s.pos.X + s.sx / 2, s.pos.Z + s.sz / 2))).y))).ToList();
+            var fenceLines = new List<(string n, Vector2 a, Vector2 b)>();
+            foreach (var (a, b) in SeasideCompact.FenceSides(SeasidePlan.L.SiteOf("S03"))) fenceLines.Add(("競技場の柵", M(SeasidePlan.V(a)), M(SeasidePlan.V(b))));
+            fenceLines.Add(("学校の柵", new Vector2(-33.6f, (float)Dan2NorthLink.G2Z), new Vector2(91f, (float)Dan2NorthLink.G2Z)));
+            int endMine = 0, endOther = 0, fenceEndMine = 0, fenceEndOther = 0; var endList = new List<string>(); var fenceList = new List<string>();
+            var trackC = M(Dan2Stadium.C); float trackOut = Dan2Stadium.ROut / U, halfS = Dan2Stadium.HalfS / U;
+            foreach (var l in lines)
+                foreach (var end in new[] { l.pts[0], l.pts[l.pts.Count - 1] })
+                {
+                    var eu = Dan2NorthLink.P2(end.x, end.y);
+                    bool ok = false; string why = "";
+                    foreach (var o in lines) { if (o == l) continue; if (LineDist(end, o.pts, out _) < o.width * 0.5 + 0.5) { ok = true; why = o.name; break; } }
+                    if (!ok && SeasideGround.RF.At(eu.x, eu.y) < 0.4f) { ok = true; why = "車道・歩道"; }
+                    if (!ok && doors.Any(d => (d - end).magnitude < 2.5f)) { ok = true; why = "建物の入口"; }
+                    if (!ok && gates.Any(g => (g.p - end).magnitude < 3.0f)) { ok = true; why = "門"; }
+                    if (!ok && sites.Any(s => s.Item2.Contains(end))) { ok = true; why = "敷地・広場"; }
+                    if (!ok) { float ax = Mathf.Clamp(end.x, trackC.x - halfS, trackC.x + halfS); float d = (new Vector2(ax, trackC.y) - end).magnitude; if (Mathf.Abs(d - trackOut) < 1.0f) { ok = true; why = "走路の縁（登録した行き先）"; } }
+                    if (!ok && (eu.x < 1f || eu.y < 1f || eu.x > SeasideLayout.W - 1f || eu.y > SeasideLayout.H - 1f)) { ok = true; why = "町の外"; }
+                    if (!ok && SeasidePlan.E.CoastDistance(eu.x, eu.y) < 4) { ok = true; why = "海岸（登録した行き先）"; }
+                    if (!ok) { if (l.mine) endMine++; else endOther++; endList.Add($"{l.name}（{end.x:F1},{end.y:F1}）"); }
+                    // 柵の前で終わる道（端が、柵の線から 3m 以内で、門から 3m より遠い）
+                    foreach (var (fn, a, b) in fenceLines)
+                        if (SegDist(end, a, b, out _) < 3.0 && !gates.Any(g => (g.p - end).magnitude < 3.5f)) { if (l.mine) fenceEndMine++; else fenceEndOther++; fenceList.Add($"{l.name}（{end.x:F1},{end.y:F1}）→{fn}"); break; }
+                }
+            // 門の片側にしか道がない門
+            int oneSided = 0; var oneList = new List<string>();
+            foreach (var (gn, gp) in gates)
+            {
+                Vector2 nrm = gn.Contains("G2") || gn.Contains("北口") || gn.Contains("南口") ? new Vector2(0, 1) : new Vector2(1, 0);
+                bool a = lines.Any(l => LineDist(gp + nrm * 1.5f, l.pts, out _) < l.width * 0.5 + 0.3), b = lines.Any(l => LineDist(gp - nrm * 1.5f, l.pts, out _) < l.width * 0.5 + 0.3);
+                if (!(a && b)) { oneSided++; oneList.Add(gn); }
+            }
+            rows.Add(("道の端のつながり：目的のない端（今回の所）", endMine, $"触らない所 {endOther}：{string.Join("／", endList.Take(8))}"));
+            rows.Add(("道の端のつながり：柵の前で終わる道（今回の所）", fenceEndMine, $"触らない所 {fenceEndOther}：{string.Join("／", fenceList.Take(6))}"));
+            rows.Add(("道の端のつながり：内か外の片側にしか道がない門", oneSided, $"門 {gates.Count}：{string.Join("・", gates.Select(g => g.n))}"));
+            // ---- ② 道の勾配（0.5m ごと。中心と両端） ----
+            int gradeMine = 0, crossMine = 0, gradeOther = 0, crossOther = 0; double worstMine = 0, worstCrossMine = 0; var gradeList = new List<string>(); int samples = 0;
+            foreach (var l in lines)
+            {
+                double worst = 0, worstX = 0; Vector2 at = default, atX = default; int over = 0, overX = 0; double? prevC = null; Vector2 prevP = default;
+                for (int i = 1; i < l.pts.Count; i++)
+                {
+                    var a = l.pts[i - 1]; var b = l.pts[i]; var d = b - a; float L = d.magnitude; if (L < 1e-4f) continue; d /= L; var nn = new Vector2(-d.y, d.x);
+                    int k = Math.Max(1, (int)Math.Ceiling(L / 0.5));
+                    for (int q = (i == 1 ? 0 : 1); q <= k; q++)
+                    {
+                        var p = a + d * (L * q / k);
+                        if (i == 1 && q == 0) p += d * 0.05f; if (i == l.pts.Count - 1 && q == k) p -= d * 0.05f; // ★線の両端の 5cm は除く（帯の縁の、ちょうど上の光線を避ける）
+                        bool onStairs = l.stairs.HasValue && p.y > l.stairs.Value.z0 - 0.01 && p.y < l.stairs.Value.z1 + 0.01 && Math.Abs(p.x - Dan2NorthLink.GX) < 2;
+                        var c = G(p.x, p.y); if (!c.HasValue) continue; samples++;
+                        if (prevC.HasValue && !onStairs) { double gr = Math.Abs(c.Value - prevC.Value) / Math.Max(1e-6, (p - prevP).magnitude); if (gr > 0.0505) over++; if (gr > worst) { worst = gr; at = p; } }
+                        if (!onStairs) { var le = G(p.x + nn.x * (float)(l.width * 0.5 - 0.02), p.y + nn.y * (float)(l.width * 0.5 - 0.02)); var ri = G(p.x - nn.x * (float)(l.width * 0.5 - 0.02), p.y - nn.y * (float)(l.width * 0.5 - 0.02)); if (le.HasValue && ri.HasValue) { double cx = Math.Abs(le.Value - ri.Value) / (l.width - 0.04); if (cx > 0.0105) overX++; if (cx > worstX) { worstX = cx; atX = p; } } }
+                        prevC = onStairs ? (double?)null : c; prevP = p;
+                    }
+                }
+                if (l.mine) { gradeMine += over; crossMine += overX; worstMine = Math.Max(worstMine, worst); worstCrossMine = Math.Max(worstCrossMine, worstX); }
+                else { gradeOther += over; crossOther += overX; }
+                if (over > 0 || overX > 0 || l.mine) gradeList.Add($"{l.name}：縦 いちばん急 {worst * 100:F1}%（{at.x:F1},{at.y:F1}）・5%超 {over}点、横 いちばん急 {worstX * 100:F1}%（{atX.x:F1},{atX.y:F1}）・1%超 {overX}点");
+            }
+            rows.Add(("道の勾配：縦 5% を超える 0.5m（今回の所。階段を除く）", gradeMine, $"今回の所のいちばん急 {worstMine * 100:F2}%。触らない所 {gradeOther}"));
+            rows.Add(("道の勾配：横 1% を超える点（今回の所。階段を除く）", crossMine, $"今回の所のいちばん急 {worstCrossMine * 100:F2}%。触らない所 {crossOther}。測った点 {samples}"));
+            GradeDetail = gradeList;
+            // ---- ③ 柵の埋まり・浮き、柱の足と歩く面 ----
+            var all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToList();
+            int buriedMine = 0, floatMine = 0, buriedOther = 0, floatOther = 0; var fenceNotes = new List<string>();
+            foreach (var t in all)
+            {
+                if (!PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject)) continue; var src = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject); if (src == null || !src.name.StartsWith("Fence01")) continue;
+                float L = src.name.StartsWith("Fence01_075") ? 0.75f : src.name.StartsWith("Fence01_100") ? 1f : 2f; bool mine = t.name == Dan2Stadium.FenceName;
+                double worstB = 0, worstF = 0;
+                for (float x = 0; x <= L + 1e-4f; x += 1f / 32f) { var w = t.TransformPoint(new Vector3(x, 0, 0)); var gy = groundU(w.x, w.z); if (!gy.HasValue) continue; double d = (gy.Value - w.y) / U; worstB = Math.Max(worstB, d); worstF = Math.Max(worstF, -d); }
+                bool bur = worstB > 0.02, flo = worstF > 0.05;
+                if (mine) { if (bur) buriedMine++; if (flo) floatMine++; } else { if (bur) buriedOther++; if (flo) floatOther++; }
+                if ((bur || flo) && fenceNotes.Count < 6) fenceNotes.Add($"{t.name}（{M(new Vector2(t.position.x, t.position.z)).x:F1},{M(new Vector2(t.position.x, t.position.z)).y:F1}）{(bur ? $"埋まり {worstB * 100:F0}cm" : $"浮き {worstF * 100:F0}cm")}");
+            }
+            // 新しい柵・手すりの柱：形の頂点のいちばん低い所（柱の足）と、その所の歩く面の差
+            var feet = new List<(string n, Vector2 m, double foot, double ground)>();
+            foreach (var mf in all.Select(t => t.GetComponent<MeshFilter>()).Where(m => m != null && m.sharedMesh != null && m.transform.parent != null && (m.transform.parent.name == Dan2NorthLink.RootName || m.transform.parent.parent?.name == Dan2NorthLink.RootName)))
+            {
+                if (mf.name.StartsWith("地面") || mf.name.StartsWith("校内の道") || !mf.gameObject.activeInHierarchy && !mf.name.Contains("手すり")) continue;
+                foreach (var post in PostPlan(mf.name))
+                {
+                    var pu = Dan2NorthLink.P2(post.x, post.y); var vs = mf.sharedMesh.vertices; double low = double.MaxValue;
+                    foreach (var v in vs) { var w = mf.transform.TransformPoint(v); if (new Vector2(w.x - pu.x, w.z - pu.y).magnitude < 0.021f) low = Math.Min(low, (w.y - Dan2NorthLink.Y0) / U); }
+                    var gr = G(post.x, post.y); if (low < double.MaxValue && gr.HasValue) feet.Add((mf.name, post, low, gr.Value));
+                }
+            }
+            int badFeet = feet.Count(f => Math.Abs(f.foot - f.ground) > 0.001); double worstFoot = feet.Count > 0 ? feet.Max(f => Math.Abs(f.foot - f.ground)) : 0;
+            rows.Add(("柵の埋まり（2cm 以上）・浮き（5cm 以上）：競技場の柵", buriedMine + floatMine, $"埋まり {buriedMine}・浮き {floatMine}。触らない所の柵（家のまわり・灯台など Fence01）：埋まり {buriedOther}・浮き {floatOther} {string.Join("／", fenceNotes)}"));
+            rows.Add(("新しい柵・手すりの柱の足と、歩く面の差が 1mm を超える", badFeet, $"柱 {feet.Count}、いちばん大きい差 {worstFoot * 1000:F2}mm"));
+            FeetDetail = feet;
+            // ---- ④ 行けるか（3つの棟の玄関 → 集合の場所。階段あり・なし） ----
+            var ga = new Vector2(48.0f, 47.0f); int unreachable = 0; var reach = new List<string>(); int crossings = 0;
+            var roads = SeasidePlan.Shape.roads.Select(r => r.pts.Select(M).ToList()).ToList();
+            foreach (var b in SeasidePlan.Buildings.Where(b => b.kind == "学校"))
+                foreach (bool stairs in new[] { true, false })
+                {
+                    var (len, route) = Route(lines, M(b.door), ga, stairs);
+                    if (double.IsInfinity(len)) { unreachable++; reach.Add($"{b.label}（{(stairs ? "階段あり" : "階段なし")}）：行けない"); continue; }
+                    int cr = 0; for (int i = 1; i < route.Count; i++) foreach (var rd in roads) for (int j = 1; j < rd.Count; j++) if (Cross(route[i - 1], route[i], rd[j - 1], rd[j])) cr++;
+                    crossings += cr; reach.Add($"{b.label}（{(stairs ? "階段あり" : "階段なし")}）：{len:F1}m・車道を渡る {cr}");
+                }
+            rows.Add(("行けるか：3つの棟の玄関から集合の場所へ行けない組（階段あり・なし）", unreachable, string.Join("／", reach)));
+            rows.Add(("行けるか：集合の場所までの道で、車道を渡る回数", crossings, ""));
+            ReachDetail = reach;
+        }
+        public static List<string> GradeDetail = new List<string>(), ReachDetail = new List<string>();
+        public static List<(string n, Vector2 m, double foot, double ground)> FeetDetail = new List<(string, Vector2, double, double)>();
+
+        static bool Cross(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+        {
+            float D(Vector2 p, Vector2 q, Vector2 r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+            float d1 = D(c, d, a), d2 = D(c, d, b), d3 = D(a, b, c), d4 = D(a, b, d); return d1 * d2 < 0 && d3 * d4 < 0;
+        }
+
+        /// <summary>柱の位置（m）を、柵・手すりの形の名前から（Dan2NorthLink と同じ並べ方を、もう一度計算する）。</summary>
+        public static List<Vector2> PostPlan(string meshObjName) => Dan2NorthLink.PostPlanFor(meshObjName);
+
+        /// <summary>道の網の、いちばん短い道（m）。端が、ほかの道の帯の中にあれば、そこでつなぐ。線と線の交わりもつなぐ。stairs＝false なら、階段の区間を使わない。</summary>
+        public static (double len, List<Vector2> route) Route(List<Line> lines, Vector2 from, Vector2 to, bool stairs)
+        {
+            var nodes = new List<Vector2>(); var adj = new List<List<(int j, double w)>>();
+            int Node(Vector2 p) { for (int i = 0; i < nodes.Count; i++) if ((nodes[i] - p).sqrMagnitude < 1e-6f) return i; nodes.Add(p); adj.Add(new List<(int, double)>()); return nodes.Count - 1; }
+            void Edge(int a, int b) { double w = (nodes[a] - nodes[b]).magnitude; adj[a].Add((b, w)); adj[b].Add((a, w)); }
+            // 点を足す所：各線の頂点、ほかの線の端からいちばん近い点、線と線の交わり
+            var extra = lines.Select(l => new List<(int seg, float t, Vector2 p)>()).ToList();
+            for (int li = 0; li < lines.Count; li++)
+                foreach (var end in new[] { lines[li].pts[0], lines[li].pts[lines[li].pts.Count - 1] })
+                    for (int oi = 0; oi < lines.Count; oi++)
+                    {
+                        if (oi == li) continue; var o = lines[oi];
+                        for (int s = 1; s < o.pts.Count; s++) { double d = SegDist(end, o.pts[s - 1], o.pts[s], out var at); if (d < o.width * 0.5 + 0.5) { var ab = o.pts[s] - o.pts[s - 1]; float t = ab.sqrMagnitude < 1e-9f ? 0 : Vector2.Dot(at - o.pts[s - 1], ab) / ab.sqrMagnitude; extra[oi].Add((s, t, at)); } }
+                    }
+            for (int li = 0; li < lines.Count; li++) for (int oi = li + 1; oi < lines.Count; oi++)
+                    for (int s = 1; s < lines[li].pts.Count; s++) for (int r = 1; r < lines[oi].pts.Count; r++)
+                        {
+                            var a = lines[li].pts[s - 1]; var b = lines[li].pts[s]; var c = lines[oi].pts[r - 1]; var d = lines[oi].pts[r];
+                            var rr = b - a; var ss = d - c; float den = rr.x * ss.y - rr.y * ss.x; if (Mathf.Abs(den) < 1e-8f) continue;
+                            float t = ((c.x - a.x) * ss.y - (c.y - a.y) * ss.x) / den, u = ((c.x - a.x) * rr.y - (c.y - a.y) * rr.x) / den;
+                            if (t < 0 || t > 1 || u < 0 || u > 1) continue; var x = a + rr * t; extra[li].Add((s, t, x)); extra[oi].Add((r, u, x));
+                        }
+            var ends = new List<(int a, int b)>();
+            for (int li = 0; li < lines.Count; li++)
+            {
+                var l = lines[li]; int prev = -1;
+                for (int s = 0; s < l.pts.Count; s++)
+                {
+                    if (s > 0)
+                        foreach (var e in extra[li].Where(e => e.seg == s).OrderBy(e => e.t)) { int n = Node(e.p); if (prev >= 0 && n != prev && Allowed(l, nodes[prev], nodes[n], stairs)) Edge(prev, n); prev = n; }
+                    int m = Node(l.pts[s]); if (prev >= 0 && m != prev && Allowed(l, nodes[prev], nodes[m], stairs)) Edge(prev, m); prev = m;
+                }
+                foreach (var end in new[] { l.pts[0], l.pts[l.pts.Count - 1] }) { int ne = Node(end); foreach (var e in extra.SelectMany((x, oi) => x.Where(q => oi != li).Select(q => q.p))) if ((e - end).magnitude < Math.Max(l.width, 3.0)) { int n2 = Node(e); if (n2 != ne) Edge(ne, n2); } }
+            }
+            int start = nodes.Select((p, i) => (p, i)).OrderBy(q => (q.p - from).magnitude).First().i, goal = nodes.Select((p, i) => (p, i)).OrderBy(q => (q.p - to).magnitude).First().i;
+            if ((nodes[start] - from).magnitude > 3 || (nodes[goal] - to).magnitude > 3) return (double.PositiveInfinity, null);
+            var dist = Enumerable.Repeat(double.PositiveInfinity, nodes.Count).ToArray(); var from_ = new int[nodes.Count]; var done = new bool[nodes.Count]; dist[start] = 0;
+            for (int it = 0; it < nodes.Count; it++)
+            {
+                int u = -1; for (int i = 0; i < nodes.Count; i++) if (!done[i] && (u < 0 || dist[i] < dist[u])) u = i; if (u < 0 || double.IsInfinity(dist[u])) break; done[u] = true;
+                foreach (var (j, w) in adj[u]) if (dist[u] + w < dist[j]) { dist[j] = dist[u] + w; from_[j] = u; }
+            }
+            if (double.IsInfinity(dist[goal])) return (double.PositiveInfinity, null);
+            var route = new List<Vector2>(); for (int v = goal; ; v = from_[v]) { route.Add(nodes[v]); if (v == start) break; }
+            route.Reverse(); return (dist[goal] + (nodes[start] - from).magnitude, route);
+        }
+        static bool Allowed(Line l, Vector2 a, Vector2 b, bool stairs)
+        {
+            if (stairs || !l.stairs.HasValue) return true;
+            double lo = Math.Min(a.y, b.y), hi = Math.Max(a.y, b.y); return !(hi > l.stairs.Value.z0 + 0.01 && lo < l.stairs.Value.z1 - 0.01 && Math.Abs(a.x - Dan2NorthLink.GX) < 2);
+        }
+    }
+}

@@ -231,6 +231,8 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 敷地の印（段2〜3の物）と、競技場の走路の線 =================
+        /// <summary>2026-12-19（その3c-1）：敷地の印だけを作り直すため（北側のつなぎの穴の中の印を外した形に）。</summary>
+        public static string SiteMarksPublic(Transform parent, string folder) => SiteMarks(parent, folder);
         static string SiteMarks(Transform parent, string folder)
         {
             var gravel = SeaTownBuilder.Mat(Cls.Gravel); var curb = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Curb.mat");
@@ -245,6 +247,7 @@ namespace PixelCity.EditorTools
                     for (float x = -hx; x < hx - 1e-3f; x += 0.5f) for (float z = -hz; z < hz - 1e-3f; z += 0.5f)
                         {
                             float x1 = Mathf.Min(hx, x + 0.5f), z1 = Mathf.Min(hz, z + 0.5f);
+                            { var mc = c + new Vector2((x + x1) * 0.5f, (z + z1) * 0.5f); if (SeasideGround.InHole(mc.x, mc.y)) continue; } // 2026-12-19（その3c-1）：北側のつなぎの穴の中は作らない
                             mb.Quad(gravel, Q(c + new Vector2(x, z), 0.009f), Q(c + new Vector2(x, z1), 0.009f), Q(c + new Vector2(x1, z1), 0.009f), Q(c + new Vector2(x1, z), 0.009f));
                         }
                     var k = new[] { c + new Vector2(-hx, -hz), c + new Vector2(hx, -hz), c + new Vector2(hx, hz), c + new Vector2(-hx, hz) };
@@ -268,9 +271,13 @@ namespace PixelCity.EditorTools
         static void Strip(SeasideGround.MB mb, Material m, Vector2 a, Vector2 b, float hw, float lift, bool _)
         {
             var d = (b - a); float L = d.magnitude; if (L < 1e-4f) return; d /= L; var n = new Vector2(-d.y, d.x); int segs = Mathf.Max(1, Mathf.CeilToInt(L / 0.5f));
-            for (int k = 0; k < segs; k++)
+            // 2026-12-19（その3c-1）：北側のつなぎの穴（地形の格子の四角）にかかる線は、穴の縁で切り、穴の中は作らない（穴にかからない線は、前と同じ分け方）
+            var hole = SeasideCompact.On ? Dan2NorthLink.HoleU : Rect.zero; var ts = new List<float>(); for (int k = 0; k <= segs; k++) ts.Add(L * k / segs);
+            if (hole.width > 0) { foreach (var (o, dd, v, xb) in new[] { (a.x, d.x, hole.xMin, true), (a.x, d.x, hole.xMax, true), (a.y, d.y, hole.yMin, false), (a.y, d.y, hole.yMax, false) }) if (Mathf.Abs(dd) > 1e-6f) { float t = (v - o) / dd; var q = a + d * t; bool onEdge = xb ? q.y >= hole.yMin - 1e-4f && q.y <= hole.yMax + 1e-4f : q.x >= hole.xMin - 1e-4f && q.x <= hole.xMax + 1e-4f; if (onEdge && t > 1e-4f && t < L - 1e-4f) ts.Add(t); } ts.Sort(); }
+            for (int k = 0; k + 1 < ts.Count; k++)
             {
-                var p0 = a + d * (L * k / segs); var p1 = a + d * (L * (k + 1) / segs);
+                var p0 = a + d * ts[k]; var p1 = a + d * ts[k + 1]; if (ts[k + 1] - ts[k] < 1e-5f) continue;
+                { var pm = (p0 + p1) * 0.5f; if (SeasideGround.InHole(pm.x, pm.y)) continue; }
                 Vector3 Q(Vector2 q) => new Vector3(q.x, SeasideGround.TerrainY(q.x, q.y) + lift, q.y);
                 mb.Quad(m, Q(p0 - n * hw), Q(p1 - n * hw), Q(p1 + n * hw), Q(p0 + n * hw), Vector3.up);
             }

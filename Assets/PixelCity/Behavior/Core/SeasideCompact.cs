@@ -157,12 +157,17 @@ namespace PixelCity.Behavior
         /// <summary>学校との共用の入口の、門の北の切れ目（柵も門もない所）：門の中心から北へ 3.05マス（柵の柱の中心）まで。★その3b では変えない（東側の道の作り直しのときに決める）。</summary>
         public const double SchoolGapNorth = 3.05;
 
-        public sealed class FenceGate { public string label; public Vec2 p; public double yaw; public int side; public double along; }
+        /// <summary>門。inner・outer：門の中心から、柱の内の面・外の面まで（マス）。forest：今の木の門（Sea2_ForestGate）か。2026-12-19（その3c-1）：北口（G3。北側のつなぎの門。Dan2NorthLink が作る）を足した。</summary>
+        public sealed class FenceGate { public string label; public Vec2 p; public double yaw; public int side; public double along; public double inner = GateInnerHalf, outer = GateOuterHalf; public bool forest = true; }
         public sealed class FencePiece { public string prefab; public double len, scale; public Vec2 start, dir; public double yaw; public int side; public double s0, s1; public bool cornerShift; }
 
-        /// <summary>柵の線（敷地 S03 の縁から 0.3マス内）の x・z。</summary>
+        /// <summary>2026-12-19（その3c-1）：北の柵の線（走路の中心から北へ m）。前は敷地の縁から 0.3マス内（55.8m。学校へ上る坂の上で、地面に 16〜51cm 埋まっていた）→ 平らな台の中（台の北の端 53m の 1m 内）へ。</summary>
+        public const double NorthFenceM = 52.0;
+        /// <summary>北口（G3）：門の中心の x（走路の中心から m）、通れる幅の半分・柱の外の面までの半分（m）。</summary>
+        public const double NorthGateXM = 39.9, NorthGateInnerM = 2.0, NorthGateOuterM = 2.395;
+        /// <summary>柵の線（敷地 S03 の縁から 0.3マス内。北だけ NorthFenceM）の x・z。</summary>
         public static (double x0, double x1, double z0, double z1) FenceRect(SeasideLayout.Site s03)
-            => (s03.pos.X - s03.sx * 0.5 + 0.3, s03.pos.X + s03.sx * 0.5 - 0.3, s03.pos.Z - s03.sz * 0.5 + 0.3, s03.pos.Z + s03.sz * 0.5 - 0.3);
+            => (s03.pos.X - s03.sx * 0.5 + 0.3, s03.pos.X + s03.sx * 0.5 - 0.3, s03.pos.Z - s03.sz * 0.5 + 0.3, s03.pos.Z + NorthFenceM / 4);
 
         /// <summary>柵の 4つの辺（0 南：西→東、1 東：南→北、2 北：東→西、3 西：北→南）の始まりと終わり。</summary>
         public static (Vec2 a, Vec2 b)[] FenceSides(SeasideLayout.Site s03)
@@ -180,6 +185,7 @@ namespace PixelCity.Behavior
             {
                 new FenceGate { label = "南口", p = south, yaw = 0, side = 0, along = south.X - x0 },
                 new FenceGate { label = "学校との共用の入口", p = school, yaw = 90, side = 1, along = school.Z - z0 },
+                new FenceGate { label = "北口（G3）", p = new Vec2(s03.pos.X + NorthGateXM / 4, z1), yaw = 0, side = 2, along = x1 - (s03.pos.X + NorthGateXM / 4), inner = NorthGateInnerM / 4, outer = NorthGateOuterM / 4, forest = false },
             };
         }
 
@@ -197,7 +203,7 @@ namespace PixelCity.Behavior
                 var cuts = new List<(double c0, double c1)>();
                 foreach (var g in gates.Where(g => g.side == k))
                 {
-                    double c0 = g.along - GateOuterHalf - PostHalf - GateGap, c1 = g.along + GateOuterHalf + PostHalf + GateGap;
+                    double c0 = g.along - g.outer - PostHalf - GateGap, c1 = g.along + g.outer + PostHalf + GateGap;
                     if (g.label == "学校との共用の入口") c1 = g.along + SchoolGapNorth;
                     cuts.Add((c0, c1));
                 }

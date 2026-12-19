@@ -131,6 +131,8 @@ namespace PixelCity.EditorTools
             log.Add(Dan2HighJump.Place(top.transform)); // 2026-12-19 陸上競技場その2：高跳びの一式（マット・支柱・バー）。その2b から、助走面とキー ^ の切り替えは外した（半円がぜんぶ舗装。段2のマットは出ない状態で残す）
             log.Add(Dan2Stadium.AddViews2c()); // 2026-12-19 陸上競技場その2c：位置の切り替え N に、走幅跳（北の直線の外）と 1500m のスタートの近景を足す（高跳びの次）
             log.Add(Dan2WaitArea.Place(top.transform)); // 2026-12-19 陸上競技場その3：競技場の中の道（門から待機所と走路へ・南口から本部テントの横へ）と、待機所（テント・机・椅子・荷物・水筒）。位置の切り替え N に待機所を足す
+            log.Add(Dan2NorthLink.Place(top.transform)); // 2026-12-19 陸上競技場その3c-1：北側のつなぎ（地面・階段・坂・壁・手すり・門・学校の柵・校内の道）。地形の穴・敷地の印・草・木は、それぞれを作る所で外す
+            log.Add(Dan2NorthLink.AddViews());
             log.Add(SeasideAoSetup.Attach(scene)); // 2026-12-19：画面の陰影の効果 S1（海辺の町だけ。標準の設定の写しを、再生の始めに当てる）
             log.Add(ClearS2(scene, top.transform));
             return string.Join("\n", log);

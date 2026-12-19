@@ -70,6 +70,7 @@ namespace PixelCity.EditorTools
             if (q.x < 0.4f || q.y < 0.4f || q.x > SeasideLayout.W - 0.4f || q.y > SeasideLayout.H - 0.4f) return "地図の端";
             if (SeasideGround.RF.At(q.x, q.y) < 0.12f + margin) return "車道・歩道";
             if (SeasideGround.RF.Paved(q.x, q.y)) return "敷石（広場・駐車場・建物の置き場）";
+            if (SeasideGround.InHole(q.x, q.y) || Dan2NorthLink.OnSchoolPath(q)) return "北側のつなぎ・校内の道（2026-12-19 その3c-1）";
             if (PathDist(q, out _) < 0.33f + margin) return "人の道";
             var (s, d, _, _, _) = E.Nearest(q.x, q.y); var (_, half) = E.At(s);
             if (!double.IsNaN(E.RiverWater(q.x, q.y)) || Math.Abs(d) < half + 0.3 + margin) return "水面";

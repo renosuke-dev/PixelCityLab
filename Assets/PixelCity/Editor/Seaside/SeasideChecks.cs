@@ -20,6 +20,8 @@ namespace PixelCity.EditorTools
     public static class SeasideChecks
     {
         public const string CsvPath = "Assets/PixelCity/Settings/SeasideTown_Check.csv";
+        /// <summary>2026-12-19（その3c-1）：歩く面（地面と道の形）として高さを測る物の名前の始まり（柵・手すり・門・小物は除く）。</summary>
+        static readonly string[] GroundNames = { "区画", "人の道", "地面・舗装", "校内の道", "玄関の通路", "車道", "芝の縁", "噴水広場", "駐車場", "走路", "前庭" };
 
         [MenuItem("PixelCity/海辺の町（段1b）/点検（SeasideTown。結果は Settings/SeasideTown_Check.csv）")]
         public static void Menu() { SeasideCompact.On = true; Debug.Log("[PixelCity] " + Run()); }
@@ -267,6 +269,14 @@ namespace PixelCity.EditorTools
                     if (trk != null) { var vs = trk.sharedMesh.vertices; var ix = trk.sharedMesh.GetTriangles(0); float lo = ix.Min(i => vs[i].y), hi = ix.Max(i => vs[i].y); notFlat = hi - lo > 0.002f ? 1 : 0; fl = $"舗装の面の高さの幅 {(hi - lo) * 400f:F1}cm"; }
                     rows.Add(("競技場の走路の面が水平でない（高さの幅 0.8cm より大きい）", notFlat, fl));
                     FenceRows(scene, rows);
+                    // 2026-12-19（その3c-1）：道の端のつながり・道の勾配・柵の埋まりと浮き・行けるか（海辺の町ぜんぶ。今回の所の数と、触らない所の一覧）
+                    float? TopGround(float x, float z)
+                    {
+                        int n = Physics.RaycastNonAlloc(new Vector3(x, 60f, z), Vector3.down, hits, 140f); float? best = null;
+                        for (int i = 0; i < n; i++) { var nm = names.TryGetValue(hits[i].collider, out var s) ? s : ""; if (!GroundNames.Any(g => nm.StartsWith(g))) continue; if (!best.HasValue || hits[i].point.y > best.Value) best = hits[i].point.y; }
+                        return best;
+                    }
+                    Dan2NorthLinkChecks.Rows(scene, rows, TopGround);
                 }
             }
             finally { foreach (var g in temp) Object.DestroyImmediate(g); }
@@ -302,7 +312,9 @@ namespace PixelCity.EditorTools
             // ② 門の柱の内の間
             var gates = all.Where(t => t.name.StartsWith("競技場の門（")).ToList(); int inGate = 0;
             foreach (var g in gates) foreach (var t in pieces) if (samples[t].Any(w => { var lp = g.InverseTransformPoint(w); return Mathf.Abs(lp.x) < (float)SeasideCompact.GateInnerHalf && Mathf.Abs(lp.z) < 0.1f; })) inGate++;
-            rows.Add(("競技場の門の柱の内の間に、柵の部品が入る", inGate, $"門 {gates.Count}"));
+            // 2026-12-19（その3c-1）：北口（G3）の通れる幅（柱の内の間）にも
+            foreach (var g in SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03")).Where(x => !x.forest)) foreach (var t in pieces) if (samples[t].Any(w => Mathf.Abs(w.x - (float)g.p.X) < (float)g.inner && Mathf.Abs(w.z - (float)g.p.Z) < 0.1f)) inGate++;
+            rows.Add(("競技場の門の柱の内の間に、柵の部品が入る", inGate, $"門 {gates.Count}＋北口（G3）"));
             // ③ 角と辺の途中の切れ目
             var s03 = SeasidePlan.L.SiteOf("S03"); var sides = SeasideCompact.FenceSides(s03); var gl = SeasideCompact.FenceGates(s03); int open = 0; var where = new List<string>();
             for (int k = 0; k < 4; k++)
@@ -315,7 +327,7 @@ namespace PixelCity.EditorTools
                     if (Mathf.Abs(Vector2.Dot(p0, nrm)) > 0.02f || Mathf.Abs(Vector2.Dot(p1, nrm)) > 0.02f) continue; // この辺の部品だけ
                     float u0 = Vector2.Dot(p0, dir), u1 = Vector2.Dot(p1, dir); cover.Add((Mathf.Min(u0, u1) - (float)SeasideCompact.PostHalf, Mathf.Max(u0, u1) + (float)SeasideCompact.PostHalf));
                 }
-                foreach (var g in gl.Where(g => g.side == k)) cover.Add(((float)(g.along - SeasideCompact.GateOuterHalf), g.label == "学校との共用の入口" ? (float)(g.along + SeasideCompact.SchoolGapNorth) : (float)(g.along + SeasideCompact.GateOuterHalf)));
+                foreach (var g in gl.Where(g => g.side == k)) cover.Add(((float)(g.along - g.outer), g.label == "学校との共用の入口" ? (float)(g.along + SeasideCompact.SchoolGapNorth) : (float)(g.along + g.outer)));
                 cover.Sort((p, q) => p.s0.CompareTo(q.s0)); float cur = 0f;
                 foreach (var (s0, s1) in cover) { if (s0 > cur + 0.02f) { open++; if (where.Count < 6) where.Add($"辺{k} {cur:F2}〜{s0:F2}"); } cur = Mathf.Max(cur, s1); }
                 if (cur < len - 0.02f) { open++; if (where.Count < 6) where.Add($"辺{k} {cur:F2}〜{len:F2}"); }

@@ -200,15 +200,47 @@ namespace PixelCity.EditorTools
             return near ? 1f : 2f;
         }
 
+        /// <summary>
+        /// 2026-12-19（陸上競技場その3c-1）：地形の穴。北側のつなぎの区画（Dan2NorthLink.HoleU。地形の格子にそろえた四角）の中の格子は、地形を作らない
+        /// （その区画の地面は、Dan2NorthLink が、穴の縁の格子の点と同じ点を使って作る）。つめた地図のときだけ。
+        /// </summary>
+        public static bool InHole(float x, float z) => SeasideCompact.On && Dan2NorthLink.HoleU.Contains(new Vector2(x, z));
+        /// <summary>2026-12-19（その3c-1）：穴の北の、学校の台の縁の坂の上の格子（校内の道の幹の通る所）は、地形の格子のまま、絵を敷石にする（同じ点。帯を重ねない）。</summary>
+        public static bool InPavedCells(float x, float z) => SeasideCompact.On && Dan2NorthLink.PaveCellsU.Contains(new Vector2(x, z));
+
         public static string BuildTerrain(Transform parent, string folder)
         {
             var go = new GameObject("地形（海抜の地面）"); go.transform.SetParent(parent, false);
             int nci = Mathf.CeilToInt((float)SeasideLayout.W / Chunk), ncj = Mathf.CeilToInt((float)SeasideLayout.H / Chunk);
             var res = new float[nci, ncj]; for (int i = 0; i < nci; i++) for (int j = 0; j < ncj; j++) res[i, j] = ResOf(i, j);
-            float ResAt(int i, int j) => i < 0 || j < 0 || i >= nci || j >= ncj ? 0f : res[i, j];
             int cells = 0, overlays = 0, tris = 0, chunks = 0; var count = new Dictionary<float, int>();
             for (int ci = 0; ci < nci; ci++) for (int cj = 0; cj < ncj; cj++)
                 {
+                    var (mb, c1, o1, r) = TerrainChunk(res, ci, cj); cells += c1; overlays += o1;
+                    if (mb.v.Count == 0) continue;
+                    tris += mb.Tris; chunks++; count[r] = count.TryGetValue(r, out var cc) ? cc + 1 : 1;
+                    mb.Save(go.transform, ChunkName(ci, cj, r), ChunkAsset(folder, ci, cj));
+                }
+            return $"地形：区画 {chunks}（0.5マス {count.GetValueOrDefault(0.5f)}・1マス {count.GetValueOrDefault(1f)}・2マス {count.GetValueOrDefault(2f)}）、格子 {cells}（重ねる網点の板 {overlays}）、三角形 {tris}";
+        }
+        public static string ChunkName(int ci, int cj, float r) => $"区画 {ci * Chunk:F0},{cj * Chunk:F0}（{r}マス）";
+        public static string ChunkAsset(string folder, int ci, int cj) => $"{folder}/Terrain_{ci * Chunk:F0}_{cj * Chunk:F0}_Mesh.asset";
+
+        /// <summary>2026-12-19（その3c-1）：区画 1つだけを作り直す（parent の下に、同じ名前・同じファイルで。呼ぶ側が、今のシーンの区画の形と入れ替える）。</summary>
+        public static string BuildOneChunk(Transform parent, string folder, int ci, int cj)
+        {
+            int nci = Mathf.CeilToInt((float)SeasideLayout.W / Chunk), ncj = Mathf.CeilToInt((float)SeasideLayout.H / Chunk);
+            var res = new float[nci, ncj]; for (int i = Mathf.Max(0, ci - 1); i <= Mathf.Min(nci - 1, ci + 1); i++) for (int j = Mathf.Max(0, cj - 1); j <= Mathf.Min(ncj - 1, cj + 1); j++) res[i, j] = ResOf(i, j);
+            var (mb, cells, overlays, r) = TerrainChunk(res, ci, cj);
+            mb.Save(parent, ChunkName(ci, cj, r), ChunkAsset(folder, ci, cj));
+            return $"区画 {ci * Chunk:F0},{cj * Chunk:F0}：格子 {cells}（網点の板 {overlays}）、三角形 {mb.Tris}";
+        }
+
+        /// <summary>区画 1つの形（BuildTerrain の中身。2026-12-19 に、区画 1つだけを作り直せるように分けた。形は前と同じ。穴の中の格子は作らない）。</summary>
+        static (MB mb, int cells, int overlays, float r) TerrainChunk(float[,] res, int ci, int cj)
+        {
+                    int nci = res.GetLength(0), ncj = res.GetLength(1); int cells = 0, overlays = 0;
+                    float ResAt(int i, int j) => i < 0 || j < 0 || i >= nci || j >= ncj ? 0f : res[i, j];
                     float r = res[ci, cj], x0 = ci * Chunk, z0 = cj * Chunk; int n = Mathf.RoundToInt(Chunk / r);
                     var hy = new float[(n + 1) * (n + 1)];
                     // 境の頂点：となりの区画が粗いなら、粗い格子の線の上の高さにそろえる（すき間をなくす）
@@ -231,18 +263,16 @@ namespace PixelCity.EditorTools
                             double dc = E.CoastDistance(mx, mz); if (dc < -10) continue;                                                  // 深い海の底（水面が覆う）
                             if (dc < BeachOut - 0.4 && dc > BeachIn + 0.4) continue; // 砂浜の帯が覆う（★川の帯のそばも。砂浜の点を川の帯の縁へ寄せたので、すき間はない）
                             var (s, d, _, _, _) = E.Nearest(mx, mz); if (Math.Abs(d) < StripReach(s) - 0.7f && s > 0.3 && s < E.MouthS + 12) continue; // 川の溝の帯が覆う
+                            if (InHole(mx, mz)) continue; // 2026-12-19（その3c-1）：北側のつなぎの区画（Dan2NorthLink が、同じ縁の点で作る）
                             Vector3 P(int ii, int jj) => new Vector3(Mathf.Min(x0 + ii * r, (float)SeasideLayout.W), hy[jj * (n + 1) + ii], Mathf.Min(z0 + jj * r, (float)SeasideLayout.H));
                             var a = P(i, j); var b = P(i, j + 1); var c = P(i + 1, j + 1); var e = P(i + 1, j);
                             var (ca, cb, share) = SeaTownBuilder.TopTwo(Weights(mx, mz));
+                            if (InPavedCells(mx, mz)) { mb.Quad(Dan2NorthLink.PavingMat, a, b, c, e); cells++; continue; } // 2026-12-19（その3c-1）
                             mb.Quad(SeaTownBuilder.Mat(ca), a, b, c, e); cells++;
                             share = Mathf.Clamp01(share + 0.16f * (Noise(mx * 0.7f, mz * 0.7f) - 0.5f));
                             if (share >= 0.1f) { var up = Vector3.up * 0.004f; int dens = share < 0.2f ? 12 : share < 0.29f ? 25 : share < 0.39f ? 37 : 50; mb.Quad(SeaTownBuilder.Mat(cb, dens), a + up, b + up, c + up, e + up); overlays++; }
                         }
-                    if (mb.v.Count == 0) continue;
-                    tris += mb.Tris; chunks++; count[r] = count.TryGetValue(r, out var cc) ? cc + 1 : 1;
-                    mb.Save(go.transform, $"区画 {x0:F0},{z0:F0}（{r}マス）", $"{folder}/Terrain_{x0:F0}_{z0:F0}_Mesh.asset");
-                }
-            return $"地形：区画 {chunks}（0.5マス {count.GetValueOrDefault(0.5f)}・1マス {count.GetValueOrDefault(1f)}・2マス {count.GetValueOrDefault(2f)}）、格子 {cells}（重ねる網点の板 {overlays}）、三角形 {tris}";
+                    return (mb, cells, overlays, r);
         }
 
         // ================= 畑の土の区画 =================

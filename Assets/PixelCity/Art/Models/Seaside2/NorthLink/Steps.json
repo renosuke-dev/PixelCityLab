@@ -1,0 +1,212 @@
+{
+  "axis": "Unity local XYZ = east,up,north",
+  "body": {
+    "closed_shells": 1,
+    "degenerate_triangles": 0,
+    "duplicate_xyz_7dp": 0,
+    "max_metric_uv_error_m": 0.0,
+    "max_xyz": [
+      1.7,
+      1.4,
+      3.55
+    ],
+    "min_xyz": [
+      -1.7,
+      -0.18,
+      -0.75
+    ],
+    "open_or_inconsistent_edges": 0,
+    "positions": 44,
+    "triangles": 84
+  },
+  "bodyWidth": 3.4,
+  "checkBody": [
+    [
+      -1.7,
+      0.0,
+      -0.75
+    ],
+    [
+      1.7,
+      1.4,
+      3.55
+    ],
+    [
+      1.7,
+      0.15555556,
+      0.0
+    ]
+  ],
+  "checkMetal": [
+    [
+      1.642,
+      0.38955556,
+      0.175
+    ],
+    [
+      -1.519,
+      0.15555556,
+      0.175
+    ],
+    [
+      1.61272792,
+      1.75685314,
+      2.6198307
+    ]
+  ],
+  "clearWidth": 3.0,
+  "colors": 16,
+  "config": {
+    "axes": "X_east_Y_up_Z_north",
+    "base_depth": 0.18,
+    "body_px_per_m": 32,
+    "clear_width": 3.0,
+    "landing": 0.75,
+    "origin": [
+      39.9,
+      0.0,
+      55.1
+    ],
+    "rail_height": 0.9,
+    "rail_px_per_m": 64,
+    "risers": 9,
+    "schema": 1,
+    "side_margin": 0.2,
+    "source": "Unity Dan2NorthLink（2026-12-19 その3c-1）。座標は走路の中心から（m）",
+    "units": "m",
+    "upper": [
+      39.9,
+      1.4,
+      57.9
+    ]
+  },
+  "contact": "Separate closed shells, intentional intersections at fixings. No global union.",
+  "far": {
+    "closed_shells": 10,
+    "degenerate_triangles": 0,
+    "duplicate_xyz_7dp": 0,
+    "max_metric_uv_error_m": 0.0,
+    "max_xyz": [
+      1.635,
+      2.33031089,
+      3.14
+    ],
+    "min_xyz": [
+      -1.635,
+      0.15555556,
+      -0.34
+    ],
+    "open_or_inconsistent_edges": 0,
+    "positions": 168,
+    "triangles": 296
+  },
+  "going": 0.35,
+  "hashes": {
+    "RailPair.obj": "6e9271ec62adc47ef356805050a1260fe1c0538fbe94bdaf47e671ab533b6b00",
+    "RailPairFar.obj": "789bc743fd48f8236efe839222954fb4bb8357194cdb61abb4bb18776c626d71",
+    "StairBody.obj": "4859b8fe18d49b448236e40013a5a1528e7f33f6c099ef8439337372f6a79707",
+    "StairFull.obj": "af5812629c2fd628d43ab03e157766434de5573d29ca75e7435e17d04b0455d9",
+    "Steps.mtl": "ccc7883c103c0c9c706deb07bf3a9b8ecaa7df9d2318a742899b8d52e06859bb",
+    "Steps.png": "94c70e5d564d65940e4accfa6f3c9cf37e250b3e0d1cb25f8faa8f3e82cd6409"
+  },
+  "height": 1.4,
+  "landing": 0.75,
+  "lowerJoin": [
+    0.0,
+    0.0,
+    -0.75
+  ],
+  "marker": [
+    1.642,
+    0.38955556,
+    0.175
+  ],
+  "posts": [
+    [
+      -1.6,
+      0.15555556,
+      0.175
+    ],
+    [
+      -1.6,
+      0.46666667,
+      0.875
+    ],
+    [
+      -1.6,
+      0.93333333,
+      1.925
+    ],
+    [
+      -1.6,
+      1.24444444,
+      2.625
+    ],
+    [
+      1.6,
+      0.15555556,
+      0.175
+    ],
+    [
+      1.6,
+      0.46666667,
+      0.875
+    ],
+    [
+      1.6,
+      0.93333333,
+      1.925
+    ],
+    [
+      1.6,
+      1.24444444,
+      2.625
+    ]
+  ],
+  "rails": {
+    "closed_shells": 45,
+    "degenerate_triangles": 0,
+    "duplicate_xyz_7dp": 0,
+    "max_metric_uv_error_m": 0.0,
+    "max_xyz": [
+      1.681,
+      2.33495218,
+      3.175
+    ],
+    "min_xyz": [
+      -1.681,
+      0.15555556,
+      -0.375
+    ],
+    "open_or_inconsistent_edges": 0,
+    "positions": 2296,
+    "triangles": 4412
+  },
+  "rise": 0.15555555555555556,
+  "risers": 9,
+  "run": 2.8,
+  "schema": 1,
+  "treads": 8,
+  "trianglesRailPair": 4412,
+  "trianglesRailPairFar": 296,
+  "trianglesStairBody": 84,
+  "trianglesStairFull": 4496,
+  "units": "m",
+  "upperJoin": [
+    0.0,
+    1.4,
+    3.55
+  ],
+  "upperNose": [
+    0,
+    1.4,
+    2.8
+  ],
+  "uv": "Repeated UV0 islands are intentional. Not a lightmap UV set.",
+  "viewTests": "The single bronze fitting is on the first east post. +Z goes uphill.",
+  "worldOrigin": [
+    39.9,
+    0.0,
+    55.1
+  ]
+}
