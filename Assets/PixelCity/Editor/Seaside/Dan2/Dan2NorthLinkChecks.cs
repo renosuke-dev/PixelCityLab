@@ -16,7 +16,7 @@ namespace PixelCity.EditorTools
     public static class Dan2NorthLinkChecks
     {
         const float U = 0.25f;
-        public sealed class Line { public string name; public List<Vector2> pts; public double width; public bool mine; public (double z0, double z1)? stairs; }
+        public sealed class Line { public string name; public List<Vector2> pts; public double width; public bool mine; public (double z0, double z1)? stairs; public double crossSkipEnd; } // crossSkipEnd：線の始まり（歩道の側）から、この長さの所までは、横の勾配を測らない
 
         /// <summary>北側のつなぎの中の道（m）：階段の道（G2 → 階段 → G3 → 集合の場所）と、坂の道（G2 の前 → 上の坂 → 折り返し → 下の坂 → G3 の前）。</summary>
         public static List<Line> ZoneLines => new List<Line>
@@ -28,15 +28,17 @@ namespace PixelCity.EditorTools
         };
 
         static Vector2 M(Vector2 u) { var (x, z) = Dan2NorthLink.Mm(u); return new Vector2((float)x, (float)z); }
+        public static Vector2 Mx(Vector2 u) => M(u);
         /// <summary>海辺の町の道（m）：町の人の道、競技場の中の道、学校の玄関の通路、校内の道（新）、北側のつなぎの道（新）。</summary>
         public static List<Line> AllLines()
         {
             var o = new List<Line>();
             foreach (var p in SeasidePlan.L.Paths.Where(SeasideLayout.Stage1Path)) o.Add(new Line { name = $"{p.id} {p.name}", pts = p.pts.Select(SeasidePlan.V).Select(M).ToList(), width = p.width * 4 });
-            var ls = Dan2WaitArea.Lines; for (int i = 0; i < ls.Count; i++) o.Add(new Line { name = i == 0 ? "競技場の道・北東" : "競技場の道・南", pts = ls[i].Select(M).ToList(), width = Dan2WaitArea.LineHalf[i] * 8 });
+            foreach (var pl in Dan2WaitArea.PathLines) o.Add(new Line { name = pl.name, pts = pl.pts.Select(M).ToList(), width = pl.half * 8, mine = !pl.name.EndsWith("南") }); // 2026-12-20（その3c-2）：東口からの道・東の選手の道・待機所への枝（今回）と、南の道
             foreach (var b in SeasidePlan.Buildings) { var fp = SeasidePlan.FrontPath(b); if (fp != null && fp.Count >= 2) o.Add(new Line { name = $"玄関の通路（{b.label}）", pts = fp.Select(M).ToList(), width = 0.16 * 8 }); }
             foreach (var np in Dan2NorthLink.SchoolPaths) o.Add(new Line { name = np.name, pts = np.pts.ToList(), width = np.width, mine = true });
             o.AddRange(ZoneLines);
+            foreach (var (n, pts, w) in Dan2EastSide.CheckLines()) o.Add(new Line { name = n, pts = pts, width = w, mine = true, crossSkipEnd = n.StartsWith("正門への道") ? Dan2EastSide.MainPathEnd.x - Math.Min(Dan2EastSide.MainPathPlane.x1, Dan2EastSide.MainPathPlane.x2) + 0.05 : 0 }); // 2026-12-20（その3c-2）：正門・東口の外の道と前庭、東の選手の道の敷石
             return o;
         }
 
@@ -51,12 +53,12 @@ namespace PixelCity.EditorTools
             var gates = new List<(string n, Vector2 p)>();
             foreach (var g in SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03"))) gates.Add(("競技場の" + g.label, M(SeasidePlan.V(g.p))));
             gates.Add(("学校の通用門（G2）", new Vector2((float)Dan2NorthLink.GX, (float)Dan2NorthLink.G2Z)));
-            gates.Add(("校門（S05）", M(SeasidePlan.V(SeasidePlan.L.SiteOf("S05").pos))));
+            gates.Add(("学校の正門（G1）", new Vector2((float)Dan2EastSide.G1X, (float)Dan2EastSide.G1Z))); // 2026-12-20（その3c-2）：校門（S05）はなくした
             var doors = SeasidePlan.Buildings.Select(b => M(b.door)).ToList();
             var sites = SeasidePlan.L.Sites.Where(s => s.sx > 0 && s.sz > 0).Select(s => (s.name, Rect.MinMaxRect(M(SeasidePlan.V(new Vec2(s.pos.X - s.sx / 2, s.pos.Z - s.sz / 2))).x, M(SeasidePlan.V(new Vec2(s.pos.X - s.sx / 2, s.pos.Z - s.sz / 2))).y, M(SeasidePlan.V(new Vec2(s.pos.X + s.sx / 2, s.pos.Z + s.sz / 2))).x, M(SeasidePlan.V(new Vec2(s.pos.X + s.sx / 2, s.pos.Z + s.sz / 2))).y))).ToList();
             var fenceLines = new List<(string n, Vector2 a, Vector2 b)>();
             foreach (var (a, b) in SeasideCompact.FenceSides(SeasidePlan.L.SiteOf("S03"))) fenceLines.Add(("競技場の柵", M(SeasidePlan.V(a)), M(SeasidePlan.V(b))));
-            fenceLines.Add(("学校の柵", new Vector2(-33.6f, (float)Dan2NorthLink.G2Z), new Vector2(91f, (float)Dan2NorthLink.G2Z)));
+            { float x0 = (float)Dan2EastSide.SX0, x1 = (float)Dan2EastSide.SX1, z0 = (float)Dan2EastSide.SZ0, z1 = (float)Dan2EastSide.SZ1; fenceLines.Add(("学校の柵（南）", new Vector2(x0, z0), new Vector2(x1, z0))); fenceLines.Add(("学校の柵（東）", new Vector2(x1, z0), new Vector2(x1, z1))); fenceLines.Add(("学校の柵（北）", new Vector2(x1, z1), new Vector2(x0, z1))); fenceLines.Add(("学校の柵（西）", new Vector2(x0, z1), new Vector2(x0, z0))); } // 2026-12-20（その3c-2）：1周
             int endMine = 0, endOther = 0, fenceEndMine = 0, fenceEndOther = 0; var endList = new List<string>(); var fenceList = new List<string>();
             var trackC = M(Dan2Stadium.C); float trackOut = Dan2Stadium.ROut / U, halfS = Dan2Stadium.HalfS / U;
             foreach (var l in lines)
@@ -104,7 +106,8 @@ namespace PixelCity.EditorTools
                         bool onStairs = l.stairs.HasValue && p.y > l.stairs.Value.z0 - 0.01 && p.y < l.stairs.Value.z1 + 0.01 && Math.Abs(p.x - Dan2NorthLink.GX) < 2;
                         var c = G(p.x, p.y); if (!c.HasValue) continue; samples++;
                         if (prevC.HasValue && !onStairs) { double gr = Math.Abs(c.Value - prevC.Value) / Math.Max(1e-6, (p - prevP).magnitude); if (gr > 0.0505) over++; if (gr > worst) { worst = gr; at = p; } }
-                        if (!onStairs) { var le = G(p.x + nn.x * (float)(l.width * 0.5 - 0.02), p.y + nn.y * (float)(l.width * 0.5 - 0.02)); var ri = G(p.x - nn.x * (float)(l.width * 0.5 - 0.02), p.y - nn.y * (float)(l.width * 0.5 - 0.02)); if (le.HasValue && ri.HasValue) { double cx = Math.Abs(le.Value - ri.Value) / (l.width - 0.04); if (cx > 0.0105) overX++; if (cx > worstX) { worstX = cx; atX = p; } } }
+                        bool skipX = l.crossSkipEnd > 0 && (p - l.pts[0]).magnitude < l.crossSkipEnd; // 2026-12-20（その3c-2）：歩道の斜めの縁に入った所（片側が歩道）は、横の勾配を測らない（歩道の縁の差は、別に数える）
+                        if (!onStairs && !skipX) { var le = G(p.x + nn.x * (float)(l.width * 0.5 - 0.02), p.y + nn.y * (float)(l.width * 0.5 - 0.02)); var ri = G(p.x - nn.x * (float)(l.width * 0.5 - 0.02), p.y - nn.y * (float)(l.width * 0.5 - 0.02)); if (le.HasValue && ri.HasValue) { double cx = Math.Abs(le.Value - ri.Value) / (l.width - 0.04); if (cx > 0.0105) overX++; if (cx > worstX) { worstX = cx; atX = p; } } }
                         prevC = onStairs ? (double?)null : c; prevP = p;
                     }
                 }
@@ -130,10 +133,10 @@ namespace PixelCity.EditorTools
             }
             // 新しい柵・手すりの柱：形の頂点のいちばん低い所（柱の足）と、その所の歩く面の差
             var feet = new List<(string n, Vector2 m, double foot, double ground)>();
-            foreach (var mf in all.Select(t => t.GetComponent<MeshFilter>()).Where(m => m != null && m.sharedMesh != null && m.transform.parent != null && (m.transform.parent.name == Dan2NorthLink.RootName || m.transform.parent.parent?.name == Dan2NorthLink.RootName)))
+            foreach (var mf in all.Select(t => t.GetComponent<MeshFilter>()).Where(m => m != null && m.sharedMesh != null && m.transform.parent != null && (m.transform.parent.name == Dan2NorthLink.RootName || m.transform.parent.parent?.name == Dan2NorthLink.RootName || m.transform.parent.name == Dan2EastSide.RootName)))
             {
                 if (mf.name.StartsWith("地面") || mf.name.StartsWith("校内の道") || !mf.gameObject.activeInHierarchy && !mf.name.Contains("手すり")) continue;
-                foreach (var post in PostPlan(mf.name))
+                foreach (var post in (mf.transform.parent.name == Dan2EastSide.RootName ? Dan2EastSide.PostPlanFor(mf.name) : PostPlan(mf.name)))
                 {
                     var pu = Dan2NorthLink.P2(post.x, post.y); var vs = mf.sharedMesh.vertices; double low = double.MaxValue;
                     foreach (var v in vs) { var w = mf.transform.TransformPoint(v); if (new Vector2(w.x - pu.x, w.z - pu.y).magnitude < 0.021f) low = Math.Min(low, (w.y - Dan2NorthLink.Y0) / U); }
@@ -159,6 +162,7 @@ namespace PixelCity.EditorTools
             rows.Add(("行けるか：集合の場所までの道で、車道を渡る回数", crossings, ""));
             ReachDetail = reach;
             RailEndRows(rows);
+            EastRows(rows, lines);
         }
 
         // ================= 2026-12-20（その3c-2 A-4-4）：手すりの端の集まる所 =================
@@ -235,6 +239,75 @@ namespace PixelCity.EditorTools
                 B("競技場の北の柵（G3 の東）", gx + SeasideCompact.NorthGateOuterM, Dan2NorthLink.G3Z - 0.035, 91.8, Dan2NorthLink.G3Z + 0.035, -1, 1.0),
             };
             return (rails, pillars, passages, df);
+        }
+
+
+        // ================= 2026-12-20（その3c-2 B-4）：東側の点検 =================
+        public static List<string> EastDetail = new List<string>();
+        static void EastRows(List<(string name, int n, string note)> rows, List<Line> lines)
+        {
+            var det = new List<string>(); var roads = SeasidePlan.Shape.roads.Select(r => r.pts.Select(M).ToList()).ToList();
+            int Cr(List<Vector2> route) { int c = 0; for (int i = 1; i < route.Count; i++) foreach (var rd in roads) for (int j = 1; j < rd.Count; j++) if (Cross(route[i - 1], route[i], rd[j - 1], rd[j])) c++; return c; }
+            bool InSchool(Vector2 p) => p.x > Dan2EastSide.SX0 + 0.1 && p.x < Dan2EastSide.SX1 - 0.1 && p.y > Dan2EastSide.SZ0 + 0.1 && p.y < Dan2EastSide.SZ1 - 0.1;
+            // ① 広場 → 東口 → 待機所・集合の場所（町の人・選手。学校の中を通らない）
+            var p01 = lines.First(l => l.name.StartsWith("P01")); var plaza = new Vector2(206.6f, 0f); var start = p01.pts.OrderBy(p => (p - plaza).magnitude).First();
+            int bad1 = 0; var g4 = new Vector2((float)Dan2EastSide.G4X, 0f);
+            foreach (var (n, to) in new[] { ("待機所のテントの前", new Vector2((float)Dan2EastSide.WaitBranchEndXM, (float)Dan2EastSide.WaitBranchZM)), ("集合の場所", new Vector2(48f, 47f)) })
+            {
+                var (len, route) = Route(lines, start, to, true);
+                if (double.IsInfinity(len)) { bad1++; det.Add($"① 広場 → {n}：行けない"); continue; }
+                bool viaG4 = route.Any(p => (p - g4).magnitude < 3f), school = route.Any(InSchool); if (!viaG4 || school) bad1++;
+                det.Add($"① 広場 → 東口 → {n}：{len:F1}m・車道を渡る {Cr(route)}・東口を通る {(viaG4 ? "はい" : "いいえ")}・学校の中 {(school ? "通る" : "通らない")}");
+            }
+            rows.Add(("行けるか：広場 → 東口 → 待機所・集合の場所（学校の中を通らない）", bad1, string.Join("／", det.Where(d => d.StartsWith("①")))));
+            // ② 道路の歩道 → 正門 → 3つの棟
+            var (xe, _) = Dan2EastSide.MainPathEnd; var sw = new Vector2((float)xe, (float)((Dan2EastSide.PMz0 + Dan2EastSide.PMz1) / 2)); int bad2 = 0; var g1 = new Vector2((float)Dan2EastSide.G1X, (float)Dan2EastSide.G1Z);
+            foreach (var b in SeasidePlan.Buildings.Where(b => b.kind == "学校"))
+            {
+                var (len, route) = Route(lines, sw, M(b.door), true);
+                if (double.IsInfinity(len)) { bad2++; det.Add($"② 歩道 → 正門 → {b.label}：行けない"); continue; }
+                bool viaG1 = route.Any(p => (p - g1).magnitude < 3f); if (!viaG1) bad2++;
+                det.Add($"② 歩道 → 正門 → {b.label}：{len:F1}m・車道を渡る {Cr(route)}");
+            }
+            rows.Add(("行けるか：道路の歩道 → 正門 → 3つの棟", bad2, string.Join("／", det.Where(d => d.StartsWith("②")))));
+            // 門をぜんぶ閉めたとき：学校の柵 1周の切れ目（門を除く）と、門のない所で学校の柵を横切る道
+            double x0 = Dan2EastSide.SX0, x1 = Dan2EastSide.SX1, z0 = Dan2EastSide.SZ0, z1 = Dan2EastSide.SZ1;
+            var cover = new List<(int side, double a, double b, string what)>(); // 辺 0 南（x）、1 東（z）、2 北（x）、3 西（z）
+            int Side(Vector2 a, Vector2 b) => Math.Abs(a.y - z0) < 0.05 && Math.Abs(b.y - z0) < 0.05 ? 0 : Math.Abs(a.x - x1) < 0.05 && Math.Abs(b.x - x1) < 0.05 ? 1 : Math.Abs(a.y - z1) < 0.05 && Math.Abs(b.y - z1) < 0.05 ? 2 : Math.Abs(a.x - x0) < 0.05 && Math.Abs(b.x - x0) < 0.05 ? 3 : -1;
+            void Add(Vector2 a, Vector2 b, string w) { int s = Side(a, b); if (s < 0) return; double u0 = s % 2 == 0 ? a.x : a.y, u1 = s % 2 == 0 ? b.x : b.y; cover.Add((s, Math.Min(u0, u1) - 0.03, Math.Max(u0, u1) + 0.03, w)); }
+            foreach (var (line, obj, a, b, forced) in Dan2NorthLink.FenceSections()) Add(a, b, obj);
+            foreach (var (n, a, b, _, _) in Dan2EastSide.FenceLines()) Add(a, b, n);
+            double gx = Dan2NorthLink.GX, gpc = Dan2NorthLink.PillarC + Dan2NorthLink.PillarHalf; cover.Add((0, gx - gpc, gx + gpc, "G2"));
+            double gz = Dan2EastSide.G1Z, g1c = Dan2EastSide.G1PillarC + Dan2EastSide.PillarHalf; cover.Add((1, gz - g1c, gz + g1c, "G1"));
+            int gaps = 0; var gapList = new List<string>();
+            for (int s = 0; s < 4; s++)
+            {
+                double lo = s % 2 == 0 ? x0 : z0, hi = s % 2 == 0 ? x1 : z1; var iv = cover.Where(c => c.side == s).OrderBy(c => c.a).ToList(); double cur = lo;
+                foreach (var c in iv) { if (c.a > cur + 0.02) { gaps++; gapList.Add($"辺{s} {cur:F2}〜{c.a:F2}"); } cur = Math.Max(cur, c.b); }
+                if (cur < hi - 0.02) { gaps++; gapList.Add($"辺{s} {cur:F2}〜{hi:F2}"); }
+            }
+            rows.Add(("門をぜんぶ閉めたとき：学校の柵 1周の切れ目（門を除く）", gaps, string.Join(" ", gapList) + $" 区間 {cover.Count}"));
+            var sides = new[] { (new Vector2((float)x0, (float)z0), new Vector2((float)x1, (float)z0)), (new Vector2((float)x1, (float)z0), new Vector2((float)x1, (float)z1)), (new Vector2((float)x1, (float)z1), new Vector2((float)x0, (float)z1)), (new Vector2((float)x0, (float)z1), new Vector2((float)x0, (float)z0)) };
+            int through = 0; var thrList = new List<string>();
+            foreach (var l in lines) for (int i = 1; i < l.pts.Count; i++) for (int s = 0; s < 4; s++)
+                    {
+                        var (a, b) = sides[s]; var p = l.pts[i - 1]; var q = l.pts[i];
+                        if (!Cross(p, q, a, b)) continue; var r = q - p; var t2 = b - a; float den = r.x * t2.y - r.y * t2.x; float t = ((a.x - p.x) * t2.y - (a.y - p.y) * t2.x) / den; var x = p + r * t;
+                        bool inGate = (s == 0 && Math.Abs(x.x - gx) < Dan2NorthLink.GateClear / 2) || (s == 1 && Math.Abs(x.y - gz) < Dan2EastSide.G1Clear / 2);
+                        if (!inGate) { through++; if (thrList.Count < 6) thrList.Add($"{l.name}（{x.x:F1},{x.y:F1}）"); }
+                    }
+            rows.Add(("門をぜんぶ閉めたとき：門のない所で、学校の柵を横切る道", through, string.Join("／", thrList)));
+            // 予備の場所：新しい道の線・門が入る
+            int inRes = 0; var resList = new List<string>();
+            foreach (var (rn, rx0, rz0, rx1, rz1) in Dan2EastSide.Reserves)
+            {
+                var rect = Rect.MinMaxRect((float)rx0, (float)rz0, (float)rx1, (float)rz1);
+                foreach (var l in lines.Where(l => l.mine)) for (int i = 1; i < l.pts.Count; i++) { var a = l.pts[i - 1]; var b = l.pts[i]; int k = Math.Max(1, Mathf.CeilToInt((b - a).magnitude / 0.25f)); bool hit = false; for (int q = 0; q <= k && !hit; q++) { var p = Vector2.Lerp(a, b, q / (float)k); var e = new Rect(rect.xMin - (float)l.width / 2, rect.yMin - (float)l.width / 2, rect.width + (float)l.width, rect.height + (float)l.width); if (e.Contains(p)) hit = true; } if (hit) { inRes++; resList.Add($"{rn}×{l.name}"); break; } }
+                foreach (var (gn, gp) in new[] { ("正門 G1", g1), ("東口 G4", g4) }) if (rect.Contains(gp)) { inRes++; resList.Add($"{rn}×{gn}"); }
+            }
+            rows.Add(("予備の場所（車の門 G5・G7、学校の受付、選手のトイレ）に、新しい道・門がある", inRes, string.Join("／", resList)));
+            det.Add("学校の柵の区間：" + string.Join("・", cover.Select(c => $"{c.what}")));
+            EastDetail = det;
         }
 
         public static List<string> RailEndDetail = new List<string>();

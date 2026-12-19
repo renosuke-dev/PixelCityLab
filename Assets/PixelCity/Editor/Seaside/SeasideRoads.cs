@@ -127,6 +127,7 @@ namespace PixelCity.EditorTools
                 var p0 = In(a); var p1 = In(bb); var p2 = Out(bb + outB * w); var p3 = Out(a + outA * w);
                 var mid = (a + bb) * 0.5f + (outA + outB) * 0.25f * w;
                 if (SeasideGround.RF.At(mid.x, mid.y) < 0.05f) return; // ほかの道の帯の上
+                if (SeasideGround.InHole(mid.x, mid.y) || SeasideGround.InHole(a.x, a.y) || SeasideGround.InHole(bb.x, bb.y)) return; // 2026-12-20（その3c-2）：地形の穴の中は、穴の地面が歩道の縁まで作る
                 var mat = SeaTownBuilder.Mat(SeaTownBuilder.TopTwo(SeasideGround.Weights(mid.x, mid.y)).a);
                 mb.Quad(mat, p0, p1, p2, p3); n++;
             }
@@ -252,6 +253,17 @@ namespace PixelCity.EditorTools
                         if (k == SeasidePlan.BridgeRoad && s > SeasidePlan.BridgeS0 - 1 && s < SeasidePlan.BridgeS1 + 1) continue;
                         if (!res.Any(x => x.Item1 == k && Mathf.Abs(x.Item2 - s) < 2f)) res.Add((k, s));
                     }
+            // 2026-12-20（その3c-2）：競技場と学校の東の一角では、「道と車道が交わったら自動で白線」をやめて、1つずつ指定する（Dan2EastSide.Crosswalks）
+            if (SeasideCompact.On)
+            {
+                res.RemoveAll(x => Dan2EastSide.InCrosswalkArea(B.polys[x.Item1].At(x.Item2)));
+                foreach (var (name, p) in Dan2EastSide.Crosswalks)
+                {
+                    var q = Dan2NorthLink.P2(p.x, p.y); int bk = -1; float bd = float.MaxValue, bs = 0;
+                    for (int k = 0; k < S.roads.Count; k++) { float s = SeasidePlan.Project(B.polys[k], q); float d = Vector2.Distance(B.polys[k].At(s), q); if (d < bd) { bd = d; bk = k; bs = s; } }
+                    if (bk >= 0 && bd < 1f) res.Add((bk, bs));
+                }
+            }
             return res;
         }
         static bool SegHit(Vector2 p, Vector2 p2, Vector2 q, Vector2 q2, out float tq)

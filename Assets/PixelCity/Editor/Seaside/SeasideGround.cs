@@ -204,7 +204,9 @@ namespace PixelCity.EditorTools
         /// 2026-12-19（陸上競技場その3c-1）：地形の穴。北側のつなぎの区画（Dan2NorthLink.HoleU。地形の格子にそろえた四角）の中の格子は、地形を作らない
         /// （その区画の地面は、Dan2NorthLink が、穴の縁の格子の点と同じ点を使って作る）。つめた地図のときだけ。
         /// </summary>
-        public static bool InHole(float x, float z) => SeasideCompact.On && Dan2NorthLink.HoleU.Contains(new Vector2(x, z));
+        public static bool InHole(float x, float z) { if (!SeasideCompact.On) return false; var q = new Vector2(x, z); foreach (var h in Holes) if (h.Contains(q)) return true; return false; }
+        /// <summary>地形の穴（マス）：2026-12-19 北側のつなぎ（Dan2NorthLink.HoleU）、2026-12-20（その3c-2）東側の 2つ（Dan2EastSide.HolesU：東口の前・正門の前）。つめた地図のときだけ。</summary>
+        public static List<Rect> Holes { get { var l = new List<Rect>(); if (!SeasideCompact.On) return l; l.Add(Dan2NorthLink.HoleU); l.AddRange(Dan2EastSide.HolesU); return l; } }
         /// <summary>2026-12-19（その3c-1）：穴の北の、学校の台の縁の坂の上の格子（校内の道の幹の通る所）は、地形の格子のまま、絵を敷石にする（同じ点。帯を重ねない）。</summary>
         public static bool InPavedCells(float x, float z) => SeasideCompact.On && Dan2NorthLink.PaveCellsU.Contains(new Vector2(x, z));
 

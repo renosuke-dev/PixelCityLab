@@ -345,7 +345,7 @@ namespace PixelCity.EditorTools
         }
         public static readonly string[] TreePrefabs = { "Tree01", "Conifer01", "BlossomTree01", "Shrub01", "StreetTree01" };
         /// <summary>★競技場のまわりに木を置かない：幹が柵の中（柵の線から外へ 0.25マス〔1m〕まで）、または、枝先が走路・延長・走幅跳の上に入る。</summary>
-        public static bool TreeBlocked(Vector2 p, float reach) => InsideFence(p, 0.25f) || Overhang(p, reach).depth > 0f || Dan2NorthLink.TreeBlocked(p); // 2026-12-19（その3c-1）：北側のつなぎ・新しい柵・校内の道
+        public static bool TreeBlocked(Vector2 p, float reach) => InsideFence(p, 0.25f) || Overhang(p, reach).depth > 0f || Dan2NorthLink.TreeBlocked(p) || Dan2EastSide.TreeBlocked(p, reach); // 2026-12-19（その3c-1）：北側のつなぎ・新しい柵・校内の道。2026-12-20（その3c-2）：東側（学校の柵1周・門の前・道・予備の場所）
 
         /// <summary>夜だけ光る光の輪として、街灯の光（LampLights）の halos に足す（時刻で入り・切り）。</summary>
         public static void AddHalos(List<Renderer> rs)

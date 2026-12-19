@@ -154,8 +154,10 @@ namespace PixelCity.Behavior
         public const double GateGap = 0.004;
         /// <summary>★角：前の辺の終わりの柱が、角の柱になる。次の辺の始まりの柱は、同じ所に重なるので、面がちらつかないよう、内の側と辺の向きへ 0.004マス（1.6cm）ずらす。</summary>
         public const double CornerShift = 0.004;
-        /// <summary>学校との共用の入口の、門の北の切れ目（柵も門もない所）：門の中心から北へ 3.05マス（柵の柱の中心）まで。★その3b では変えない（東側の道の作り直しのときに決める）。</summary>
-        public const double SchoolGapNorth = 3.05;
+        /// <summary>2026-12-20（その3c-2）：東口（G4）の中心の z（走路の中心から m。広場からの道 P01 の正面）。前の「学校との共用の入口」（z 24m）と、その北の柵も門もない切れ目（8.3m）は、なくした。</summary>
+        public const double EastGateZM = 0.0;
+        /// <summary>2026-12-20（その3c-2）：P01（広場と人道橋）の西の端（走路の中心から m）：西岸の生活道路の、西の歩道の外の縁（Unity の道の帯で測った値）。そこから西（東口の前庭まで）は、東側の地面（Dan2EastSide）が作る。</summary>
+        public const double P01WestEndM = 105.15;
 
         /// <summary>門。inner・outer：門の中心から、柱の内の面・外の面まで（マス）。forest：今の木の門（Sea2_ForestGate）か。2026-12-19（その3c-1）：北口（G3。北側のつなぎの門。Dan2NorthLink が作る）を足した。</summary>
         public sealed class FenceGate { public string label; public Vec2 p; public double yaw; public int side; public double along; public double inner = GateInnerHalf, outer = GateOuterHalf; public bool forest = true; }
@@ -176,15 +178,18 @@ namespace PixelCity.Behavior
             return new[] { (new Vec2(x0, z0), new Vec2(x1, z0)), (new Vec2(x1, z0), new Vec2(x1, z1)), (new Vec2(x1, z1), new Vec2(x0, z1)), (new Vec2(x0, z1), new Vec2(x0, z0)) };
         }
 
-        /// <summary>門 2つ（Dan2Stadium.BuildRest の位置と同じ。南口：中心から東へ 4マス。学校との共用の入口：北へ 6マス）。along は辺の始まりからの長さ。</summary>
+        /// <summary>
+        /// 門（Dan2Stadium.BuildRest の位置と同じ。南口：中心から東へ 4マス）。along は辺の始まりからの長さ。
+        /// 2026-12-20（その3c-2）：東の門を、学校との共用の入口（北へ 6マス＝z 24m）から、広場からの道（P01）の正面の東口（G4。z 0）へ動かした（同じ門の型。通れる幅 5.5m）。
+        /// </summary>
         public static List<FenceGate> FenceGates(SeasideLayout.Site s03)
         {
             var (x0, x1, z0, z1) = FenceRect(s03);
-            var south = new Vec2(s03.pos.X + 4.0, z0); var school = new Vec2(x1, s03.pos.Z + 6.0);
+            var south = new Vec2(s03.pos.X + 4.0, z0); var east = new Vec2(x1, s03.pos.Z + EastGateZM / 4);
             return new List<FenceGate>
             {
                 new FenceGate { label = "南口", p = south, yaw = 0, side = 0, along = south.X - x0 },
-                new FenceGate { label = "学校との共用の入口", p = school, yaw = 90, side = 1, along = school.Z - z0 },
+                new FenceGate { label = "東口（G4）", p = east, yaw = 90, side = 1, along = east.Z - z0 },
                 new FenceGate { label = "北口（G3）", p = new Vec2(s03.pos.X + NorthGateXM / 4, z1), yaw = 0, side = 2, along = x1 - (s03.pos.X + NorthGateXM / 4), inner = NorthGateInnerM / 4, outer = NorthGateOuterM / 4, forest = false },
             };
         }
@@ -204,7 +209,6 @@ namespace PixelCity.Behavior
                 foreach (var g in gates.Where(g => g.side == k))
                 {
                     double c0 = g.along - g.outer - PostHalf - GateGap, c1 = g.along + g.outer + PostHalf + GateGap;
-                    if (g.label == "学校との共用の入口") c1 = g.along + SchoolGapNorth;
                     cuts.Add((c0, c1));
                 }
                 cuts.Sort((p, q) => p.c0.CompareTo(q.c0));
@@ -260,14 +264,12 @@ namespace PixelCity.Behavior
             var p17 = L.Path("P17"); var (pa, pb) = SouthGatePassage(s03); double gx = (pa + pb) * 0.5, z0 = p17.pts[0].Z, zEnd = fz0 - SouthPathOverlap;
             p17.pts.Clear(); p17.width = SouthPathWidth; int n17 = Math.Max(2, (int)Math.Ceiling((zEnd - z0) / 0.76));
             for (int i = 0; i <= n17; i++) p17.pts.Add(new Vec2(gx, z0 + (zEnd - z0) * i / n17));
-            // ---- P16：東の柵の外を回して、学校へ ----
-            var p16 = L.Path("P16"); var old = p16.pts.ToList(); var j = old[0]; var tail = old.Skip(old.Count - 3).ToList(); // もとの終わりの 3点（体育館・校舎の玄関の通路が着く点）
-            double xa = fx1 + 0.4375, xb = fx1 + 0.6125, zUp = fz1 - 0.78;   // 柵の外の道の中心（校門のまわりは 0.4375、その北は 0.6125）、上り始める所
-            var nw = new List<Vec2> { j, new Vec2(xa, j.Z + 0.41), new Vec2(xa, j.Z + 1.21), new Vec2(xb, j.Z + 1.76), new Vec2(xb, zUp) };
-            var c0 = new Vec2(xb, zUp); var cc = new Vec2(xb - 0.05, tail[0].Z); var c2 = new Vec2(xb - 3.05, tail[0].Z); // 北へ上って西へ曲がる（2次の曲線）
-            foreach (var t in new[] { 0.25, 0.5, 0.75, 1.0 }) { double u = 1 - t; nw.Add(c0 * (u * u) + cc * (2 * u * t) + c2 * (t * t)); }
-            nw.AddRange(tail);
-            p16.pts.Clear(); p16.pts.AddRange(nw);
+            // ---- 2026-12-20（その3c-2）：P15（校門への道）・P16（柵の外を回る校舎への道）をなくす。学校へは、東の辺の正門（G1）と、南の通用門（G2。北側のつなぎ）から ----
+            L.Paths.RemoveAll(p => p.id == "P15" || p.id == "P16");
+            // ---- P01：西の端（東の柵の 2.8m 外で、門なしで終わっていた）を、西の歩道の外の縁まで短くする。その先の、東口の前庭までは、東側の地面が作る ----
+            var p01 = L.Path("P01"); double xw = s03.pos.X + P01WestEndM / 4; double zw = p01.pts[0].Z;
+            p01.pts.RemoveAll(q => q.X < xw - 1e-6); p01.pts.Insert(0, new Vec2(xw, zw));
+            _ = fx1; _ = fz1;
         }
 
         static Vec2 s18c; static double s18x, s18z;

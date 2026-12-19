@@ -187,6 +187,8 @@ namespace PixelCity.EditorTools
             var pts = new List<Vector2> { b.door };
             if (b.kind == "学校")
             {
+                // 2026-12-20（その3c-2）：P16 をなくした。学校の 3つの棟の玄関からは、校内の道（Dan2NorthLink.SchoolPaths。玄関から始まる）が受け持つので、玄関の通路は作らない
+                if (SeasideCompact.On) return null;
                 var p16 = L.Paths.First(p => p.id == "P16").pts.Select(V).ToList(); Vector2 best = p16[0]; float bd = 1e9f;
                 foreach (var q in p16) { float d = Vector2.Distance(q, b.door); if (d < bd) { bd = d; best = q; } }
                 pts.Add(b.door + b.front * 0.8f); pts.Add(best); return pts;

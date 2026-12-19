@@ -45,7 +45,9 @@ namespace PixelCity.EditorTools
         /// <summary>地形の穴（地形の格子 2m にそろえた四角）と、縁の帯の幅（地形の格子 1つ）。</summary>
         public const double HX0 = 32.05, HX1 = 66.05, HZ0 = 41.875, HZ1 = 63.875, Ring = 2.0;
         /// <summary>競技場の中の敷石：門の前（G3 の内）、北の選手の道（南へ、東へ）、集合の場所（★x 45〜51、z 44.5〜49.5）。</summary>
-        public static readonly (double x0, double z0, double x1, double z1)[] PavedStadium = { (37.9, 50.0, 41.9, 52.0), (38.4, 47.0, 41.4, 50.0), (41.4, 47.0, 45.0, 50.0), (45.0, 44.5, 51.0, 49.5) };
+        public static readonly (double x0, double z0, double x1, double z1)[] PavedStadium = { (37.9, 50.0, 41.9, 52.0), (38.4, 47.0, 41.4, 50.0), (41.4, 47.0, 45.0, 50.0), (45.0, 44.5, 51.0, 49.5), (EastX0, HZ0, EastX1, EastZ1), (51.0, EastZ0, EastX1, EastZ1) };
+        /// <summary>2026-12-20（その3c-2）：東の選手の道（Dan2WaitArea の帯。東口から走路の外を北へ）が、穴の南の縁（z 41.875）から集合の場所へ入る敷石（x 62.05〜64.05 は地形の格子の線にそろえた。北の z 46.5〜48.5 を西へ、集合の場所の東の縁 x 51 まで）。</summary>
+        public const double EastX0 = 62.05, EastX1 = 64.05, EastZ0 = 46.5, EastZ1 = 48.5;
         public const double GAx0 = 45.0, GAz0 = 44.5, GAx1 = 51.0, GAz1 = 49.5;
         /// <summary>門：通れる幅 4.0、柱 0.35 角（中心は門の中心から ±2.175）。</summary>
         public const double GateClear = 4.0, PillarHalf = 0.175, PillarC = GateClear / 2 + 0.22; // ★柱の笠（0.44 角）が、通れる幅に張り出さない位置（柱の内の面は、通れる幅から 4.5cm 外）
@@ -163,8 +165,8 @@ namespace PixelCity.EditorTools
             for (int i = 0; i + 1 < d.Count; i++) { double a = d[i], c = d[i + 1]; int k = Math.Max(1, (int)Math.Ceiling((c - a) / step((a + c) * 0.5) - 1e-9)); for (int q = 0; q < k; q++) o.Add(a + (c - a) * q / k); }
             o.Add(d[d.Count - 1]); return o;
         }
-        public static List<double> XB => Breaks(new[] { WBX0, DX0, 37.9, SX0, 38.4, 41.4, SX1, 41.9, RX0, 45.0, SFX1, SFX1 + SFBlend, 51.0, RX1, TX1, HX1 - Ring }, WBX0, HX1 - Ring, m => 2.0);
-        public static List<double> ZB => Breaks(new[] { HZ0 + Ring, GAz0, 47.0, GAz1, 50.0, G3Z, LRZ0, LRZ1, SZ0, WTZ1 }.Concat(Enumerable.Range(1, Risers - 2).Select(j => SZ0 + j * Going)).Concat(new[] { SZ1, URZ0, URZ1, G2Z, HZ1 - Ring }), HZ0 + Ring, HZ1 - Ring, m => m > G3Z && m < HZ1 - Ring ? 1.0 : 2.0);
+        public static List<double> XB => Breaks(new[] { WBX0, DX0, 37.9, SX0, 38.4, 41.4, SX1, 41.9, RX0, 45.0, SFX1, SFX1 + SFBlend, 51.0, EastX0, EastX1, RX1, TX1, HX1 - Ring }, WBX0, HX1 - Ring, m => 2.0);
+        public static List<double> ZB => Breaks(new[] { HZ0 + Ring, GAz0, 47.0, EastZ0, EastZ1, GAz1, 50.0, G3Z, LRZ0, LRZ1, SZ0, WTZ1 }.Concat(Enumerable.Range(1, Risers - 2).Select(j => SZ0 + j * Going)).Concat(new[] { SZ1, URZ0, URZ1, G2Z, HZ1 - Ring }), HZ0 + Ring, HZ1 - Ring, m => m > G3Z && m < HZ1 - Ring ? 1.0 : 2.0);
 
         /// <summary>地面の数（報告と点検に使う）。</summary>
         public sealed class GroundInfo { public int cells, walls, ringTris, tris, unified, maxCluster; public double maxUnify; public List<string> notes = new List<string>(); public Dictionary<string, int> kinds = new Dictionary<string, int>(); }
@@ -270,7 +272,7 @@ namespace PixelCity.EditorTools
                     bool advO = b >= inn.Count - 1 || (a < o.Count - 1 && T(o, a + 1) <= T(inn, b + 1));
                     Vector3 p0 = o[a], p1 = inn[b], p2 = advO ? o[a + 1] : inn[b + 1];
                     var cen = (p0 + p1 + p2) / 3f; var (cxm, czm) = Mm(new Vector2(cen.x, cen.z));
-                    bool pav = czm > HZ1 - Ring && cxm > PX0 && cxm < PX1;
+                    bool pav = (czm > HZ1 - Ring && cxm > PX0 && cxm < PX1) || (czm < HZ0 + Ring && cxm > EastX0 && cxm < EastX1); // 2026-12-20（その3c-2）：南の縁の帯の、東の選手の道の入る所も敷石
                     int key = pav ? kP : kL; var sc = pav ? scPaving : scLawn;
                     var nn = Vector3.Cross(p1 - p0, p2 - p0).normalized; if (nn.y < 0) nn = -nn;
                     gb.Tri(key, p0, p1, p2, nn, UvW(p0, sc), UvW(p1, sc), UvW(p2, sc)); info.ringTris++;
@@ -296,9 +298,10 @@ namespace PixelCity.EditorTools
         public const string AtlasFile = "Steps.png", KitMat = "M_Sea2_NorthLinkKit";
         public static readonly string[] PartNames = { "RampPost", "GuardPost", "RailEndReturn", "RailSleeve", "SchoolPost", "SchoolPanel", "GatePillar", "GateDoorSchool", "GateDoorStadium", "RailPair", "RailPairFar" };
         static readonly Dictionary<string, Mesh> protos = new Dictionary<string, Mesh>();
-        static Mesh Proto(string stem) => protos.TryGetValue(stem, out var m) ? m : null;
+        public static Mesh Proto(string stem) => protos.TryGetValue(stem, out var m) ? m : null;
 
-        static string ImportKit()
+        public static Material KitMaterial => kit;
+        public static string ImportKit()
         {
             var log = new List<string>(); protos.Clear();
             string tp = $"{TexDir}/{AtlasFile}"; if (!File.Exists(tp)) return "絵がない：" + tp;
@@ -423,8 +426,8 @@ namespace PixelCity.EditorTools
         /// <summary>透ける柵の区間（線ごとに 16m まで。1区間＝1つの形）：学校の南の辺（G2 の西・東）と、連絡の区画の両側。forced は、区間の始まりからの、柱を必ず置く長さ（区画の柵との角）。</summary>
         public static List<(string line, string obj, Vector2 a, Vector2 b, double[] forced)> FenceSections()
         {
-            var p16 = SeasidePlan.L.Path("P16"); var p16pts = p16.pts.Select(SeasidePlan.V).ToList(); float p16hw = (float)p16.width * 0.5f;
-            double xE = 60; for (double x = 60; x < 120; x += 0.05) { var q = P2(x, G2Z); float d = float.MaxValue; for (int i = 1; i < p16pts.Count; i++) { var a = p16pts[i - 1]; var b = p16pts[i]; var ab = b - a; float t = Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude); d = Mathf.Min(d, (a + ab * t - q).magnitude); } if (d < p16hw + 0.5f * U) break; xE = x; }
+            // 2026-12-20（その3c-2）：P16 をなくしたので、東の端は学校の柵の南東の角（x 91.0。Dan2EastSide.SX1）まで。前は P16 の帯の 0.5m 手前（x 90.0）
+            double xE = Dan2EastSide.SX1;
             var s01 = SeasidePlan.L.SiteOf("S01"); double xW = Mm(SeasidePlan.V(new Vec2(s01.pos.X - s01.sx / 2, s01.pos.Z))).x;
             double gW = GX - PillarC - PillarHalf - 0.016, gE = GX + PillarC + PillarHalf + 0.016;
             var lines = new List<(string n, Vector2 a, Vector2 b, double[] f)>
@@ -605,7 +608,9 @@ namespace PixelCity.EditorTools
         {
             new NewPath { name = "校内の道（平屋の玄関 → 通用門 G2）", user = "平屋の棟の生徒（放課後の練習）", width = 3.0, pts = new List<Vector2> { new Vector2(39.9f, 74.01f), new Vector2(39.9f, (float)PZ1) } },
             new NewPath { name = "校内の道（2階建ての校舎の玄関 → 平屋の道）", user = "2階建ての校舎の生徒", width = 3.0, pts = new List<Vector2> { new Vector2(-7.6f, 93.46f), new Vector2(-7.6f, 89.0f), new Vector2(19.4f, 71.4f), new Vector2(38.9f, 68.6f) } }, // ★平屋の道に、地面＋0.012マスまで上がりきった所（z 67.1 より北）でつなぐ
-            new NewPath { name = "校内の道（体育館の玄関 → P16）", user = "体育館の生徒", width = 2.4, pts = new List<Vector2> { new Vector2(63.51f, 100.54f), new Vector2(60.2f, 100.54f), new Vector2(60.2f, 67.4f) } },
+            new NewPath { name = "校内の道（体育館の玄関 → 校内の主な道）", user = "体育館の生徒", width = 2.4, pts = new List<Vector2> { new Vector2(63.51f, 100.54f), new Vector2(60.2f, 100.54f), new Vector2(60.2f, 67.4f) } },
+            // 2026-12-20（その3c-2）：正門（G1）から西へ、平屋の道まで（幅 3.0）。体育館の道の南の端（60.2, 67.4）は、この道の帯の中で終わる。正門の内の 0.95m（x 90.05〜91.0）は、正門の前の地面（Dan2EastSide の穴）が作る
+            new NewPath { name = "校内の主な道（正門 G1 → 西へ → 平屋の道）", user = "学校へ来る人（登校・来客）・体育館と平屋の生徒", width = 3.0, pts = new List<Vector2> { new Vector2((float)Dan2EastSide.HoleMx0, (float)Dan2EastSide.G1Z), new Vector2(88.0f, (float)Dan2EastSide.G1Z), new Vector2(85.4f, 68.6f), new Vector2(41.4f, 68.6f) } },
         };
         const float PathLift = 0.012f;
 
@@ -676,6 +681,7 @@ namespace PixelCity.EditorTools
                         // 穴の中（北側のつなぎの地面が受け持つ）と、敷石にした地形の格子は作らない
                         pieces = pieces.SelectMany(pc => Subtract(pc, new[] { new Vector2(hole.xMin, hole.yMin), new Vector2(hole.xMax, hole.yMin), new Vector2(hole.xMax, hole.yMax), new Vector2(hole.xMin, hole.yMax) })).ToList();
                         pieces = pieces.SelectMany(pc => Subtract(pc, new[] { new Vector2(pcells.xMin, pcells.yMin), new Vector2(pcells.xMax, pcells.yMin), new Vector2(pcells.xMax, pcells.yMax), new Vector2(pcells.xMin, pcells.yMax) })).ToList();
+                        foreach (var eh in Dan2EastSide.HolesU) pieces = pieces.SelectMany(pc => Subtract(pc, new[] { new Vector2(eh.xMin, eh.yMin), new Vector2(eh.xMax, eh.yMin), new Vector2(eh.xMax, eh.yMax), new Vector2(eh.xMin, eh.yMax) })).ToList(); /* 2026-12-20（その3c-2）：東側の穴の中（正門の前の地面が受け持つ） */
                         var bb = Bb(new[] { p0 - nn * hw, p1 - nn * hw, p1 + nn * hw, p0 + nn * hw });
                         for (int c = 0; c < cuts.Count && pieces.Count > 0; c++) if (cutBb[c].Overlaps(bb)) { int before = pieces.Count; pieces = pieces.SelectMany(pc => Subtract(pc, cuts[c])).ToList(); }
                         // 前に作った道の形を引く（ほかの道と、同じ道の前の区間〔曲がり角の重なり〕。同じ区間の、となりの四角〔辺で接するだけ〕は引かない）
@@ -686,7 +692,7 @@ namespace PixelCity.EditorTools
                         {
                             if (Mathf.Abs(Area(pc)) < 1e-6f) continue; info.pieces++;
                             // ★敷石にした地形の格子の北の縁（z 65.875）から 1.2m で、地面＋0.012マス（今の人の道の高さ）まで上げる（4%）
-                            Vector3 Q(Vector2 q) { float lift = PathLift; float dz = q.y - pcells.yMax; if (q.x > pcells.xMin && q.x < pcells.xMax && dz >= 0 && dz < 0.3f) lift *= dz / 0.3f; return new Vector3(q.x, SeasideGround.TerrainY(q.x, q.y) + lift, q.y); }
+                            Vector3 Q(Vector2 q) { float lift = PathLift; float dz = q.y - pcells.yMax; if (q.x > pcells.xMin && q.x < pcells.xMax && dz >= 0 && dz < 0.3f) lift *= dz / 0.3f; foreach (var eh in Dan2EastSide.HolesU) { float dx = eh.xMin - q.x; if (q.y > eh.yMin && q.y < eh.yMax && dx >= -1e-4f && dx < 0.3f) lift *= Mathf.Clamp01(dx / 0.3f); } /* 2026-12-20（その3c-2）：東側の穴の西の縁から 1.2m で上げる */ return new Vector3(q.x, SeasideGround.TerrainY(q.x, q.y) + lift, q.y); }
                             var c0 = Q(pc[0]);
                             for (int t = 1; t + 1 < pc.Length; t++) { var c1 = Q(pc[t]); var c2 = Q(pc[t + 1]); var nrm = Vector3.Cross(c1 - c0, c2 - c0).normalized; if (nrm.y < 0) nrm = -nrm; gb.Tri(key, c0, c1, c2, nrm, UvW(c0, scPaving), UvW(c1, scPaving), UvW(c2, scPaving)); }
                         }
@@ -757,7 +763,8 @@ namespace PixelCity.EditorTools
             void Col(MeshFilter mf) { var go = new GameObject("tmp_nl") { hideFlags = HideFlags.HideAndDontSave }; go.transform.SetPositionAndRotation(mf.transform.position, mf.transform.rotation); go.transform.localScale = mf.transform.lossyScale; go.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh; tmpC.Add(go); }
             Col(groundR.GetComponent<MeshFilter>());
             var area = Rect.MinMaxRect(P2(-40, 40).x, P2(-40, 40).y, P2(100, 70).x, P2(100, 70).y);
-            foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None).Where(m => m.name.StartsWith("区画 ") && m.sharedMesh != null)) { var b = m_Bounds(mf); if (b.Overlaps(area)) Col(mf); }
+            // 2026-12-20（その3c-2）：東側の穴の地面も
+            foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None).Where(m => (m.name.StartsWith("区画 ") || m.name.StartsWith("地面・舗装（東側の穴")) && m.sharedMesh != null)) { var b = m_Bounds(mf); if (b.Overlaps(area)) Col(mf); }
             Physics.SyncTransforms(); var hits = new RaycastHit[16];
             double Ground(double x, double z)
             {
@@ -857,7 +864,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>1つの形だけを作り直して入れ替える（一時の親の下に作り、今のシーンの同じ名前の物の形と材質を、作った物に替える）。</summary>
-        static string Swap(Transform scope, string objName, Func<Transform, string> build)
+        public static string Swap(Transform scope, string objName, Func<Transform, string> build)
         {
             var dst = scope.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == objName);
             int before = 0; if (dst != null) { var mf0 = dst.GetComponent<MeshFilter>(); if (mf0 != null && mf0.sharedMesh != null) before = mf0.sharedMesh.triangles.Length / 3; }
@@ -873,14 +880,15 @@ namespace PixelCity.EditorTools
             finally { Object.DestroyImmediate(tmp); }
         }
 
-        static string Grass(UnityEngine.SceneManagement.Scene scene)
+        /// <summary>草（穴の中・校内の道の上・extra の上）を抜く。2026-12-20（その3c-2）：穴は 3つ（SeasideGround.Holes）、extra は東側の道（競技場の中の帯など）。</summary>
+        public static string Grass(UnityEngine.SceneManagement.Scene scene, Func<Vector2, bool> extra = null)
         {
             var g = scene.GetRootGameObjects().FirstOrDefault(go => go.name == SeasideGrass.RootName); if (g == null) return "草：なし";
             int removed = 0, chunks = 0;
             foreach (var pb in g.GetComponentsInChildren<PixelBillboards>(true))
             {
-                int n0 = pb.cards.Count; var hole = HoleU; var area = Rect.MinMaxRect(P2(-40, 60).x, P2(-40, 60).y, P2(70, 110).x, P2(70, 110).y);
-                var keep = pb.cards.Where(cd => { var w = pb.transform.TransformPoint(cd.position); var q = new Vector2(w.x, w.z); return !(hole.Contains(q) || (area.Contains(q) && OnSchoolPath(q))); }).ToList();
+                int n0 = pb.cards.Count; var area = Rect.MinMaxRect(P2(-40, 60).x, P2(-40, 60).y, P2(95, 110).x, P2(95, 110).y);
+                var keep = pb.cards.Where(cd => { var w = pb.transform.TransformPoint(cd.position); var q = new Vector2(w.x, w.z); return !(SeasideGround.InHole(q.x, q.y) || (area.Contains(q) && OnSchoolPath(q)) || (extra != null && extra(q))); }).ToList();
                 if (keep.Count != n0) { pb.cards = keep; removed += n0 - keep.Count; chunks++; EditorUtility.SetDirty(pb); }
             }
             return $"草：抜いた板 {removed}（区画 {chunks}）";

@@ -54,18 +54,12 @@ namespace PixelCity.EditorTools
         public static float FenceS => (float)(S03.pos.Z - S03.sz * 0.5 + 0.3);
         public static float FenceN => (float)(S03.pos.Z + S03.sz * 0.5 - 0.3);
         /// <summary>学校との共用の入口（東の柵）の門のまん中の z、南口の門のまん中の x。</summary>
-        public static float GateZ => (float)S03.pos.Z + 6f;
+        public static float GateZ => (float)S03.pos.Z + (float)(SeasideCompact.EastGateZM / 4); // 2026-12-20（その3c-2）：東口（G4。z 0）
+        /// <summary>前の、学校との共用の入口の門のまん中の z（z 24m）。2026-12-20（その3c-2）：門は東口へ動かしたが、待機所の場所は変えない（テントと人物の目線は、この値で置く）。</summary>
+        public static float OldGateZ => (float)S03.pos.Z + 6f;
         public static float GateSX => (float)S03.pos.X + 4f;
         /// <summary>東の半円の中心。</summary>
         public static Vector2 EastC => new Vector2(Dan2Stadium.C.x + Dan2Stadium.HalfS, Dan2Stadium.C.y);
-        /// <summary>P15（学校・競技場の入口。校門を通る）の終わり。</summary>
-        public static Vector2 P15End => SeasidePlan.V(SeasidePlan.L.Path("P15").pts.Last());
-        // 北東の道
-        public static Vector2 NeA => new Vector2(FenceE + 0.47f, GateZ);
-        public static Vector2 NeB => new Vector2(FenceE - 1.0f, GateZ);
-        public static Vector2 NeEnd { get { var d = EastC - NeB; float l = d.magnitude; return NeB + d / l * (l - (Dan2Stadium.ROut + 0.05f)); } }
-        /// <summary>前庭（校門と、競技場の門の間の敷石の面）：x は柵の線の 0.12マス外から、校門の柱の 0.04マス手前まで。z は道の南の縁から P15 の北の縁まで。</summary>
-        public static Rect Forecourt => Rect.MinMaxRect(FenceE + 0.12f, GateZ - PathHalf, P15End.x + 0.128f, P15End.y + PathHalf);
         // 南の道
         /// <summary>南口の門の中の、通れる所のまん中の x（SeasideCompact.SouthGatePassage。P17 と同じ）。</summary>
         public static float SouthX { get { var (a, b) = SeasideCompact.SouthGatePassage(S03); return (float)((a + b) * 0.5); } }
@@ -78,13 +72,42 @@ namespace PixelCity.EditorTools
         public static Vector2 S1 => new Vector2(SouthX, FenceS + 0.87f);
         public static Vector2 S2 => new Vector2(Dan2Stadium.C.x + Dan2Stadium.HalfS + 0.56f, FenceS + 0.87f);
         public static Vector2 S3 => new Vector2(S2.x, Dan2Stadium.C.y - Dan2Stadium.ROut - 0.05f);
-        public static List<List<Vector2>> Lines => new List<List<Vector2>> { new List<Vector2> { NeA, NeB, NeEnd }, new List<Vector2> { S0, S1, S2, S3 } };
+        /// <summary>
+        /// 2026-12-20（その3c-2）：競技場の中の道（帯）。東口（G4）から入って T字で、走路の外の縁から 3.5m（道の中心）の線に沿って北へ → 待機所への枝 → 集合の場所（北側のつなぎの敷石）。南の道は前のまま。
+        /// 道ごとの表（名前／使う人／時間帯／始まり／終わり／目的／幅／高さの並び／通れる条件）は Dan2EastSide.PathTable。
+        /// ★南へは延ばさない（T字の南の端は、東口から入る道の南の縁でそろえて終える。あとで南へ延ばす：更衣室・本部へ）。
+        /// </summary>
+        public sealed class PathLine { public string name; public List<Vector2> pts; public float half; public bool rampStart, rampEnd; }
+        /// <summary>東の選手の道の中心の半径（m）：走路の外の縁（Dan2Stadium.ROut）から 3.5m 外。</summary>
+        public static float EastPathR => Dan2Stadium.ROut / U + 3.5f;
+        public static List<PathLine> PathLines
+        {
+            get
+            {
+                float R = EastPathR, ex = Dan2Stadium.HalfS / U; // 東の半円の中心（m）
+                Vector2 Pm(float x, float z) => Dan2NorthLink.P2(x, z);
+                Vector2 Arc(float deg) => Pm(ex + R * Mathf.Cos(deg * Mathf.Deg2Rad), R * Mathf.Sin(deg * Mathf.Deg2Rad));
+                float zT0 = (float)(SeasideCompact.EastGateZM - Dan2EastSide.StemHalfM); // T字の南の縁
+                float a0 = Mathf.Asin(zT0 / R) * Mathf.Rad2Deg, a1 = Mathf.Acos(((float)Dan2EastSide.EastPathXM - ex) / R) * Mathf.Rad2Deg;
+                var arc = new List<Vector2>(); int n = Mathf.CeilToInt((a1 - a0) / 3f); for (int i = 0; i <= n; i++) arc.Add(Arc(a0 + (a1 - a0) * i / n));
+                arc.Add(Pm((float)Dan2EastSide.EastPathXM, (float)Dan2NorthLink.HZ0)); // 北へ、北側のつなぎの穴の南の縁まで（その先は、穴の地面の敷石）
+                float zb = (float)Dan2EastSide.WaitBranchZM; float xb = ex + Mathf.Sqrt(R * R - zb * zb);
+                return new List<PathLine>
+                {
+                    new PathLine { name = "競技場の道・東口から（T字まで）", pts = new List<Vector2> { Pm((float)Dan2EastSide.HoleEx0, (float)SeasideCompact.EastGateZM), Pm(ex + R, (float)SeasideCompact.EastGateZM) }, half = (float)Dan2EastSide.StemHalfM * U, rampStart = true },
+                    new PathLine { name = "競技場の道・東の選手の道（走路の外を北へ → 集合の場所）", pts = arc, half = (float)Dan2EastSide.EastPathHalfM * U, rampEnd = true },
+                    new PathLine { name = "競技場の道・待機所への枝", pts = new List<Vector2> { Pm(xb, zb), Pm((float)Dan2EastSide.WaitBranchEndXM, zb) }, half = (float)Dan2EastSide.EastPathHalfM * U },
+                    new PathLine { name = "競技場の道・南", pts = new List<Vector2> { S0, S1, S2, S3 }, half = SouthHalf },
+                };
+            }
+        }
+        public static List<List<Vector2>> Lines => PathLines.Select(p => p.pts).ToList();
         /// <summary>Lines の道ごとの、半分の幅。</summary>
-        public static readonly float[] LineHalf = { PathHalf, SouthHalf };
+        public static float[] LineHalf => PathLines.Select(p => p.half).ToArray();
 
         // ---- 待機所（テントの中心と、テントの向きの座標：along＝北、out＝西〔走路の側〕。m） ----
         /// <summary>★テントの中心：学校との共用の入口の門から、西へ 2.19マス・北へ 1.47マス（道の北の縁から 1.7m、柵から 7.0m、走路の外の縁から 5.7m）。長い辺は南北。</summary>
-        public static Vector2 TentC => new Vector2(FenceE - 2.19f, GateZ + 1.47f);
+        public static Vector2 TentC => new Vector2(FenceE - 2.19f, OldGateZ + 1.47f);
         public const float TentYaw = 90f;
         static Vector2 At(float along, float outM) => TentC + new Vector2(-outM, along) * U;
 
@@ -248,38 +271,32 @@ namespace PixelCity.EditorTools
                 for (int i = 0; i < n; i++) if (temp.Any(t => t == hits[i].collider.gameObject)) y = Mathf.Max(y, hits[i].point.y);
                 return y;
             }
-            Vector3 Q(Vector2 p) => new Vector3(p.x, G(p.x, p.y) + PathLift, p.y);
             try
             {
             float hw = PathHalf;
-            void Strip(Vector2 a, Vector2 b)
-            {
-                var d = b - a; float len = d.magnitude; var n = new Vector2(-d.y, d.x) / len * hw; int k = Mathf.Max(1, Mathf.CeilToInt(len / 0.125f)); // 0.125マスごと（台の縁の斜面でも、地面に沿う）
-                for (int i = 0; i < k; i++) { var p0 = a + d * (i / (float)k); var p1 = a + d * ((i + 1) / (float)k); mb.Quad(paving, Q(p0 - n), Q(p1 - n), Q(p1 + n), Q(p0 + n)); }
+            void StripL(Vector2 a, Vector2 b, float s0, System.Func<float, float> lift, Vector2 nA, Vector2 nB)
+            {   // nA・nB：両端の横の向き（長さは半分の幅。曲がりのゆるい点では、となりの区間と同じ点を使う〔すき間を作らない〕）
+                var d = b - a; float len = d.magnitude; int k = Mathf.Max(1, Mathf.CeilToInt(len / 0.125f));
+                Vector3 QL(Vector2 p, float s) => new Vector3(p.x, G(p.x, p.y) + lift(s), p.y);
+                for (int i = 0; i < k; i++) { float t0 = i / (float)k, t1 = (i + 1) / (float)k; var p0 = a + d * t0; var p1 = a + d * t1; var n0 = Vector2.Lerp(nA, nB, t0); var n1 = Vector2.Lerp(nA, nB, t1); float sa = s0 + len * t0, sb = s0 + len * t1; mb.Quad(paving, QL(p0 - n0, sa), QL(p1 - n1, sb), QL(p1 + n1, sb), QL(p0 + n0, sa)); }
             }
-            void Joint(Vector2 c)
-            {
-                const int N = 16;
-                for (int i = 0; i < N; i++)
-                {
-                    float a0 = i * Mathf.PI * 2f / N, a1 = (i + 1) * Mathf.PI * 2f / N;
-                    var p0 = c + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * hw; var p1 = c + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * hw;
-                    mb.Quad(paving, Q(c), Q(p0), Q(p1), Q(p1)); // 扇の1枚（4つ目の点は3つ目と同じ。つぶれた三角形が1つ増える）
-                }
+            void JointL(Vector2 c, System.Func<Vector2, float> lf)
+            {   // 扇の点の高さは、その点を道の線に写した所の帯の高さ（下げる所でも、帯と同じ高さ）
+                const int N = 16; Vector3 QJ(Vector2 p) => new Vector3(p.x, G(p.x, p.y) + lf(p), p.y);
+                for (int i = 0; i < N; i++) { float a0 = i * Mathf.PI * 2f / N, a1 = (i + 1) * Mathf.PI * 2f / N; var p0 = c + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * hw; var p1 = c + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * hw; mb.Quad(paving, QJ(c), QJ(p0), QJ(p1), QJ(p1)); }
             }
-            var ls = Lines;
-            for (int li = 0; li < ls.Count; li++)
+            // 2026-12-20（その3c-2）：道ごとに、帯の高さ（地面＋PathLift）を、穴の縁でそろえる：東口からの道は、東口の前の穴の西の縁（地面と同じ高さ）から 1.6m で上げる。
+            // 東の選手の道は、北側のつなぎの穴の南の縁（敷石と同じ高さ）へ、最後の 1.6m で下げる（4%）。曲がりの継ぎ目の扇は、8°より大きく曲がる所だけ
+            foreach (var pl in PathLines)
             {
-                var l = ls[li]; hw = LineHalf[li];
-                for (int i = 1; i < l.Count; i++) Strip(l[i - 1], l[i]);
-                for (int i = 1; i < l.Count - 1; i++) Joint(l[i]);
+                var l = pl.pts; hw = pl.half; var acc = new List<float> { 0f }; for (int i = 1; i < l.Count; i++) acc.Add(acc[i - 1] + Vector2.Distance(l[i - 1], l[i])); float tot = acc[acc.Count - 1];
+                float Lift(float s) { float k = 1f; if (pl.rampStart) k = Mathf.Min(k, Mathf.Clamp01(s / 0.4f)); if (pl.rampEnd) k = Mathf.Min(k, Mathf.Clamp01((tot - s) / 0.4f)); return PathLift * k; }
+                float SOf(Vector2 p) { float best = float.MaxValue, bs = 0; for (int j = 1; j < l.Count; j++) { var a = l[j - 1]; var ab = l[j] - a; float l2 = ab.sqrMagnitude; if (l2 < 1e-10f) continue; float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / l2); float d = (a + ab * t - p).sqrMagnitude; if (d < best) { best = d; bs = acc[j - 1] + Mathf.Sqrt(l2) * t; } } return bs; }
+                Vector2 Nseg(int j) { var dd = (l[j] - l[j - 1]).normalized; return new Vector2(-dd.y, dd.x) * hw; }
+                Vector2 Nat(int v, int seg) { if (v <= 0 || v >= l.Count - 1) return Nseg(seg); float ang = Vector2.Angle(l[v] - l[v - 1], l[v + 1] - l[v]); if (ang > 8f) return Nseg(seg); var b = (Nseg(v) + Nseg(v + 1)).normalized; return b * (hw / Mathf.Max(0.5f, Vector2.Dot(b, Nseg(v).normalized))); } // ゆるい曲がりは、二等分の向き（となりと同じ点）
+                for (int i = 1; i < l.Count; i++) StripL(l[i - 1], l[i], acc[i - 1], Lift, Nat(i - 1, i), Nat(i, i));
+                for (int i = 1; i < l.Count - 1; i++) { float ang = Vector2.Angle(l[i] - l[i - 1], l[i + 1] - l[i]); if (ang > 8f) JointL(l[i], p => Lift(SOf(p))); }
             }
-            var r = Forecourt; int nx = Mathf.CeilToInt(r.width / 0.125f), nz = Mathf.CeilToInt(r.height / 0.125f);
-            for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++)
-                {
-                    float x0 = r.xMin + r.width * i / nx, x1 = r.xMin + r.width * (i + 1) / nx, z0 = r.yMin + r.height * j / nz, z1 = r.yMin + r.height * (j + 1) / nz;
-                    mb.Quad(paving, Q(new Vector2(x0, z0)), Q(new Vector2(x1, z0)), Q(new Vector2(x1, z1)), Q(new Vector2(x0, z1)));
-                }
             tris = mb.Tris;
             var go = mb.Save(parent, PathName, $"{SeasideBuilder.Folder}/Dan2_StadiumPaths_Mesh.asset", true);
             return go.GetComponent<MeshFilter>().sharedMesh;
@@ -290,10 +307,9 @@ namespace PixelCity.EditorTools
         /// <summary>道の中心の線（Lines）と前庭の長さ（m）。</summary>
         public static string PathInfo()
         {
-            var ls = Lines; float ne = 0, s = 0; for (int i = 1; i < ls[0].Count; i++) ne += Vector2.Distance(ls[0][i - 1], ls[0][i]); for (int i = 1; i < ls[1].Count; i++) s += Vector2.Distance(ls[1][i - 1], ls[1][i]);
-            var r = Forecourt;
-            return $"北東の道 {ne / U:F1}m（門から西へ {Vector2.Distance(NeA, NeB) / U:F1}m・走路の中心へ向けて {Vector2.Distance(NeB, NeEnd) / U:F1}m。終わりは走路の外の縁から {(Vector2.Distance(NeEnd, EastC) - Dan2Stadium.ROut) / U:F2}m）、" +
-                   $"南の道 {s / U:F1}m（幅 {SouthHalf * 2 / U:F1}m。門の中の通れる所 x {SeasideCompact.SouthGatePassage(S03).x0:F3}〜{SeasideCompact.SouthGatePassage(S03).x1:F3}。終わりは走路の外の縁から {(S3.y - (Dan2Stadium.C.y - Dan2Stadium.ROut)) / -U:F2}m）、前庭 {r.width / U:F2}×{r.height / U:F2}m（x {r.xMin:F3}〜{r.xMax:F3}・z {r.yMin:F3}〜{r.yMax:F3}）";
+            var sb = new List<string>();
+            foreach (var pl in PathLines) { float L = 0; for (int i = 1; i < pl.pts.Count; i++) L += Vector2.Distance(pl.pts[i - 1], pl.pts[i]); var a = Dan2NorthLink.Mm(pl.pts[0]); var b = Dan2NorthLink.Mm(pl.pts[pl.pts.Count - 1]); sb.Add($"{pl.name} 幅 {pl.half * 2 / U:F1}m・{L / U:F1}m（{a.x:F1},{a.z:F1}）→（{b.x:F1},{b.z:F1}）"); }
+            return string.Join("、", sb) + $"。東の選手の道の中心は、走路の外の縁から {EastPathR - Dan2Stadium.ROut / U:F2}m";
         }
 
         // ================= 待機所を置く =================
@@ -330,7 +346,7 @@ namespace PixelCity.EditorTools
         public static Vector3 NearFocus => new Vector3(TentC.x - 0.12f, Dan2Stadium.Y0 + 0.1f, TentC.y - 0.12f);
         public const float NearYaw = 62f, NearPitch = 26f, NearDist = 4.5f, NearFov = 30f;
         /// <summary>人物の目線（画像4の左）：学校との共用の入口の門を入った所（門の 0.6マス西）の道の上、目の高さ 1.5m。西北西（待機所と東の曲走路）を見る。</summary>
-        public static Vector3 EyePos => new Vector3(FenceE - 0.6f, Dan2Stadium.Y0 + 0.375f, GateZ);
+        public static Vector3 EyePos => new Vector3(FenceE - 0.6f, Dan2Stadium.Y0 + 0.375f, OldGateZ);
         public const float EyeYaw = 290f, EyePitch = 4f, EyeFov = 45f;
         /// <summary>寄り（画像4の右）：テントの西南西 3.6m・目の高さ 1.5m から、机・椅子・荷物を見る。</summary>
         public static Vector3 CloseEye => new Vector3(TentC.x - 0.82f, Dan2Stadium.Y0 + 0.375f, TentC.y - 0.42f);
@@ -339,8 +355,9 @@ namespace PixelCity.EditorTools
         public static string AddView()
         {
             var views = Object.FindFirstObjectByType<NewTownViews>(); if (views == null) return "位置の切り替え：なし";
-            var list = views.views.Where(x => x.name != ViewName).ToList();
-            list.Add(new LookView { name = ViewName, focus = NearFocus, yaw = NearYaw, pitch = NearPitch, distance = NearDist, fov = NearFov });
+            // 2026-12-20（その3c-2）：前からある時は、同じ番目で入れ替える（あとから足した位置の番目を、ずらさない）
+            var list = views.views.ToList(); var nv = new LookView { name = ViewName, focus = NearFocus, yaw = NearYaw, pitch = NearPitch, distance = NearDist, fov = NearFov };
+            int at = list.FindIndex(x => x.name == ViewName); if (at >= 0) list[at] = nv; else list.Add(nv);
             views.views = list.ToArray(); System.Array.Resize(ref views.targets, views.views.Length);
             var dd = views.defaultDof.Take(views.views.Length).ToList(); while (dd.Count < views.views.Length) dd.Add(PersonDof.なし); views.defaultDof = dd.ToArray();
             EditorUtility.SetDirty(views);

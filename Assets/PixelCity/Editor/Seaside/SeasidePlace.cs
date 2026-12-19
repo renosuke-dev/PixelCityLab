@@ -135,28 +135,11 @@ namespace PixelCity.EditorTools
             }
             var school = RootOf(scene, "学校（今の校舎と体育館）");
             foreach (var b in SeasidePlan.Buildings.Where(x => x.kind == "学校")) buildingGos.Add(Put(school, Pf(b.prefab), b.label, b.origin, b.yaw));
-            // 校門（学校と競技場の共用入口。S05）
-            { var g = SeasidePlan.V(SeasidePlan.L.SiteOf("S05").pos); Put(school, Pf("SchoolGate02_C3"), "校門（学校と競技場の共用入口）", new Vector3(g.x + 0.3f, SeasidePlan.Hl(g.x + 0.3f, g.y), g.y), 90f); }
+            // 校門（学校と競技場の共用入口。S05）。2026-12-20（その3c-2）：つめた地図では置かない（学校の門は、正門 G1 と通用門 G2）
+            if (!SeasideCompact.On) { var g = SeasidePlan.V(SeasidePlan.L.SiteOf("S05").pos); Put(school, Pf("SchoolGate02_C3"), "校門（学校と競技場の共用入口）", new Vector3(g.x + 0.3f, SeasidePlan.Hl(g.x + 0.3f, g.y), g.y), 90f); }
             log.Add($"建物 {buildingGos.Count}");
             // ---- 玄関の通路 ----
-            var paving = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Paving.mat"); var pm = new SeasideGround.MB(); int paths = 0;
-            foreach (var b in SeasidePlan.Buildings)
-            {
-                var fp = SeasidePlan.FrontPath(b); if (fp == null) continue; paths++;
-                for (int i = 1; i < fp.Count; i++)
-                {
-                    var a = fp[i - 1]; var c = fp[i]; var d = (c - a); float L = d.magnitude; if (L < 0.05f) continue; d /= L; var n = new Vector2(-d.y, d.x); const float hw = 0.16f;
-                    int segs = Mathf.CeilToInt(L / 0.5f);
-                    for (int k = 0; k < segs; k++)
-                    {
-                        var p0 = a + d * (L * k / segs); var p1 = a + d * (L * (k + 1) / segs);
-                        Vector3 Q(Vector2 q) => new Vector3(q.x, Mathf.Max(SeasideGround.TerrainY(q.x, q.y), SeasidePlan.Hl(q.x, q.y)) + 0.012f, q.y);
-                        pm.Quad(paving, Q(p0 - n * hw), Q(p1 - n * hw), Q(p1 + n * hw), Q(p0 + n * hw));
-                    }
-                }
-            }
-            pm.Save(worldRoot, "玄関の通路（敷石）", $"{folder}/EntryPaths_Mesh.asset", true);
-            log.Add($"玄関の通路 {paths}");
+            log.Add(EntryPaths(worldRoot, folder));
             log.Add(SiteMarks(worldRoot, folder));
             // ---- 自然物（果樹・庭木・木立・草地の木）と、増設の候補の柵 ----
             var nRoot = RootOf(scene, "自然物"); int fruit = 0, garden = 0, grove = 0, meadow = 0, fences = 0;
@@ -233,6 +216,28 @@ namespace PixelCity.EditorTools
         // ================= 敷地の印（段2〜3の物）と、競技場の走路の線 =================
         /// <summary>2026-12-19（その3c-1）：敷地の印だけを作り直すため（北側のつなぎの穴の中の印を外した形に）。</summary>
         public static string SiteMarksPublic(Transform parent, string folder) => SiteMarks(parent, folder);
+        /// <summary>玄関の通路（建物の入口から、道に出る位置へ。幅 1.3m の敷石）。2026-12-20（その3c-2）：これだけを作り直せるように分けた（形は前と同じ作り）。</summary>
+        public static string EntryPaths(Transform parent, string folder)
+        {
+            var paving = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Paving.mat"); var pm = new SeasideGround.MB(); int paths = 0;
+            foreach (var b in SeasidePlan.Buildings)
+            {
+                var fp = SeasidePlan.FrontPath(b); if (fp == null) continue; paths++;
+                for (int i = 1; i < fp.Count; i++)
+                {
+                    var a = fp[i - 1]; var c = fp[i]; var d = (c - a); float L = d.magnitude; if (L < 0.05f) continue; d /= L; var n = new Vector2(-d.y, d.x); const float hw = 0.16f;
+                    int segs = Mathf.CeilToInt(L / 0.5f);
+                    for (int k = 0; k < segs; k++)
+                    {
+                        var p0 = a + d * (L * k / segs); var p1 = a + d * (L * (k + 1) / segs);
+                        Vector3 Q(Vector2 q) => new Vector3(q.x, Mathf.Max(SeasideGround.TerrainY(q.x, q.y), SeasidePlan.Hl(q.x, q.y)) + 0.012f, q.y);
+                        pm.Quad(paving, Q(p0 - n * hw), Q(p1 - n * hw), Q(p1 + n * hw), Q(p0 + n * hw));
+                    }
+                }
+            }
+            pm.Save(parent, "玄関の通路（敷石）", $"{folder}/EntryPaths_Mesh.asset", true);
+            return $"玄関の通路 {paths}";
+        }
         static string SiteMarks(Transform parent, string folder)
         {
             var gravel = SeaTownBuilder.Mat(Cls.Gravel); var curb = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Curb.mat");
@@ -272,8 +277,9 @@ namespace PixelCity.EditorTools
         {
             var d = (b - a); float L = d.magnitude; if (L < 1e-4f) return; d /= L; var n = new Vector2(-d.y, d.x); int segs = Mathf.Max(1, Mathf.CeilToInt(L / 0.5f));
             // 2026-12-19（その3c-1）：北側のつなぎの穴（地形の格子の四角）にかかる線は、穴の縁で切り、穴の中は作らない（穴にかからない線は、前と同じ分け方）
-            var hole = SeasideCompact.On ? Dan2NorthLink.HoleU : Rect.zero; var ts = new List<float>(); for (int k = 0; k <= segs; k++) ts.Add(L * k / segs);
-            if (hole.width > 0) { foreach (var (o, dd, v, xb) in new[] { (a.x, d.x, hole.xMin, true), (a.x, d.x, hole.xMax, true), (a.y, d.y, hole.yMin, false), (a.y, d.y, hole.yMax, false) }) if (Mathf.Abs(dd) > 1e-6f) { float t = (v - o) / dd; var q = a + d * t; bool onEdge = xb ? q.y >= hole.yMin - 1e-4f && q.y <= hole.yMax + 1e-4f : q.x >= hole.xMin - 1e-4f && q.x <= hole.xMax + 1e-4f; if (onEdge && t > 1e-4f && t < L - 1e-4f) ts.Add(t); } ts.Sort(); }
+            var ts = new List<float>(); for (int k = 0; k <= segs; k++) ts.Add(L * k / segs);
+            // 2026-12-20（その3c-2）：穴は、北側のつなぎ・東側（正門の前と東口の前）の 3つ（SeasideGround.Holes）
+            foreach (var hole in SeasideGround.Holes) { foreach (var (o, dd, v, xb) in new[] { (a.x, d.x, hole.xMin, true), (a.x, d.x, hole.xMax, true), (a.y, d.y, hole.yMin, false), (a.y, d.y, hole.yMax, false) }) if (Mathf.Abs(dd) > 1e-6f) { float t = (v - o) / dd; var q = a + d * t; bool onEdge = xb ? q.y >= hole.yMin - 1e-4f && q.y <= hole.yMax + 1e-4f : q.x >= hole.xMin - 1e-4f && q.x <= hole.xMax + 1e-4f; if (onEdge && t > 1e-4f && t < L - 1e-4f) ts.Add(t); } ts.Sort(); }
             for (int k = 0; k + 1 < ts.Count; k++)
             {
                 var p0 = a + d * ts[k]; var p1 = a + d * ts[k + 1]; if (ts[k + 1] - ts[k] < 1e-5f) continue;
