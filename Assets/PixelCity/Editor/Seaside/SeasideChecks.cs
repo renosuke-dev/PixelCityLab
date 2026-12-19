@@ -266,12 +266,70 @@ namespace PixelCity.EditorTools
                     var trk = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshFilter>(true)).FirstOrDefault(m => m.name == "走路・線・フィールド"); int notFlat = 0; string fl = "走路の形がない";
                     if (trk != null) { var vs = trk.sharedMesh.vertices; var ix = trk.sharedMesh.GetTriangles(0); float lo = ix.Min(i => vs[i].y), hi = ix.Max(i => vs[i].y); notFlat = hi - lo > 0.002f ? 1 : 0; fl = $"舗装の面の高さの幅 {(hi - lo) * 400f:F1}cm"; }
                     rows.Add(("競技場の走路の面が水平でない（高さの幅 0.8cm より大きい）", notFlat, fl));
+                    FenceRows(scene, rows);
                 }
             }
             finally { foreach (var g in temp) Object.DestroyImmediate(g); }
             var sb = new StringBuilder(); sb.AppendLine("check,count,note"); foreach (var r in rows) sb.AppendLine($"{r.name},{r.n},{r.note.Replace(',', '、')}");
             File.WriteAllText(CsvPath, sb.ToString(), new UTF8Encoding(false)); AssetDatabase.ImportAsset(CsvPath);
             return "点検：" + string.Join("、", rows.Select(r => $"{r.name} {r.n}"));
+        }
+
+        /// <summary>
+        /// 2026-12-19（その3b）：競技場の柵と門と木。シーンの「競技場の柵」の部品を、ローカルの x に沿って 1/32マスおきに測る（柱の中心の線と、板の外の面）。
+        /// ①道の帯（町の人の道・競技場の道・前庭）と重なる部品、②門の柱の内の間に入る部品、③柵の角と辺の途中の切れ目（門と、学校との共用の入口の北の切れ目を除く）、④柵の中の木の幹。
+        /// </summary>
+        static void FenceRows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows)
+        {
+            var all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToList();
+            var pieces = all.Where(t => t.name == Dan2Stadium.FenceName).ToList();
+            float Len(Transform t) { var s = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject); string n = s != null ? s.name : ""; return n.StartsWith("Fence01_075") ? 0.75f : n.StartsWith("Fence01_100") ? 1f : 2f; }
+            List<Vector3> Samples(Transform t) { var l = new List<Vector3>(); float L = Len(t); for (float x = 0; x <= L + 1e-4f; x += 1f / 32f) { l.Add(t.TransformPoint(new Vector3(x, 0, 0))); l.Add(t.TransformPoint(new Vector3(x, 0, -0.016f))); } return l; }
+            var samples = pieces.ToDictionary(t => t, Samples);
+            // ① 道の帯
+            var bands = new List<(Vector2 a, Vector2 b, float hw)>();
+            foreach (var p in SeasidePlan.L.Paths) for (int i = 1; i < p.pts.Count; i++) bands.Add((SeasidePlan.V(p.pts[i - 1]), SeasidePlan.V(p.pts[i]), (float)p.width * 0.5f));
+            var ls = Dan2WaitArea.Lines; for (int li = 0; li < ls.Count; li++) for (int i = 1; i < ls[li].Count; i++) bands.Add((ls[li][i - 1], ls[li][i], Dan2WaitArea.LineHalf[li]));
+            var fc = Dan2WaitArea.Forecourt;
+            bool OnPath(Vector3 w)
+            {
+                var q = new Vector2(w.x, w.z); if (fc.Contains(q)) return true;
+                foreach (var (a, b, hw) in bands) { var ab = b - a; float l2 = ab.sqrMagnitude; float t = l2 < 1e-8f ? 0f : Mathf.Clamp01(Vector2.Dot(q - a, ab) / l2); if ((a + ab * t - q).magnitude < hw) return true; }
+                return false;
+            }
+            var onPath = pieces.Where(t => samples[t].Any(OnPath)).ToList();
+            rows.Add(("競技場の柵の部品が、道の帯（人の道・競技場の道・前庭）と重なる", onPath.Count, $"柵の部品 {pieces.Count} " + string.Join(" ", onPath.Take(4).Select(t => $"{t.position.x:F1},{t.position.z:F1}"))));
+            // ② 門の柱の内の間
+            var gates = all.Where(t => t.name.StartsWith("競技場の門（")).ToList(); int inGate = 0;
+            foreach (var g in gates) foreach (var t in pieces) if (samples[t].Any(w => { var lp = g.InverseTransformPoint(w); return Mathf.Abs(lp.x) < (float)SeasideCompact.GateInnerHalf && Mathf.Abs(lp.z) < 0.1f; })) inGate++;
+            rows.Add(("競技場の門の柱の内の間に、柵の部品が入る", inGate, $"門 {gates.Count}"));
+            // ③ 角と辺の途中の切れ目
+            var s03 = SeasidePlan.L.SiteOf("S03"); var sides = SeasideCompact.FenceSides(s03); var gl = SeasideCompact.FenceGates(s03); int open = 0; var where = new List<string>();
+            for (int k = 0; k < 4; k++)
+            {
+                var a = SeasidePlan.V(sides[k].a); var b = SeasidePlan.V(sides[k].b); float len = (b - a).magnitude; var dir = (b - a) / len; var nrm = new Vector2(-dir.y, dir.x);
+                var cover = new List<(float s0, float s1)>();
+                foreach (var t in pieces)
+                {
+                    var p0 = new Vector2(t.position.x, t.position.z) - a; var e = t.TransformPoint(new Vector3(Len(t), 0, 0)); var p1 = new Vector2(e.x, e.z) - a;
+                    if (Mathf.Abs(Vector2.Dot(p0, nrm)) > 0.02f || Mathf.Abs(Vector2.Dot(p1, nrm)) > 0.02f) continue; // この辺の部品だけ
+                    float u0 = Vector2.Dot(p0, dir), u1 = Vector2.Dot(p1, dir); cover.Add((Mathf.Min(u0, u1) - (float)SeasideCompact.PostHalf, Mathf.Max(u0, u1) + (float)SeasideCompact.PostHalf));
+                }
+                foreach (var g in gl.Where(g => g.side == k)) cover.Add(((float)(g.along - SeasideCompact.GateOuterHalf), g.label == "学校との共用の入口" ? (float)(g.along + SeasideCompact.SchoolGapNorth) : (float)(g.along + SeasideCompact.GateOuterHalf)));
+                cover.Sort((p, q) => p.s0.CompareTo(q.s0)); float cur = 0f;
+                foreach (var (s0, s1) in cover) { if (s0 > cur + 0.02f) { open++; if (where.Count < 6) where.Add($"辺{k} {cur:F2}〜{s0:F2}"); } cur = Mathf.Max(cur, s1); }
+                if (cur < len - 0.02f) { open++; if (where.Count < 6) where.Add($"辺{k} {cur:F2}〜{len:F2}"); }
+            }
+            rows.Add(("競技場の柵の切れ目（角と辺の途中。門と、学校との共用の入口の北の切れ目を除く）", open, string.Join(" ", where)));
+            // ④ 柵の中の木の幹
+            int treesIn = 0;
+            foreach (var t in all)
+            {
+                if (!PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject)) continue; var src = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject);
+                if (src == null || !Dan2Stadium.TreePrefabs.Contains(src.name)) continue;
+                if (Dan2Stadium.InsideFence(new Vector2(t.position.x, t.position.z))) treesIn++;
+            }
+            rows.Add(("競技場の柵の中に、木の幹がある", treesIn, ""));
         }
     }
 }

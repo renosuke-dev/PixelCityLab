@@ -29,8 +29,13 @@ namespace PixelCity.EditorTools
             foreach (var old in scene.GetRootGameObjects().Where(g => g.name == name).ToList()) Object.DestroyImmediate(old);
             var r = new GameObject(name); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(r, scene); return r.transform;
         }
+        /// <summary>競技場のまわりで置かなかった木の数（Dan2Stadium.TreeBlocked。2026-12-19 その3b）。</summary>
+        static int stadiumSkipped;
         static GameObject Put(Transform parent, GameObject pf, string label, Vector3 p, float yaw, float scale = 1f)
         {
+            // ★2026-12-19（その3b）：幹が競技場の柵の中、または枝先が走路・延長・走幅跳の上に入る木は、置かない。
+            // 乱数を引いたあと（呼ぶ側の引数を作ったあと）に判定するので、ほかの木の位置は変わらない
+            if (SeasideCompact.On && pf != null && Dan2Stadium.TreePrefabs.Contains(pf.name) && Dan2Stadium.TreeBlocked(new Vector2(p.x, p.z), Dan2Stadium.TreeReach(pf, scale))) { stadiumSkipped++; return null; }
             var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, parent);
             go.transform.SetPositionAndRotation(p, Quaternion.Euler(0, yaw, 0)); go.transform.localScale = Vector3.one * scale; go.name = label; return go;
         }
@@ -120,7 +125,7 @@ namespace PixelCity.EditorTools
 
         public static string Build(UnityEngine.SceneManagement.Scene scene, Transform worldRoot, string folder)
         {
-            var log = new List<string>(); occupied.Clear(); var E = SeasidePlan.E; var rng = new System.Random(20261210);
+            var log = new List<string>(); occupied.Clear(); stadiumSkipped = 0; var E = SeasidePlan.E; var rng = new System.Random(20261210);
             // ---- 建物 ----
             var bRoot = RootOf(scene, "建物"); var buildingGos = new List<GameObject>();
             foreach (var b in SeasidePlan.Buildings)
@@ -198,7 +203,7 @@ namespace PixelCity.EditorTools
                     Put(nRoot, Pf(gardenTrees[rng.Next(gardenTrees.Length)]), "草地の木", new Vector3(p.x, SeasidePlan.Hg(p.x, p.y), p.y), rng.Next(360), 0.9f + (float)rng.NextDouble() * 0.3f); occupied.Add(p); meadow++;
                 }
             }
-            log.Add($"果樹（仮）{fruit}、庭木 {garden}、地図の端の木立 {grove}、草地の木 {meadow}");
+            log.Add($"果樹（仮）{fruit}、庭木 {garden}、地図の端の木立 {grove}、草地の木 {meadow}（競技場のまわりで置かなかった木 {stadiumSkipped}。数は置かなかった木を含む）");
             // 増設の候補 4区画：柵（道の側は入口を空ける）
             var fence = Pf("Fence01_200_C3"); var eRoot = scene.GetRootGameObjects().First(g => g.name == SeasideProps.Root).transform;
             foreach (var lot in SeasidePlan.L.Lots)

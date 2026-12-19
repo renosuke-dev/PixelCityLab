@@ -131,25 +131,120 @@ namespace PixelCity.Behavior
         /// 2026-12-19（陸上競技場その3。12-11 の感想「道路にかかっている所」の、競技場の分）：競技場の柵と重なる人の道を、引き直す（柵と門は動かさない）。
         /// 柵の線・門の位置は Dan2Stadium.BuildRest と同じ式（敷地 S03 の縁から 0.3マス内。南口は中心から東へ 4マス、学校との共用の入口は北へ 6マス）。
         /// - P17 競技場南口：もとは南口の門の 2.65マス東で、南の柵を突き抜けていた → 門の中の、通れる所（SouthGatePassage）のまん中の x を、北へまっすぐ（道の始まり〔西岸の生活道路の中心〕から、
-        ///   柵の線の 0.42マス手前〔南の台の縁の印の手前〕まで）。幅は 2m（0.5マス。通れる所が 0.63マスのため ★）。その先（印の上・門・柵の中）は、競技場の道（Dan2WaitArea）が続ける。
+        ///   柵の線の 0.42マス手前〔南の台の縁の印の手前〕まで）。その先（印の上・門・柵の中）は、競技場の道（Dan2WaitArea）が続ける。
+        ///   2026-12-19（その3b）：柵の板が門に入らなくなったので、通れる所＝門の柱の内の間（門のまん中）。幅は 3m（0.75マス。町の人の道と同じ。前は 2m）。
         /// - P16 校舎への道：もとは、学校と競技場の共用の入口（校門と柵の切れ目）から、競技場の北東の角の中を斜めに通り、北の柵（切れ目なし）を突き抜けていた →
         ///   柵の外を回す：校門の内（P15 の終わり）から、東の柵の外を北へ（柵の線から 0.44マス外。校門の北の柱との間を通る）、北東の角の外で北西へ上り、学校の敷地の中を西へ、もとの道の終わりの 3点へ。
         ///   ★学校の建物の玄関の通路（いちばん近い P16 の点へ）が変わらないように、学校の敷地の中の新しい点は、体育館の入口から、もとのいちばん近い点より遠くに置く（西へ向かう所は点のない直線）。
         /// </summary>
-        /// <summary>南口の道の幅（マス。2m）と、P17 の終わりを柵の線から手前へ引く量（マス。そこから先は競技場の道。台の縁の印〔柵の線の 0.24〜0.34マス外〕を、競技場の道が覆う）。</summary>
-        public const double SouthPathWidth = 0.5, SouthPathOverlap = 0.42;
+        /// <summary>
+        /// 南口の道の幅（マス）と、P17 の終わりを柵の線から手前へ引く量（マス。そこから先は競技場の道。台の縁の印〔柵の線の 0.24〜0.34マス外〕を、競技場の道が覆う）。
+        /// 2026-12-19（その3b）：門の柱の内の間が、ぜんぶ通れるようになったので、2m → 3m（町の人の道と同じ）。
+        /// </summary>
+        public const double SouthPathWidth = 0.75, SouthPathOverlap = 0.42;
+
+        // ================= 競技場の柵と門（2026-12-19 その3b。Dan2Stadium・Dan2WaitArea・点検が、ここを読む） =================
+        /// <summary>
+        /// 柵の部品（Fence01_*_C3）の作り：置いた点（ローカルの x＝0）に柱、+x へ長さ L、0.5マスおきと終わり（x＝L）にも柱。柱は 0.032マス角（中心は線の上）、
+        /// 板（縦の細い板）は線の外の側（ローカルの z −0.016〜0）、横木は内の側（z 0.016〜0.031）。
+        /// 門（Sea2_ForestGate）：中心から ±0.95マスが外の端（丸太の柱の外の面）、±0.69マスが柱の内の面。
+        /// </summary>
+        public const double PostHalf = 0.016, GateOuterHalf = 0.95, GateInnerHalf = 0.69;
+        /// <summary>★柵を門の柱の外の面で止めるときの、すき間（マス。0.004＝1.6cm）。柵の端の柱と門の丸太が重ならないように。</summary>
+        public const double GateGap = 0.004;
+        /// <summary>★角：前の辺の終わりの柱が、角の柱になる。次の辺の始まりの柱は、同じ所に重なるので、面がちらつかないよう、内の側と辺の向きへ 0.004マス（1.6cm）ずらす。</summary>
+        public const double CornerShift = 0.004;
+        /// <summary>学校との共用の入口の、門の北の切れ目（柵も門もない所）：門の中心から北へ 3.05マス（柵の柱の中心）まで。★その3b では変えない（東側の道の作り直しのときに決める）。</summary>
+        public const double SchoolGapNorth = 3.05;
+
+        public sealed class FenceGate { public string label; public Vec2 p; public double yaw; public int side; public double along; }
+        public sealed class FencePiece { public string prefab; public double len, scale; public Vec2 start, dir; public double yaw; public int side; public double s0, s1; public bool cornerShift; }
+
+        /// <summary>柵の線（敷地 S03 の縁から 0.3マス内）の x・z。</summary>
+        public static (double x0, double x1, double z0, double z1) FenceRect(SeasideLayout.Site s03)
+            => (s03.pos.X - s03.sx * 0.5 + 0.3, s03.pos.X + s03.sx * 0.5 - 0.3, s03.pos.Z - s03.sz * 0.5 + 0.3, s03.pos.Z + s03.sz * 0.5 - 0.3);
+
+        /// <summary>柵の 4つの辺（0 南：西→東、1 東：南→北、2 北：東→西、3 西：北→南）の始まりと終わり。</summary>
+        public static (Vec2 a, Vec2 b)[] FenceSides(SeasideLayout.Site s03)
+        {
+            var (x0, x1, z0, z1) = FenceRect(s03);
+            return new[] { (new Vec2(x0, z0), new Vec2(x1, z0)), (new Vec2(x1, z0), new Vec2(x1, z1)), (new Vec2(x1, z1), new Vec2(x0, z1)), (new Vec2(x0, z1), new Vec2(x0, z0)) };
+        }
+
+        /// <summary>門 2つ（Dan2Stadium.BuildRest の位置と同じ。南口：中心から東へ 4マス。学校との共用の入口：北へ 6マス）。along は辺の始まりからの長さ。</summary>
+        public static List<FenceGate> FenceGates(SeasideLayout.Site s03)
+        {
+            var (x0, x1, z0, z1) = FenceRect(s03);
+            var south = new Vec2(s03.pos.X + 4.0, z0); var school = new Vec2(x1, s03.pos.Z + 6.0);
+            return new List<FenceGate>
+            {
+                new FenceGate { label = "南口", p = south, yaw = 0, side = 0, along = south.X - x0 },
+                new FenceGate { label = "学校との共用の入口", p = school, yaw = 90, side = 1, along = school.Z - z0 },
+            };
+        }
 
         /// <summary>
-        /// 南口の門の中で、通れる所（x の範囲。マス）。柵の板（Fence01_200_C3）は置いた点から片側へ 2.013マス・反対へ 0.017マス伸びる（南の辺は東へ）。
-        /// 門（Sea2_ForestGate。中心 S03 の中心から東へ 4マス）の柱の内の面は、中心から ±0.69マス。門の西の半分には、柵の板（門の 2マス西に置いた板）が重なっているので、
-        /// 通れるのは、その板の東の端から、門の東の柱の内の面まで（0.63マス）。
+        /// 柵の並べ方（2026-12-19 その3b）：辺ごとに、門（と学校との共用の入口の北の切れ目）を除いた区間を、部品の実際の長さ（柱の中心から柱の中心まで）で埋める。
+        /// - 区間の端は、角の点か、門の柱の外の面（＋柱の半分＋すき間）。部品の両端の柱が、区間の両端に来る。
+        /// - 部品は 2マス（Fence01_200）を基本に、端数は 1マス・0.75マス（Fence01_100・075）を 0〜2本足し、区間の長さとの差が最も小さい組を選んで、全部の部品を同じ倍率で x にのばす（★1〜2% 以内）。短い部品は区間の終わりの側。
         /// </summary>
+        public static List<FencePiece> StadiumFence(SeasideLayout.Site s03)
+        {
+            var sides = FenceSides(s03); var gates = FenceGates(s03); var res = new List<FencePiece>();
+            for (int k = 0; k < 4; k++)
+            {
+                var (a, b) = sides[k]; double len = Vec2.Distance(a, b); var dir = (b - a) * (1.0 / len); double yaw = Math.Atan2(dir.X, dir.Z) * 180.0 / Math.PI - 90.0;
+                var cuts = new List<(double c0, double c1)>();
+                foreach (var g in gates.Where(g => g.side == k))
+                {
+                    double c0 = g.along - GateOuterHalf - PostHalf - GateGap, c1 = g.along + GateOuterHalf + PostHalf + GateGap;
+                    if (g.label == "学校との共用の入口") c1 = g.along + SchoolGapNorth;
+                    cuts.Add((c0, c1));
+                }
+                cuts.Sort((p, q) => p.c0.CompareTo(q.c0));
+                var spans = new List<(double s0, double s1, bool startsAtCorner)>(); double cur = 0; bool atCorner = true;
+                foreach (var (c0, c1) in cuts) { spans.Add((cur, c0, atCorner)); cur = c1; atCorner = false; }
+                spans.Add((cur, len, atCorner));
+                foreach (var (s0, s1, startsAtCorner) in spans)
+                {
+                    double L = s1 - s0; if (L < 0.3) continue;
+                    var (n2, n1, n075, scale) = FillFence(L);
+                    var lens = Enumerable.Repeat(2.0, n2).Concat(Enumerable.Repeat(1.0, n1)).Concat(Enumerable.Repeat(0.75, n075)).ToList();
+                    double s = s0; bool first = true;
+                    foreach (var pl in lens)
+                    {
+                        string pf = pl == 2.0 ? "Fence01_200_C3" : pl == 1.0 ? "Fence01_100_C3" : "Fence01_075_C3";
+                        var p0 = a + dir * s; bool shift = first && startsAtCorner;
+                        if (shift) p0 = p0 + dir * CornerShift + new Vec2(-dir.Z, dir.X) * CornerShift; // 内の側＝進む向きの左（南の辺は北、東の辺は西…）
+                        res.Add(new FencePiece { prefab = pf, len = pl, scale = scale, start = p0, dir = dir, yaw = yaw, side = k, s0 = s, s1 = s + pl * scale, cornerShift = shift });
+                        s += pl * scale; first = false;
+                    }
+                }
+            }
+            return res;
+        }
+
+        /// <summary>長さ L（マス）を埋める部品の数（2・1・0.75マス）と、x の倍率。</summary>
+        public static (int n2, int n1, int n075, double scale) FillFence(double L)
+        {
+            (int, int, int, double) best = (1, 0, 0, L / 2.0); double bestCost = double.MaxValue;
+            int b2 = (int)Math.Floor(L / 2.0);
+            for (int n2 = Math.Max(0, b2 - 1); n2 <= b2 + 1; n2++)
+                for (int n1 = 0; n1 <= 1; n1++)
+                    for (int n075 = 0; n075 <= 2; n075++)
+                    {
+                        double tot = 2.0 * n2 + n1 + 0.75 * n075; if (tot <= 0) continue;
+                        double cost = Math.Abs(Math.Log(L / tot)) + 0.0005 * (n1 + n075);
+                        if (cost < bestCost) { bestCost = cost; best = (n2, n1, n075, L / tot); }
+                    }
+            return best;
+        }
+
+        /// <summary>南口の門の中で、通れる所（x の範囲。マス）：門の柱の内の面の間（2026-12-19 その3b から、柵の板は入らない）。</summary>
         public static (double x0, double x1) SouthGatePassage(SeasideLayout.Site s03)
         {
-            double fx0 = s03.pos.X - s03.sx * 0.5 + 0.3, gate = s03.pos.X + 4.0;
-            var skipped = new List<double>(); for (double t = 0; t + 2 <= s03.sx - 0.6 + 1e-3; t += 2) { double p = fx0 + t + 1; if (Math.Abs(p - gate) < 1.6) skipped.Add(p); }
-            double open0 = skipped.Min() - 2 + 2.013, open1 = skipped.Max() + 2 - 0.017;
-            return (Math.Max(open0, gate - 0.69), Math.Min(open1, gate + 0.69));
+            var g = FenceGates(s03).First(x => x.label == "南口");
+            return (g.p.X - GateInnerHalf, g.p.X + GateInnerHalf);
         }
 
         static void StadiumFencePaths(SeasideLayout L, SeasideLayout.Site s03)

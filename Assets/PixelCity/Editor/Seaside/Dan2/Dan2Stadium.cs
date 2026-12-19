@@ -263,26 +263,15 @@ namespace PixelCity.EditorTools
                 g.transform.SetPositionAndRotation(new Vector3(p.x, y + dy, p.y), Quaternion.Euler(0, yaw, 0)); return g.transform;
             }
             Put("Sea2_StadiumHouse", "用具庫と更衣室", new Vector2(c.x + 13.5f, c.y - ROut - 2.2f), 180f);
-            // 柵（敷地の縁。南口と学校側の入口はあける）
-            var site = SeasidePlan.L.SiteOf("S03"); float hx = (float)site.sx * 0.5f - 0.3f, hz = (float)site.sz * 0.5f - 0.3f; var sc = SeasidePlan.V(site.pos); int fences = 0;
-            var gates = new List<(Vector2 p, float yaw, string label)> { (new Vector2(sc.x + 4f, sc.y - hz), 0f, "南口"), (new Vector2(sc.x + hx, sc.y + 6f), 90f, "学校との共用の入口") };
-            void Side(Vector2 a, Vector2 b)
+            // 柵（敷地の縁。南口と学校側の入口はあける）。2026-12-19（その3b）：部品の実際の長さで並べる（SeasideCompact.StadiumFence。門に入らない、角を閉じる）
+            log.Add(PlaceFence(root.transform));
+            foreach (var g in SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03")))
             {
-                var d = (b - a); float len = d.magnitude; var dir = d / len; float yaw = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg - 90f;
-                for (float t = 0; t + 2f <= len + 1e-3f; t += 2f)
-                {
-                    var p = a + dir * (t + 1f); if (gates.Any(g => Vector2.Distance(g.p, p) < 1.6f)) continue;
-                    if (Put("Fence01_200_C3", "競技場の柵", p, yaw) != null) fences++;
-                }
+                var gp = SeasidePlan.V(g.p); float gy = (float)g.yaw;
+                Put("Sea2_ForestGate", "競技場の門（" + g.label + "）", gp, gy);
+                var off = Quaternion.Euler(0, gy, 0) * new Vector3(1.25f, 0, -0.3f);
+                Put("Sea2_FeeBoard", "案内の板（" + g.label + "）", gp + new Vector2(off.x, off.z), gy + 180f);
             }
-            Side(sc + new Vector2(-hx, -hz), sc + new Vector2(hx, -hz)); Side(sc + new Vector2(hx, -hz), sc + new Vector2(hx, hz)); Side(sc + new Vector2(hx, hz), sc + new Vector2(-hx, hz)); Side(sc + new Vector2(-hx, hz), sc + new Vector2(-hx, -hz));
-            foreach (var g in gates)
-            {
-                var gt = Put("Sea2_ForestGate", "競技場の門（" + g.label + "）", g.p, g.yaw);
-                var off = Quaternion.Euler(0, g.yaw, 0) * new Vector3(1.25f, 0, -0.3f);
-                Put("Sea2_FeeBoard", "案内の板（" + g.label + "）", g.p + new Vector2(off.x, off.z), g.yaw + 180f);
-            }
-            log.Add($"柵 {fences}、門 {gates.Count}");
             // 照明の柱（四隅）。光の輪は街灯の光（LampLights）に足す（夜だけ）
             var halos = new List<Renderer>();
             foreach (var (sxn, szn) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) })
@@ -306,6 +295,56 @@ namespace PixelCity.EditorTools
             // 給水の机は、2026-12-19（その1b。本人の決定「不要」）から置かない（プレハブ Sea2_WaterTable は残す。どこにも置いていない）
             Put("Sea2_Scoreboard", "記録の表示の板（★）", new Vector2(c.x - h - RIn - 2.5f, c.y + 3.5f), 90f);
         }
+
+        public const string FenceName = "競技場の柵";
+        /// <summary>柵の部品を、SeasideCompact.StadiumFence の並べ方で、parent の下に置く（名前は「競技場の柵」。x の倍率つき）。</summary>
+        public static string PlaceFence(Transform parent)
+        {
+            var pieces = SeasideCompact.StadiumFence(SeasidePlan.L.SiteOf("S03")); int n = 0, tris = 0;
+            foreach (var pc in pieces)
+            {
+                var src = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{pc.prefab}.prefab"); if (src == null) continue;
+                var g = (GameObject)PrefabUtility.InstantiatePrefab(src, parent); g.name = FenceName;
+                g.transform.SetPositionAndRotation(new Vector3((float)pc.start.X, Y0, (float)pc.start.Z), Quaternion.Euler(0, (float)pc.yaw, 0));
+                g.transform.localScale = new Vector3((float)pc.scale, 1f, 1f); n++;
+                tris += g.GetComponentsInChildren<MeshFilter>(true).Sum(m => m.sharedMesh != null ? m.sharedMesh.triangles.Length / 3 : 0);
+            }
+            var by = pieces.GroupBy(p => p.prefab).OrderBy(gr => gr.Key).Select(gr => $"{gr.Key} {gr.Count()}");
+            return $"柵 {n}（{string.Join("・", by)}。倍率 {pieces.Min(p => p.scale):F4}〜{pieces.Max(p => p.scale):F4}、三角形 {tris}）、門 2";
+        }
+
+        // ================= 木を置かない所（2026-12-19 その3b） =================
+        /// <summary>柵の中（柵の線の内。margin だけ外へ広げる）。</summary>
+        public static bool InsideFence(Vector2 p, float margin = 0f)
+        {
+            var (x0, x1, z0, z1) = SeasideCompact.FenceRect(SeasidePlan.L.SiteOf("S03"));
+            return p.x > x0 - margin && p.x < x1 + margin && p.y > z0 - margin && p.y < z1 + margin;
+        }
+        /// <summary>走路の帯（内側の縁石の内 RIn 〜 外の縁 ROut）・延長・走幅跳（助走路と砂場の縁）の上に、中心 p・半径 r の円が入る深さ（マス。0 なら入らない）と、どこか。</summary>
+        public static (float depth, string where) Overhang(Vector2 p, float r)
+        {
+            var c = C; float h = HalfS; float best = 0f; string w = "";
+            // 走路の帯：まっすぐな軸（c.x−h〜c.x+h）からの距離 d が RIn〜ROut
+            float ax = Mathf.Clamp(p.x, c.x - h, c.x + h); float d = Vector2.Distance(p, new Vector2(ax, c.y));
+            float dTrack = d > ROut ? d - ROut : (d < RIn ? RIn - d : 0f); if (r - dTrack > best) { best = r - dTrack; w = "走路"; }
+            foreach (var (name, rc) in new[] { ("延長", Rect.MinMaxRect(c.x - h - Chute, c.y - ROut, c.x - h, c.y - RIn)), ("走幅跳", LjRunway), ("走幅跳", LjPit) })
+            {
+                float dx = Mathf.Max(rc.xMin - p.x, 0f, p.x - rc.xMax), dz = Mathf.Max(rc.yMin - p.y, 0f, p.y - rc.yMax); float dr = Mathf.Sqrt(dx * dx + dz * dz);
+                if (r - dr > best) { best = r - dr; w = name; }
+            }
+            return (best, w);
+        }
+        /// <summary>木の枝先の届く半径（マス。木の板〔Clumps の板〕の中心の、幹からの水平の距離＋板の幅の半分の、いちばん大きい値 × 倍率）。</summary>
+        public static float TreeReach(GameObject treePrefab, float scale)
+        {
+            float r = 0f;
+            foreach (var pb in treePrefab.GetComponentsInChildren<PixelBillboards>(true))
+                foreach (var cd in pb.cards) { var q = pb.transform.localToWorldMatrix.MultiplyPoint3x4(cd.position) - treePrefab.transform.position; r = Mathf.Max(r, new Vector2(q.x, q.z).magnitude + cd.size.x * 0.5f); }
+            return r * scale;
+        }
+        public static readonly string[] TreePrefabs = { "Tree01", "Conifer01", "BlossomTree01", "Shrub01", "StreetTree01" };
+        /// <summary>★競技場のまわりに木を置かない：幹が柵の中（柵の線から外へ 0.25マス〔1m〕まで）、または、枝先が走路・延長・走幅跳の上に入る。</summary>
+        public static bool TreeBlocked(Vector2 p, float reach) => InsideFence(p, 0.25f) || Overhang(p, reach).depth > 0f;
 
         /// <summary>夜だけ光る光の輪として、街灯の光（LampLights）の halos に足す（時刻で入り・切り）。</summary>
         public static void AddHalos(List<Renderer> rs)

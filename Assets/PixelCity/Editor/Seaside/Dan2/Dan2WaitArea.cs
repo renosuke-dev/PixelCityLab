@@ -40,7 +40,7 @@ namespace PixelCity.EditorTools
             ("Bottles", "Sea2_WaitBottles", "水筒（4本）"),
         };
         public const float Scale = 0.25f;
-        /// <summary>道の半分の幅（マス。北東 3m・南 2m）。</summary>
+        /// <summary>道の半分の幅（マス。北東 3m・南 3m〔2026-12-19 その3b で 2m から〕）。</summary>
         public const float PathHalf = 0.375f, SouthHalf = (float)(SeasideCompact.SouthPathWidth * 0.5);
         /// <summary>★地面からの高さ：今の人の道（0.012マス）と同じ考え方で、4mm 上（0.016マス）。競技場の台の縁の印（地面＋0.014マス）が、道の上に出ないため。</summary>
         public const float PathLift = 0.016f;
@@ -95,12 +95,11 @@ namespace PixelCity.EditorTools
             ("Sea2_WaitChair", "折りたたみ椅子 1", -0.5f, 0.55f, -90f, 0f, 1f),           // 手前の半分（西）。走路を向く
             ("Sea2_WaitChair", "折りたたみ椅子 2", 0.55f, 0.6f, -82f, 0f, 1f),
             ("Sea2_WaitChair", "折りたたみ椅子 3（荷物を載せた）", -1.6f, 0.45f, -102f, 0f, 1f),
-            ("Sea2_WaitChair", "折りたたみ椅子 4（机から離した）", -2.7f, 2.6f, -130f, 0f, 1f), // テントの外の南西。フィニッシュの側を向く
+            // 2026-12-19（その3b。本人の決定「外に出ている椅子は不自然なので、消す」）：テントの外の南西の「折りたたみ椅子 4（机から離した）」と、その脇の「スポーツバッグ 6（黒）」を置かない
             ("Sea2_WaitBagA", "スポーツバッグ 1（紺。テントの中の地面）", 1.5f, -0.9f, 90f, 0f, 1f),
             ("Sea2_WaitBagB", "スポーツバッグ 2（赤。テントの中の地面）", 1.55f, -0.33f, 80f, 0f, 1f),
             ("Sea2_WaitBagC", "スポーツバッグ 3（黒。机の脇）", -1.62f, -0.85f, 100f, 0f, 1f),
             ("Sea2_WaitBagB", "スポーツバッグ 5（赤。椅子の脇）", 1.15f, 0.95f, 20f, 0f, 1f),
-            ("Sea2_WaitBagC", "スポーツバッグ 6（黒。離した椅子の脇）", -2.3f, 2.1f, -60f, 0f, 1f),
             ("Sea2_WaitBottles", "水筒（4本。机の上）", -0.45f, -0.75f, -90f, 0.70f, 1f),
         };
         /// <summary>★椅子 3 の上のバッグ：0.85倍（長さ 0.38m。座面の左右の脚の管の間に入る）。座面の中心から前へ 0.045m（背もたれと 1cm あける）。</summary>
@@ -137,7 +136,7 @@ namespace PixelCity.EditorTools
         /// build を一時の親の下で動かし、できた物と同じ名前の、net の下（孫まで）の物の形と材質だけを替える（物の位置・並びは変えない）。
         /// 前と後の三角形の違い（形の中で、同じ位置の三角形がない物の数）も数える。前の形は、作り直す前に読む（同じファイルに書き直すと、前の形は消えるため）。
         /// </summary>
-        static string Rebuild(Transform net, System.Func<Transform, string> build)
+        internal static string Rebuild(Transform net, System.Func<Transform, string> build)
         {
             var tmp = new GameObject("一時（作り直し）"); var res = new List<string>();
             var beforeAll = net.GetComponentsInChildren<MeshFilter>(true).GroupBy(m => m.name).ToDictionary(g => g.Key, g => TriKeys(g.First().sharedMesh));
