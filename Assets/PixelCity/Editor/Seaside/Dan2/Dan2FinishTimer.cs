@@ -21,7 +21,8 @@ namespace PixelCity.EditorTools
     /// - 置く所（★案からの値）：フィニッシュの線から進む向きへ 2.5m、走路の外側の縁（東の曲走路の始まり。半径で測る）から外へ 2.0m。
     ///   表示の面を、走ってくる人（2レーンの、フィニッシュの 20m 手前）へ向ける。周回板（芝の側）の反対の側（スタンドの側）。
     /// - 表示：FinishTimerDisplay（キー ^ で T1・T2・T3）。出す・消す：キー 0（フィニッシュ一式と一緒）。
-    /// メニュー「PixelCity > 海辺の町（段2） > 電光のタイマーを作って置く（その1c。今の SeasideTown に）」。シーン全体の作り直し（Dan2Finish.Place）でも置く。
+    /// 2026-12-19（その1d）：本人が形・表示・位置を決め直したので、競技場からは外した（Dan2Finish.Place は Dan2LedTimer を置く。Dan2LedTimer.Place がこの物を消す）。
+    /// メニューは外した。ファイル（このコード・FinishTimerDisplay・finish_timer.py・形・絵・プレハブ Sea2_FinishTimer）は残す。キー ^ は、どの物にも付いていない。
     /// </summary>
     public static class Dan2FinishTimer
     {
@@ -50,8 +51,7 @@ namespace PixelCity.EditorTools
 
         public static bool Ready => AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{Prefab}.prefab") != null;
 
-        [MenuItem("PixelCity/海辺の町（段2）/電光のタイマーを作って置く（その1c。今の SeasideTown に）")]
-        static void Menu() { SeasideCompact.On = true; Debug.Log("[PixelCity] " + Apply()); }
+        // 2026-12-19（その1d）：競技場には置かなくなった（作り直した物は Dan2LedTimer）。メニューは外し、ファイル・プレハブ・形・絵は残す（比べ用に BuildPrefab は使える）。
 
         /// <summary>プレハブを作り、今の SeasideTown のフィニッシュ一式にタイマーを置く。本部テントの版を、始めの版（V4）にそろえる。シーンを保存する。</summary>
         public static string Apply()

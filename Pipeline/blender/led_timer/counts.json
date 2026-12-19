@@ -1,0 +1,245 @@
+{
+  "blender": "5.2.5 LTS",
+  "dimensions_m_width_height_depth": [
+    2.17,
+    1.2,
+    1.606
+  ],
+  "box_m_width_height_depth": [
+    2.0,
+    0.6,
+    0.25
+  ],
+  "box_bottom_top_m": [
+    0.27,
+    0.87
+  ],
+  "window_m": [
+    1.84375,
+    0.4375
+  ],
+  "window_bottom_top_m": [
+    0.37938,
+    0.81688
+  ],
+  "frame_m_side_bottom_top": [
+    0.0781,
+    0.1094,
+    0.0531
+  ],
+  "window_recess_m": 0.025,
+  "visor_out_m": 0.05,
+  "cart_m": [
+    2.16,
+    0.56,
+    0.2
+  ],
+  "wheel_m": [
+    0.12,
+    0.03
+  ],
+  "pole_m": [
+    0.06,
+    1.2
+  ],
+  "triangles": 592,
+  "triangles_by_part": {
+    "bezel": 48,
+    "display": 12,
+    "body": 12,
+    "lip": 12,
+    "visor": 12,
+    "lid": 12,
+    "handles": 72,
+    "gland": 12,
+    "cart": 72,
+    "caster": 144,
+    "wheel": 112,
+    "pole": 36,
+    "cable": 36
+  },
+  "triangles_by_material": {
+    "LedTimerBody": 590,
+    "LedTimerDisplay": 2
+  },
+  "material_slots": 2,
+  "body_ranges_in_obj_order": {
+    "bezel": [
+      [
+        0,
+        47
+      ]
+    ],
+    "display": [
+      [
+        48,
+        57
+      ]
+    ],
+    "body": [
+      [
+        58,
+        69
+      ]
+    ],
+    "lip": [
+      [
+        70,
+        81
+      ]
+    ],
+    "visor": [
+      [
+        82,
+        93
+      ]
+    ],
+    "lid": [
+      [
+        94,
+        105
+      ]
+    ],
+    "handles": [
+      [
+        106,
+        177
+      ]
+    ],
+    "gland": [
+      [
+        178,
+        189
+      ]
+    ],
+    "cart": [
+      [
+        190,
+        261
+      ]
+    ],
+    "caster": [
+      [
+        262,
+        297
+      ],
+      [
+        326,
+        361
+      ],
+      [
+        390,
+        425
+      ],
+      [
+        454,
+        489
+      ]
+    ],
+    "wheel": [
+      [
+        298,
+        325
+      ],
+      [
+        362,
+        389
+      ],
+      [
+        426,
+        453
+      ],
+      [
+        490,
+        517
+      ]
+    ],
+    "pole": [
+      [
+        518,
+        553
+      ]
+    ],
+    "cable": [
+      [
+        554,
+        589
+      ]
+    ]
+  },
+  "outline_triangles": 0,
+  "closed_parts": true,
+  "ground_y_min_m": 0.0,
+  "front": "-Y in Blender (+Z in OBJ before Unity mirrors X)",
+  "atlas": {
+    "size": [
+      256,
+      128
+    ],
+    "dots_per_m": 64,
+    "colours": 12,
+    "palette_srgb": [
+      [
+        "6A4706",
+        "B07A10",
+        "E0A81C",
+        "FFD040"
+      ],
+      [
+        "121212",
+        "222222",
+        "343434",
+        "4C4C4C"
+      ],
+      [
+        "3A4046",
+        "5E666C",
+        "8A9298",
+        "B8C0C4"
+      ]
+    ]
+  },
+  "display": {
+    "size": [
+      128,
+      64
+    ],
+    "window_in_image": [
+      5,
+      4,
+      118,
+      28
+    ],
+    "led_pitch_dots": 3,
+    "led_dot": [
+      2,
+      2
+    ],
+    "grid": [
+      39,
+      9
+    ],
+    "reading": "00:00.00",
+    "digit_led": [
+      5,
+      7
+    ],
+    "digit_first_columns": [
+      0,
+      6,
+      14,
+      20,
+      28,
+      34
+    ],
+    "lit_leds": 99,
+    "colours_base": 3,
+    "colours_emit": 2,
+    "palette_srgb": [
+      "0C0A08",
+      "2A2218",
+      "9A6410",
+      "FFB224"
+    ]
+  }
+}

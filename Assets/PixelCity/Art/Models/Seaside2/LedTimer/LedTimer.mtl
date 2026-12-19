@@ -1,0 +1,12 @@
+newmtl LedTimerBody
+Kd 1.0 1.0 1.0
+Ks 0 0 0
+illum 1
+map_Kd LedTimerAtlas.png
+
+newmtl LedTimerDisplay
+Kd 1.0 1.0 1.0
+Ks 0 0 0
+illum 1
+map_Kd LedTimerDisplayBase.png
+map_Ke LedTimerDisplayEmit.png
