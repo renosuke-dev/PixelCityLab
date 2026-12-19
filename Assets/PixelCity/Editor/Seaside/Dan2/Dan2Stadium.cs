@@ -12,8 +12,10 @@ namespace PixelCity.EditorTools
     /// - 走路：内側の半径 36.50m、直線 84.39m、レーン 1.22m（白線 5cm を含む）。1レーンの、内側の線から 0.30m 外で 400m。
     ///   ホームストレート＝南の直線（西から東へ走る。反時計回り）。フィニッシュは南の直線の東の端。100m・110m のための延長（西へ 6.6マス＝26m）。
     /// - 線：レーンの線、フィニッシュ、100m・110m のスタート、200m（西の曲走路で階段式）、400m（東の曲走路で階段式）、800m（同、1つ目の曲走路の分）、レーンの番号（線で描いた 1〜4）。
-    ///   ★1500m・リレーの印は省いた。線は、走路の形に沿った帯のメッシュ（なめらか）。
+    ///   ★リレーの印は省いた。線は、走路の形に沿った帯のメッシュ（なめらか）。
+    ///   2026-12-19（陸上競技場その2c。本人の決定「1500m のスタートの線を足す」）：1500m のスタートの線（全部のレーンを横切る白い弧。Start1500Line）。
     /// - フィールド：刈り目の縞の芝、西の半円に走幅跳の助走路と砂場、東の半円に高跳びのマット（★1つずつ）。
+    ///   2026-12-19（その2c。本人の決定「走幅跳は、走路の外へ出す」）：走幅跳は、北の直線（スタンドのない側）の外に、走路と平行に置く（LjZ・LjPitX）。
     ///   2026-12-19（陸上競技場その2b。本人の決定）：2つの半円（1レーンの内側の縁の内側）は、ぜんぶ走路と同じ舗装。芝は、2本の直線の間の長方形だけ（境目はまっすぐな線）。
     ///   ★東の境目は、半円の始まり（フィニッシュの線）から西へ TurfCutEast（1.0m）ずらした（タイマーと内側のポストを、ぜんぶ舗装の上に載せるため）。
     ///   ★舗装の高さは、芝の面と同じ（地面＋0.003マス。走路の面より 4mm 低い。境目は、今までの芝と走路の境目と同じく、縁石の下）。芝の面に置いてある物（タイマー・ポスト・周回板・高跳びのすのこ）の接地を変えないため。
@@ -34,6 +36,21 @@ namespace PixelCity.EditorTools
         public static float TurfWestX => C.x - HalfS + TurfCutWest * U;
         /// <summary>半円の舗装の面の高さ（地面からのマス）。芝の面と同じ。</summary>
         public const float InfieldPaveY = 0.003f;
+
+        // ---- 走幅跳（2026-12-19 その2c：北の直線の外へ。大きさと作りは前〔西の半円〕と同じ：助走路 40m×1.2m、砂場 9m×2.72m、まわりの縁 9.28m×3.12m・高さ 8cm） ----
+        /// <summary>★助走路の中心の線の、走路のいちばん外の縁（ROut）からの距離（m）。3.1m：砂場の縁が 1.54m、助走路が 2.5m 離れる（指示：1.5m 以上）。</summary>
+        public const float LongJumpOut = 3.1f;
+        /// <summary>助走路の中心の線の z（マス）。北の直線の外。</summary>
+        public static float LjZ => C.y + ROut + LongJumpOut * U;
+        /// <summary>助走路の西の端（＝砂場の東の端）の x（マス）。★助走路の東の端から縁の西の端まで（12.3マス＝49.2m）のまん中を、走路の中心 C.x にそろえる。★走る向きは西（北の直線を走る向きと同じ。前と同じ）。砂場は西の端。</summary>
+        public static float LjPitX => C.x - 3.85f;
+        /// <summary>助走路（xz、マス）。</summary>
+        public static Rect LjRunway => Rect.MinMaxRect(LjPitX, LjZ - 0.15f, LjPitX + 10f, LjZ + 0.15f);
+        /// <summary>砂場とまわりの縁（xz、マス）。</summary>
+        public static Rect LjPit => Rect.MinMaxRect(LjPitX - 2.3f, LjZ - 0.39f, LjPitX + 0.02f, LjZ + 0.39f);
+        /// <summary>★助走路の面の高さ（地面からのマス）。芝と半円の舗装と同じ 地面＋0.003（走路の外の地面〔芝。高さは地面と同じ〕より 1.2cm 上、走路の面より 4mm 下）。
+        /// 砂場の面はその 6mm 上、縁は地面から 8cm（前と同じ）。前（西の半円）は、芝の面より 6mm 上（地面＋0.0045）だった。</summary>
+        public const float LjRunY = 0.003f;
 
         public static Vector2 C => SeasidePlan.V(SeasidePlan.L.SiteOf("S04").pos);
         public static float Y0 => SeasidePlan.Hg(C.x, C.y);
@@ -182,6 +199,8 @@ namespace PixelCity.EditorTools
                 Tick(east, -Mathf.PI * 0.5f + 2f * Mathf.PI * (rho - rho1) / rho, ln);                 // 400m（1周の差）
                 Tick(east, -Mathf.PI * 0.5f + Mathf.PI * (rho - rho1) / rho, ln);                      // 800m（1つ目の曲走路の差）
             }
+            // 1500m（2026-12-19 その2c）：フィニッシュから走る向きに 100m 先（1レーンの計測の線で。東の曲走路の出口の手前）。全部のレーンを横切る1本の弧（外のレーンほど前へ出る）。白・幅 5cm・高さは今の線と同じ
+            { var l = Start1500Line(); for (int i = 1; i < l.Count; i++) k.Strip(1, l[i - 1], l[i], Line, yL); }
             // レーンの番号（フィニッシュの手前。線で描いた 1〜4）
             for (int ln = 1; ln <= Lanes; ln++) Digit(k, 7, ln, new Vector2(c.x + h - 1.2f, c.y - (InnerR + (ln - 0.5f) * Lane)), yL, 0.11f);
             log.Add($"走路：1レーン {Lane1Meters:F2}m（内の線から 0.30m 外）、レーン {Lanes}、線 {nLines}＋延長");
@@ -200,9 +219,10 @@ namespace PixelCity.EditorTools
             }
             // ---- 2つの半円（と、芝を切った直線の端の帯）：走路と同じ舗装（材質 0。UV は世界の xz で、走路と同じ） ----
             InfieldPaving(k, c, h, y + InfieldPaveY);
-            // 走幅跳（西の半円）：助走路 40m と砂場
-            { float zc = c.y + 1.5f; float rx0 = c.x - h - 6f, rx1 = c.x - h + 4f; Quad(k, 0, new Vector2(rx0, zc + 0.15f), new Vector2(rx0, zc - 0.15f), new Vector2(rx1, zc - 0.15f), new Vector2(rx1, zc + 0.15f), y + 0.0045f);
-              k.Box(4, new Vector3(rx0 - 2.25f, y, zc - 0.34f), new Vector3(rx0, y + 0.006f, zc + 0.34f), BoxFaces.Top); k.Box(5, new Vector3(rx0 - 2.3f, y, zc - 0.39f), new Vector3(rx0 + 0.02f, y + 0.02f, zc + 0.39f), BoxFaces.Sides); }
+            // 走幅跳：助走路 40m と砂場。2026-12-19（その2c）から、北の直線の外（前は西の半円の中。助走路の東 16m が芝に入っていた。あとは、芝と舗装がそのまま見える）。
+            // 大きさ・作り・材質は前と同じ。★高さ：助走路は 地面＋LjRunY（前は 地面＋0.0045）、砂場の面はその 6mm 上、縁は地面から 8cm（前と同じ）
+            { float zc = LjZ; float rx0 = LjPitX, rx1 = rx0 + 10f; Quad(k, 0, new Vector2(rx0, zc + 0.15f), new Vector2(rx0, zc - 0.15f), new Vector2(rx1, zc - 0.15f), new Vector2(rx1, zc + 0.15f), y + LjRunY);
+              k.Box(4, new Vector3(rx0 - 2.25f, y, zc - 0.34f), new Vector3(rx0, y + LjRunY + 0.0015f, zc + 0.34f), BoxFaces.Top); k.Box(5, new Vector3(rx0 - 2.3f, y, zc - 0.39f), new Vector3(rx0 + 0.02f, y + 0.02f, zc + 0.39f), BoxFaces.Sides); }
             // 高跳びのマット（東の半円）は、2026-12-19（その2）から OldMat（別の物）。材質の並び（6＝マット）はそのまま（使わない材質は KeepUsed が外す）
             return k;
         }
@@ -319,6 +339,155 @@ namespace PixelCity.EditorTools
             float te = TurfEastX, tw = TurfWestX;
             Fan(Side(new Vector2(te, c.y - RIn), l.GetRange(0, n), new Vector2(te, c.y + RIn)));
             Fan(Side(new Vector2(tw, c.y + RIn), l.GetRange(n, n), new Vector2(tw, c.y - RIn)));
+        }
+
+        // ================= 1500m のスタートの線（2026-12-19 その2c） =================
+        /// <summary>1レーンの計測の線（内側の線から 0.30m 外）の半径（マス）。</summary>
+        public static double Rho1 => InnerR + 0.30 * U;
+        /// <summary>1500m のスタートの、1レーンの計測の線の上の点の角度（ラジアン。東の半円の中心から見て +x が 0、反時計回り＝走る向き。フィニッシュの線は −π/2）。フィニッシュから走る向きに 100m。</summary>
+        public static double Start1500Angle => -System.Math.PI * 0.5 + 100.0 * U / Rho1;
+
+        /// <summary>
+        /// 点（px, pz。マス。1レーンの計測の線より外）から、計測の線の内へ入らずに、計測の線の「南の直線の西の端」（西の曲走路の終わり）まで走る、いちばん短い長さ（マス）。
+        /// 計測の線は凸な形（2つの半円と2本の直線）なので、点から走る向きに接線を引き、接点から先は線に沿う（糸を張った形）。
+        /// 接点が東の半円の上（北の東の端まで）なら、東の半円への接線。その先なら、点は北の直線の線より外にあるので、西の半円への接線（北の直線の上は通らない）。
+        /// </summary>
+        public static double RunTo(double px, double pz)
+        {
+            double rho = Rho1, h = HalfS, pi = System.Math.PI;
+            double ex = px - (C.x + h), ez = pz - C.y, d = System.Math.Sqrt(ex * ex + ez * ez);
+            if (d < rho - 1e-9) return double.NaN;
+            double phT = System.Math.Atan2(ez, ex) + System.Math.Acos(System.Math.Min(1.0, rho / d));
+            if (phT <= pi * 0.5) return System.Math.Sqrt(System.Math.Max(0, d * d - rho * rho)) + rho * (pi * 0.5 - phT) + 2 * h + pi * rho;
+            double wx = px - (C.x - h), wz = pz - C.y, dw = System.Math.Sqrt(wx * wx + wz * wz), a = System.Math.Atan2(wz, wx); if (a < 0) a += 2 * pi;
+            double psi = a + System.Math.Acos(rho / dw);
+            return System.Math.Sqrt(dw * dw - rho * rho) + rho * (pi * 1.5 - psi);
+        }
+
+        /// <summary>東の半円の中心から半径 r（マス）の線の上で、RunTo がスタートの点（1レーンの計測の線の上。RunTo＝計測の線に沿う長さ）と同じになる角度（二分法）。r が計測の線より内なら、スタートの角度。</summary>
+        public static double Start1500AngleAt(double r)
+        {
+            double rho = Rho1, a0 = Start1500Angle; if (r <= rho) return a0;
+            double target = rho * (System.Math.PI * 0.5 - a0) + 2 * HalfS + System.Math.PI * rho, ex = C.x + HalfS, ez = C.y;
+            double F(double a) => RunTo(ex + r * System.Math.Cos(a), ez + r * System.Math.Sin(a)) - target; // 角度が大きいほど短い（前にある）
+            double lo = a0, hi = System.Math.PI * 0.5; if (F(hi) > 0) return double.NaN;
+            for (int i = 0; i < 200 && hi - lo > 1e-13; i++) { double mid = (lo + hi) * 0.5; if (F(mid) > 0) lo = mid; else hi = mid; }
+            return (lo + hi) * 0.5;
+        }
+
+        /// <summary>
+        /// 1500m のスタートの線の中心の線（マス。内から外へ）。内側の縁（InnerR）から、4レーンの外の線の内の縁（InnerR＋4レーン。フィニッシュの線と同じ）まで。
+        /// 内側の縁〜1レーンの計測の線：半径の向きのまっすぐな線。計測の線から外：どの点から走っても、フィニッシュまで同じ長さ（RunTo が同じ）になる点。
+        /// 東の半円への接線になる所は、計測の線の「糸をほどくときの曲線」（インボリュート。接線の長さ s ＝ 計測の線に沿って前へ進む長さ）を、s を 0.05マスずつ（線の向きの変わり 0.31° ずつ）。
+        /// その外（接点が東の半円の終わりより先、西の半円への接線になる所）は、半径 0.02マスずつ二分法で。レーンの線（白線の中心）の上の点は、必ず入れる。
+        /// </summary>
+        public static List<Vector2> Start1500Line()
+        {
+            double rho = Rho1, a0 = Start1500Angle, ex = C.x + HalfS, ez = C.y, rOut = InnerR + Lanes * Lane;
+            double sEnd = System.Math.Min(rho * (System.Math.PI * 0.5 - a0), System.Math.Sqrt(rOut * rOut - rho * rho)), rEnd = System.Math.Sqrt(rho * rho + sEnd * sEnd);
+            var pts = new List<Vector2>();
+            void Add(double x, double z) { var p = new Vector2((float)x, (float)z); if (pts.Count == 0 || (p - pts[pts.Count - 1]).sqrMagnitude > 1e-8f) pts.Add(p); }
+            Add(ex + InnerR * System.Math.Cos(a0), ez + InnerR * System.Math.Sin(a0));
+            var ss = new List<double>(); for (double s = 0; s < sEnd - 1e-9; s += 0.05) ss.Add(s); ss.Add(sEnd);
+            for (int ln = 0; ln <= Lanes; ln++) { double r = InnerR + ln * Lane + Line * 0.5; if (r > rho && r < rEnd) ss.Add(System.Math.Sqrt(r * r - rho * rho)); }
+            ss.Sort();
+            foreach (var s in ss) { double ph = a0 + s / rho; Add(ex + rho * System.Math.Cos(ph) + s * System.Math.Sin(ph), ez + rho * System.Math.Sin(ph) - s * System.Math.Cos(ph)); }
+            if (rEnd < rOut - 1e-9)
+            {
+                var rs = new List<double>(); for (double r = rEnd + 0.02; r < rOut - 1e-9; r += 0.02) rs.Add(r); rs.Add(rOut);
+                for (int ln = 0; ln <= Lanes; ln++) { double r = InnerR + ln * Lane + Line * 0.5; if (r > rEnd && r < rOut) rs.Add(r); }
+                rs.Sort();
+                foreach (var r in rs) { double a = Start1500AngleAt(r); Add(ex + r * System.Math.Cos(a), ez + r * System.Math.Sin(a)); }
+            }
+            return pts;
+        }
+
+        /// <summary>1500m のスタートの線の数字（報告用。長さは m）。</summary>
+        public static string Start1500Info()
+        {
+            double rho = Rho1, a0 = Start1500Angle, pi = System.Math.PI, ex = C.x + HalfS, ez = C.y;
+            double sEnd = rho * (pi * 0.5 - a0), rEnd = System.Math.Sqrt(rho * rho + sEnd * sEnd);
+            var sb = new System.Text.StringBuilder();
+            sb.Append($"1500m のスタート：1レーンの計測の線（半径 {rho / U:F2}m）で、フィニッシュから {(a0 + pi * 0.5) * rho / U:F2}m。東の曲走路（長さ {pi * rho / U:F2}m）の中、東の半円の中心から {a0 * 180 / pi:F2}°、出口（北の直線の東の端）まで {sEnd / U:F2}m。");
+            sb.Append($" 糸をほどくときの曲線（東の半円への接線）が届く半径 {rEnd / U:F3}m（内側の線から {(rEnd - InnerR) / U:F3}m）。");
+            sb.Append(" まっすぐな線（スタートの点を通る半径の向きの線）より前へ出た量（白線の中心の上で、その線に沿って）：");
+            double maxDiff = 0;
+            for (int ln = 0; ln <= Lanes; ln++)
+            {
+                double r = InnerR + ln * Lane + Line * 0.5, a = Start1500AngleAt(r);
+                sb.Append($" 線{ln}（{(r - InnerR) / U:F3}m）{r * (a - a0) / U:F3}m・角度 {(a - a0) * 180 / pi:F3}°；");
+                if (r > rho && r < rEnd)
+                {   // 糸をほどくときの曲線の式と、二分法の答えの差
+                    double s = System.Math.Sqrt(r * r - rho * rho), ph = a0 + s / rho, ix = rho * System.Math.Cos(ph) + s * System.Math.Sin(ph), iz = rho * System.Math.Sin(ph) - s * System.Math.Cos(ph);
+                    maxDiff = System.Math.Max(maxDiff, System.Math.Abs(System.Math.Atan2(iz, ix) - a) * r);
+                }
+            }
+            sb.Append($" 式と二分法の差 {maxDiff / U * 1000:F4}mm。");
+            // 近い線：400m・800m の階段式の線（TrackKit の Tick と同じ式）との、いちばん近い所
+            var line = Start1500Line(); double near = double.MaxValue; string nearWhat = "";
+            double Rho(int lane) => lane == 1 ? InnerR + 0.30 * U : InnerR + (lane - 1) * Lane + 0.20 * U;
+            for (int ln = 1; ln <= Lanes; ln++)
+                foreach (var (nm, ang) in new[] { ("400m", -pi * 0.5 + 2 * pi * (Rho(ln) - Rho(1)) / Rho(ln)), ("800m", -pi * 0.5 + pi * (Rho(ln) - Rho(1)) / Rho(ln)) })
+                {
+                    double r0 = InnerR + (ln - 1) * Lane + Line, r1 = InnerR + ln * Lane;
+                    for (int t = 0; t <= 20; t++)
+                    {
+                        double r = r0 + (r1 - r0) * t / 20.0; var q = new Vector2((float)(ex + r * System.Math.Cos(ang)), (float)(ez + r * System.Math.Sin(ang)));
+                        foreach (var p in line) { double d = (p - q).magnitude; if (d < near) { near = d; nearWhat = $"{nm}・{ln}レーン"; } }
+                    }
+                }
+            sb.Append($" 400m・800m の線との、いちばん近い所 {near / U:F2}m（{nearWhat}。線の中心どうし）。点 {line.Count}・帯 {line.Count - 1}。");
+            return sb.ToString();
+        }
+
+        // ================= 位置の切り替え N（2026-12-19 その2c） =================
+        public const string LjViewName = "（N）競技場：走幅跳（その2c）", S1500ViewName = "（N）競技場：1500mのスタート（その2c）";
+        /// <summary>★走幅跳の近景：助走路の西の端の 2m 東を、南西の斜め上から見る（砂場が手前、助走路が東へ伸びる。向こうに柵と木）。</summary>
+        public static Vector3 LjViewFocus => new Vector3(LjPitX + 0.5f, Y0 + 0.01f, LjZ);
+        public const float LjViewYaw = 60f, LjViewPitch = 28f, LjViewDist = 8.5f;
+        /// <summary>★1500m のスタートの近景：線の2レーンと3レーンの境の点を、走る向きの後ろの斜め上（50°）から見る（外のレーンが右、前へ出る）。</summary>
+        public static Vector3 S1500ViewFocus { get { double r = InnerR + 2 * Lane, a = Start1500AngleAt(r); return new Vector3((float)(C.x + HalfS + r * System.Math.Cos(a)), Y0 + 0.01f, (float)(C.y + r * System.Math.Sin(a))); } }
+        public static float S1500ViewYaw { get { double a = Start1500AngleAt(InnerR + 2 * Lane); return (float)(System.Math.Atan2(-System.Math.Sin(a), System.Math.Cos(a)) * 180 / System.Math.PI); } }
+        public const float S1500ViewPitch = 50f, S1500ViewDist = 3.5f;
+
+        /// <summary>位置の切り替え（N）に、走幅跳の近景と 1500m のスタートの近景を足す（高跳びの次。いつも最後に置く）。</summary>
+        public static string AddViews2c()
+        {
+            var views = Object.FindFirstObjectByType<PixelCity.LookTest.NewTownViews>(); if (views == null) return "位置の切り替え：なし";
+            var list = views.views.Where(x => x.name != LjViewName && x.name != S1500ViewName).ToList();
+            list.Add(new PixelCity.LookTest.LookView { name = LjViewName, focus = LjViewFocus, yaw = LjViewYaw, pitch = LjViewPitch, distance = LjViewDist, fov = 30f });
+            list.Add(new PixelCity.LookTest.LookView { name = S1500ViewName, focus = S1500ViewFocus, yaw = S1500ViewYaw, pitch = S1500ViewPitch, distance = S1500ViewDist, fov = 30f });
+            views.views = list.ToArray(); System.Array.Resize(ref views.targets, views.views.Length);
+            var dd = views.defaultDof.Take(views.views.Length).ToList(); while (dd.Count < views.views.Length) dd.Add(PixelCity.LookTest.PersonDof.なし); views.defaultDof = dd.ToArray();
+            EditorUtility.SetDirty(views);
+            int iLj = System.Array.FindIndex(views.views, v => v.name == LjViewName), iS = System.Array.FindIndex(views.views, v => v.name == S1500ViewName);
+            return $"位置の切り替え：{LjViewName}（{iLj}番目）、{S1500ViewName}（{iS}番目）";
+        }
+
+        [MenuItem("PixelCity/海辺の町（段2）/競技場の走幅跳と1500mのスタートの線を作り直す（その2c。今の SeasideTown に）")]
+        static void Menu2c() { SeasideCompact.On = true; Debug.Log("[PixelCity] " + Apply2c()); }
+
+        /// <summary>
+        /// 2026-12-19（その2c）：今の SeasideTown の競技場で、走路のメッシュ（走路・線・フィールド）を TrackKit で作り直し（同じファイルに上書き。走幅跳を北の直線の外へ、1500m のスタートの線を足す）、
+        /// 高跳びの形を取り込み直し（high_jump.py の PAVE を 0 にした OBJ。プレハブは同じファイルの中身だけ替わる。置き場所は変えない）、位置の切り替え N に2つ足す。シーンを保存する。
+        /// </summary>
+        public static string Apply2c()
+        {
+            SeasideCompact.On = true; SeasidePlan.Prepare();
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            if (scene.path != SeasideBuilder.ScenePath) scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(SeasideBuilder.ScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+            var root = scene.GetRootGameObjects().First(g => g.name == SeasideBuilder.Root);
+            var top = root.transform.Find("段2の設備（2026-12-11）"); if (top == null) return "段2の設備がない（段2を先に）";
+            var stadium = top.Find(RootName); if (stadium == null) return "競技場がない";
+            var trk = stadium.Find("走路・線・フィールド"); if (trk == null) return "走路の形がない";
+            var m = Dan2Buildings.Mats(); var lg = new List<string>();
+            var k = TrackKit(m, lg); var used = k.b.KeepUsed(k.mats); var mesh = k.Save($"{SeasideBuilder.Folder}/Dan2_Track_Mesh.asset");
+            trk.GetComponent<MeshFilter>().sharedMesh = mesh; trk.GetComponent<MeshRenderer>().sharedMaterials = used;
+            var hj = Dan2HighJump.BuildPrefab();
+            var vw = AddViews2c();
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene); UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
+            return $"走路のメッシュ 三角形 {mesh.triangles.Length / 3}・材質 {used.Length}。走幅跳：助走路 x {LjRunway.xMin:F4}〜{LjRunway.xMax:F4}・z {LjZ:F4}（走路の外の縁から {LongJumpOut:F1}m）、砂場と縁 x {LjPit.xMin:F4}〜{LjPit.xMax:F4}。\n" +
+                   Start1500Info() + "\n" + hj + "\n" + vw;
         }
 
         static void Quad(Dan2Kit k, int m, Vector2 a, Vector2 b, Vector2 c, Vector2 d, float y)

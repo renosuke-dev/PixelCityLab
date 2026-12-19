@@ -43,7 +43,7 @@ RT = 0.10                            # top edges rounded, radius
 CB = 0.03                            # bottom edges chamfer
 NSEG = 3                             # facets per rounded corner
 PIN = 0.05                           # pallet inset under the cushion (each side)
-PAVE = 0.006                         # run-up paving top above the turf (Unity: turf +0.003 units, paving +0.0045 units = 6 mm higher)
+PAVE = 0.0                           # base-plate bottom above the pallet bottom. 2026-12-19 (2c): 0, the plates stand on the paving like the pallet (was 0.006 for the 2 run-up paving, turf +6 mm)
 POLE = 4 / DPM                       # upright section 0.0625 (the proposal 0.05-0.07); 4 dots, room for the scale band
 PH = 2.28                            # upright top (cap to 2.31; the proposal 2.2-2.5)
 CLEAR = 0.10                         # gap between the uprights and the mat front

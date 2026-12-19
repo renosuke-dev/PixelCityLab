@@ -43,8 +43,9 @@ namespace PixelCity.EditorTools
         public const float BarLine = 1.63125f;
         /// <summary>マットの中心から、足の板の前の端まで。</summary>
         public const float PlateFront = 2.15f;
-        /// <summary>Pave：形の中で、足の板の下の面が、すのこの下の面より上にある量（m。その2 の助走面〔芝＋6mm〕に合わせた。2026-12-19 その2b で助走面を外したあとも、形は変えていない）。</summary>
-        public const float BarTop = 1.60f, BarHalf = 2.0f, UprightX = 2.05125f, UprightTop = 2.31f, Pave = 0.006f;
+        /// <summary>Pave：形の中で、足の板の下の面が、すのこの下の面より上にある量（m）。その2 では 0.006（助走面〔芝＋6mm〕に合わせた。その2b で助走面を外したので、足の板が 0.6cm 浮いた）。
+        /// 2026-12-19（その2c）から 0（high_jump.py の PAVE ＝ 0。足の板・すのこの下の面が、どちらも舗装の面に載る。柱の下の端も足の板の上の面まで 6mm 下がる。マット・支柱の上の端・バーは同じ）。</summary>
+        public const float BarTop = 1.60f, BarHalf = 2.0f, UprightX = 2.05125f, UprightTop = 2.31f, Pave = 0.0f;
 
         /// <summary>向き：形の前（+Z。バーと助走の側）を西へ。</summary>
         public const float Yaw = -90f;
@@ -172,8 +173,9 @@ namespace PixelCity.EditorTools
                 var rs = t.GetComponentsInChildren<Renderer>(true); if (rs.Length == 0) return name + "：形なし"; var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
                 return $"{name} {all.Min(p => RectDist(p, new Vector2(b.min.x, b.min.z), new Vector2(b.max.x, b.max.z))) / U:F2}m";
             }
-            var sc = Dan2Stadium.C; float h = Dan2Stadium.HalfS, zc = sc.y + 1.5f, rx0 = sc.x - h - 6f, rx1 = sc.x - h + 4f;
-            float lj = all.Min(p => Mathf.Min(RectDist(p, new Vector2(rx0, zc - 0.15f), new Vector2(rx1, zc + 0.15f)), RectDist(p, new Vector2(rx0 - 2.3f, zc - 0.39f), new Vector2(rx0 + 0.02f, zc + 0.39f)))) / U;
+            // 走幅跳（助走路と砂場）：2026-12-19（その2c）から北の直線の外（Dan2Stadium.LjRunway・LjPit）
+            Rect rw = Dan2Stadium.LjRunway, pit = Dan2Stadium.LjPit;
+            float lj = all.Min(p => Mathf.Min(RectDist(p, rw.min, rw.max), RectDist(p, pit.min, pit.max))) / U;
             return $"高跳び：マットの中心 {pos.x:F4},{pos.y:F4},{pos.z:F4}（段2のマットと同じ中心）、向き {Yaw:F0}°（バーと助走は西）、バーの線 x {BarX:F4}。" +
                    $"1レーンの内側の縁から：一式 {edgeSet:F2}m。まわりとの間：{Gap(Dan2LedTimer.ObjectName)}、{Gap("周回板と鐘")}、走幅跳（助走路と砂場）{lj:F2}m。" +
                    $"段2のマット：{(oldMat != null ? oldMat.name + "（出ない状態で残す）" : "なし")}。助走面・キー ^ の切り替えは、2026-12-19 その2b から置かない（半円がぜんぶ舗装）";

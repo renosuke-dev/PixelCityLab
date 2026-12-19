@@ -167102,6 +167102,22 @@ MonoBehaviour:
     pitch: 22
     distance: 6
     fov: 30
+  - name: "\uFF08N\uFF09\u7AF6\u6280\u5834\uFF1A\u8D70\u5E45\u8DF3\uFF08\u305D\u306E2c\uFF09"
+    rigOverview: 0
+    rigStreet: 0
+    focus: {x: 23.137499, y: 0.035, z: 78.77625}
+    yaw: 60
+    pitch: 28
+    distance: 8.5
+    fov: 30
+  - name: "\uFF08N\uFF09\u7AF6\u6280\u5834\uFF1A1500m\u306E\u30B9\u30BF\u30FC\u30C8\uFF08\u305D\u306E2c\uFF09"
+    rigOverview: 0
+    rigStreet: 0
+    focus: {x: 40.92843, y: 0.035, z: 76.454315}
+    yaw: -66.43351
+    pitch: 50
+    distance: 3.5
+    fov: 30
   targets:
   - {fileID: 0}
   - {fileID: 0}
@@ -167121,7 +167137,9 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
-  defaultDof: 010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+  - {fileID: 0}
+  - {fileID: 0}
+  defaultDof: 0100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
   persons1x:
   - {fileID: 0}
   - {fileID: 0}

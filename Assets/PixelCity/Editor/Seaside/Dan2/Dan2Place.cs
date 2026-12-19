@@ -129,6 +129,7 @@ namespace PixelCity.EditorTools
             log.Add(People(top.transform));
             log.Add(Dan2Finish.Place(top.transform)); // 2026-12-18 陸上競技場その1：フィニッシュ一式（周回板と鐘・ポスト・本部席。キー 0 で出す・消す）
             log.Add(Dan2HighJump.Place(top.transform)); // 2026-12-19 陸上競技場その2：高跳びの一式（マット・支柱・バー）。その2b から、助走面とキー ^ の切り替えは外した（半円がぜんぶ舗装。段2のマットは出ない状態で残す）
+            log.Add(Dan2Stadium.AddViews2c()); // 2026-12-19 陸上競技場その2c：位置の切り替え N に、走幅跳（北の直線の外）と 1500m のスタートの近景を足す（高跳びの次）
             log.Add(ClearS2(scene, top.transform));
             return string.Join("\n", log);
         }
