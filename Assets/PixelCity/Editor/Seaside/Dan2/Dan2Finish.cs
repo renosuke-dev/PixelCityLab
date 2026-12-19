@@ -223,7 +223,9 @@ namespace PixelCity.EditorTools
             if (views != null)
             {
                 var list = views.views.Where(x => x.name != ViewName).ToList();
+                var later = list.Where(x => x.name == Dan2HighJump.ViewName).ToList(); list.RemoveAll(x => x.name == Dan2HighJump.ViewName); // 2026-12-19 その2：高跳びの近景は、いつもこの位置の次（F9 → N を8回＝フィニッシュのまわり、9回＝高跳び）
                 list.Add(new LookView { name = ViewName, focus = new Vector3(fx - 0.887f, y + 0.3f, zOut + 0.489f), yaw = 125f, pitch = 22f, distance = 6f, fov = 30f });
+                list.AddRange(later);
                 views.views = list.ToArray(); System.Array.Resize(ref views.targets, views.views.Length);
                 var dd = views.defaultDof.Take(views.views.Length).ToList(); while (dd.Count < views.views.Length) dd.Add(PersonDof.なし); views.defaultDof = dd.ToArray();
                 EditorUtility.SetDirty(views);

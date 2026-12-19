@@ -77,10 +77,36 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 競技場を置く =================
+        public const string RootName = "陸上競技場（段2。400m・4レーン）";
+        /// <summary>段2の高跳びのマット（5.0×3.0×高さ 0.70m。長い辺が東西）。2026-12-19（その2）から、走路のメッシュの外の、別の物（影は落とさない。前と同じ）。</summary>
+        public const string OldMatName = "高跳びのマット（段2）";
+        public static Vector3 OldMatMin => new Vector3(C.x + HalfS + 3.4f, Y0, C.y - 0.375f);
+        public static Vector3 OldMatMax => new Vector3(C.x + HalfS + 4.65f, Y0 + 0.175f, C.y + 0.375f);
+
         public static string Build(Transform parent, Dan2Buildings.M m)
         {
-            var root = new GameObject("陸上競技場（段2。400m・4レーン）"); root.transform.SetParent(parent, false);
-            var c = C; float y = Y0, h = HalfS; string F = SeasideBuilder.Folder; var log = new List<string>();
+            var root = new GameObject(RootName); root.transform.SetParent(parent, false);
+            string F = SeasideBuilder.Folder; var log = new List<string>();
+            var k = TrackKit(m, log);
+            Save(root.transform, k, "走路・線・フィールド", $"{F}/Dan2_Track_Mesh.asset", false);
+            OldMat(root.transform, m.mat); // 高跳びのマット（東の半円）。2026-12-19（その2）から別の物（キー ^ で、新しい高跳びと切り替える）
+            BuildRest(root, m, log);
+            return string.Join("、", log);
+        }
+
+        /// <summary>段2の高跳びのマットを、別の物として置く（同じ名前の物は作り直す）。形・材質・位置は、走路のメッシュの中にあった時と同じ。</summary>
+        public static GameObject OldMat(Transform parent, Material mat)
+        {
+            var old = parent.Find(OldMatName); if (old != null) Object.DestroyImmediate(old.gameObject);
+            var k = new Dan2Kit(mat); k.Box(0, OldMatMin, OldMatMax);
+            Save(parent, k, OldMatName, $"{SeasideBuilder.Folder}/Dan2_HighJumpMat_Mesh.asset", false);
+            return parent.Find(OldMatName).gameObject;
+        }
+
+        /// <summary>走路（舗装の帯）・延長・縁石・線・フィールドの芝・走幅跳の形（1つのメッシュ。材質の並びは前と同じ。高跳びのマットは 2026-12-19 から入れない）。</summary>
+        public static Dan2Kit TrackKit(Dan2Buildings.M m, List<string> log)
+        {
+            var c = C; float y = Y0, h = HalfS;
             var turfDark = Dan2Buildings.L("TurfDark", "sea2_turf", 0.04f, new Color(0.86f, 0.9f, 0.82f));
             var curb = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Curb.mat") ?? m.white;
             // ---- 走路（舗装の帯）と延長 ----
@@ -137,9 +163,13 @@ namespace PixelCity.EditorTools
             // 走幅跳（西の半円）：助走路 40m と砂場
             { float zc = c.y + 1.5f; float rx0 = c.x - h - 6f, rx1 = c.x - h + 4f; Quad(k, 0, new Vector2(rx0, zc + 0.15f), new Vector2(rx0, zc - 0.15f), new Vector2(rx1, zc - 0.15f), new Vector2(rx1, zc + 0.15f), y + 0.0045f);
               k.Box(4, new Vector3(rx0 - 2.25f, y, zc - 0.34f), new Vector3(rx0, y + 0.006f, zc + 0.34f), BoxFaces.Top); k.Box(5, new Vector3(rx0 - 2.3f, y, zc - 0.39f), new Vector3(rx0 + 0.02f, y + 0.02f, zc + 0.39f), BoxFaces.Sides); }
-            // 高跳びのマット（東の半円）
-            k.Box(6, new Vector3(c.x + h + 3.4f, y, c.y - 0.375f), new Vector3(c.x + h + 4.65f, y + 0.175f, c.y + 0.375f));
-            Save(root.transform, k, "走路・線・フィールド", $"{F}/Dan2_Track_Mesh.asset", false);
+            // 高跳びのマット（東の半円）は、2026-12-19（その2）から OldMat（別の物）。材質の並び（6＝マット）はそのまま（使わない材質は KeepUsed が外す）
+            return k;
+        }
+
+        static void BuildRest(GameObject root, Dan2Buildings.M m, List<string> log)
+        {
+            var c = C; float y = Y0, h = HalfS; string F = SeasideBuilder.Folder;
             // ---- スタンド（南の直線の外。4段・座席・手すり・屋根・下の通路の入口） ----
             {
                 var s = new Dan2Kit(m.concrete, m.seats, m.metal, m.c3.Paint(new Color32(0x5A, 0x5E, 0x62, 0xFF)), m.black);
@@ -215,7 +245,6 @@ namespace PixelCity.EditorTools
             foreach (float x in new[] { 0f, 2f, 5f }) Put("Bench01_C3", "ベンチ（スタンドの前）", new Vector2(c.x + x, c.y - ROut - 0.45f), 0f);
             // 給水の机は、2026-12-19（その1b。本人の決定「不要」）から置かない（プレハブ Sea2_WaterTable は残す。どこにも置いていない）
             Put("Sea2_Scoreboard", "記録の表示の板（★）", new Vector2(c.x - h - RIn - 2.5f, c.y + 3.5f), 90f);
-            return string.Join("、", log);
         }
 
         /// <summary>夜だけ光る光の輪として、街灯の光（LampLights）の halos に足す（時刻で入り・切り）。</summary>
