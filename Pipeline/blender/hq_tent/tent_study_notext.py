@@ -1,5 +1,7 @@
 # 2026-12-19 PixelCityLab（指示：陸上競技場 その1b）：ChatGPT が書いた tent_study.py（SourceArt/3D原案/設備_本部テント/ の ZIP の中）の写し。
 # 変えた所は1つだけ：妻の絵の「文字のように見える四角の列」を描く1行（元の 68行目 if 94<x<136 and 13<=y<17 ...）を外した。V4（Sea2_HqTentV4）は、これを Blender 5.2.5 で --out <新しいフォルダ> --leg 0.070 --hem 0.18 で動かした物。
+# 2026-12-19（陸上競技場その3 待機のテント）：天幕の色見本（4段）だけを替える --canvas を足した（形と絵の作りは同じ。指定しなければ、前と同じ青で、同じファイルになる）。
+#   待機のテント（Sea2_WaitTent）は --canvas 4A161C,6E2229,92343A,B85A5C（えんじ）で動かした絵だけを使う（形は V4 の OBJ を共有）。
 """Create a freestanding, original practice tent, without add-ons or external input.
 blender -b --factory-startup --python-exit-code 1 -P tent_study.py -- --out trial
 No scene reset. Writes only into a new output set, refuses to replace existing files.
@@ -23,6 +25,7 @@ ap.add_argument('--out',required=True)
 ap.add_argument('--leg',type=float,default=.070)
 ap.add_argument('--hem',type=float,default=.180)
 ap.add_argument('--foot-bevel',type=float,default=0.)
+ap.add_argument('--canvas',default='')  # 2026-12-19: four hex swatches for the canvas, dark to light (default: the blue below)
 args=ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 if not (.035<=args.leg<=.095 and .08<=args.hem<=.22 and 0<=args.foot_bevel<=.015):
     ap.error("leg .035 to .095, hem .08 to .22, foot bevel 0 to .015 (metres)")
@@ -38,6 +41,10 @@ colors=[
     ('303D47','637787','9AACB4','D9E2DE'), # steel
     ('192129','2A343D','425058','5E7078')  # joint / base
 ]
+if args.canvas:
+    sw=tuple(args.canvas.split(','))
+    if len(sw)!=4 or any(len(h)!=6 for h in sw): ap.error("--canvas needs four hex swatches, dark to light")
+    colors[0]=sw
 pal=[[bytes.fromhex(s) for s in row] for row in colors]
 W,H=512,256
 pixels=[[pal[0][2] for u in range(W)] for v in range(H)]

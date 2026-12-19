@@ -1,0 +1,355 @@
+{
+  "blender": "5.2.5 LTS",
+  "objects": {
+    "Desk": {
+      "triangles": 96,
+      "triangles_by_part": {
+        "top": 12,
+        "legs": 48,
+        "end_bars": 24,
+        "long_bar": 12
+      },
+      "ranges_in_obj_order": {
+        "top": [
+          [
+            0,
+            11
+          ]
+        ],
+        "legs": [
+          [
+            12,
+            35
+          ],
+          [
+            48,
+            71
+          ]
+        ],
+        "end_bars": [
+          [
+            36,
+            47
+          ],
+          [
+            72,
+            83
+          ]
+        ],
+        "long_bar": [
+          [
+            84,
+            95
+          ]
+        ]
+      },
+      "size_m_width_height_depth": [
+        1.8,
+        0.7,
+        0.6
+      ],
+      "ground_z_min_m": 0.0,
+      "closed_parts": true
+    },
+    "Chair": {
+      "triangles": 96,
+      "triangles_by_part": {
+        "seat": 12,
+        "back": 12,
+        "legs": 48,
+        "bars": 24
+      },
+      "ranges_in_obj_order": {
+        "seat": [
+          [
+            0,
+            11
+          ]
+        ],
+        "back": [
+          [
+            12,
+            23
+          ]
+        ],
+        "legs": [
+          [
+            24,
+            71
+          ]
+        ],
+        "bars": [
+          [
+            72,
+            95
+          ]
+        ]
+      },
+      "size_m_width_height_depth": [
+        0.49,
+        0.82,
+        0.5097
+      ],
+      "ground_z_min_m": 0.0,
+      "closed_parts": true
+    },
+    "BagA": {
+      "triangles": 164,
+      "triangles_by_part": {
+        "body": 92,
+        "handles": 72
+      },
+      "ranges_in_obj_order": {
+        "body": [
+          [
+            0,
+            91
+          ]
+        ],
+        "handles": [
+          [
+            92,
+            163
+          ]
+        ]
+      },
+      "size_m_width_height_depth": [
+        0.45,
+        0.376,
+        0.26
+      ],
+      "ground_z_min_m": 0.0,
+      "closed_parts": true
+    },
+    "BagB": {
+      "triangles": 164,
+      "triangles_by_part": {
+        "body": 92,
+        "handles": 72
+      },
+      "ranges_in_obj_order": {
+        "body": [
+          [
+            0,
+            91
+          ]
+        ],
+        "handles": [
+          [
+            92,
+            163
+          ]
+        ]
+      },
+      "size_m_width_height_depth": [
+        0.45,
+        0.376,
+        0.26
+      ],
+      "ground_z_min_m": 0.0,
+      "closed_parts": true
+    },
+    "BagC": {
+      "triangles": 164,
+      "triangles_by_part": {
+        "body": 92,
+        "handles": 72
+      },
+      "ranges_in_obj_order": {
+        "body": [
+          [
+            0,
+            91
+          ]
+        ],
+        "handles": [
+          [
+            92,
+            163
+          ]
+        ]
+      },
+      "size_m_width_height_depth": [
+        0.45,
+        0.376,
+        0.26
+      ],
+      "ground_z_min_m": 0.0,
+      "closed_parts": true
+    },
+    "Bottles": {
+      "triangles": 160,
+      "triangles_by_part": {
+        "body": 80,
+        "cap": 80
+      },
+      "ranges_in_obj_order": {
+        "body": [
+          [
+            0,
+            19
+          ],
+          [
+            40,
+            59
+          ],
+          [
+            80,
+            99
+          ],
+          [
+            120,
+            139
+          ]
+        ],
+        "cap": [
+          [
+            20,
+            39
+          ],
+          [
+            60,
+            79
+          ],
+          [
+            100,
+            119
+          ],
+          [
+            140,
+            159
+          ]
+        ]
+      },
+      "size_m_width_height_depth": [
+        0.2254,
+        0.28,
+        0.167
+      ],
+      "ground_z_min_m": 0.0,
+      "closed_parts": true
+    }
+  },
+  "triangles_total": 844,
+  "table_m": {
+    "size": [
+      1.8,
+      0.6,
+      0.7
+    ],
+    "top_thickness": 0.04,
+    "leg": 0.045,
+    "legs_at": [
+      0.8,
+      0.22
+    ],
+    "lower_bars": {
+      "section": 0.04,
+      "bottom": 0.06
+    }
+  },
+  "chair_m": {
+    "seat": [
+      0.41,
+      0.36,
+      0.46
+    ],
+    "seat_thickness": 0.03,
+    "back": [
+      0.62,
+      0.8,
+      0.025
+    ],
+    "leg": 0.04,
+    "leg1": [
+      [
+        -0.2,
+        0.0
+      ],
+      [
+        0.18,
+        0.82
+      ]
+    ],
+    "leg2": [
+      [
+        0.26,
+        0.0
+      ],
+      [
+        -0.15,
+        0.43
+      ]
+    ],
+    "lower_bars": 0.035
+  },
+  "bag_m": {
+    "size": [
+      0.45,
+      0.26,
+      0.26
+    ],
+    "round_vertical": 0.07,
+    "handle": {
+      "width": 0.04,
+      "thickness": 0.015,
+      "feet_x": 0.08,
+      "y": 0.06,
+      "rise": 0.1
+    }
+  },
+  "bottles_m": {
+    "body": [
+      0.072,
+      0.235
+    ],
+    "cap": [
+      0.06,
+      0.045
+    ],
+    "count": 4
+  },
+  "material_slots": 1,
+  "outline_triangles": 0,
+  "front": "-Y in Blender (+Z in OBJ)",
+  "atlas": {
+    "size": [
+      256,
+      256
+    ],
+    "dots_per_m": 64,
+    "colours": 20,
+    "palette_srgb": [
+      [
+        "6E6A62",
+        "9A958A",
+        "C6C0B2",
+        "E4DFD2"
+      ],
+      [
+        "3A4046",
+        "5E666C",
+        "8A9298",
+        "B8C0C4"
+      ],
+      [
+        "141C36",
+        "22305A",
+        "33477F",
+        "5068A6"
+      ],
+      [
+        "4E1212",
+        "7E1E1C",
+        "A82E2A",
+        "CC4A40"
+      ],
+      [
+        "141619",
+        "232629",
+        "363A3F",
+        "52575E"
+      ]
+    ]
+  }
+}

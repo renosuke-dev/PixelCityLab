@@ -124,6 +124,49 @@ namespace PixelCity.Behavior
             var sch = SeasideLayout.SchoolD1.Select(s => Mu(s.cM * 0.25)).ToList();
             double sx0 = sch.Min(p => p.X) - 26.0 / 4, sx1 = sch.Max(p => p.X) + 24.0 / 4, sz0 = s03.pos.Z + s03.sz * 0.5 + 1.0, sz1 = sch.Max(p => p.Z) + 22.0 / 4;
             var s01 = L.SiteOf("S01"); s01.pos = new Vec2((sx0 + sx1) * 0.5, (sz0 + sz1) * 0.5); s01.sx = sx1 - sx0; s01.sz = sz1 - sz0;
+            StadiumFencePaths(L, s03);
+        }
+
+        /// <summary>
+        /// 2026-12-19（陸上競技場その3。12-11 の感想「道路にかかっている所」の、競技場の分）：競技場の柵と重なる人の道を、引き直す（柵と門は動かさない）。
+        /// 柵の線・門の位置は Dan2Stadium.BuildRest と同じ式（敷地 S03 の縁から 0.3マス内。南口は中心から東へ 4マス、学校との共用の入口は北へ 6マス）。
+        /// - P17 競技場南口：もとは南口の門の 2.65マス東で、南の柵を突き抜けていた → 門の中の、通れる所（SouthGatePassage）のまん中の x を、北へまっすぐ（道の始まり〔西岸の生活道路の中心〕から、
+        ///   柵の線の 0.42マス手前〔南の台の縁の印の手前〕まで）。幅は 2m（0.5マス。通れる所が 0.63マスのため ★）。その先（印の上・門・柵の中）は、競技場の道（Dan2WaitArea）が続ける。
+        /// - P16 校舎への道：もとは、学校と競技場の共用の入口（校門と柵の切れ目）から、競技場の北東の角の中を斜めに通り、北の柵（切れ目なし）を突き抜けていた →
+        ///   柵の外を回す：校門の内（P15 の終わり）から、東の柵の外を北へ（柵の線から 0.44マス外。校門の北の柱との間を通る）、北東の角の外で北西へ上り、学校の敷地の中を西へ、もとの道の終わりの 3点へ。
+        ///   ★学校の建物の玄関の通路（いちばん近い P16 の点へ）が変わらないように、学校の敷地の中の新しい点は、体育館の入口から、もとのいちばん近い点より遠くに置く（西へ向かう所は点のない直線）。
+        /// </summary>
+        /// <summary>南口の道の幅（マス。2m）と、P17 の終わりを柵の線から手前へ引く量（マス。そこから先は競技場の道。台の縁の印〔柵の線の 0.24〜0.34マス外〕を、競技場の道が覆う）。</summary>
+        public const double SouthPathWidth = 0.5, SouthPathOverlap = 0.42;
+
+        /// <summary>
+        /// 南口の門の中で、通れる所（x の範囲。マス）。柵の板（Fence01_200_C3）は置いた点から片側へ 2.013マス・反対へ 0.017マス伸びる（南の辺は東へ）。
+        /// 門（Sea2_ForestGate。中心 S03 の中心から東へ 4マス）の柱の内の面は、中心から ±0.69マス。門の西の半分には、柵の板（門の 2マス西に置いた板）が重なっているので、
+        /// 通れるのは、その板の東の端から、門の東の柱の内の面まで（0.63マス）。
+        /// </summary>
+        public static (double x0, double x1) SouthGatePassage(SeasideLayout.Site s03)
+        {
+            double fx0 = s03.pos.X - s03.sx * 0.5 + 0.3, gate = s03.pos.X + 4.0;
+            var skipped = new List<double>(); for (double t = 0; t + 2 <= s03.sx - 0.6 + 1e-3; t += 2) { double p = fx0 + t + 1; if (Math.Abs(p - gate) < 1.6) skipped.Add(p); }
+            double open0 = skipped.Min() - 2 + 2.013, open1 = skipped.Max() + 2 - 0.017;
+            return (Math.Max(open0, gate - 0.69), Math.Min(open1, gate + 0.69));
+        }
+
+        static void StadiumFencePaths(SeasideLayout L, SeasideLayout.Site s03)
+        {
+            double fx1 = s03.pos.X + s03.sx * 0.5 - 0.3, fz0 = s03.pos.Z - s03.sz * 0.5 + 0.3, fz1 = s03.pos.Z + s03.sz * 0.5 - 0.3;
+            // ---- P17：南口の門の中の、通れる所のまん中を通す ----
+            var p17 = L.Path("P17"); var (pa, pb) = SouthGatePassage(s03); double gx = (pa + pb) * 0.5, z0 = p17.pts[0].Z, zEnd = fz0 - SouthPathOverlap;
+            p17.pts.Clear(); p17.width = SouthPathWidth; int n17 = Math.Max(2, (int)Math.Ceiling((zEnd - z0) / 0.76));
+            for (int i = 0; i <= n17; i++) p17.pts.Add(new Vec2(gx, z0 + (zEnd - z0) * i / n17));
+            // ---- P16：東の柵の外を回して、学校へ ----
+            var p16 = L.Path("P16"); var old = p16.pts.ToList(); var j = old[0]; var tail = old.Skip(old.Count - 3).ToList(); // もとの終わりの 3点（体育館・校舎の玄関の通路が着く点）
+            double xa = fx1 + 0.4375, xb = fx1 + 0.6125, zUp = fz1 - 0.78;   // 柵の外の道の中心（校門のまわりは 0.4375、その北は 0.6125）、上り始める所
+            var nw = new List<Vec2> { j, new Vec2(xa, j.Z + 0.41), new Vec2(xa, j.Z + 1.21), new Vec2(xb, j.Z + 1.76), new Vec2(xb, zUp) };
+            var c0 = new Vec2(xb, zUp); var cc = new Vec2(xb - 0.05, tail[0].Z); var c2 = new Vec2(xb - 3.05, tail[0].Z); // 北へ上って西へ曲がる（2次の曲線）
+            foreach (var t in new[] { 0.25, 0.5, 0.75, 1.0 }) { double u = 1 - t; nw.Add(c0 * (u * u) + cc * (2 * u * t) + c2 * (t * t)); }
+            nw.AddRange(tail);
+            p16.pts.Clear(); p16.pts.AddRange(nw);
         }
 
         static Vec2 s18c; static double s18x, s18z;
