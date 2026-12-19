@@ -6,7 +6,6 @@ using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using PixelCity.Behavior;
 using PixelCity.LookTest;
@@ -21,7 +20,9 @@ namespace PixelCity.EditorTools
     ///   となりどうしの面は、同じ頂点の並びを使う（面を重ねない・浮かせない）。高さが違う所には、縦の面（壁・段の蹴上げ）を、同じ点から作る。
     ///   まわりの地形とは、地形の格子にそろえた四角の穴（HoleU。SeasideGround.InHole）をあけ、穴の縁は、地形の格子の点と同じ点・同じ高さを使う（縁の帯は、点の数の違う 2本の線を、三角形でつなぐ）。
     /// - 両方：手すり・柵・門。位置と区間は C#。柱・足の金具・継ぎ手・端の返し・柵のパネル・門の柱と扉は、Blender の原型（Pipeline/blender/north_link/north_link_parts.py）。管と棒は C# の Dan2Sweep で押し出す。
-    /// - 北の階段の手すりの比べ：A＝C# だけの簡単な手すり、B＝ChatGPT のスクリプト（stair_kit.py。変えていない）を Blender 5.2.5 で、このファイルが書き出した JSON の数字で動かした RailPair（遠くの形 RailPairFar）。キー @ で切り替える。
+    /// - 北の階段の手すり：ChatGPT のスクリプト（stair_kit.py。変えていない）を Blender 5.2.5 で、このファイルが書き出した JSON の数字で動かした RailPair（B）。
+    ///   2026-12-20（その3c-2 A。本人の決定）：B に決めた。A（C# だけ）とキー @ の切り替えはなくし、遠くの形（RailPairFar）は置かない（ファイルは残す）。
+    /// - 2026-12-20（その3c-2 A）：落ちない柵（坂の間の壁の上・階段の東の土の段の縁）をなくし、坂の内の手すり 2本を、折り返しの内側を回る 1本につないだ。坂の手すりの西の端を x 42.6 にそろえた。
     /// メニュー「PixelCity > 海辺の町（段2） > 北側のつなぎを作る（その3c-1。今の SeasideTown に）」。シーンを保存する。
     /// </summary>
     public static class Dan2NorthLink
@@ -341,17 +342,33 @@ namespace PixelCity.EditorTools
         /// <summary>局所の +x が、水平の向き d（m の xz）を向く回り（度）。</summary>
         static float YawX(Vector2 d) => Mathf.Atan2(-d.y, d.x) * Mathf.Rad2Deg;
 
-        /// <summary>手すりの線（平面の点。m）。高さ：歩く面の高さ surf(x, z) に、管の高さを足す。</summary>
-        public sealed class RailLine { public string name; public List<Vector2> plan; public Func<double, double, double> surf; public double height; public double[] bars; public string post; public bool ends = true; public float cornerR = 0.25f; }
+        /// <summary>手すりの線（平面の点。m）。高さ：歩く面の高さ surf(x, z) に、管の高さを足す。forced：必ず柱を置く点（m）。</summary>
+        public sealed class RailLine { public string name; public List<Vector2> plan; public Func<double, double, double> surf; public double height; public double[] bars; public string post; public bool ends = true; public float cornerR = 0.25f; public List<Vector2> forced; }
 
-        /// <summary>線の柱の位置（両端から 0.15、間は 1.8 まで、等しい間で）。</summary>
-        static List<Vector2> PostsOn(List<Vector2> plan, double endGap = 0.15)
+        /// <summary>線の柱の位置（両端から 0.15、間は 1.8 まで、等しい間で）。forced：必ず柱を置く点（線の上へ写した長さで区切り、その間を 1.8 まで等しく）。</summary>
+        static List<Vector2> PostsOn(List<Vector2> plan, IList<Vector2> forced = null, double endGap = 0.15)
         {
             var len = new List<double> { 0 }; for (int i = 1; i < plan.Count; i++) len.Add(len[i - 1] + (plan[i] - plan[i - 1]).magnitude);
-            double L = len[len.Count - 1], a = endGap, b = L - endGap; int n = Math.Max(1, (int)Math.Ceiling((b - a) / PostMax - 1e-9));
+            double L = len[len.Count - 1], a = endGap, b = L - endGap;
+            var stops = new List<double> { a, b }; foreach (var f in forced ?? new Vector2[0]) { double s = Along(plan, f); if (s > a + 0.05 && s < b - 0.05) stops.Add(s); } stops.Sort();
+            Vector2 At(double s) { int i = 1; while (i < len.Count - 1 && len[i] < s) i++; double t = (s - len[i - 1]) / Math.Max(1e-9, len[i] - len[i - 1]); return Vector2.Lerp(plan[i - 1], plan[i], (float)t); }
             var o = new List<Vector2>();
-            for (int k = 0; k <= n; k++) { double s = a + (b - a) * k / n; int i = 1; while (i < len.Count - 1 && len[i] < s) i++; double t = (s - len[i - 1]) / Math.Max(1e-9, len[i] - len[i - 1]); o.Add(Vector2.Lerp(plan[i - 1], plan[i], (float)t)); }
-            return o;
+            for (int q = 0; q + 1 < stops.Count; q++) { double s0 = stops[q], s1 = stops[q + 1]; int n = Math.Max(1, (int)Math.Ceiling((s1 - s0) / PostMax - 1e-9)); for (int k = 0; k < n; k++) o.Add(At(s0 + (s1 - s0) * k / n)); }
+            o.Add(At(b)); return o;
+        }
+        /// <summary>点 q を線の上へ写した所の、線の始まりからの長さ（m）。</summary>
+        static double Along(List<Vector2> plan, Vector2 q)
+        {
+            double best = double.MaxValue, s = 0, acc = 0;
+            for (int i = 1; i < plan.Count; i++) { var p0 = plan[i - 1]; var d = plan[i] - p0; float l = d.magnitude; if (l < 1e-6f) continue; float t = Mathf.Clamp01(Vector2.Dot(q - p0, d) / (l * l)); double dd = (p0 + d * t - q).magnitude; if (dd < best - 1e-9) { best = dd; s = acc + l * t; } acc += l; }
+            return s;
+        }
+        /// <summary>線の上の、点 q にいちばん近い所と、そこの向き（水平。m）。</summary>
+        static (Vector2 p, Vector2 dir) Nearest(List<Vector2> plan, Vector2 q)
+        {
+            double best = double.MaxValue; Vector2 bp = plan[0], bd = Vector2.right;
+            for (int i = 1; i < plan.Count; i++) { var p0 = plan[i - 1]; var d = plan[i] - p0; float l = d.magnitude; if (l < 1e-6f) continue; float t = Mathf.Clamp01(Vector2.Dot(q - p0, d) / (l * l)); var p = p0 + d * t; double dd = (p - q).magnitude; if (dd < best) { best = dd; bp = p; bd = d / l; } }
+            return (bp, bd);
         }
         static List<Vector2> Sub(List<Vector2> plan, Vector2 a, Vector2 b)
         {   // 線の a から b まで（a・b は線の上の点）
@@ -361,27 +378,47 @@ namespace PixelCity.EditorTools
             o.Add(b); return o;
         }
 
-        public const string RampObj = "坂の手すり（柱・金具・端の返しは Blender の原型。管は C# で押し出し）", GuardObj = "落ちない柵（坂の間の壁の上）";
+        public const string RampObj = "坂の手すり（柱・金具・端の返しは Blender の原型。管は C# で押し出し）";
         static readonly Func<double, double, double> RampSurf = (x, z) => x >= RX1 ? HT : (z < (LRZ1 + URZ0) / 2 ? HLow(x) : HUp(x));
-        /// <summary>坂の手すりの線（m）：外（下の坂の南 → 折り返しの東 → 上の坂の北）、下の坂の北（壁の前）、上の坂の南。帯のまん中（0.2 の帯の中心）。</summary>
+        /// <summary>
+        /// 2026-12-20（その3c-2 A。本人の指摘「手すり同士がつながっていない」）：坂の手すりは 2本。外（柵のとなり）と内（坂の間の側）を、どちらも折り返しを回るコの字の 1本にする。
+        /// 内の線は、下の坂の北の帯（z 54.8）→ 東へ → 壁の東の端の手前（x 57.9。土の段の側）で北へ回る → 上の坂の南の帯（z 58.2）→ 西へ。
+        /// ★回る所の線 x 57.9：柱の足の板（半径 0.081）が x 57.98 まで。折り返しの通れる所（x 58.0〜61.0。外の手すりの柱の足の板は x 61.02 から）を狭めない。
+        /// </summary>
+        public const double InnerTurnX = 57.9;
+        /// <summary>
+        /// ★坂の手すりの西の端（4つとも同じ x。線の始まり。柱はそこから 0.15 東、端の返しの先は柱から 0.375 西）。その3c-1 は外 42.4・内 42.0 で、
+        /// 外の端の返しが、門（G2・G3）の東の柱に 1.0cm 入っていた（2026-12-20 に、形の頂点で測った）。柱の東の面 x 42.295 から、端の返しの先まで 8cm あける。
+        /// </summary>
+        public const double RampRailX0 = 42.6;
+        /// <summary>内の線の、回る所の柱（m）：下の坂の北の帯の東の端の手前・土の段の上 3本・上の坂の南の帯の東の端の手前。★壁の上の笠石（z 54.87〜55.23）の上に、柱を立てない。</summary>
+        public static readonly Vector2[] InnerTurnPosts = { new Vector2(57.6f, 54.8f), new Vector2((float)InnerTurnX, 55.45f), new Vector2((float)InnerTurnX, 56.5f), new Vector2((float)InnerTurnX, 57.55f), new Vector2(57.6f, 58.2f) };
+        /// <summary>
+        /// 内の線の管の高さの元（m）：下の坂の帯は下の坂の面（HLow）、上の坂の帯と土の段は上の坂の面（HUp）。回る所の南の端（z 54.8〜55.45。壁の上を越える所）は、2つの間を直線で（管を段にしない）。
+        /// 柱は、どれも HLow か HUp の面の上（回る所の柱は z 55.45 より北）なので、柱の足と歩く面が合う。
+        /// </summary>
+        static double InnerSurf(double x, double z)
+        {
+            double zLn = LRZ1 - Strip / 2, zT = InnerTurnPosts[1].y;
+            if (z <= zLn + 1e-4) return HLow(x); if (z >= zT - 1e-4) return HUp(x);
+            double t = (z - zLn) / (zT - zLn); return HLow(x) + (HUp(x) - HLow(x)) * t;
+        }
+        /// <summary>坂の手すりの線（m）：外（下の坂の南 → 折り返しの東 → 上の坂の北）と、内（下の坂の北 → 壁の東の端を回る → 上の坂の南）。帯のまん中（0.2 の帯の中心）。</summary>
         public static List<RailLine> RampLines
         {
             get
             {
-                float zLs = (float)(LRZ0 + Strip / 2), zLn = (float)(LRZ1 - Strip / 2), zUs = (float)(URZ0 + Strip / 2), zUn = (float)(URZ1 - Strip / 2), xTe = (float)(TX1 - Strip / 2);
-                // ★端の返し（柱から 0.375 先まで）が、門の通れる幅（x 41.9 まで）と折り返しの面（x 58 から）に入らないように、線の端を決める：外の線は x 42.4 から、内の線は x 57.7 まで
-                float xOut0 = 42.4f, xIn1 = 57.7f;
+                float zLs = (float)(LRZ0 + Strip / 2), zLn = (float)(LRZ1 - Strip / 2), zUs = (float)(URZ0 + Strip / 2), zUn = (float)(URZ1 - Strip / 2), xTe = (float)(TX1 - Strip / 2), x0 = (float)RampRailX0, xt = (float)InnerTurnX;
                 return new List<RailLine>
                 {
-                    new RailLine { name = "坂の手すり（外。下の坂の南・折り返し・上の坂の北）", plan = new List<Vector2> { new Vector2(xOut0, zLs), new Vector2((float)RX1, zLs), new Vector2(xTe, zLs), new Vector2(xTe, zUn), new Vector2((float)RX1, zUn), new Vector2(xOut0, zUn) }, surf = RampSurf, height = RailH, bars = new[] { 0.40 }, post = "RampPost" },
-                    new RailLine { name = "坂の手すり（下の坂の北。壁の前）", plan = new List<Vector2> { new Vector2((float)RX0, zLn), new Vector2(xIn1, zLn) }, surf = RampSurf, height = RailH, bars = new[] { 0.40 }, post = "RampPost" },
-                    new RailLine { name = "坂の手すり（上の坂の南）", plan = new List<Vector2> { new Vector2((float)RX0, zUs), new Vector2(xIn1, zUs) }, surf = RampSurf, height = RailH, bars = new[] { 0.40 }, post = "RampPost" },
+                    new RailLine { name = "坂の手すり（外。下の坂の南・折り返し・上の坂の北）", plan = new List<Vector2> { new Vector2(x0, zLs), new Vector2((float)RX1, zLs), new Vector2(xTe, zLs), new Vector2(xTe, zUn), new Vector2((float)RX1, zUn), new Vector2(x0, zUn) }, surf = RampSurf, height = RailH, bars = new[] { 0.40 }, post = "RampPost" },
+                    new RailLine { name = "坂の手すり（内。下の坂の北・壁の東の端を回る・上の坂の南）", plan = new List<Vector2> { new Vector2(x0, zLn), new Vector2(xt, zLn), new Vector2(xt, zUs), new Vector2(x0, zUs) }, surf = InnerSurf, height = RailH, bars = new[] { 0.40 }, post = "RampPost", forced = InnerTurnPosts.ToList() },
                 };
             }
         }
-        /// <summary>落ちない柵の線（m）：階段の東の土の段の縁（x 41.75）を南へ、壁の上（笠石の中心）を東へ。★壁の高さが 9cm になる x 57.0 まで。</summary>
-        public static RailLine GuardLine { get { float zc = (float)((LRZ1 + WTZ1) * 0.5); return new RailLine { name = "落ちない柵（壁の上・階段の東の土の段の縁）", plan = new List<Vector2> { new Vector2(41.75f, (float)(SZ1 - 0.15)), new Vector2(41.75f, zc), new Vector2(57.0f, zc) }, surf = (x, z) => z < WTZ1 + 0.02 ? HUp(x) + 0.08 : HU, height = GuardH, bars = new[] { 0.75, 0.40, 0.10 }, post = "GuardPost", cornerR = 0.15f }; } }
-        static List<Vector2> Rounded(RailLine rl) => Dan2Sweep.RoundCorners(rl.plan.Select(p => new Vector3(p.x, 0, p.y)).ToList(), rl.cornerR).Select(v => new Vector2(v.x, v.z)).ToList();
+        public static List<Vector2> Rounded(RailLine rl) => Dan2Sweep.RoundCorners(rl.plan.Select(p => new Vector3(p.x, 0, p.y)).ToList(), rl.cornerR).Select(v => new Vector2(v.x, v.z)).ToList();
+        /// <summary>手すりの線の柱の位置（m。Rail と同じ並べ方）。</summary>
+        public static List<Vector2> RailPosts(RailLine rl) => PostsOn(Rounded(rl), rl.forced);
 
         /// <summary>透ける柵の区間（線ごとに 16m まで。1区間＝1つの形）：学校の南の辺（G2 の西・東）と、連絡の区画の両側。forced は、区間の始まりからの、柱を必ず置く長さ（区画の柵との角）。</summary>
         public static List<(string line, string obj, Vector2 a, Vector2 b, double[] forced)> FenceSections()
@@ -418,27 +455,75 @@ namespace PixelCity.EditorTools
         /// <summary>柵・手すりの形（物の名前）の、柱の位置（m）。点検で、形の頂点から柱の足の高さを読むのに使う。</summary>
         public static List<Vector2> PostPlanFor(string name)
         {
-            if (name.StartsWith("手すり A") || name.StartsWith("手すり B")) { var l = new List<Vector2>(); foreach (var sx in new[] { -1, 1 }) foreach (var j in new[] { 0, 2, 5, 7 }) l.Add(new Vector2((float)(GX + sx * (StairClear / 2 + StairSide / 2)), (float)(SZ0 + (j + 0.5) * Going))); return l; }
-            if (name == RampObj) return RampLines.SelectMany(rl => PostsOn(Rounded(rl))).ToList();
-            if (name == GuardObj) return PostsOn(Rounded(GuardLine));
+            if (name == StairRailObj) return StairRailPosts;
+            if (name == RampObj) return RampLines.SelectMany(RailPosts).ToList();
             foreach (var (line, obj, a, b, forced) in FenceSections()) if (obj == name) { double L = (b - a).magnitude; var dir = (b - a) / (float)L; return FenceStops(L, forced).Select(s => a + dir * (float)s).ToList(); }
             return new List<Vector2>();
         }
 
-        public sealed class RailInfo { public string name; public int posts, tris; public double length; public List<(Vector3 foot, double surf)> feet = new List<(Vector3, double)>(); }
+        public sealed class RailInfo { public string name; public int posts, tris; public double length; public List<(Vector3 foot, double surf)> feet = new List<(Vector3, double)>(); public List<Vector2> posts2 = new List<Vector2>(), ends2 = new List<Vector2>(), sleeves = new List<Vector2>(); }
+
+        /// <summary>手すりの線の形の元（m）：丸めた線、柱、端の柱から端の柱までの線、上の管の中心の点（高さは歩く面＋管の高さ。0.5 ごと）。</summary>
+        static (List<Vector2> plan, List<Vector2> posts, List<Vector2> run, List<Vector3> dense) RailGeom(RailLine rl)
+        {
+            var plan = Rounded(rl); var posts = PostsOn(plan, rl.forced);
+            var run = Sub(plan, posts[0], posts[posts.Count - 1]); var dense = new List<Vector3>();
+            for (int i = 1; i < run.Count; i++) { var a = run[i - 1]; var b = run[i]; int k = Math.Max(1, (int)Math.Ceiling((b - a).magnitude / 0.5)); for (int q = (i == 1 ? 0 : 1); q <= k; q++) { var p = Vector2.Lerp(a, b, q / (float)k); dense.Add(new Vector3(p.x, (float)(rl.surf(p.x, p.y) + rl.height), p.y)); } }
+            return (plan, posts, run, dense);
+        }
+        /// <summary>点検用の形の芯（m。x 東・y 高さ・z 北）：芯の折れ線と半径。kind：管・中の棒・柱・端の返し。原型の寸法（north_link_parts.py）と同じ半径。</summary>
+        public sealed class Part { public string group, kind; public List<Vector3> pts; public float r; }
+        public static List<Part> RailParts(RailLine rl)
+        {
+            var (plan, posts, run, dense) = RailGeom(rl); var o = new List<Part>();
+            o.Add(new Part { group = rl.name, kind = "管", pts = dense, r = 0.035f });
+            foreach (var bh in rl.bars ?? new double[0]) o.Add(new Part { group = rl.name, kind = "中の棒", pts = dense.Select(p => new Vector3(p.x, p.y - (float)(rl.height - bh), p.z)).ToList(), r = 0.018f });
+            foreach (var p in posts)
+            {
+                float s = (float)rl.surf(p.x, p.y), top = s + (float)rl.height;
+                o.Add(new Part { group = rl.name, kind = "柱", pts = new List<Vector3> { new Vector3(p.x, s, p.y), new Vector3(p.x, s + 0.024f, p.y) }, r = 0.081f });
+                o.Add(new Part { group = rl.name, kind = "柱", pts = new List<Vector3> { new Vector3(p.x, s + 0.024f, p.y), new Vector3(p.x, s + 0.115f, p.y) }, r = 0.045f });
+                o.Add(new Part { group = rl.name, kind = "柱", pts = new List<Vector3> { new Vector3(p.x, s + 0.115f, p.y), new Vector3(p.x, top, p.y) }, r = 0.034f });
+            }
+            if (rl.ends)
+                foreach (var (p, q, y) in new[] { (run[0], run[1], dense[0].y), (run[run.Count - 1], run[run.Count - 2], dense[dense.Count - 1].y) })
+                {
+                    var d = (p - q).normalized; var pts = new List<Vector3>();
+                    // 原型 RailEndReturn：管の中心から水平に 0.34、半径 0.095 で下へ曲げ、0.17 下まで
+                    foreach (var (h, v) in new[] { (0.0, 0.0), (0.245, 0.0), (0.245 + 0.095 * Math.Sin(Math.PI / 8), -0.095 * (1 - Math.Cos(Math.PI / 8))), (0.245 + 0.095 * Math.Sin(Math.PI / 4), -0.095 * (1 - Math.Cos(Math.PI / 4))), (0.245 + 0.095 * Math.Sin(3 * Math.PI / 8), -0.095 * (1 - Math.Cos(3 * Math.PI / 8))), (0.34, -0.095), (0.34, -0.17) })
+                        pts.Add(new Vector3(p.x + d.x * (float)h, y + (float)v, p.y + d.y * (float)h));
+                    o.Add(new Part { group = rl.name, kind = "端の返し", pts = pts, r = 0.035f });
+                }
+            return o;
+        }
+        /// <summary>階段の手すり B の形の芯（m）：stair_kit.py の build と同じ式（柱 x ±1.6・段 0・2・5・7、上の管の両端は 0.34 水平にのばして 0.17 下へ。中の棒は柱の間）。</summary>
+        public static List<Part> StairRailParts()
+        {
+            var o = new List<Part>(); double r = Rise, t = Going, run = SZ1 - SZ0, railH = 0.9, slope = r / t; int spans = (int)Math.Ceiling(run / 1.18); int[] js = { 0, 2, 5, 7 };
+            double Grade(double y) => r + slope * y;
+            foreach (var sx in new[] { -1, 1 })
+            {
+                string g = $"北の階段の手すり B（{(sx > 0 ? "東" : "西")}）"; float x = (float)(GX + sx * (StairClear / 2 + StairSide / 2));
+                Vector3 P(double y, double h) => new Vector3(x, (float)h, (float)(SZ0 + y));
+                double st = Grade(0) + railH, en = Grade(run) + railH;
+                var mid = new List<Vector3> { P(0, st) }; for (int i = 1; i < spans; i++) mid.Add(P(run * i / spans, Grade(run * i / spans) + railH)); mid.Add(P(run, en));
+                o.Add(new Part { group = g, kind = "管", pts = mid, r = 0.035f });
+                o.Add(new Part { group = g, kind = "端の返し", pts = new List<Vector3> { P(0, st), P(-0.34, st), P(-0.34, st - 0.17) }, r = 0.035f });
+                o.Add(new Part { group = g, kind = "端の返し", pts = new List<Vector3> { P(run, en), P(run + 0.34, en), P(run + 0.34, en - 0.17) }, r = 0.035f });
+                o.Add(new Part { group = g, kind = "中の棒", pts = js.Select(j => P((j + 0.5) * t, Grade((j + 0.5) * t) + railH * 0.47)).ToList(), r = 0.018f });
+                foreach (var j in js) { double y = (j + 0.5) * t, f = (j + 1) * r; o.Add(new Part { group = g, kind = "柱", pts = new List<Vector3> { P(y, f), P(y, f + 0.024) }, r = 0.081f }); o.Add(new Part { group = g, kind = "柱", pts = new List<Vector3> { P(y, f + 0.024), P(y, Grade(y) + railH) }, r = 0.045f }); }
+            }
+            return o;
+        }
 
         static RailInfo Rail(GB gb, RailLine rl)
         {
             var info = new RailInfo { name = rl.name }; int key = gb.Key(kit);
-            var plan = Dan2Sweep.RoundCorners(rl.plan.Select(p => new Vector3(p.x, 0, p.y)).ToList(), rl.cornerR).Select(v => new Vector2(v.x, v.z)).ToList();
-            var posts = PostsOn(plan); var pm = Proto(rl.post);
+            var (plan, posts, run, dense) = RailGeom(rl); var pm = Proto(rl.post);
             foreach (var p in posts)
             {
                 double s = rl.surf(p.x, p.y); if (pm != null) gb.AddProto(key, pm, At(p.x, s, p.y)); info.posts++; info.feet.Add((W(p.x, s, p.y), s));
             }
-            // 上の管：端の柱から端の柱まで（線に沿って、0.25 ごとに点。高さは歩く面＋管の高さ）
-            var run = Sub(plan, posts[0], posts[posts.Count - 1]); var dense = new List<Vector3>();
-            for (int i = 1; i < run.Count; i++) { var a = run[i - 1]; var b = run[i]; int k = Math.Max(1, (int)Math.Ceiling((b - a).magnitude / 0.5)); for (int q = (i == 1 ? 0 : 1); q <= k; q++) { var p = Vector2.Lerp(a, b, q / (float)k); dense.Add(new Vector3(p.x, (float)(rl.surf(p.x, p.y) + rl.height), p.y)); } }
             info.length = 0; for (int i = 1; i < dense.Count; i++) info.length += Vector3.Distance(dense[i - 1], dense[i]);
             Tube(gb, dense, 0.035f, 12, paint);
             foreach (var bh in rl.bars ?? new double[0]) Tube(gb, dense.Select(p => new Vector3(p.x, p.y - (float)(rl.height - bh), p.z)).ToList(), 0.018f, 8, steel);
@@ -450,31 +535,19 @@ namespace PixelCity.EditorTools
                 gb.AddProto(key, er, At(run[0].x, dense[0].y, run[0].y, YawX(d0)));
                 gb.AddProto(key, er, At(run[run.Count - 1].x, dense[dense.Count - 1].y, run[run.Count - 1].y, YawX(d1)));
             }
+            // 継ぎ手：線の向きが変わる所（勾配の変わる所と、角）。2026-12-20（その3c-2）：角では、丸めた管の上（角の点にいちばん近い所）に置く（その3c-1 は角の点に置き、管から 1.2cm 離れていた）
             if (sl != null)
                 for (int i = 1; i < rl.plan.Count - 1; i++)
                 {
-                    var p = rl.plan[i]; var d = (rl.plan[i + 1] - rl.plan[i - 1]).normalized; if (posts.Any(q => (q - p).magnitude < 0.2f)) continue;
-                    gb.AddProto(key, sl, At(p.x, rl.surf(p.x, p.y) + rl.height, p.y, YawX(d)));
+                    var (p, d) = Nearest(plan, rl.plan[i]); if (posts.Any(q => (q - p).magnitude < 0.2f)) continue;
+                    gb.AddProto(key, sl, At(p.x, rl.surf(p.x, p.y) + rl.height, p.y, YawX(d))); info.sleeves.Add(p);
                 }
-            info.tris = gb.Tris; return info;
+            info.tris = gb.Tris; info.posts2 = posts; info.ends2 = rl.ends ? new List<Vector2> { run[0], run[run.Count - 1] } : new List<Vector2>(); return info;
         }
 
-        /// <summary>階段の手すり A（C# だけ。柱・上の管・中の棒。8角の柱、12角の管）。柱の位置と管の高さは B（RailPair）と同じ。</summary>
-        static GB RailA()
-        {
-            var gb = new GB(); double r = Rise, t = Going, slope = r / t, railH = 0.90;
-            double Grade(double y) => r + slope * y; int[] js = { 0, 2, 5, 7 };
-            foreach (var sx in new[] { -1, 1 })
-            {
-                double x = GX + sx * (StairClear / 2 + StairSide / 2);
-                foreach (var j in js) { double y = (j + 0.5) * t, foot = (j + 1) * r; Tube(gb, new List<Vector3> { new Vector3((float)x, (float)foot, (float)(SZ0 + y)), new Vector3((float)x, (float)(Grade(y) + railH), (float)(SZ0 + y)) }, 0.025f, 8, steel); }
-                var top = new List<Vector3> { new Vector3((float)x, (float)Grade(0) + (float)railH, (float)(SZ0 - 0.34)), new Vector3((float)x, (float)(Grade(0) + railH), (float)SZ0), new Vector3((float)x, (float)(Grade(2.8) + railH), (float)(SZ0 + 2.8)), new Vector3((float)x, (float)(Grade(2.8) + railH), (float)(SZ0 + 3.14)) };
-                Tube(gb, top, 0.035f, 12, paint);
-                var mid = new List<Vector3> { new Vector3((float)x, (float)(Grade(0.175) + railH * 0.47), (float)(SZ0 + 0.175)), new Vector3((float)x, (float)(Grade(2.625) + railH * 0.47), (float)(SZ0 + 2.625)) };
-                Tube(gb, mid, 0.018f, 8, steel);
-            }
-            return gb;
-        }
+        /// <summary>北の階段の手すり（B。ChatGPT の stair_kit.py を Blender 5.2.5 で動かした RailPair）の物の名前と、柱の位置（m。stair_kit と同じ：x ±1.6、段 0・2・5・7 の踏む面のまん中）。</summary>
+        public const string StairRailObj = "北の階段の手すり B（ChatGPT のスクリプト・Blender 5.2.5。RailPair）";
+        public static List<Vector2> StairRailPosts { get { var l = new List<Vector2>(); foreach (var sx in new[] { -1, 1 }) foreach (var j in new[] { 0, 2, 5, 7 }) l.Add(new Vector2((float)(GX + sx * (StairClear / 2 + StairSide / 2)), (float)(SZ0 + (j + 0.5) * Going))); return l; } }
 
         /// <summary>透ける柵の線（柱は、両端と、2.0 まで等しい間で。強制の柱の点を含む）。地面の高さ ground(x, z)。パネルは、柱の足を結ぶ線に合わせて、縦の棒はまっすぐ上のまま、横の棒を斜めに。</summary>
         public sealed class FenceInfo { public string name; public int posts, panels; public double length, minClear = double.MaxValue, maxClear; public Vector2 minAt; public List<(Vector2 p, double ground)> feet = new List<(Vector2, double)>(); public Vector2 a, b; }
@@ -694,21 +767,14 @@ namespace PixelCity.EditorTools
             }
             try
             {
-                // ---- 北の階段の手すり：A（C#）・B（RailPair）・B の遠くの形 ----
-                var holder = new GameObject("北の階段の手すり（A・B・遠く。キー @）").transform; holder.SetParent(root, false);
-                var ra = RailA(); var rA = Save(holder, "手すり A（C# だけ。柱・上の管・中の棒）", ra, "NorthLink_RailA_Mesh.asset");
-                var mB = Proto("RailPair"); var mF = Proto("RailPairFar"); MeshRenderer rB = null, rF = null;
-                if (mB != null) { rB = Obj(holder, "手すり B（ChatGPT のスクリプト・Blender 5.2.5。RailPair）", mB, new[] { kit }); rB.transform.position = W(GX, 0, SZ0); }
-                if (mF != null) { rF = Obj(holder, "手すり B の遠くの形（RailPairFar）", mF, new[] { kit }); rF.transform.position = W(GX, 0, SZ0); }
-                var kv = holder.gameObject.AddComponent<KeyVersions>(); kv.title = "北の階段の手すり"; kv.key = Key.LeftBracket; kv.keyLabel = "@"; kv.labelRow = 126;
-                kv.versions = new[] { new KeyVersions.Version { label = "A（C# だけ）", show = new[] { rA.gameObject } }, new KeyVersions.Version { label = "B（Blender の RailPair）", show = rB != null ? new[] { rB.gameObject } : new GameObject[0] }, new KeyVersions.Version { label = "B の遠くの形（RailPairFar）", show = rF != null ? new[] { rF.gameObject } : new GameObject[0] } };
-                kv.index = 1; kv.Apply();
-                log.Add($"階段の手すり：A 三角形 {ra.Tris}、B {(mB != null ? mB.triangles.Length / 3 : 0)}、遠く {(mF != null ? mF.triangles.Length / 3 : 0)}（キー @。始めは B）");
-                // ---- 坂の手すりと、落ちない柵 ----
+                // ---- 北の階段の手すり：B（RailPair）だけ（2026-12-20 本人の決定。A とキー @ の切り替え、B の遠くの形〔RailPairFar。ファイルは残す〕は置かない） ----
+                var mB = Proto("RailPair");
+                if (mB != null) { var rB = Obj(root, StairRailObj, mB, new[] { kit }); rB.transform.position = W(GX, 0, SZ0); }
+                log.Add($"階段の手すり：B 三角形 {(mB != null ? mB.triangles.Length / 3 : 0)}");
+                // ---- 坂の手すり（外・内の 2本。2026-12-20：落ちない柵〔坂の間の壁の上・階段の東の土の段の縁〕は、なくした） ----
                 var rr = new GB(); foreach (var rl in RampLines) Rails.Add(Rail(rr, rl));
                 Save(root, RampObj, rr, "NorthLink_RampRails_Mesh.asset");
-                var gr = new GB(); Rails.Add(Rail(gr, GuardLine));
-                Save(root, GuardObj, gr, "NorthLink_Guard_Mesh.asset");
+                log.Add("坂の手すり：" + string.Join("、", Rails.Select(r => $"{r.name} 柱 {r.posts}・管の長さ {r.length:F1}m・継ぎ手 {r.sleeves.Count}")));
                 // ---- 門（G2・G3） ----
                 var gg = new GB();
                 Gates.Add(Gate(gg, "学校の通用門（G2）", G2Z, HU, "GateDoorSchool", G2Z + 0.13, G2Z + 0.19));

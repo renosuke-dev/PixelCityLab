@@ -158,6 +158,114 @@ namespace PixelCity.EditorTools
             rows.Add(("行けるか：3つの棟の玄関から集合の場所へ行けない組（階段あり・なし）", unreachable, string.Join("／", reach)));
             rows.Add(("行けるか：集合の場所までの道で、車道を渡る回数", crossings, ""));
             ReachDetail = reach;
+            RailEndRows(rows);
+        }
+
+        // ================= 2026-12-20（その3c-2 A-4-4）：手すりの端の集まる所 =================
+        /// <summary>箱（m。x 東・y 高さ・z 北の最小と最大）。</summary>
+        public sealed class Box { public string name; public Vector3 min, max; }
+        static float SegSeg(Vector3 p1, Vector3 q1, Vector3 p2, Vector3 q2)
+        {   // 2本の線分のいちばん近い距離
+            var d1 = q1 - p1; var d2 = q2 - p2; var r = p1 - p2; float a = Vector3.Dot(d1, d1), e = Vector3.Dot(d2, d2), f = Vector3.Dot(d2, r); float s, t;
+            if (a < 1e-12f && e < 1e-12f) return r.magnitude;
+            if (a < 1e-12f) { s = 0; t = Mathf.Clamp01(f / e); }
+            else { float c = Vector3.Dot(d1, r); if (e < 1e-12f) { t = 0; s = Mathf.Clamp01(-c / a); } else { float b = Vector3.Dot(d1, d2), den = a * e - b * b; s = den > 1e-12f ? Mathf.Clamp01((b * f - c * e) / den) : 0f; t = (b * s + f) / e; if (t < 0) { t = 0; s = Mathf.Clamp01(-c / a); } else if (t > 1) { t = 1; s = Mathf.Clamp01((b - c) / a); } } }
+            return ((p1 + d1 * s) - (p2 + d2 * t)).magnitude;
+        }
+        /// <summary>2つの形の芯の、表面どうしのいちばん近い距離（負は重なり。m）。</summary>
+        public static float Gap(Dan2NorthLink.Part a, Dan2NorthLink.Part b)
+        {
+            float best = float.MaxValue;
+            for (int i = 1; i < a.pts.Count; i++) for (int j = 1; j < b.pts.Count; j++) best = Mathf.Min(best, SegSeg(a.pts[i - 1], a.pts[i], b.pts[j - 1], b.pts[j]));
+            if (a.pts.Count == 1 || b.pts.Count == 1) foreach (var p in a.pts) foreach (var q in b.pts) best = Mathf.Min(best, (p - q).magnitude);
+            return best - a.r - b.r;
+        }
+        /// <summary>形の芯と箱の、表面と箱のいちばん近い距離（負は重なり。芯を 5mm ごとに見る）。plan＝true なら高さを見ない。</summary>
+        public static float Gap(Dan2NorthLink.Part a, Box b, bool plan = false)
+        {
+            float best = float.MaxValue;
+            for (int i = 1; i < a.pts.Count; i++)
+            {
+                var p0 = a.pts[i - 1]; var p1 = a.pts[i]; int k = Math.Max(1, Mathf.CeilToInt((p1 - p0).magnitude / 0.005f));
+                for (int q = 0; q <= k; q++)
+                {
+                    var p = Vector3.Lerp(p0, p1, q / (float)k); float dx = Mathf.Max(b.min.x - p.x, 0, p.x - b.max.x), dy = plan ? 0 : Mathf.Max(b.min.y - p.y, 0, p.y - b.max.y), dz = Mathf.Max(b.min.z - p.z, 0, p.z - b.max.z);
+                    float d = Mathf.Sqrt(dx * dx + dy * dy + dz * dz);
+                    if (d == 0) { float ix = Mathf.Min(p.x - b.min.x, b.max.x - p.x), iz = Mathf.Min(p.z - b.min.z, b.max.z - p.z), iy = plan ? float.MaxValue : Mathf.Min(p.y - b.min.y, b.max.y - p.y); d = -Mathf.Min(ix, Mathf.Min(iy, iz)); }
+                    best = Mathf.Min(best, d);
+                }
+            }
+            return best - a.r;
+        }
+
+        /// <summary>手すり（坂の外・内、階段の B）の形の芯、門の柱、通れる所、扉の動く範囲と柵の帯（m）。</summary>
+        public static (List<Dan2NorthLink.Part> rails, List<Box> pillars, List<Box> passages, List<Box> doorsFences) EndZone()
+        {
+            var rails = Dan2NorthLink.RampLines.SelectMany(Dan2NorthLink.RailParts).Concat(Dan2NorthLink.StairRailParts()).ToList();
+            double gx = Dan2NorthLink.GX, pc = Dan2NorthLink.PillarC, ph = Dan2NorthLink.PillarHalf;
+            var pillars = new List<Box>();
+            foreach (var (g, z, h) in new[] { ("G3", Dan2NorthLink.G3Z, 0.0), ("G2", Dan2NorthLink.G2Z, Dan2NorthLink.HU) })
+                foreach (var sx in new[] { -1, 1 })
+                {
+                    float cx = (float)(gx + sx * pc);
+                    pillars.Add(new Box { name = $"{g} の{(sx > 0 ? "東" : "西")}の柱", min = new Vector3(cx - (float)ph, (float)h, (float)(z - ph)), max = new Vector3(cx + (float)ph, (float)h + 1.95f, (float)(z + ph)) });
+                    pillars.Add(new Box { name = $"{g} の{(sx > 0 ? "東" : "西")}の柱の笠", min = new Vector3(cx - 0.22f, (float)h + 1.95f, (float)z - 0.22f), max = new Vector3(cx + 0.22f, (float)h + 2.03f, (float)z + 0.22f) });
+                }
+            Box B(string n, double x0, double z0, double x1, double z1, double y0 = -10, double y1 = 10) => new Box { name = n, min = new Vector3((float)x0, (float)y0, (float)z0), max = new Vector3((float)x1, (float)y1, (float)z1) };
+            double gc = Dan2NorthLink.GateClear / 2;
+            var passages = new List<Box>
+            {
+                B("G3 の通れる幅（4.0）", gx - gc, Dan2NorthLink.G3Z - 1.5, gx + gc, Dan2NorthLink.G3Z + 1.5), B("G2 の通れる幅（4.0）", gx - gc, Dan2NorthLink.G2Z - 1.5, gx + gc, Dan2NorthLink.G2Z + 1.5),
+                B("階段の通れる幅（3.0。上と下の平らな所 0.75 を含む）", gx - Dan2NorthLink.StairClear / 2, Dan2NorthLink.SZ0 - 0.75, gx + Dan2NorthLink.StairClear / 2, Dan2NorthLink.SZ1 + 0.75),
+                B("下の坂の通れる幅（2.4）", Dan2NorthLink.RX0, Dan2NorthLink.LRZ0 + Dan2NorthLink.Strip, Dan2NorthLink.RX1, Dan2NorthLink.LRZ1 - Dan2NorthLink.Strip),
+                B("上の坂の通れる幅（2.4）", Dan2NorthLink.RX0, Dan2NorthLink.URZ0 + Dan2NorthLink.Strip, Dan2NorthLink.RX1, Dan2NorthLink.URZ1 - Dan2NorthLink.Strip),
+                B("折り返し（3.0）", Dan2NorthLink.RX1, Dan2NorthLink.LRZ0 + Dan2NorthLink.Strip, Dan2NorthLink.TX1 - Dan2NorthLink.Strip, Dan2NorthLink.URZ1 - Dan2NorthLink.Strip),
+            };
+            // 扉の動く範囲（引き戸 2枚の厚み ±0.02、高さ 1.60。Gate と同じ位置）と、柵の帯（学校の柵 ±0.038・高さ 1.80、区画の柵、競技場の北の柵 ±0.035・高さ 1.0）
+            double dFrom = gx - gc - 0.05, dTo = gx + pc + ph + 0.10 + 2.10;
+            var df = new List<Box>
+            {
+                B("G2 の扉の動く範囲", dFrom, Dan2NorthLink.G2Z + 0.13 - 0.02, dTo, Dan2NorthLink.G2Z + 0.19 + 0.02, Dan2NorthLink.HU, Dan2NorthLink.HU + 1.6),
+                B("G3 の扉の動く範囲", dFrom, Dan2NorthLink.G3Z - 0.22 - 0.02, dTo, Dan2NorthLink.G3Z - 0.16 + 0.02, 0, 1.6),
+                B("学校の柵（G2 の西）", -33.6, Dan2NorthLink.G2Z - 0.038, gx - pc - ph, Dan2NorthLink.G2Z + 0.038, -1, Dan2NorthLink.HU + 1.8),
+                B("学校の柵（G2 の東）", gx + pc + ph, Dan2NorthLink.G2Z - 0.038, 91.0, Dan2NorthLink.G2Z + 0.038, -1, Dan2NorthLink.HU + 1.8),
+                B("連絡の区画の柵（西）", Dan2NorthLink.ZX0 - 0.038, Dan2NorthLink.G3Z, Dan2NorthLink.ZX0 + 0.038, Dan2NorthLink.G2Z, -1, Dan2NorthLink.HU + 1.8),
+                B("連絡の区画の柵（東）", Dan2NorthLink.ZX1 - 0.038, Dan2NorthLink.G3Z, Dan2NorthLink.ZX1 + 0.038, Dan2NorthLink.G2Z, -1, Dan2NorthLink.HU + 1.8),
+                B("競技場の北の柵（G3 の西）", -91.8, Dan2NorthLink.G3Z - 0.035, gx - SeasideCompact.NorthGateOuterM, Dan2NorthLink.G3Z + 0.035, -1, 1.0),
+                B("競技場の北の柵（G3 の東）", gx + SeasideCompact.NorthGateOuterM, Dan2NorthLink.G3Z - 0.035, 91.8, Dan2NorthLink.G3Z + 0.035, -1, 1.0),
+            };
+            return (rails, pillars, passages, df);
+        }
+
+        public static List<string> RailEndDetail = new List<string>();
+        static void RailEndRows(List<(string name, int n, string note)> rows)
+        {
+            var (rails, pillars, passages, df) = EndZone(); var det = new List<string>();
+            // ① 管どうし・管と柱・端の返しどうし（ちがう手すりの間）と、手すりと門の柱
+            int over = 0; var overList = new List<string>(); var groups = rails.Select(p => p.group).Distinct().ToList();
+            var pairMin = new Dictionary<string, (float gap, string a, string b)>();
+            for (int i = 0; i < rails.Count; i++) for (int j = i + 1; j < rails.Count; j++)
+                {
+                    if (rails[i].group == rails[j].group) continue; float g = Gap(rails[i], rails[j]); string key = string.Join("／", new[] { rails[i].group, rails[j].group }.OrderBy(s => s));
+                    if (!pairMin.TryGetValue(key, out var pm) || g < pm.gap) pairMin[key] = (g, rails[i].kind, rails[j].kind);
+                    if (g < 0) { over++; if (overList.Count < 6) overList.Add($"{rails[i].group}の{rails[i].kind}×{rails[j].group}の{rails[j].kind} {g * 100:F1}cm"); }
+                }
+            foreach (var p in rails) foreach (var b in pillars) { float g = Gap(p, b); string key = $"{p.group}／門の柱"; if (!pairMin.TryGetValue(key, out var pm) || g < pm.gap) pairMin[key] = (g, p.kind, b.name); if (g < 0) { over++; if (overList.Count < 6) overList.Add($"{p.group}の{p.kind}×{b.name} {g * 100:F1}cm"); } }
+            foreach (var kv in pairMin.OrderBy(k => k.Value.gap)) det.Add($"いちばん近い：{kv.Key}（{kv.Value.a}・{kv.Value.b}）{kv.Value.gap * 100:F1}cm");
+            rows.Add(("手すりの端：管どうし・管と柱・端の返しどうし・手すりと門の柱が重なる（北側のつなぎ）", over, string.Join("／", overList) + $" 形の芯 {rails.Count}"));
+            // ② 端の返しが、通れる幅に入る（平面で）
+            int inPass = 0; var passList = new List<string>(); float minPass = float.MaxValue; string minPassAt = "";
+            foreach (var p in rails.Where(r => r.kind == "端の返し")) foreach (var b in passages) { float g = Gap(p, b, true); if (g < minPass) { minPass = g; minPassAt = $"{p.group}×{b.name}"; } if (g < 0) { inPass++; if (passList.Count < 6) passList.Add($"{p.group}×{b.name} {g * 100:F1}cm"); } }
+            rows.Add(("手すりの端：端の返しが、門・階段・坂・折り返しの通れる幅に入る", inPass, string.Join("／", passList) + $" いちばん近い {minPassAt} {minPass * 100:F1}cm"));
+            det.Add($"端の返しと通れる幅：いちばん近い {minPassAt} {minPass * 100:F1}cm");
+            // ③ 手すりの端（端の返しと、端の柱）が、柵・扉の動く範囲に入る
+            int inDf = 0; var dfList = new List<string>(); float minDf = float.MaxValue; string minDfAt = "";
+            var endParts = rails.Where(r => r.kind == "端の返し").ToList();
+            foreach (var rl in Dan2NorthLink.RampLines) { var ps = Dan2NorthLink.RailPosts(rl); foreach (var e in new[] { ps[0], ps[ps.Count - 1] }) endParts.AddRange(rails.Where(r => r.group == rl.name && r.kind == "柱" && Mathf.Abs(r.pts[0].x - e.x) < 1e-4f && Mathf.Abs(r.pts[0].z - e.y) < 1e-4f)); }
+            foreach (var p in endParts) foreach (var b in df) { float g = Gap(p, b); if (g < minDf) { minDf = g; minDfAt = $"{p.group}の{p.kind}×{b.name}"; } if (g < 0) { inDf++; if (dfList.Count < 6) dfList.Add($"{p.group}の{p.kind}×{b.name} {g * 100:F1}cm"); } }
+            rows.Add(("手すりの端：端の返し・端の柱が、柵・門の扉の動く範囲に入る", inDf, string.Join("／", dfList) + $" いちばん近い {minDfAt} {minDf * 100:F1}cm"));
+            det.Add($"手すりの端と柵・扉：いちばん近い {minDfAt} {minDf * 100:F1}cm");
+            RailEndDetail = det;
         }
         public static List<string> GradeDetail = new List<string>(), ReachDetail = new List<string>();
         public static List<(string n, Vector2 m, double foot, double ground)> FeetDetail = new List<(string, Vector2, double, double)>();
