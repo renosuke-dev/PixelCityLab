@@ -164,7 +164,7 @@ namespace PixelCity.EditorTools
             RailEndRows(rows);
             EastRows(rows, lines);
             Dan2EastSide.GateCRows(scene, rows, G); // 2026-12-20（その3c-3）：東口の門 C と、東側の穴の地面の開いた辺
-            foreach (var v in Dan2EastSide.Gate2Vers) Dan2EastSide.Gate2Rows(scene, rows, G, v); // 2026-12-20（その3c-4）：東口の門 C2・C3（版ごとに 6行）
+            foreach (var v in Dan2EastSide.Gate2Vers) Dan2EastSide.Gate2Rows(scene, rows, G, v); // 2026-12-20（その3c-4）：東口の門 C2（6行。C3 は本人の決定で外した）
         }
 
         // ================= 2026-12-20（その3c-2 A-4-4）：手すりの端の集まる所 =================
