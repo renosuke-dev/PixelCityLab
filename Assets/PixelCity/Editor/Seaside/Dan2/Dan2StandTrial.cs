@@ -555,7 +555,7 @@ namespace PixelCity.EditorTools
         }
 
         // ================= メニュー =================
-        [MenuItem("PixelCity/海辺の町（段2）/スタンドの試しの区画（その4a。今の SeasideTown に）")]
+        // 2026-12-20（その4b）：試しの区画は消して、全体（Dan2Stand.Full）に作り直した。メニューは外した（実行すると、全体と重なるため）。処理は、その4a の記録として残す
         static void Menu() { SeasideCompact.On = true; Debug.Log("[PixelCity] " + Apply()); }
         public static string Apply()
         {

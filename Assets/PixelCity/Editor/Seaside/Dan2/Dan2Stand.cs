@@ -550,6 +550,8 @@ namespace PixelCity.EditorTools
             if (L.fullPaths) for (int i = 0; i < 2; i++) o.Add(($"用具庫と更衣室の戸 {i + 1}", new Vector2((float)StorageDoorX(i), (float)StorageDoorZ)));
             return o;
         }
+        /// <summary>道の物の名前：海辺の町の点検が「地面（人の道）」として高さを測るように、今の競技場の道と同じ「人の道」で始める。</summary>
+        public const string PathObjName = "人の道（競技場の中。スタンドの裏の道〔観客〕・入口への入り口・用具庫への道。その4b）";
         static int BuildPaths(Layout L, Transform root)
         {
             var mb = new SeasideGround.MB(); double hp = HS;
@@ -568,7 +570,7 @@ namespace PixelCity.EditorTools
                 mb.Quad(paving, Pp(cK.x, cK.y), Pp(q1.x, q1.y), Pp(q0.x, q0.y), Pp(q0.x, q0.y));
             }
             var pathAsset = $"{SeasideBuilder.Folder}/{L.file}_BackPath_Mesh.asset"; if (AssetDatabase.LoadAssetAtPath<Mesh>(pathAsset) != null) AssetDatabase.DeleteAsset(pathAsset);
-            mb.Save(root, L.fullPaths ? "裏の道（観客の道・入口への入り口・用具庫への道。敷石の帯）" : "裏の通路（競技場の道・南の西への延長。敷石の帯）", pathAsset);
+            mb.Save(root, L.fullPaths ? PathObjName : "裏の通路（競技場の道・南の西への延長。敷石の帯）", pathAsset);
             return mb.Tris;
         }
 
@@ -623,7 +625,7 @@ namespace PixelCity.EditorTools
         }
 
         // ================= メニュー =================
-        [MenuItem("PixelCity/海辺の町（段2）/スタンドの試しの区画を、席の青と新しい面で作り直す（その4b A）")]
+        // その4b A で使った（試しの区画を、席の青と新しい面で作り直す）。B で全体に作り直したので、メニューは外した（実行すると、全体と重なるため）
         static void MenuA() { SeasideCompact.On = true; Debug.Log("[PixelCity] " + ApplyTrial()); }
         public static string ApplyTrial()
         {
@@ -712,7 +714,7 @@ namespace PixelCity.EditorTools
             List<Vector3> VM(MeshFilter m) => m.sharedMesh.vertices.Select(v => m.transform.TransformPoint(v)).Select(w => { var (x, z) = Dan2NorthLink.Mm(new Vector2(w.x, w.z)); return new Vector3((float)x, (float)((w.y - Dan2NorthLink.Y0) / U), (float)z); }).ToList();
             var near = mfs.Where(m => m.name == "椅子（近くの形）").SelectMany(VM).ToList(); var far = mfs.Where(m => m.name == "椅子（遠くの形）").SelectMany(VM).ToList();
             var railRoof = mfs.Where(m => m.name.StartsWith("手すりと屋根")).SelectMany(VM).ToList();
-            var path = mfs.Where(m => m.name.StartsWith("裏の")).SelectMany(VM).ToList(); var body = mfs.Where(m => m.name.StartsWith("段と通路")).SelectMany(VM).ToList();
+            var path = mfs.Where(m => m.name.StartsWith("裏の") || m.name == PathObjName).SelectMany(VM).ToList(); var body = mfs.Where(m => m.name.StartsWith("段と通路")).SelectMany(VM).ToList();
             string tag = L.lite ? "全体" : "試しの区画";
             // ① めりこみ・浮き
             int sink = near.Concat(far).Count(v => v.y < Floor(L, v.x, v.z) - 0.001); double worstSink = near.Concat(far).Select(v => Floor(L, v.x, v.z) - v.y).DefaultIfEmpty(0).Max();
@@ -759,7 +761,6 @@ namespace PixelCity.EditorTools
             var tmp = new List<GameObject>();
             foreach (var m in mfs.Where(m => m.name.StartsWith("手すりと屋根"))) { var go = new GameObject("tmp_stand") { hideFlags = HideFlags.HideAndDontSave }; go.transform.SetPositionAndRotation(m.transform.position, m.transform.rotation); go.transform.localScale = m.transform.lossyScale; go.AddComponent<MeshCollider>().sharedMesh = m.sharedMesh; tmp.Add(go); }
             Physics.SyncTransforms(); double headMin = 99; int lowN = 0, rays = 0; var hits = new RaycastHit[8]; var tmpSet = new HashSet<GameObject>(tmp);
-            var railZone = Rails(L).SelectMany(r => r.plan).ToList();
             try
             {
                 for (double x = L.X0 + 0.125; x < L.XE && rays < 40000; x += 0.25) for (double z = Back + 0.125; z < AisleNorth; z += 0.25)
@@ -768,15 +769,13 @@ namespace PixelCity.EditorTools
                         for (int i = 0; i < n; i++)
                         {
                             if (!tmpSet.Contains(hits[i].collider.gameObject)) continue; double cl = (hits[i].point.y - o.y) / U + 0.01;
-                            // 手すり（歩く面の縁。人がその下を通らない）は数えない：当たった所が、手すりの芯の線から 0.12m 以内
-                            var (hx, hz) = Dan2NorthLink.Mm(new Vector2(hits[i].point.x, hits[i].point.z)); bool rail = false;
-                            for (int r = 0; r + 1 < railZone.Count && !rail; r++) { var a = railZone[r]; var b2 = railZone[r + 1]; if ((a - b2).sqrMagnitude < 1e-6) continue; var q = new Vector2((float)hx, (float)hz); var ab = b2 - a; float tt = Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude); if ((a + ab * tt - q).magnitude < 0.12f) rail = true; }
-                            if (rail) continue; headMin = Math.Min(headMin, cl); if (cl < 2.1) lowN++;
+                            // 手すり（歩く面の縁。高さ 1.05＋管 3cm。人がその下を通らない）は数えない：床から 1.25m より低い当たりは手すり（屋根・梁・つなぎの板は 2m より上）
+                            if (cl < 1.25) continue; headMin = Math.Min(headMin, cl); if (cl < 2.1) lowN++;
                         }
                     }
             }
             finally { foreach (var g in tmp) Object.DestroyImmediate(g); }
-            rows.Add((P + "歩く面の上 2.1m までに、屋根・梁がある（0.25m ごと）", lowN, $"{tag}：光線 {rays}、いちばん低い空き {headMin:F2}m（手すりの芯から 0.12m 以内は数えない）"));
+            rows.Add((P + "歩く面の上 2.1m までに、屋根・梁がある（0.25m ごと）", lowN, $"{tag}：光線 {rays}、いちばん低い空き {headMin:F2}m（床から 1.25m より低い当たり＝手すりは数えない）"));
             // ⑤ 足と面の差
             int feetBad = 0; double feetWorst = 0; int nf = 0;
             foreach (var x in PostXs(L)) { var vs = railRoof.Where(v => Math.Abs(v.x - x) < 0.21 && Math.Abs(v.z - PostZ) < 0.21 && v.y < 0.5).ToList(); double d = vs.Count == 0 ? 1 : Math.Abs(vs.Min(v => v.y) - Dan2NorthLink.Nat(x, PostZ)); nf++; feetWorst = Math.Max(feetWorst, d); if (d > 0.001) feetBad++; }
