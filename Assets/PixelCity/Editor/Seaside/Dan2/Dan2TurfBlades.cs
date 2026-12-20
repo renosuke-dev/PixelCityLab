@@ -232,7 +232,7 @@ namespace PixelCity.EditorTools
                 rects.Add(rb); names.Add(r.name);
             }
             float pr = PersonRM * U;
-            foreach (var p in Object.FindObjectsByType<PersonBillboard>(FindObjectsInactive.Exclude, FindObjectsSortMode.InstanceID).Where(p => p.gameObject.scene == scene).OrderBy(p => p.transform.position.x).ThenBy(p => p.transform.position.z))
+            foreach (var p in Object.FindObjectsByType<PersonBillboard>(FindObjectsInactive.Exclude, FindObjectsSortMode.InstanceID).Where(p => p.gameObject.scene == scene && p.GetComponentInParent<PracticeRunners>(true) == null).OrderBy(p => p.transform.position.x) /* 2026-12-20 その6：走る人（動く）は除く */.ThenBy(p => p.transform.position.z))
             {
                 var q = p.transform.position; if (q.x < turf.xMin - pr || q.x > turf.xMax + pr || q.z < turf.yMin - pr || q.z > turf.yMax + pr) continue;
                 circles.Add(new Vector3(q.x, q.z, pr)); names.Add($"人物（{q.x:F2}, {q.z:F2}）");

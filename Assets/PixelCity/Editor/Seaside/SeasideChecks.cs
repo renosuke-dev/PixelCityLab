@@ -276,6 +276,7 @@ namespace PixelCity.EditorTools
                     rows.Add(("その5：走路の面が水平でない（高さの幅 0.8cm より大きい）", notFlat5, fl5));
                     Dan2Ground5.Rows(scene, rows);
                     Dan2TurfBlades.Rows(scene, rows); // 2026-12-20（その5b）：芝の草の板（芝の長方形の外・物の足もと・根元と芝の面の差）
+                    Dan2Practice.Rows(scene, rows); // 2026-12-20（その6）：放課後の練習の風景（走る道すじ・重なり・小物の置き場所・足もとの高さ）
                     FenceRows(scene, rows);
                     // 2026-12-19（その3c-1）：道の端のつながり・道の勾配・柵の埋まりと浮き・行けるか（海辺の町ぜんぶ。今回の所の数と、触らない所の一覧）
                     float? TopGround(float x, float z)
