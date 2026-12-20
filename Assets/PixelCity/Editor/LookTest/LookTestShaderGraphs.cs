@@ -148,7 +148,7 @@ namespace PixelCity.EditorTools
             return new G { graph = graph };
         }
 
-        internal static object CustomFunction(G g, string name, string hlslPath, (string n, string kind)[] inputs, (string n, string kind)[] outputs)
+        internal static object CustomFunction(G g, string name, string hlslPath, (string n, string kind)[] inputs, (string n, string kind)[] outputs, string stage = "Fragment") // 2026-12-20（その5b）：stage（"Vertex" も）を選べるように
         {
             var node = g.Node("UnityEditor.ShaderGraph.CustomFunctionNode");
             var guid = AssetDatabase.AssetPathToGUID(hlslPath);
@@ -158,10 +158,10 @@ namespace PixelCity.EditorTools
             Set(node, "functionSource", guid);
             int id = 0;
             var slotType = T(SG, "UnityEditor.ShaderGraph.SlotType");
-            var stage = T(SG, "UnityEditor.ShaderGraph.ShaderStageCapability");
+            var stageType = T(SG, "UnityEditor.ShaderGraph.ShaderStageCapability");
             object Mk(string n, string kind, bool output)
             {
-                var st = Enum.Parse(slotType, output ? "Output" : "Input"); var sc = Enum.Parse(stage, "Fragment");
+                var st = Enum.Parse(slotType, output ? "Output" : "Input"); var sc = Enum.Parse(stageType, stage);
                 switch (kind)
                 {
                     case "tex": return New(T(SG, "UnityEditor.ShaderGraph.Texture2DInputMaterialSlot"), id, n, n, sc);
