@@ -230,31 +230,7 @@ namespace PixelCity.EditorTools
         static void BuildRest(GameObject root, Dan2Buildings.M m, List<string> log)
         {
             var c = C; float y = Y0, h = HalfS; string F = SeasideBuilder.Folder;
-            // ---- スタンド（南の直線の外。4段・座席・手すり・屋根・下の通路の入口） ----
-            {
-                var s = new Dan2Kit(m.concrete, m.seats, m.metal, m.c3.Paint(new Color32(0x5A, 0x5E, 0x62, 0xFF)), m.black);
-                float sx0 = c.x - 2f, sx1 = c.x + 8f, zf = c.y - ROut - 0.75f; float baseH = 0.25f, step = 0.1f, dep = 0.25f;
-                s.Box(0, new Vector3(sx0, y, zf - 4 * dep - 0.1f), new Vector3(sx1, y + baseH, zf));                                      // 下の壁（中は通路）
-                foreach (float xo in new[] { 2.5f, 7.5f }) s.Box(4, new Vector3(sx0 + xo - 0.2f, y, zf + 0.001f), new Vector3(sx0 + xo + 0.2f, y + 0.2f, zf + 0.002f), BoxFaces.Front); // 通路の入口（暗い口）
-                for (int t = 0; t < 4; t++)
-                {
-                    float za = zf - t * dep, zb = za - dep, top = y + baseH + (t + 1) * step;
-                    s.Box(0, new Vector3(sx0, y + baseH, zb), new Vector3(sx1, top, za), BoxFaces.Top | BoxFaces.Left | BoxFaces.Right);
-                    s.Box(1, new Vector3(sx0 + 0.05f, top - step, za - 0.001f), new Vector3(sx1 - 0.05f, top, za), BoxFaces.Front);                 // 段の前の座席の面
-                    s.Box(1, new Vector3(sx0 + 0.05f, top, za - 0.09f), new Vector3(sx1 - 0.05f, top + 0.05f, za - 0.002f), BoxFaces.Front | BoxFaces.Top); // 座面
-                }
-                float back = zf - 4 * dep, topY = y + baseH + 4 * step;
-                s.Box(0, new Vector3(sx0, y, back - 0.08f), new Vector3(sx1, topY + 0.1f, back)); // 後ろの壁
-                foreach (float x in new[] { sx0, sx1 }) s.Box(0, new Vector3(x - 0.04f, y + baseH, back), new Vector3(x + 0.04f, topY + 0.12f, zf));
-                // 手すり（前と横）
-                s.Beam(2, new Vector3(sx0, y + baseH + 0.25f, zf + 0.02f), new Vector3(sx1, y + baseH + 0.25f, zf + 0.02f), 0.015f, 0.015f);
-                for (float x = sx0 + 0.25f; x < sx1; x += 0.5f) s.Box(2, new Vector3(x - 0.006f, y + baseH, zf + 0.012f), new Vector3(x + 0.006f, y + baseH + 0.25f, zf + 0.026f));
-                // 屋根（★上の 2段に。後ろの柱で支える片流れ）
-                foreach (float x in new[] { sx0 + 0.3f, (sx0 + sx1) * 0.5f, sx1 - 0.3f }) s.Box(2, new Vector3(x - 0.03f, topY, back - 0.06f), new Vector3(x + 0.03f, topY + 0.75f, back));
-                s.b.SetTransform(Matrix4x4.identity); s.Shed(3, 2, sx0 - 0.1f, sx1 + 0.1f, back - 0.08f, back + 0.62f, topY + 0.78f, topY + 0.62f, 0.03f);
-                Save(root.transform, s, "スタンド（4段・座席・手すり・屋根）", $"{F}/Dan2_Stand_Mesh.asset");
-                log.Add($"スタンド：長さ {(sx1 - sx0) * 4:F0}m、4段");
-            }
+            // ---- スタンド：2026-12-20（その4b）から、ここでは作らない（今のスタンド〔x −8〜32。段の帯・座席の帯〕は消した）。全体は Dan2Stand（区画の並びから）が作る ----
             // ---- 用具庫と更衣室、柵、門、照明、小物 ----
             Transform Put(string pf, string label, Vector2 p, float yaw, float dy = 0f)
             {
@@ -262,7 +238,7 @@ namespace PixelCity.EditorTools
                 var g = (GameObject)PrefabUtility.InstantiatePrefab(src, root.transform); g.name = label;
                 g.transform.SetPositionAndRotation(new Vector3(p.x, y + dy, p.y), Quaternion.Euler(0, yaw, 0)); return g.transform;
             }
-            Put("Sea2_StadiumHouse", "用具庫と更衣室", new Vector2(c.x + 13.5f, c.y - ROut - 2.2f), 180f);
+            Put("Sea2_StadiumHouse", "用具庫と更衣室", Dan2NorthLink.P2(Dan2Stand.StorageM.x, Dan2Stand.StorageM.y), 180f); // 2026-12-20（その4b）：南西の角（案2。本人の決定）
             // 柵（敷地の縁。南口と学校側の入口はあける）。2026-12-19（その3b）：部品の実際の長さで並べる（SeasideCompact.StadiumFence。門に入らない、角を閉じる）
             log.Add(PlaceFence(root.transform));
             foreach (var g in SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03")))
@@ -289,10 +265,9 @@ namespace PixelCity.EditorTools
             }
             AddHalos(halos); log.Add("照明 4（光の輪は夜だけ）");
             // 小物：ハードル、スターティングブロック、ベンチ、記録の表示の板
-            Put("Sea2_Hurdles", "ハードル（積んだ物）", new Vector2(c.x - h - Chute - 0.6f, c.y - ROut - 0.5f), 90f);
-            Put("Sea2_Hurdles", "ハードル（積んだ物）", new Vector2(c.x - h - Chute - 0.6f, c.y - ROut - 1.3f), 90f);
+            foreach (var hp in Dan2Stand.HurdlesM) Put("Sea2_Hurdles", "ハードル（積んだ物）", Dan2NorthLink.P2(hp.x, hp.y), 90f); // 2026-12-20（その4b）：用具庫の前へ
             for (int ln = 1; ln <= Lanes; ln++) Put("Sea2_StartBlock", "スターティングブロック", new Vector2(c.x + h - 100f * U - 0.12f, c.y - (InnerR + (ln - 0.5f) * Lane)), 90f, 0.004f);
-            foreach (float x in new[] { 0f, 2f, 5f }) Put("Bench01_C3", "ベンチ（スタンドの前）", new Vector2(c.x + x, c.y - ROut - 0.45f), 0f);
+            foreach (var bp in Dan2Stand.BenchesM) Put("Bench01_C3", "ベンチ（本部テントのとなり）", Dan2NorthLink.P2(bp.x, bp.y), 0f); // 2026-12-20（その4b）：スタンドの前の横の通路に重なるので、本部テントの東どなりへ
             // 給水の机は、2026-12-19（その1b。本人の決定「不要」）から置かない（プレハブ Sea2_WaterTable は残す。どこにも置いていない）
             Put("Sea2_Scoreboard", "記録の表示の板（★）", new Vector2(c.x - h - RIn - 2.5f, c.y + 3.5f), 90f);
         }

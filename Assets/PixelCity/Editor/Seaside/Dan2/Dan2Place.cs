@@ -135,6 +135,7 @@ namespace PixelCity.EditorTools
             log.Add(Dan2NorthLink.Place(top.transform)); // 2026-12-19 陸上競技場その3c-1：北側のつなぎ（地面・階段・坂・壁・手すり・門・学校の柵・校内の道）。地形の穴・敷地の印・草・木は、それぞれを作る所で外す
             log.Add(Dan2NorthLink.AddViews());
             log.Add(Dan2EastSide.AddViews());
+            log.Add(Dan2Stand.PlaceInChain(scene)); // 2026-12-20 陸上競技場その4b：スタンドの全体（区画 9）・裏の道・用具庫への道。見る位置 32〜36 と、3つを足す
             log.Add(SeasideAoSetup.Attach(scene)); // 2026-12-19：画面の陰影の効果 S1（海辺の町だけ。標準の設定の写しを、再生の始めに当てる）
             log.Add(ClearS2(scene, top.transform));
             return string.Join("\n", log);

@@ -168,7 +168,11 @@ namespace PixelCity.EditorTools
         public static float FinishX => Dan2Stadium.C.x + Dan2Stadium.HalfS;
         /// <summary>スタンドの東の端（屋根の端まで。Dan2Stadium の sx1＋0.1）。</summary>
         public static float StandEast => Dan2Stadium.C.x + 8f + 0.1f;
-        public static Vector2 HqPos => new Vector2(StandEast + HqPass * U + HqW * U * 0.5f, Dan2Stadium.C.y - Dan2Stadium.ROut - HqPass * U - HqD * U * 0.5f);
+        /// <summary>★2026-12-20（その4b B-2）：本部テントの中心の x（m）。スタンドを東へ広げたので、フィニッシュの先（x 46.5〜51.9。フィニッシュの線の 4.3m 先、競技場の道・南の北への脚 x 42.9〜45.9 の東 0.6m）へ動かした。z は前と同じ。</summary>
+        public const float HqXM = 49.2f;
+        public static Vector2 HqPos => new Vector2(Dan2Stadium.C.x + HqXM * U, Dan2Stadium.C.y - Dan2Stadium.ROut - HqPass * U - HqD * U * 0.5f);
+        /// <summary>位置の切り替え（N）の「フィニッシュのまわり」：俯角 22°・距離 6・画角 30°。2026-12-20（その4b）：本部テントを東へ動かしたので、注視点を東へ 5.9m（周回板・タイマー・フィニッシュの線・本部テントが入る）。</summary>
+        public static LookView FinishView => new LookView { name = ViewName, focus = Dan2NorthLink.W(44.5, 1.2, -40.5), yaw = 125f, pitch = 22f, distance = 6f, fov = 30f };
         /// <summary>動かした人物の位置：本部席の前（走路との間の通路）の、西寄り（本部席の机からフィニッシュの線の延長を見る線に、かからない所）。</summary>
         public static Vector2 PersonPos => new Vector2(HqPos.x - 1.25f * U, Dan2Stadium.C.y - Dan2Stadium.ROut - 0.55f * U);
 
@@ -224,7 +228,7 @@ namespace PixelCity.EditorTools
             {
                 var list = views.views.Where(x => x.name != ViewName).ToList();
                 var later = list.Where(x => x.name == Dan2HighJump.ViewName).ToList(); list.RemoveAll(x => x.name == Dan2HighJump.ViewName); // 2026-12-19 その2：高跳びの近景は、いつもこの位置の次（F9 → N を8回＝フィニッシュのまわり、9回＝高跳び）
-                list.Add(new LookView { name = ViewName, focus = new Vector3(fx - 0.887f, y + 0.3f, zOut + 0.489f), yaw = 125f, pitch = 22f, distance = 6f, fov = 30f });
+                list.Add(FinishView);
                 list.AddRange(later);
                 views.views = list.ToArray(); System.Array.Resize(ref views.targets, views.views.Length);
                 var dd = views.defaultDof.Take(views.views.Length).ToList(); while (dd.Count < views.views.Length) dd.Add(PersonDof.なし); views.defaultDof = dd.ToArray();

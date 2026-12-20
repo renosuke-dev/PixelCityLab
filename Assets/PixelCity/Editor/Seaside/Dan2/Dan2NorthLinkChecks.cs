@@ -38,6 +38,7 @@ namespace PixelCity.EditorTools
             foreach (var b in SeasidePlan.Buildings) { var fp = SeasidePlan.FrontPath(b); if (fp != null && fp.Count >= 2) o.Add(new Line { name = $"玄関の通路（{b.label}）", pts = fp.Select(M).ToList(), width = 0.16 * 8 }); }
             foreach (var np in Dan2NorthLink.SchoolPaths) o.Add(new Line { name = np.name, pts = np.pts.ToList(), width = np.width, mine = true });
             o.AddRange(ZoneLines);
+            foreach (var (n, pts, w) in Dan2Stand.CheckLines(Dan2Stand.Full)) o.Add(new Line { name = n, pts = pts, width = w, mine = true }); // 2026-12-20（その4b）：スタンドの裏の道・入口への入り口・用具庫への道
             foreach (var (n, pts, w) in Dan2EastSide.CheckLines()) o.Add(new Line { name = n, pts = pts, width = w, mine = true, crossSkipEnd = n.StartsWith("正門への道") ? Dan2EastSide.MainPathEnd.x - Math.Min(Dan2EastSide.MainPathPlane.x1, Dan2EastSide.MainPathPlane.x2) + 0.05 : 0 }); // 2026-12-20（その3c-2）：正門・東口の外の道と前庭、東の選手の道の敷石
             return o;
         }
@@ -55,6 +56,7 @@ namespace PixelCity.EditorTools
             gates.Add(("学校の通用門（G2）", new Vector2((float)Dan2NorthLink.GX, (float)Dan2NorthLink.G2Z)));
             gates.Add(("学校の正門（G1）", new Vector2((float)Dan2EastSide.G1X, (float)Dan2EastSide.G1Z))); // 2026-12-20（その3c-2）：校門（S05）はなくした
             var doors = SeasidePlan.Buildings.Select(b => M(b.door)).ToList();
+            doors.AddRange(Dan2Stand.Destinations(Dan2Stand.Full).Select(d => d.p)); // 2026-12-20（その4b）：スタンドの入口（通り抜け）と、用具庫と更衣室の戸
             var sites = SeasidePlan.L.Sites.Where(s => s.sx > 0 && s.sz > 0).Select(s => (s.name, Rect.MinMaxRect(M(SeasidePlan.V(new Vec2(s.pos.X - s.sx / 2, s.pos.Z - s.sz / 2))).x, M(SeasidePlan.V(new Vec2(s.pos.X - s.sx / 2, s.pos.Z - s.sz / 2))).y, M(SeasidePlan.V(new Vec2(s.pos.X + s.sx / 2, s.pos.Z + s.sz / 2))).x, M(SeasidePlan.V(new Vec2(s.pos.X + s.sx / 2, s.pos.Z + s.sz / 2))).y))).ToList();
             var fenceLines = new List<(string n, Vector2 a, Vector2 b)>();
             foreach (var (a, b) in SeasideCompact.FenceSides(SeasidePlan.L.SiteOf("S03"))) fenceLines.Add(("競技場の柵", M(SeasidePlan.V(a)), M(SeasidePlan.V(b))));
@@ -165,7 +167,7 @@ namespace PixelCity.EditorTools
             EastRows(rows, lines);
             Dan2EastSide.EastHoleRows(scene, rows); // 2026-12-20（その3c-3）：東側の穴の地面の開いた辺（その4a：門 C の 6行は、C を外したので消した）
             foreach (var v in Dan2EastSide.Gate2Vers) Dan2EastSide.Gate2Rows(scene, rows, G, v); // 2026-12-20（その3c-4）：東口の門 C2（6行。C3 は本人の決定で外した）
-            Dan2StandTrial.StandRows(scene, rows); // 2026-12-20（その4a）：スタンドの試しの区画（7行）
+            Dan2Stand.StandRows(scene, rows); // 2026-12-20（その4a の 7行を、その4b で全体に）：スタンド。その4b：動かした物の重なり・用具庫と柵の間（2行）
         }
 
         // ================= 2026-12-20（その3c-2 A-4-4）：手すりの端の集まる所 =================

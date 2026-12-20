@@ -54,6 +54,35 @@
    "seat_back": 20
   }
  },
+ "StandBench4L": {
+  "bmesh": {
+   "manifold": true,
+   "parts_positive_volume": 15,
+   "volume_m3": 0.095807
+  },
+  "max_east_north_up": [
+   0.98,
+   0.23,
+   0.77
+  ],
+  "min_east_north_up": [
+   -0.98,
+   -0.246,
+   0.0
+  ],
+  "open_edges": 0,
+  "sha256": "d0201b9fed64bac1f6c5abf68a8fa4a0ba170c1a5c9dac8365bad8cfc6da7707",
+  "shells": 15,
+  "triangles": 188,
+  "triangles_by_part": {
+   "back_struts": 36,
+   "cross_rails": 24,
+   "leg_plate": 36,
+   "legs": 36,
+   "seat_arms": 36,
+   "seat_back": 20
+  }
+ },
  "StandEave": {
   "bmesh": {
    "manifold": true,
@@ -131,16 +160,41 @@
    "plate": 28
   }
  },
+ "StandRailFootL": {
+  "bmesh": {
+   "manifold": true,
+   "parts_positive_volume": 2,
+   "volume_m3": 0.000542
+  },
+  "max_east_north_up": [
+   0.06495,
+   0.075,
+   0.104
+  ],
+  "min_east_north_up": [
+   -0.06495,
+   -0.075,
+   0.0
+  ],
+  "open_edges": 0,
+  "sha256": "4278ac6f6d2d44bc3a927d6b003b5846e6103188a556dbd3422238d8c595bb22",
+  "shells": 2,
+  "triangles": 40,
+  "triangles_by_part": {
+   "collar": 20,
+   "plate": 20
+  }
+ },
  "_atlas": {
   "cell": "centre (4+14*shade+5, 4+14*colour+5) px",
   "colours": 20,
   "dots_per_m": 64,
   "palette_srgb": [
    [
-    "0E3F45",
-    "17575E",
-    "22737A",
-    "3A9097"
+    "2E6098",
+    "4A82C2",
+    "6AA2E0",
+    "96C4EE"
    ],
    [
     "24282D",
@@ -167,6 +221,12 @@
     "B0B5BA"
    ]
   ],
+  "plate_top": [
+   8,
+   84,
+   8,
+   22
+  ],
   "seat_back": [
    70,
    40,
@@ -179,7 +239,7 @@
    128,
    26
   ],
-  "sha256": "7712509c934eafbf8d19586cbd7c5739523fa077b044015152a7444f3aae9883",
+  "sha256": "689610c942d33facf9cf849b7dcc8becb8fef56ccb3210c11344591f7c2607fe",
   "size": [
    256,
    256

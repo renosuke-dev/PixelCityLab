@@ -5,6 +5,7 @@
 # - StandRailFoot：手すりの柱の足（足の板と、つば。柱の棒と管は C# が作る）。原点は接地面のまん中。
 # - StandPostBase：屋根の柱（0.20 角。柱は C# が作る）の足：足の板 0.40 角・ナット 4・リブ 4。原点は接地面のまん中。
 # - StandBeamJoint：屋根の梁と柱のつなぎ：梁の両側の三角の板 2枚とボルト。原点は、柱の北の面・梁の上の端（屋根の板の下の面）。梁は +北。
+# - 2026-12-20（その4b）：StandBench4L＝足の板のナットを省き、足の板の上の面にナットの絵（2×2ドット）を貼った軽い版。StandRailFootL＝ボルトを省き、角を 6 にした軽い版。椅子の色を明るめの青に。
 # - StandEave：軒の先の断面（前の縁の板と、水切り）を 1m の長さで。C# が軒の長さに並べる。原点は屋根の板の前の縁・板の上の面。前が +北。
 # 形：Python の計算で閉じた立体を並べ、OBJ と PNG を自分で書き出す（Blender の機能は、形の点検 BMesh だけ）。
 # 軸：原型の座標は（東・北・上。m）。OBJ は（−東, 上, 北）。Unity の OBJ の取り込みが左右を戻す（east_gate と同じ）。
@@ -30,7 +31,7 @@ except ImportError:
 
 DPM = 64
 AW = AH = 256
-NAMES = ['StandBench4.obj', 'StandRailFoot.obj', 'StandPostBase.obj', 'StandBeamJoint.obj', 'StandEave.obj', 'Stand.mtl', 'StandAtlas.png', 'counts.json']
+NAMES = ['StandBench4.obj', 'StandBench4L.obj', 'StandRailFoot.obj', 'StandRailFootL.obj', 'StandPostBase.obj', 'StandBeamJoint.obj', 'StandEave.obj', 'Stand.mtl', 'StandAtlas.png', 'counts.json']
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--out', required=True)
@@ -40,7 +41,7 @@ if any((out / k).exists() for k in NAMES): raise FileExistsError('Choose a fresh
 
 # ---------------- 色：1材料1色・明暗4段（★椅子と屋根は Claude Code が決めた） ----------------
 COLORS = [
-    ('0E3F45', '17575E', '22737A', '3A9097'),  # 0 椅子（青緑。東口の門 C2 の旗と同じ色相。走路のえんじの反対の色で、席が走路から分かれて見える）★
+    ('2E6098', '4A82C2', '6AA2E0', '96C4EE'),  # 0 椅子（2026-12-20 その4b：本人の決定「明るめの青」。夕方の後ろからの光でも、走路のえんじ・芝の緑と分かれる明るさ）★
     ('24282D', '363C43', '4E555D', '6E767F'),  # 1 鉄（東口の門 C2 と同じ暗い灰色）：屋根の柱・梁・椅子の脚・手すり
     ('4A161C', '6E2229', '92343A', 'B85A5C'),  # 2 えんじ（待機所のテント・門 C2 の差し色と同じ）：屋根の上の面・軒の先の板 ★
     ('8E8A7C', 'B6B1A1', 'D6D1C0', 'EDE9DB'),  # 3 明るい象牙色（門 C2 の帯と同じ）：屋根の裏（客席に光を返す明るさ）★
@@ -69,7 +70,13 @@ def seat_px(x, y, h, light_row):
     if y == light_row: return PAL[SEAT][3]
     return PAL[SEAT][2]
 zone(*SEAT_TOP, lambda x, y: seat_px(x, y, SEAT_TOP[3], SEAT_TOP[3] - 1))
+# 2026-12-20（その4b）：椅子の脚の足の板の上の面（0.10×0.30m＝6.4×19.2ドット）。ナット 2つ（直径 2.4cm）を、形ではなく、明るい 2×2ドットの絵にする（軽い版の椅子 StandBench4L）
+PLATE_TOP = (8, 84, 8, 22)
+NUT_DOTS = {(2, 2), (3, 2), (2, 3), (3, 3), (2, 16), (3, 16), (2, 17), (3, 17)}
+def plate_px(x, y): return PAL[BOLT][2] if (x, y) in NUT_DOTS else PAL[STEEL][1]
 zone(*SEAT_BACK, lambda x, y: seat_px(x, y, SEAT_BACK[3], SEAT_BACK[3] - 1))
+zone(*PLATE_TOP, plate_px)
+assert PLATE_TOP[1] - 2 > cell(4, 3)[1] + 6 and PLATE_TOP[0] + PLATE_TOP[2] + 2 < SEAT_TOP[0]
 assert cell(4, 3)[0] + 6 < SEAT_TOP[0] - 2 and SEAT_TOP[0] + SEAT_TOP[2] + 2 < AW and SEAT_TOP[1] + SEAT_TOP[3] + 2 < SEAT_BACK[1] - 2 and SEAT_BACK[1] + SEAT_BACK[3] + 2 < AH
 
 def chunk(tag, b): return struct.pack('>I', len(b)) + tag + b + struct.pack('>I', binascii.crc32(tag + b) & 0xffffffff)
@@ -158,13 +165,20 @@ def seat_shell(o):
         faces.append((ids, nrm, uv))
     o.add('seat_back', pts, faces)
 
-def bench():
-    o = Obj('StandBench4')
+def bench(lite=False):
+    """lite（2026-12-20 その4b）：足の板のナット 6つ（120三角形）を省き、足の板の上の面に、ナットの絵（明るい 2×2ドット）を貼る。ほかは同じ。"""
+    o = Obj('StandBench4L' if lite else 'StandBench4')
     seat_shell(o)
     st, dk = flat(STEEL, 2), flat(STEEL, 1)
     for lx in LEG_X:
-        box(o, 'leg_plate', (lx - 0.05, LEG_Y - 0.15, 0.0), (lx + 0.05, LEG_Y + 0.15, 0.012), dk)
-        for by in (LEG_Y - 0.11, LEG_Y + 0.11): nut_up(o, 'fasteners', lx, by, 0.012)
+        if lite:
+            def plate_uv(pts, ids, n, lx=lx):
+                if n[2] < 0.9: return dk(pts, ids, n)
+                x, y, w, h = PLATE_TOP; return [(x + (pts[i][0] - (lx - 0.05)) * DPM, y + (pts[i][1] - (LEG_Y - 0.15)) * DPM) for i in ids]
+            box(o, 'leg_plate', (lx - 0.05, LEG_Y - 0.15, 0.0), (lx + 0.05, LEG_Y + 0.15, 0.012), plate_uv)
+        else:
+            box(o, 'leg_plate', (lx - 0.05, LEG_Y - 0.15, 0.0), (lx + 0.05, LEG_Y + 0.15, 0.012), dk)
+            for by in (LEG_Y - 0.11, LEG_Y + 0.11): nut_up(o, 'fasteners', lx, by, 0.012)
         box(o, 'legs', (lx - LEG_S / 2, LEG_Y - LEG_S / 2, 0.012), (lx + LEG_S / 2, LEG_Y + LEG_S / 2, SEAT_UNDER - 0.04), st)
         box(o, 'seat_arms', (lx - 0.02, -0.15, SEAT_UNDER - 0.04), (lx + 0.02, 0.19, SEAT_UNDER), st)          # 座面の下の腕（前後）
         # 背の支え：背の外の面（1→2）の 2.5cm 後ろを、腕の後ろの端から背の上の近くまで（斜めの角柱）
@@ -177,10 +191,13 @@ def bench():
     return o
 
 # ---------------- 手すりの柱の足 ----------------
-def rail_foot():
-    o = Obj('StandRailFoot'); dk, st = flat(STEEL, 1), flat(STEEL, 2)
-    prism(o, 'plate', ngon(0, 0, 0.0, 0.075, 8, math.pi / 8), (0, 0, 0.014), dk)
-    prism(o, 'collar', ngon(0, 0, 0.014, 0.038, 8, math.pi / 8), (0, 0, 0.09), st)
+def rail_foot(lite=False):
+    """lite（2026-12-20 その4b）：ボルト 4つ（80三角形。遠くから見えない）を省き、足の板とつばの角を 8 → 6 にする。"""
+    o = Obj('StandRailFootL' if lite else 'StandRailFoot'); dk, st = flat(STEEL, 1), flat(STEEL, 2)
+    k6 = 6 if lite else 8
+    prism(o, 'plate', ngon(0, 0, 0.0, 0.075, k6, math.pi / k6), (0, 0, 0.014), dk)
+    prism(o, 'collar', ngon(0, 0, 0.014, 0.038, k6, math.pi / k6), (0, 0, 0.09), st)
+    if lite: return o
     for k in range(4):
         a = math.pi / 4 + k * math.pi / 2; nut_up(o, 'bolts', 0.054 * math.cos(a), 0.054 * math.sin(a), 0.014)
     return o
@@ -228,7 +245,7 @@ def objxyz(p): return (-p[0], p[2], p[1])
 def num(x): return '%.8f' % (x if abs(x) >= 0.5e-8 else 0.0)
 def fmt(v): return ' '.join(num(k) for k in v)
 
-objs = [bench(), rail_foot(), post_base(), beam_joint(), eave()]
+objs = [bench(), bench(True), rail_foot(), rail_foot(True), post_base(), beam_joint(), eave()]
 meta = {}
 for o in objs:
     lines = [f'# original fictional town stadium stand part ({o.name}), metres, Y up, OBJ = (-east, up, north)', 'mtllib Stand.mtl', f'o {o.name}']
@@ -276,7 +293,7 @@ if INSIDE:
                 parts_ok += 1
             meta[o.name]['bmesh'] = dict(manifold=True, volume_m3=round(bm.calc_volume(signed=True), 6), parts_positive_volume=parts_ok)
         finally: bm.free()
-meta['_atlas'] = dict(size=[AW, AH], dots_per_m=DPM, colours=len({px for row in pixels for px in row}), palette_srgb=COLORS, seat_top=SEAT_TOP, seat_back=SEAT_BACK,
+meta['_atlas'] = dict(size=[AW, AH], dots_per_m=DPM, colours=len({px for row in pixels for px in row}), palette_srgb=COLORS, seat_top=SEAT_TOP, seat_back=SEAT_BACK, plate_top=PLATE_TOP,
                       cell='centre (4+14*shade+5, 4+14*colour+5) px', sha256=hashlib.sha256((out / 'StandAtlas.png').read_bytes()).hexdigest())
 meta['_dims'] = dict(bench_width=W, bench_profile_north_up=PROF, seat_under=SEAT_UNDER, seat_top=SEAT_TOPZ, legs_x=LEG_X, post=POST, beam_w=BEAM_W, beam_d0=BEAM_D0, beam_bottom_slope=BEAM_BOTTOM_SLOPE)
 (out / 'counts.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1, sort_keys=True) + '\n', encoding='utf-8', newline='\n')

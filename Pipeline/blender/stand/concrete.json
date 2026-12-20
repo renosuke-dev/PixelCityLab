@@ -1,0 +1,111 @@
+{
+ "band_stats": {
+  "aisle": {
+   "neighbour_diff_pairs": 0.0655,
+   "share": {
+    "0": 0.0,
+    "1": 0.1517,
+    "2": 0.8248,
+    "3": 0.0234
+   }
+  },
+  "riser": {
+   "neighbour_diff_pairs": 0.0398,
+   "share": {
+    "0": 0.0994,
+    "1": 0.8835,
+    "2": 0.017,
+    "3": 0.0
+   }
+  },
+  "stair": {
+   "neighbour_diff_pairs": 0.0379,
+   "share": {
+    "0": 0.0,
+    "1": 0.0759,
+    "2": 0.8504,
+    "3": 0.0737
+   }
+  },
+  "tread": {
+   "neighbour_diff_pairs": 0.0391,
+   "share": {
+    "0": 0.0,
+    "1": 0.2238,
+    "2": 0.736,
+    "3": 0.0402
+   }
+  },
+  "vert": {
+   "neighbour_diff_pairs": 0.0508,
+   "share": {
+    "0": 0.029,
+    "1": 0.8721,
+    "2": 0.099,
+    "3": 0.0
+   }
+  }
+ },
+ "bands": {
+  "aisle": {
+   "rows": 52,
+   "slot": 56,
+   "start": 64
+  },
+  "riser": {
+   "rows": 11,
+   "slot": 16,
+   "start": 48
+  },
+  "stair": {
+   "rows": 14,
+   "slot": 16,
+   "start": 32
+  },
+  "tread": {
+   "rows": 28,
+   "slot": 32,
+   "start": 0
+  },
+  "vert": {
+   "rows": 48,
+   "slot": 56,
+   "start": 120
+  }
+ },
+ "dots_per_m": 32,
+ "palette_srgb": [
+  "89837A",
+  "9A9389",
+  "ABA398",
+  "BCB4A8"
+ ],
+ "scale": [
+  0.8,
+  0.9,
+  1.0,
+  1.1
+ ],
+ "sha256": "70a6dbe5feee5dd0f7562235208393c73a19c6af7692c2dabeae61c7381cef54",
+ "size": [
+  64,
+  176
+ ],
+ "smooth": {
+  "box_radius": 3,
+  "dark_grain": 0.01,
+  "flat_dark_share": 0.12,
+  "grain_min_spacing": 5,
+  "grain_per_row": 2,
+  "light_grain": 0.006,
+  "passes": 2,
+  "vert_light_share": 0.08
+ },
+ "source": "Assets/PixelCity/Art/Textures/Seaside2/sea2_concrete.png",
+ "source_luma_neighbour_diff_mean": 10.825,
+ "source_mean_rgb": [
+  170.81,
+  163.19,
+  152.44
+ ]
+}
