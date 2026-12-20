@@ -69,7 +69,7 @@ Material:
     - _StripeLight: 0.25
     - _StripeSign: 1
     - _StripeView: 0.7
-    - _WindAmount: 0.3
+    - _WindAmount: 0
     m_Colors:
     - _BaseColor: {r: 0.92999995, g: 0.95000005, b: 0.90999997, a: 1}
     - _DetailST: {r: 0.035955057, g: 0.04137931, b: -0.76404494, a: -3.225862}

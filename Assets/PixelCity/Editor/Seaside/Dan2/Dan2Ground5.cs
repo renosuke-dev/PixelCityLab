@@ -19,6 +19,9 @@ namespace PixelCity.EditorTools
     ///   直線 2・曲走路 2 の 4つの物（1つの絵 sea2_trackedge5、材質 M_Sea2_TrackEdge5）。曲走路の点は走路と同じ Loop の点、直線の点は芝の升の縁と同じ点。
     /// - 第1レーンの擦れ：切り抜きの重ね（走路の面の 2.4mm 上。M_Sea2_TrackWear5L〔15%〕／D〔35%〕）を 3か所（★ホームの直線のフィニッシュの手前・1つ目の曲走路の入口・2つ目の曲走路の入口）。
     /// - 切り替え：キー ^ で「前 → 後 → 後＋芝のシェーダー」（KeyVersions。始めは 後＋芝のシェーダー）。
+    ///   2026-12-20（その5b A。本人が決めた：走路は後・芝は後＋シェーダー）：地面は「後＋芝のシェーダー」だけにした。「前」（走路・線・フィールド）と「後（シェーダーなし）」の物は
+    ///   シーンから外し、キー ^ の切り替えもなくした（キー ^ は、その5b の芝の板の切り替えに使う）。前の絵・前の形・後の Lit の材質のファイルは、消さない。
+    ///   芝のシェーダーの風の明るさの波は 0 に（本人は分からなかった）。
     /// メニュー「PixelCity > 海辺の町（段2） > 芝・走路・内側の縁（その5。今の SeasideTown に）」。2回目は、同じ名前の物を作り直す。
     /// </summary>
     public static class Dan2Ground5
@@ -47,7 +50,8 @@ namespace PixelCity.EditorTools
         public const float WearCutLight = 0.85f, WearCutDense = 0.65f;
 
         // ---- 芝の試しのシェーダーの強さ（★。材質の値。0 で効かない） ----
-        public const float SgStepGain = 1.15f, SgStripeView = 0.7f, SgStripeLight = 0.25f, SgPatchAmount = 0.35f, SgPatchScale = 40f, SgPatchHue = 0.5f, SgWind = 0.3f;
+        // 2026-12-20（その5b A）：風の明るさの波 SgWind を 0.3 → 0（本人は分からなかった。相談役の案）。刈り目の見え方と色のむらは、そのまま。
+        public const float SgStepGain = 1.15f, SgStripeView = 0.7f, SgStripeLight = 0.25f, SgPatchAmount = 0.35f, SgPatchScale = 40f, SgPatchHue = 0.5f, SgWind = 0f;
 
         /// <summary>★芝のシェーダーの版の、2つの帯の色の倍率（同じ）：後の明るい帯（TurfLightTint）と暗い帯（TurfDarkTint）のまん中。刈り目は、効果1（見る向き・光の向き）だけで出す（向きで入れ替わる）。
         /// 芝の平均の色は、後と同じになる。</summary>
@@ -223,9 +227,15 @@ namespace PixelCity.EditorTools
         {
             var all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToList();
             var stadium = all.FirstOrDefault(t => t.name == Dan2Stadium.RootName); if (stadium == null) return "その5：競技場がない";
-            var oldTrack = stadium.Find("走路・線・フィールド"); if (oldTrack == null) return "その5：走路の形がない";
-            var old5 = stadium.Find(RootName); if (old5 != null) Object.DestroyImmediate(old5.gameObject);
-            oldTrack.gameObject.SetActive(true);
+            // 2026-12-20（その5b A）：前の走路の形（走路・線・フィールド）は、シーンから外す（ファイル Dan2_Track_Mesh.asset は残す）。2回目は、もうない
+            var oldTrack = stadium.Find("走路・線・フィールド");
+            var old5 = stadium.Find(RootName); var oldSg = old5 != null ? old5.Find(TrackSG) : null;
+            bool isStatic = oldTrack != null ? oldTrack.gameObject.isStatic : oldSg != null && oldSg.gameObject.isStatic;
+            var shadowMode = oldTrack != null ? oldTrack.GetComponent<MeshRenderer>().shadowCastingMode : oldSg != null ? oldSg.GetComponent<MeshRenderer>().shadowCastingMode : UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (oldTrack == null && oldSg == null) return "その5：走路の形がない";
+            int oldTris = oldTrack != null ? oldTrack.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3 : 0;
+            if (old5 != null) Object.DestroyImmediate(old5.gameObject);
+            if (oldTrack != null) Object.DestroyImmediate(oldTrack.gameObject);
             var m = Dan2Buildings.Mats(); var g = Materials(); var log = new List<string>();
             var root = new GameObject(RootName); root.transform.SetParent(stadium, false);
             // 走路のメッシュ（その5）
@@ -235,10 +245,9 @@ namespace PixelCity.EditorTools
                 var go = new GameObject(name); go.transform.SetParent(root.transform, false); go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = mats; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; return go;
             }
-            var oldMr = oldTrack.GetComponent<MeshRenderer>();
-            var lit = Track(TrackLit, used); lit.GetComponent<MeshRenderer>().shadowCastingMode = oldMr.shadowCastingMode; lit.isStatic = oldTrack.gameObject.isStatic;
+            // 2026-12-20（その5b A）：「後（シェーダーなし）」の物は作らない。芝は、芝のシェーダーの材質だけ
             var sgMats = used.Select(x => x == g.turf ? g.turfSG : x == g.turfDark ? g.turfSGDark : x).ToArray();
-            var sg = Track(TrackSG, sgMats); sg.GetComponent<MeshRenderer>().shadowCastingMode = oldMr.shadowCastingMode; sg.isStatic = oldTrack.gameObject.isStatic;
+            var sg = Track(TrackSG, sgMats); sg.GetComponent<MeshRenderer>().shadowCastingMode = shadowMode; sg.isStatic = isStatic;
             // 内側の縁（4区間）
             var er = new GameObject(EdgeRoot); er.transform.SetParent(root.transform, false); int etris = 0;
             var kits = EdgeKits(g.edge);
@@ -251,17 +260,8 @@ namespace PixelCity.EditorTools
             var wk = WearKit(g); var wused = wk.b.KeepUsed(wk.mats); var wm = wk.Save($"{SeasideBuilder.Folder}/Dan2_TrackWear5_Mesh.asset");
             var wgo = new GameObject(WearName); wgo.transform.SetParent(root.transform, false); wgo.AddComponent<MeshFilter>().sharedMesh = wm;
             var wmr = wgo.AddComponent<MeshRenderer>(); wmr.sharedMaterials = wused; wmr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            // 切り替え（キー ^）
-            var kgo = new GameObject(KeyName); kgo.transform.SetParent(root.transform, false); var kv = kgo.AddComponent<KeyVersions>();
-            kv.title = "芝と走路（その5）"; kv.key = UnityEngine.InputSystem.Key.Equals; kv.keyLabel = "^"; kv.labelRow = 102;
-            kv.versions = new[]
-            {
-                new KeyVersions.Version { label = "前（今までの走路と芝。縁石と排水のふたなし）", show = new[] { oldTrack.gameObject } },
-                new KeyVersions.Version { label = "後（その5 の絵・縁石と排水のふた・擦れ）", show = new[] { lit, er, wgo } },
-                new KeyVersions.Version { label = "後＋芝のシェーダー（SG_PixelTurf）", show = new[] { sg, er, wgo } },
-            };
-            kv.index = 2; kv.Apply();
-            return $"その5：走路のメッシュ 三角形 {mesh.triangles.Length / 3}（前 {oldTrack.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3}）・材質 {used.Length}。内側の縁 4区間 三角形 {etris}。擦れ 三角形 {wm.triangles.Length / 3}（{WearPlaces.Length}か所）。キー ^：前／後／後＋芝のシェーダー（始めは 後＋芝のシェーダー）";
+            // 2026-12-20（その5b A）：切り替え（キー ^。前／後／後＋芝のシェーダー）は、なくした
+            return $"その5：走路のメッシュ 三角形 {mesh.triangles.Length / 3}" + (oldTrack != null ? $"（外した前の形 {oldTris}）" : "") + $"・材質 {used.Length}（芝は芝のシェーダーだけ・風の波 {SgWind}）。内側の縁 4区間 三角形 {etris}。擦れ 三角形 {wm.triangles.Length / 3}（{WearPlaces.Length}か所）";
         }
 
         // ================= 見る位置（F9 → N） =================
@@ -288,7 +288,7 @@ namespace PixelCity.EditorTools
         {
             var all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToList();
             var r5 = all.FirstOrDefault(t => t.name == RootName); if (r5 == null) { rows.Add(("その5：内側の縁がない", 1, "")); return; }
-            var trk = r5.Find(TrackLit).GetComponent<MeshFilter>().sharedMesh; var tv = trk.vertices;
+            var trk = r5.Find(TrackSG).GetComponent<MeshFilter>().sharedMesh; var tv = trk.vertices; // 2026-12-20（その5b）：後（Lit）の物は外したので、芝のシェーダーの物（同じメッシュ）で測る
             var c = Dan2Stadium.C; float h = Dan2Stadium.HalfS;
             float Dist(Vector2 p) { float ax = Mathf.Clamp(p.x, c.x - h, c.x + h); return Vector2.Distance(p, new Vector2(ax, c.y)); }
             // 芝と半円の舗装の外の縁の点（半径 RInf の上、高さ YDrain）

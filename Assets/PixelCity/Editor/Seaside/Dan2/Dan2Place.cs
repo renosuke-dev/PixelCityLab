@@ -136,7 +136,7 @@ namespace PixelCity.EditorTools
             log.Add(Dan2NorthLink.AddViews());
             log.Add(Dan2EastSide.AddViews());
             log.Add(Dan2Stand.PlaceInChain(scene)); // 2026-12-20 陸上競技場その4b：スタンドの全体（区画 9）・裏の道・用具庫への道。見る位置 32〜36 と、3つを足す
-            log.Add(Dan2Ground5.PlaceInChain(scene)); // 2026-12-20 陸上競技場その5：芝・走路の新しい絵、内側の縁石と排水のふた、第1レーンの擦れ、芝の試しのシェーダー（キー ^ で 前／後／後＋シェーダー）。見る位置 40
+            log.Add(Dan2Ground5.PlaceInChain(scene)); // 2026-12-20 陸上競技場その5：芝・走路の新しい絵、内側の縁石と排水のふた、第1レーンの擦れ、芝の試しのシェーダー（その5b：地面は 後＋シェーダーだけ・キー ^ はなし）。見る位置 40
             log.Add(SeasideAoSetup.Attach(scene)); // 2026-12-19：画面の陰影の効果 S1（海辺の町だけ。標準の設定の写しを、再生の始めに当てる）
             log.Add(ClearS2(scene, top.transform));
             return string.Join("\n", log);
