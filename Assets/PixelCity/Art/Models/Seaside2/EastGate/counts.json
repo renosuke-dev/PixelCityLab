@@ -1,0 +1,209 @@
+{
+  "atlas": {
+    "colours": 20,
+    "dots_per_m": 64,
+    "palette_srgb": [
+      [
+        "24282D",
+        "363C43",
+        "4E555D",
+        "6E767F"
+      ],
+      [
+        "8E8A7C",
+        "B6B1A1",
+        "D6D1C0",
+        "EDE9DB"
+      ],
+      [
+        "0C4046",
+        "145B62",
+        "207880",
+        "38979C"
+      ],
+      [
+        "1B2C5C",
+        "293F7C",
+        "3A559D",
+        "5470BC"
+      ],
+      [
+        "50555B",
+        "6D737A",
+        "8D939A",
+        "B0B5BA"
+      ]
+    ],
+    "sha256": "3897d0e6e675862861c03d21140c15d2061e9345795dd11aa219c0bbc76f6a06",
+    "size": [
+      256,
+      256
+    ]
+  },
+  "blender": "5.2.5 LTS",
+  "bollard_m": {
+    "height": 0.8,
+    "radius": 0.06,
+    "ring": [
+      0.6,
+      0.65
+    ],
+    "sides": 8
+  },
+  "flag_m": {
+    "from_axis": 0.045,
+    "height": 0.8,
+    "length": 1.2,
+    "segments": 6,
+    "thickness": 0.012,
+    "top": 5.85,
+    "uv_v": "0 at the pole side -> 1 at the free end",
+    "wave": 0.05
+  },
+  "gate_m": {
+    "band": [
+      3.6,
+      0.6
+    ],
+    "band_bottom": 3.56,
+    "band_east": 0.03,
+    "beam": [
+      0.3,
+      6.6,
+      0.34375
+    ],
+    "beam_overhang": 0.3,
+    "clear": 5.5,
+    "outer_half": 3.8,
+    "pillar": [
+      0.25,
+      0.25,
+      4.2
+    ],
+    "plate": [
+      0.37,
+      0.31,
+      0.02
+    ],
+    "side_panel": {
+      "bar": 0.016,
+      "bars": 5,
+      "height": 1.0
+    }
+  },
+  "left_right_mark": "band centre east +0.03 m (outside)",
+  "material_slots": 1,
+  "objects": {
+    "EastGateBollard": {
+      "max_east_north_up": [
+        0.06929,
+        0.06929,
+        0.8
+      ],
+      "min_east_north_up": [
+        -0.06929,
+        -0.06929,
+        0.0
+      ],
+      "open_edges": 0,
+      "sha256": "863c81151f9bd88b1d2de217fb94fa35c0b910e23a4cf0926b1a518f11e6e95f",
+      "triangles": 124,
+      "triangles_by_part": {
+        "bollard": 124
+      }
+    },
+    "EastGateFlagA": {
+      "max_east_north_up": [
+        0.05355,
+        1.245,
+        5.85
+      ],
+      "min_east_north_up": [
+        -0.056,
+        0.045,
+        5.05
+      ],
+      "open_edges": 0,
+      "sha256": "244c7fa51e1fbb37b86dd689af89f08d58089945f6244f58ae6e2d796d860d5c",
+      "triangles": 52,
+      "triangles_by_part": {
+        "flag": 52
+      }
+    },
+    "EastGateFlagB": {
+      "max_east_north_up": [
+        0.05355,
+        1.245,
+        5.85
+      ],
+      "min_east_north_up": [
+        -0.056,
+        0.045,
+        5.05
+      ],
+      "open_edges": 0,
+      "sha256": "5e534e14732c4b991163c1cf7fbd7698ce336ef60a231027a9f5290eba21dfd3",
+      "triangles": 52,
+      "triangles_by_part": {
+        "flag": 52
+      }
+    },
+    "EastGateFrame": {
+      "max_east_north_up": [
+        0.185,
+        3.8,
+        4.54375
+      ],
+      "min_east_north_up": [
+        -0.185,
+        -3.8,
+        0.0
+      ],
+      "open_edges": 0,
+      "sha256": "939982a3d8d4bee919b85d139b1bbbb2f5b02b23ee2ab423eafa2f42f61ea223",
+      "triangles": 496,
+      "triangles_by_part": {
+        "band_board": 12,
+        "band_rim": 48,
+        "beam": 12,
+        "hangers": 24,
+        "nuts": 160,
+        "pillars": 24,
+        "plates": 24,
+        "side_bars": 120,
+        "side_post": 24,
+        "side_rails": 48
+      }
+    },
+    "EastGatePole": {
+      "max_east_north_up": [
+        0.1,
+        0.1,
+        6.06
+      ],
+      "min_east_north_up": [
+        -0.1,
+        -0.1,
+        0.0
+      ],
+      "open_edges": 0,
+      "sha256": "24b9ad66b854344a0ace8fa1f6694150cbf1ec8bd192e04732ef02e7b62af310",
+      "triangles": 224,
+      "triangles_by_part": {
+        "clips": 24,
+        "nuts": 80,
+        "plate": 12,
+        "pole": 108
+      }
+    }
+  },
+  "outline_triangles": 0,
+  "pole_m": {
+    "finial_top": 6.06,
+    "plate": 0.2,
+    "radius": 0.035,
+    "sides": 8,
+    "top": 6.0
+  },
+  "triangles_total": 948
+}

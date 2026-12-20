@@ -610,7 +610,7 @@ namespace PixelCity.EditorTools
             new NewPath { name = "校内の道（2階建ての校舎の玄関 → 平屋の道）", user = "2階建ての校舎の生徒", width = 3.0, pts = new List<Vector2> { new Vector2(-7.6f, 93.46f), new Vector2(-7.6f, 89.0f), new Vector2(19.4f, 71.4f), new Vector2(38.9f, 68.6f) } }, // ★平屋の道に、地面＋0.012マスまで上がりきった所（z 67.1 より北）でつなぐ
             new NewPath { name = "校内の道（体育館の玄関 → 校内の主な道）", user = "体育館の生徒", width = 2.4, pts = new List<Vector2> { new Vector2(63.51f, 100.54f), new Vector2(60.2f, 100.54f), new Vector2(60.2f, 67.4f) } },
             // 2026-12-20（その3c-2）：正門（G1）から西へ、平屋の道まで（幅 3.0）。体育館の道の南の端（60.2, 67.4）は、この道の帯の中で終わる。正門の内の 0.95m（x 90.05〜91.0）は、正門の前の地面（Dan2EastSide の穴）が作る
-            new NewPath { name = "校内の主な道（正門 G1 → 西へ → 平屋の道）", user = "学校へ来る人（登校・来客）・体育館と平屋の生徒", width = 3.0, pts = new List<Vector2> { new Vector2((float)Dan2EastSide.HoleMx0, (float)Dan2EastSide.G1Z), new Vector2(88.0f, (float)Dan2EastSide.G1Z), new Vector2(85.4f, 68.6f), new Vector2(41.4f, 68.6f) } },
+            new NewPath { name = "校内の主な道（正門 G1 → 西へ → 平屋の道）", user = "学校へ来る人（登校・来客）・体育館と平屋の生徒", width = 3.0, pts = new List<Vector2> { new Vector2((float)Dan2EastSide.MainInnerX, (float)Dan2EastSide.G1Z), new Vector2((float)Dan2EastSide.IBx0, (float)Dan2EastSide.G1Z), new Vector2((float)Dan2EastSide.IBx1, (float)Dan2EastSide.IBz1), new Vector2(41.4f, 68.6f) } }, // 2026-12-20（その3c-3）：折れを 2.6m 西へ（前は (88, 66)・(85.4, 68.6)）
         };
         const float PathLift = 0.012f;
 

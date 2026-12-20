@@ -163,6 +163,7 @@ namespace PixelCity.EditorTools
             ReachDetail = reach;
             RailEndRows(rows);
             EastRows(rows, lines);
+            Dan2EastSide.GateCRows(scene, rows, G); // 2026-12-20（その3c-3）：東口の門 C と、東側の穴の地面の開いた辺
         }
 
         // ================= 2026-12-20（その3c-2 A-4-4）：手すりの端の集まる所 =================
