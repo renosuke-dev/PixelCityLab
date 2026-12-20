@@ -11,6 +11,7 @@ namespace PixelCity
     ///   束ごとの数 u が density より小さい束だけを出す（数を変えても、残る束の位置は変わらない）。避ける所（物の足もとの長方形・人物のまわりの円）と、芝の縁から margin の内には置かない。
     /// - 板は、縦の軸のまわりにだけカメラを向く（頂点で計算。シェーダー SG_PixelTurfBlade）。揺れも頂点で計算（SG_PixelWindLit と同じ式）。
     /// - 描き方：区画（chunks）ごとに 1つの MeshRenderer（子。保存しない）。カメラごとに、区画のいちばん近い所で 1m が hidePpm 画素より小さく映るなら、その区画は描かない。
+    /// - 2026-12-20（その6 A）：混ぜる。同じ種・同じ数の 2つの物（低い板・やや高い板）が、束を mixPart（0・1）で分け合う（MixValue。かたまりの模様＋束ごとの乱数）。合わせた束は、分けない 1つの物と同じ。
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
@@ -30,6 +31,11 @@ namespace PixelCity
         [Tooltip("束の半径（マス）")] public float bundleRadius = 0.03f;
         [Tooltip("かたまりの模様の大きさ（m。x＝東西、y＝南北）")] public Vector2 clumpScaleM = new Vector2(3f, 7f);
         [Tooltip("かたまりの濃さの境（模様の値 0〜1。この間で 0 → 1）")] public Vector2 clumpEdge = new Vector2(0.42f, 0.72f);
+        [Header("混ぜる（2026-12-20 その6 A）")]
+        [Tooltip("−1：束をぜんぶ出す。0・1：同じ種の束を 2つに分けた、どちらの側を出すか（同じ種・同じ数の 2つの物で、低い板と、やや高い板を混ぜる）")] public int mixPart = -1;
+        [Tooltip("1 の側に入る割合の目安（0〜1）")] [Range(0f, 1f)] public float mixShare = 0.5f;
+        [Tooltip("分ける模様の大きさ（m。x＝東西、y＝南北）。かたまりごとに、どちらかへ寄る")] public Vector2 mixScaleM = new Vector2(3f, 7f);
+        [Tooltip("分ける値のうち、模様の重み（残りは束ごとの乱数）")] [Range(0f, 1f)] public float mixPatternWeight = 0.6f;
         [Header("板")]
         [Tooltip("板の大きさ（マス。幅・高さ）")] public Vector2 size = new Vector2(0.0625f, 0.02734375f);
         [Tooltip("絵の中の 1つ目の板の UV（u0, v0, 幅, 高さ）。2つ目からは右へ並ぶ")] public Vector4 sheetCell = new Vector4(0f, 0f, 0.25f, 7f / 32f);
@@ -81,6 +87,7 @@ namespace PixelCity
                 int h = seed; h = h * 31 + density.GetHashCode(); h = h * 31 + area.GetHashCode(); h = h * 31 + margin.GetHashCode(); h = h * 31 + rootY.GetHashCode();
                 h = h * 31 + cell.GetHashCode(); h = h * 31 + size.GetHashCode(); h = h * 31 + sheetCell.GetHashCode(); h = h * 31 + chunks.GetHashCode(); h = h * 31 + (material != null ? material.GetInstanceID() : 0);
                 h = h * 31 + bundleRadius.GetHashCode(); h = h * 31 + clumpScaleM.GetHashCode(); h = h * 31 + clumpEdge.GetHashCode(); h = h * 31 + turfUV.GetHashCode(); h = h * 31 + stripe.GetHashCode();
+                h = h * 31 + mixPart; h = h * 31 + mixShare.GetHashCode(); h = h * 31 + mixScaleM.GetHashCode(); h = h * 31 + mixPatternWeight.GetHashCode();
                 foreach (var r in avoidRects) h = h * 31 + r.GetHashCode(); foreach (var c in avoidCircles) h = h * 31 + c.GetHashCode();
                 return h;
             }
@@ -129,7 +136,14 @@ namespace PixelCity
             return null;
         }
 
-        public float StripeSign(float x) => (Mathf.FloorToInt((x - stripe.x) / Mathf.Max(stripe.y, 1e-4f)) & 1) == 0 ? 1f : -1f;
+        /// <summary>束を 2つに分ける値（0〜1）。かたまりの模様（mixScaleM）と、升ごとの乱数を混ぜる。この値が mixShare より小さい束が 1 の側。乱数の列は使わない（並びは変わらない）。</summary>
+        public float MixValue(int ix, int iz, float x, float z)
+        {
+            float pat = ValueNoise(x * 4f / Mathf.Max(mixScaleM.x, 1e-3f), z * 4f / Mathf.Max(mixScaleM.y, 1e-3f), seed + 101);
+            return mixPatternWeight * pat + (1f - mixPatternWeight) * Hash(ix, iz, seed + 202);
+        }
+
+        public float StripeSign(float x) =>(Mathf.FloorToInt((x - stripe.x) / Mathf.Max(stripe.y, 1e-4f)) & 1) == 0 ? 1f : -1f;
 
         /// <summary>板の並び（決まった種から。同じ数なら同じ）。</summary>
         public List<Blade> Generate()
@@ -145,6 +159,7 @@ namespace PixelCity
                     float jx = (float)rng.NextDouble(), jz = (float)rng.NextDouble(), acc = (float)rng.NextDouble(), keep = (float)rng.NextDouble(); int n = 2 + rng.Next(4);
                     float cx = area.xMin + (ix + jx) * cell, cz = area.yMin + (iz + jz) * cell;
                     bool on = acc < Clump(cx, cz) && keep < density;
+                    if (on && mixPart >= 0) on = (MixValue(ix, iz, cx, cz) < mixShare ? 1 : 0) == mixPart;
                     for (int b = 0; b < 5; b++)
                     {
                         float a = (float)rng.NextDouble() * Mathf.PI * 2f, rr = Mathf.Sqrt((float)rng.NextDouble()) * bundleRadius; int v = rng.Next(Mathf.Max(1, variants)); bool mir = rng.Next(2) == 1; float rk = (float)rng.NextDouble();

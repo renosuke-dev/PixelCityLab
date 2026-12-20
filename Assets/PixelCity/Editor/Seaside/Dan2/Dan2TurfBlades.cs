@@ -17,7 +17,7 @@ namespace PixelCity.EditorTools
     /// - 色：シェーダー SG_PixelTurfBlade（Shaders/PixelTurfBlade.hlsl）が、板の根元の位置で、芝のシェーダー SG_PixelTurf と同じ式（刈り目の見え方・色のむら・色の倍率の絵）を計算して掛ける。
     /// - 揺れ：SG_PixelWindLit と同じ式（頂点で。根元は動かない）。風の向きと速さは、町の草と同じ（PixelWind）。
     /// - 並び：PixelCity.TurfBlades（実行時に、決まった種から作る。シーンにメッシュを保存しない）。芝の長方形の中だけ。物の足もと（＋0.25m）・人物と目線のまわり 1m には置かない。
-    /// - 切り替え：キー ^ で「板なし → 低い板 → やや高い板」（始めは低い板）。見る位置：芝の上の人物の目線（F9 → N）。
+    /// - 2026-12-20（その6 A）：低い板と、やや高い板を混ぜた 1つの版（同じ種の束を 2つに分ける。合わせた数は、その5b の 1つの版と同じ）。キー ^ の切り替えは、なくした。見る位置：芝の上の人物の目線（F9 → N）。
     /// メニュー「PixelCity > 海辺の町（段2） > 芝の草の板（その5b。今の SeasideTown に）」。2回目は、同じ名前の物を作り直す。
     /// </summary>
     public static class Dan2TurfBlades
@@ -43,6 +43,10 @@ namespace PixelCity.EditorTools
         public static readonly (string name, float density)[] Levels = { ("少ない", 0.25f), ("ふつう", 0.5f), ("多い", 1f) };
         public static int Normal = 1;
         public const int Seed = 20261220;
+        /// <summary>★混ぜ方（その6 A。本人の決定 12-20「短い板と、やや高い板を、混ぜる。数は、今と同じ」）：同じ種の束を、やや高い板の側（目安 TallShare）と、低い板の側に分ける。
+        /// 分ける値＝かたまりの模様（東西 3m・南北 7m。芝のかたまりと同じ大きさ・別の種）×MixPatternWeight＋束ごとの乱数×残り。かたまりごとに、どちらかへ寄る。</summary>
+        public const float TallShare = 0.5f, MixPatternWeight = 0.6f;
+        public static readonly Vector2 MixScaleM = new Vector2(3f, 7f);
         /// <summary>★避ける所：物の足もとのまわり 0.25m、人物（出る位置）と、目線の位置のまわり 1m。芝の縁から、板の幅の半分＋2.5cm。</summary>
         public const float PropMarginM = 0.25f, PersonRM = 1.0f, EyeRM = 1.0f;
         public static float Margin => (CellW * 0.5f / DotsPerM + 0.025f) * U;
@@ -265,29 +269,24 @@ namespace PixelCity.EditorTools
             var (rects, circles, names) = AvoidZones(scene);
             var root = new GameObject(RootName); root.transform.SetParent(stadium, false);
             var c = Dan2Stadium.C;
-            TurfBlades Make(string name, Material m, int hDots, int row)
+            TurfBlades Make(string name, Material m, int hDots, int row, int part)
             {
                 var go = new GameObject(name); go.transform.SetParent(root.transform, false);
                 var tb = go.AddComponent<TurfBlades>();
                 tb.material = m; tb.area = TurfRect; tb.margin = Margin; tb.rootY = RootY; tb.avoidRects = rects.ToArray(); tb.avoidCircles = circles.ToArray();
                 tb.seed = Seed; tb.cell = 0.5f * U; tb.density = Levels[Normal].density; tb.bundleRadius = 0.12f * U; tb.clumpScaleM = new Vector2(3f, 7f); tb.clumpEdge = new Vector2(0.42f, 0.72f);
+                tb.mixPart = part; tb.mixShare = TallShare; tb.mixScaleM = MixScaleM; tb.mixPatternWeight = MixPatternWeight;
                 tb.size = new Vector2(CellW / DotsPerM * U, hDots / DotsPerM * U); tb.sheetCell = new Vector4(0f, (float)row / SheetH, (float)CellW / SheetW, (float)hDots / SheetH); tb.variants = Variants;
                 tb.turfUV = st; tb.stripe = new Vector2(c.x - Dan2Stadium.HalfS - Dan2Stadium.RIn, 1f);
                 tb.chunks = new Vector2Int(2, 2); tb.hidePpm = ZeroPpm;
                 tb.Rebuild(); EditorUtility.SetDirty(tb); return tb;
             }
-            var low = Make(LowName, mats.low, LowH, LowRow); var tall = Make(TallName, mats.tall, TallH, TallRow);
-            var kgo = new GameObject(KeyName); kgo.transform.SetParent(root.transform, false); var kv = kgo.AddComponent<KeyVersions>();
-            kv.title = "芝の草の板（その5b）"; kv.key = UnityEngine.InputSystem.Key.Equals; kv.keyLabel = "^"; kv.labelRow = 102;
-            kv.versions = new[]
-            {
-                new KeyVersions.Version { label = "板なし", show = new GameObject[0] },
-                new KeyVersions.Version { label = $"低い板（高さ {LowH / DotsPerM:F3}m・{low.Count:N0}枚）", show = new[] { low.gameObject } },
-                new KeyVersions.Version { label = $"やや高い板（高さ {TallH / DotsPerM:F3}m・{tall.Count:N0}枚）", show = new[] { tall.gameObject } },
-            };
-            kv.index = 1; kv.Apply();
-            return $"その5b：芝の草の板 低い {low.Count}枚・やや高い {tall.Count}枚（{Levels[Normal].name}・束の割合 {Levels[Normal].density}）、区画 {low.RendererCount}＋{tall.RendererCount}。" +
-                   $"芝の UV ＝ x×{st.x:F5}＋{st.z:F5}、z×{st.y:F5}＋{st.w:F5}（芝の頂点 {nv}・差 {err:E1}）。避ける所：{string.Join("・", names)}。キー ^：板なし／低い板／やや高い板（始めは低い板）";
+            // 2026-12-20（その6 A）：低い板と、やや高い板を、混ぜた 1つの版（同じ種の束を 2つに分ける。キー ^ の切り替えと、画面の下の表示は、なくした）
+            var low = Make(LowName, mats.low, LowH, LowRow, 0); var tall = Make(TallName, mats.tall, TallH, TallRow, 1);
+            int total = low.Count + tall.Count;
+            return $"その5b・その6 A：芝の草の板 混ぜた版 {total}枚＝低い {low.Count}枚（{100f * low.Count / Mathf.Max(1, total):F1}%）・やや高い {tall.Count}枚（{100f * tall.Count / Mathf.Max(1, total):F1}%）" +
+                   $"（{Levels[Normal].name}・束の割合 {Levels[Normal].density}・やや高い側の目安 {TallShare}）、区画 {low.RendererCount}＋{tall.RendererCount}。" +
+                   $"芝の UV ＝ x×{st.x:F5}＋{st.z:F5}、z×{st.y:F5}＋{st.w:F5}（芝の頂点 {nv}・差 {err:E1}）。避ける所：{string.Join("・", names)}";
         }
 
         // ================= 見る位置（F9 → N） =================
@@ -324,7 +323,7 @@ namespace PixelCity.EditorTools
                     var y = TurfHeight(tris, q.x, q.y); if (!y.HasValue) height++; else { float dy = Mathf.Abs(b.p.y - y.Value); maxDy = Mathf.Max(maxDy, dy); if (dy > tol) height++; }
                 }
             }
-            rows.Add(("その5b：芝の草の板が、芝の長方形の外（板の幅の半分が縁から出る）", outside, string.Join("・", counts)));
+            rows.Add(("その5b：芝の草の板が、芝の長方形の外（板の幅の半分が縁から出る）", outside, string.Join("・", counts) + $"（合わせて {root.GetComponentsInChildren<TurfBlades>(true).Sum(t => t.Generate().Count)}枚）"));
             rows.Add(("その5b：芝の草の板が、物の足もと（＋0.25m）・人物と目線のまわり 1m", onProp, string.Join("・", names)));
             rows.Add(("その5b：芝の草の板の根元と、芝の面の高さの差（0.1mm より大きい・芝の面がない）", height, $"最大の差 {maxDy / U * 1000f:F3}mm"));
         }
