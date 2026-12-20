@@ -268,6 +268,11 @@ namespace PixelCity.EditorTools
                     var trk = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshFilter>(true)).FirstOrDefault(m => m.name == "走路・線・フィールド"); int notFlat = 0; string fl = "走路の形がない";
                     if (trk != null) { var vs = trk.sharedMesh.vertices; var ix = trk.sharedMesh.GetTriangles(0); float lo = ix.Min(i => vs[i].y), hi = ix.Max(i => vs[i].y); notFlat = hi - lo > 0.002f ? 1 : 0; fl = $"舗装の面の高さの幅 {(hi - lo) * 400f:F1}cm"; }
                     rows.Add(("競技場の走路の面が水平でない（高さの幅 0.8cm より大きい）", notFlat, fl));
+                    // 2026-12-20（その5）：その5 の走路のメッシュの面も水平か。内側の縁（縁石と排水のふた）のすき間・重なり・浮きと、内側の物との重なり
+                    var trk5 = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshFilter>(true)).FirstOrDefault(m => m.name == Dan2Ground5.TrackLit); int notFlat5 = 0; string fl5 = "その5 の走路の形がない";
+                    if (trk5 != null) { var vs = trk5.sharedMesh.vertices; var ix = trk5.sharedMesh.GetTriangles(0); var hs = ix.Select(i => vs[i].y).Where(y => y > Dan2Stadium.Y0 + 0.0035f).ToList(); float lo = hs.Min(), hi = hs.Max(); notFlat5 = hi - lo > 0.002f ? 1 : 0; fl5 = $"走路の帯の高さの幅 {(hi - lo) * 400f:F1}cm（半円の舗装は 地面＋{Dan2Stadium.InfieldPaveY * 400f:F1}cm の面で、別）"; }
+                    rows.Add(("その5：走路の面が水平でない（高さの幅 0.8cm より大きい）", notFlat5, fl5));
+                    Dan2Ground5.Rows(scene, rows);
                     FenceRows(scene, rows);
                     // 2026-12-19（その3c-1）：道の端のつながり・道の勾配・柵の埋まりと浮き・行けるか（海辺の町ぜんぶ。今回の所の数と、触らない所の一覧）
                     float? TopGround(float x, float z)

@@ -12,6 +12,7 @@ namespace PixelCity.EditorTools
     /// - SG_LookTest_StepLit：URP の Unlit。絵・色・法線マップを受け取り、Custom Function（LookTest_StepLit.hlsl）で光を段に丸めて塗る。切り抜きあり、両面、影を落とす。
     /// - SG_LookTest_ScreenPost：URP の Fullscreen。画面の色（Blit Source）と奥行き（Scene Depth）を受け取り、Custom Function（LookTest_ScreenPost.hlsl）で色を絞る・点の並び・輪郭の線。
     /// 試験用のシーンだけで使う（標準には入れない）。メニュー「PixelCity > 見た目の上限テスト2 > 塊B の Shader Graph を作る」。
+    /// 2026-12-20（その5 の追記）：組み立ての部品（G・NewGraph・CustomFunction・Prop・Write）を、競技場の芝のシェーダー（Dan2TurfShader）からも使えるように internal にした。
     /// </summary>
     public static class LookTestShaderGraphs
     {
@@ -20,10 +21,10 @@ namespace PixelCity.EditorTools
         public const string ScreenPostPath = Folder + "/SG_LookTest_ScreenPost.shadergraph";
 
         static Assembly SG => typeof(UnityEditor.ShaderGraph.Internal.ShaderInput).Assembly;
-        static Assembly URP => typeof(UnityEditor.Rendering.Universal.ShaderGUI.LitGUI).Assembly;
+        internal static Assembly URP => typeof(UnityEditor.Rendering.Universal.ShaderGUI.LitGUI).Assembly;
         const BindingFlags All = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-        static Type T(Assembly a, string name) => a.GetType(name, false) ?? a.GetTypes().FirstOrDefault(t => t.Name == name.Substring(name.LastIndexOf('.') + 1)) ?? throw new TypeLoadException(name);
+        internal static Type T(Assembly a, string name) => a.GetType(name, false) ?? a.GetTypes().FirstOrDefault(t => t.Name == name.Substring(name.LastIndexOf('.') + 1)) ?? throw new TypeLoadException(name);
         static object New(Type t, params object[] args)
         {
             if (args.Length == 0) return Activator.CreateInstance(t, true);
@@ -52,7 +53,7 @@ namespace PixelCity.EditorTools
             }
             throw new MissingMemberException(t.Name, name);
         }
-        static void Set(object o, string name, object value)
+        internal static void Set(object o, string name, object value)
         {
             for (var tt = o.GetType(); tt != null; tt = tt.BaseType)
             {
@@ -73,7 +74,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>Shader Graph の値（内部のコンストラクター）を作る。</summary>
-        static UnityEditor.ShaderGraph.Internal.AbstractShaderProperty Prop(string type, string display, object value, int defaultType = -1, bool hdr = false)
+        internal static UnityEditor.ShaderGraph.Internal.AbstractShaderProperty Prop(string type, string display, object value, int defaultType = -1, bool hdr = false)
         {
             var p = (UnityEditor.ShaderGraph.Internal.AbstractShaderProperty)New(T(SG, "UnityEditor.ShaderGraph.Internal." + type));
             Set(p, "displayName", display);
@@ -89,7 +90,7 @@ namespace PixelCity.EditorTools
         public static string BuildAll() => StepLit() + "\n" + ScreenPost();
 
         // ---- 共通 ----
-        sealed class G
+        internal sealed class G
         {
             public object graph; public List<object> nodes = new List<object>(); int x;
             public object Node(string typeName, Assembly asm = null, Action<object> setup = null)
@@ -122,7 +123,7 @@ namespace PixelCity.EditorTools
             }
         }
 
-        static G NewGraph(Type subTarget, Action<object> configureTarget, out object target)
+        internal static G NewGraph(Type subTarget, Action<object> configureTarget, out object target)
         {
             var targetType = T(URP, "UnityEditor.Rendering.Universal.ShaderGraph.UniversalTarget");
             target = New(targetType);
@@ -147,7 +148,7 @@ namespace PixelCity.EditorTools
             return new G { graph = graph };
         }
 
-        static object CustomFunction(G g, string name, string hlslPath, (string n, string kind)[] inputs, (string n, string kind)[] outputs)
+        internal static object CustomFunction(G g, string name, string hlslPath, (string n, string kind)[] inputs, (string n, string kind)[] outputs)
         {
             var node = g.Node("UnityEditor.ShaderGraph.CustomFunctionNode");
             var guid = AssetDatabase.AssetPathToGUID(hlslPath);
@@ -175,7 +176,7 @@ namespace PixelCity.EditorTools
             return node;
         }
 
-        static string Write(G g, string path)
+        internal static string Write(G g, string path)
         {
             var fu = T(SG, "UnityEditor.ShaderGraph.FileUtilities");
             fu.GetMethod("WriteShaderGraphToDisk", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { path, g.graph });

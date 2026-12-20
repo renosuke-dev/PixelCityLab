@@ -157,20 +157,23 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>走路（舗装の帯）・延長・縁石・線・フィールドの芝・半円の舗装（2026-12-19 その2b から）・走幅跳の形（1つのメッシュ。材質の並びは前と同じ。高跳びのマットは 2026-12-19 から入れない）。</summary>
-        public static Dan2Kit TrackKit(Dan2Buildings.M m, List<string> log)
+        /// <param name="g5">2026-12-20（その5）：あれば、その5 の地面（走路・芝の絵を新しい材質に、内側の縁石〔低い白い縁〕を作らない〔縁石と排水のふたは Dan2Ground5 が別に作る〕、
+        /// 芝と半円の舗装の外の縁を、1レーンの内側の縁 RIn から Dan2Ground5.RInf〔排水のふたの幅 0.25m だけ内〕へ）。null なら前と同じ形。</param>
+        public static Dan2Kit TrackKit(Dan2Buildings.M m, List<string> log, Dan2Ground5.Mats g5 = null)
         {
             var c = C; float y = Y0, h = HalfS;
             var turfDark = Dan2Buildings.L("TurfDark", "sea2_turf", 0.04f, new Color(0.86f, 0.9f, 0.82f));
             var curb = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Curb.mat") ?? m.white;
+            float rT = g5 == null ? RIn : Dan2Ground5.RInf; // 芝と半円の舗装の外の縁
             // ---- 走路（舗装の帯）と延長 ----
-            var k = new Dan2Kit(m.track, m.trackLine, m.turf, turfDark, m.sand, curb, m.mat, m.white);
+            var k = g5 == null ? new Dan2Kit(m.track, m.trackLine, m.turf, turfDark, m.sand, curb, m.mat, m.white) : new Dan2Kit(g5.track, m.trackLine, g5.turf, g5.turfDark, m.sand, curb, m.mat, m.white);
             float yT = y + 0.004f, yL = y + 0.0058f;
             var inner = Loop(RIn); var outer = Loop(ROut);
             for (int i = 1; i < inner.Count; i++) Quad(k, 0, inner[i - 1], outer[i - 1], outer[i], inner[i], yT);
             // 延長（南の直線を、西へ）
             { float x0 = c.x - h - Chute, x1 = c.x - h; float z0 = c.y - ROut, z1 = c.y - RIn; Quad(k, 0, new Vector2(x0, z1), new Vector2(x0, z0), new Vector2(x1, z0), new Vector2(x1, z1), yT); }
             // 内側の縁石（低い白い縁）
-            for (int i = 1; i < inner.Count; i++) k.Beam(5, new Vector3(inner[i - 1].x, yT + 0.006f, inner[i - 1].y), new Vector3(inner[i].x, yT + 0.006f, inner[i].y), 0.0156f, 0.0125f);
+            if (g5 == null) for (int i = 1; i < inner.Count; i++) k.Beam(5, new Vector3(inner[i - 1].x, yT + 0.006f, inner[i - 1].y), new Vector3(inner[i].x, yT + 0.006f, inner[i].y), 0.0156f, 0.0125f);
             // ---- 線：レーンの線（内の縁・3本・外の縁）。白線 5cm（線の中心は、レーンの境） ----
             int nLines = 0;
             for (int ln = 0; ln <= Lanes; ln++)
@@ -206,19 +209,10 @@ namespace PixelCity.EditorTools
             log.Add($"走路：1レーン {Lane1Meters:F2}m（内の線から 0.30m 外）、レーン {Lanes}、線 {nLines}＋延長");
             // ---- フィールド：刈り目の縞（南北の縞、幅 1マス） ----
             // 2026-12-19（その2b）：芝は、直線の間の長方形（TurfWestX〜TurfEastX）だけ。縞の位置と色の並びは前と同じ（前の縞を、長方形で切り取る）
-            float x0f = c.x - h - RIn, x1f = c.x + h + RIn; int stripe = 0; float tw = TurfWestX, te = TurfEastX;
-            for (float x = x0f; x < x1f - 1e-3f; x += 1f, stripe++)
-            {
-                float xa = x, xb = Mathf.Min(x1f, x + 1f);
-                for (float xs = xa; xs < xb - 1e-4f; xs += 0.25f)
-                {
-                    float xe = Mathf.Min(xb, xs + 0.25f);
-                    float qa = Mathf.Max(xs, tw), qb = Mathf.Min(xe, te); if (qb - qa < 1e-4f) continue;
-                    Quad(k, 2 + (stripe % 2), new Vector2(qa, c.y + RIn), new Vector2(qa, c.y - RIn), new Vector2(qb, c.y - RIn), new Vector2(qb, c.y + RIn), y + 0.003f);
-                }
-            }
+            foreach (var (qa, qb, stripe) in TurfCells())
+                Quad(k, 2 + (stripe % 2), new Vector2(qa, c.y + rT), new Vector2(qa, c.y - rT), new Vector2(qb, c.y - rT), new Vector2(qb, c.y + rT), y + 0.003f);
             // ---- 2つの半円（と、芝を切った直線の端の帯）：走路と同じ舗装（材質 0。UV は世界の xz で、走路と同じ） ----
-            InfieldPaving(k, c, h, y + InfieldPaveY);
+            InfieldPaving(k, c, h, y + InfieldPaveY, rT);
             // 走幅跳：助走路 40m と砂場。2026-12-19（その2c）から、北の直線の外（前は西の半円の中。助走路の東 16m が芝に入っていた。あとは、芝と舗装がそのまま見える）。
             // 大きさ・作り・材質は前と同じ。★高さ：助走路は 地面＋LjRunY（前は 地面＋0.0045）、砂場の面はその 6mm 上、縁は地面から 8cm（前と同じ）
             { float zc = LjZ; float rx0 = LjPitX, rx1 = rx0 + 10f; Quad(k, 0, new Vector2(rx0, zc + 0.15f), new Vector2(rx0, zc - 0.15f), new Vector2(rx1, zc - 0.15f), new Vector2(rx1, zc + 0.15f), y + LjRunY);
@@ -333,9 +327,27 @@ namespace PixelCity.EditorTools
         /// 2026-12-19（その2b）：東と西の半円の舗装。縁は、1レーンの内側の縁（走路の内側の縁と同じ点 Loop(RIn)）と、芝の長方形の端のまっすぐな線。
         /// 凸な形なので、形の中の点（点の平均）から扇に分ける（縁の線は、走路・芝の三角形の辺と同じ所で切れる）。
         /// </summary>
-        static void InfieldPaving(Dan2Kit k, Vector2 c, float h, float y)
+        /// <summary>芝の縞の升（東西 qa〜qb マス、縞の番号）。縞は南北、幅 1マス。前の縞の位置と色の並びのまま、芝の長方形（TurfWestX〜TurfEastX）で切り取る（0.25マスごとに分ける）。
+        /// 2026-12-20（その5）：排水のふたの帯が、芝の縁と同じ点を使うため、TrackKit から出した（計算の順は前と同じ）。</summary>
+        public static IEnumerable<(float qa, float qb, int stripe)> TurfCells()
         {
-            var l = Loop(RIn); int n = (l.Count - 1) / 2; // 東の半円 l[0..n-1]（南の東の端 → 北の東の端）、西の半円 l[n..2n-1]（北の西の端 → 南の西の端）。最後の点は l[0] の繰り返し
+            var c = C; float h = HalfS;
+            float x0f = c.x - h - RIn, x1f = c.x + h + RIn; int stripe = 0; float tw = TurfWestX, te = TurfEastX;
+            for (float x = x0f; x < x1f - 1e-3f; x += 1f, stripe++)
+            {
+                float xa = x, xb = Mathf.Min(x1f, x + 1f);
+                for (float xs = xa; xs < xb - 1e-4f; xs += 0.25f)
+                {
+                    float xe = Mathf.Min(xb, xs + 0.25f);
+                    float qa = Mathf.Max(xs, tw), qb = Mathf.Min(xe, te); if (qb - qa < 1e-4f) continue;
+                    yield return (qa, qb, stripe);
+                }
+            }
+        }
+
+        static void InfieldPaving(Dan2Kit k, Vector2 c, float h, float y, float rT)
+        {
+            var l = Loop(rT); int n = (l.Count - 1) / 2; // 東の半円 l[0..n-1]（南の東の端 → 北の東の端）、西の半円 l[n..2n-1]（北の西の端 → 南の西の端）。最後の点は l[0] の繰り返し
             void Fan(List<Vector2> ol)
             {
                 var cen = Vector2.zero; foreach (var p in ol) cen += p; cen /= ol.Count;
@@ -352,8 +364,8 @@ namespace PixelCity.EditorTools
                 ol.Add(cornerB); return ol;
             }
             float te = TurfEastX, tw = TurfWestX;
-            Fan(Side(new Vector2(te, c.y - RIn), l.GetRange(0, n), new Vector2(te, c.y + RIn)));
-            Fan(Side(new Vector2(tw, c.y + RIn), l.GetRange(n, n), new Vector2(tw, c.y - RIn)));
+            Fan(Side(new Vector2(te, c.y - rT), l.GetRange(0, n), new Vector2(te, c.y + rT)));
+            Fan(Side(new Vector2(tw, c.y + rT), l.GetRange(n, n), new Vector2(tw, c.y - rT)));
         }
 
         // ================= 1500m のスタートの線（2026-12-19 その2c） =================
