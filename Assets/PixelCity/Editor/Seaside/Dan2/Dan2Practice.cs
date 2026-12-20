@@ -32,8 +32,8 @@ namespace PixelCity.EditorTools
         /// <summary>★1周期（10コマ）で進む距離（m）。コマの絵（横向き 20〜39）で、地面に着いた足が 1コマで後ろへ動く量 21〜23ドット（平均 21.9。4組）× 10 ÷ 64。</summary>
         public const float StrideM = 3.42f;
         public const int Frames = 10;
-        /// <summary>相談役の案：集団走 4人 5.0 m/秒、ジョグ 2人 3.3 m/秒。</summary>
-        public const float GroupSpeed = 5.0f, JogSpeed = 3.3f;
+        /// <summary>相談役の案：集団走 4人 5.0 m/秒。（その7）スプリント 2人：いちばん速い所 8.5 m/秒。</summary>
+        public const float GroupSpeed = 5.0f;
         /// <summary>★集団：1レーンと2レーン（基準の線＝1・2レーンの境）。前の2人と後ろの2人（前後 1.4〜1.5m）・少しずらす。(前後 m, 横 m〔外が +〕, 位相, 服の色)</summary>
         public static readonly (float along, float lateral, float phase, int color)[] Group =
         {
@@ -41,11 +41,17 @@ namespace PixelCity.EditorTools
         };
         /// <summary>★集団の、始めの位置（南の直線〔ホームの直線〕の西の端から、m）。</summary>
         public const float GroupStartM = 22f;
-        /// <summary>★ジョグ 2人：向こう正面（北の直線）の 3レーンと 4レーンで、並んで、コーンの間を折り返す（2〜3レーンでは、周回の集団の 2レーンと重なるため）。折り返しの間 ShuttleM は、半周期の倍数（端で、足が地面に着いたコマで止まる）。</summary>
+        /// <summary>
+        /// スプリント 2人（2026-12-21 その7。その6 のジョグ 2人を直した）：向こう正面（北の直線）の 3レーンと 4レーンで、並んで、コーンの間を片道ずつ走る（集団の 1・2レーンと分ける）。
+        /// 止まる所の間 ShuttleM は、半周期の倍数（17.5周期）。片道ごとに位相が 0.5 ずれ、止まるコマは、4 と 9（どちらも地面に足が着いたコマ）を交互にとる。
+        /// </summary>
         public static float ShuttleM => 35 * StrideM * 0.5f;   // 59.85m
-        public const float JogRampM = 1.5f, JogTurnSeconds = 0.4f;
-        /// <summary>(前後 m, 横 m, 服の色, 止まるときの位相)。★止まるコマ：横向きの絵の 4（左足が体の下に着く）と 9（右足）。2人で、ちがう足にする（同じ動きに見えないように）。</summary>
-        public static readonly (float along, float lateral, int color, float stop)[] Jog = { (0f, -0.61f, 2, 0.45f), (0.25f, 0.61f, 0, 0.95f) };
+        /// <summary>★加速 9m・減速 11m（案：加速 8〜10m、減速 10〜12m）。★休み：遅いほうの人が 7.0秒（案 6〜8秒）。速いほうは、そのぶん長く休んで、いっしょに走り出す。★再生の始め：東の端で休んでいて、2秒あとに西へ走り出す。</summary>
+        public const float SprintAccelM = 9f, SprintDecelM = 11f, SprintRestSeconds = 7f, SprintWaitSeconds = 2f;
+        /// <summary>(横 m, 服の色, 止まるときの位相, いちばん速い所の速さ m/秒)。★止まるコマ：横向きの絵の 4（左足が体の下に着く）と 9（右足）。2人で、ちがう足にする。★4レーンの人が 0.3 m/秒 速い。</summary>
+        public static readonly (float lateral, int color, float stop, float speed)[] Sprint = { (-0.61f, 2, 0.45f, 8.5f), (0.61f, 0, 0.95f, 8.8f) };
+        /// <summary>地面に足が着いたコマ（横向きの絵の 4・9）。</summary>
+        public static readonly int[] PlantedFrames = { 4, 9 };
         /// <summary>重さを測る用の 6人：集団の半周前を、同じ速さで走る 6人（3列×2）。</summary>
         public static readonly (float along, float lateral, float phase, int color)[] Extra =
         {
@@ -131,7 +137,8 @@ namespace PixelCity.EditorTools
             var go = new GameObject(name); go.transform.SetParent(parent, false);
             var pr = go.AddComponent<PracticeRunners>();
             pr.center = C; pr.halfStraight = H; pr.y = Dan2Ground5.YTrack; pr.loopR = LoopR; pr.shuttleR = ShuttleR; pr.shuttleX0 = ShuttleX0; pr.shuttleX1 = ShuttleX1;
-            pr.rampM = JogRampM; pr.turnSeconds = JogTurnSeconds; pr.strideM = StrideM; pr.frames = Frames; pr.previewTime = 0f;
+            pr.accelM = SprintAccelM; pr.decelM = SprintDecelM; pr.sprintWait = SprintWaitSeconds; pr.strideM = StrideM; pr.frames = Frames; pr.previewTime = 0f;
+            pr.sprintHalf = Sprint.Max(s => pr.SprintLeg(s.speed)) + SprintRestSeconds; // 遅いほうの人の走る時間＋休み
             return pr;
         }
 
@@ -145,13 +152,12 @@ namespace PixelCity.EditorTools
                 var pb = Board(pr.transform, $"集団走 {i + 1}（{(g.lateral < 0 ? 1 : 2)}レーン・{Colors[g.color].label}）", mats[g.color]);
                 list.Add(new PracticeRunners.Runner { board = pb, path = 0, along = GroupStartM + g.along, lateral = g.lateral, speed = GroupSpeed, phase0 = g.phase });
             }
-            for (int i = 0; i < Jog.Length; i++)
+            for (int i = 0; i < Sprint.Length; i++)
             {
-                var j = Jog[i]; float along = ShuttleM * 0.5f + j.along, x0 = ShuttleM - along;
-                // 端で止まるとき（西の端：進んだ距離 ShuttleM − x0）に、位相 StopPhase（コマ 4）になるように
-                float ph = Mathf.Repeat(j.stop - (ShuttleM - x0) / StrideM, 1f);
-                var pb = Board(pr.transform, $"ジョグ {i + 1}（{(j.lateral < 0 ? 3 : 4)}レーン・{Colors[j.color].label}）", mats[j.color]);
-                list.Add(new PracticeRunners.Runner { board = pb, path = 1, along = along, lateral = j.lateral, speed = JogSpeed, phase0 = ph });
+                // 進んだ距離は、時刻 0（東の端で休んでいる）で 0。東の端で止まるときの位相＝phase0、西の端＝phase0＋0.5（片道 17.5周期）
+                var j = Sprint[i];
+                var pb = Board(pr.transform, $"スプリント {i + 1}（{(j.lateral < 0 ? 3 : 4)}レーン・{Colors[j.color].label}・{j.speed:F1} m/秒）", mats[j.color]);
+                list.Add(new PracticeRunners.Runner { board = pb, path = 1, along = 0f, lateral = j.lateral, speed = j.speed, phase0 = j.stop });
             }
             pr.runners = list.ToArray(); pr.Pose(0f); EditorUtility.SetDirty(pr);
             // 重さを測る用（始めは消す）
@@ -162,9 +168,10 @@ namespace PixelCity.EditorTools
                 el.Add(new PracticeRunners.Runner { board = pb, path = 0, along = GroupStartM + half + e.along, lateral = e.lateral, speed = GroupSpeed, phase0 = e.phase });
             }
             ex.runners = el.ToArray(); ex.Pose(0f); ex.gameObject.SetActive(false); EditorUtility.SetDirty(ex);
-            float cycG = StrideM / GroupSpeed, cycJ = StrideM / JogSpeed;
-            log.Add($"走る人 {list.Count}（集団走 {Group.Length}：1・2レーン {GroupSpeed} m/秒、1周期 {cycG:F3}秒・1コマ {cycG / Frames * 1000f:F0}ms／ジョグ {Jog.Length}：向こう正面の 3・4レーンで折り返し（間 {ShuttleM:F2}m）{JogSpeed} m/秒、1周期 {cycJ:F3}秒・1コマ {cycJ / Frames * 1000f:F0}ms）。" +
-                    $"1周期で進む距離 {StrideM}m。周回の基準の線 半径 {LoopR / U:F2}m・1周 {pr.LoopLength(LoopR) / U:F1}m（{pr.LoopLength(LoopR) / U / GroupSpeed:F1}秒）。折り返しの1往復 {pr.ShuttleCycle(JogSpeed):F1}秒。重さ用 {el.Count}（消してある）");
+            float cycG = StrideM / GroupSpeed;
+            var sp = string.Join("・", Sprint.Select(s => $"{s.speed:F1} m/秒（1周期 {StrideM / s.speed:F3}秒・1コマ {StrideM / s.speed / Frames * 1000f:F1}ms・片道 {pr.SprintLeg(s.speed):F2}秒・休み {pr.SprintRest(s.speed):F2}秒）"));
+            log.Add($"走る人 {list.Count}（集団走 {Group.Length}：1・2レーン {GroupSpeed} m/秒、1周期 {cycG:F3}秒・1コマ {cycG / Frames * 1000f:F0}ms／スプリント {Sprint.Length}：向こう正面の 3・4レーン、止まる所の間 {ShuttleM:F2}m、加速 {SprintAccelM}m・減速 {SprintDecelM}m、{sp}、1往復 {2f * pr.sprintHalf:F2}秒）。" +
+                    $"1周期で進む距離 {StrideM}m。周回の基準の線 半径 {LoopR / U:F2}m・1周 {pr.LoopLength(LoopR) / U:F1}m（{pr.LoopLength(LoopR) / U / GroupSpeed:F1}秒）。重さ用 {el.Count}（消してある）");
             return string.Join("\n", log);
         }
 
@@ -231,7 +238,7 @@ namespace PixelCity.EditorTools
         static float Lc(int lane) => Dan2Stadium.InnerR / U + (lane - 0.5f) * Dan2Stadium.Lane / U;   // レーンのまん中の半径（m）
         static float RInfM => Dan2Ground5.RInf / U;                                                 // 芝・舗装の縁（排水のふたの内）
         static float FinishXM => Dan2Stadium.HalfS / U;
-        public static float JogEndXM => ShuttleM * 0.5f + 0.5f;                                     // 折り返しのコーン（止まる所の 0.5m 先）
+        public static float SprintEndXM => ShuttleM * 0.5f + 0.5f;                                  // スプリントの始まりと終わりのコーン（止まる所の 0.5m 先）
 
         /// <summary>★立つ人（今ある確かめ用の 4人を動かす：src＝プレハブの名前。add＝新しく置く町の人物）。</summary>
         public static readonly (string role, string prefab, bool reuse, float x, float z, float yaw)[] People =
@@ -260,8 +267,8 @@ namespace PixelCity.EditorTools
             foreach (var sx in new[] { -1f, 1f })
             {
                 string side = sx < 0 ? "西" : "東";
-                l.Add(($"コーン（ジョグの折り返し・{side}。4レーンの外のゆとり）", 0, sx * JogEndXM, zo, 0f));
-                l.Add(($"コーン（ジョグの折り返し・{side}。2・3レーンの境の線）", 0, sx * JogEndXM, z23, 0f));
+                l.Add(($"コーン（スプリントの始まりと終わり・{side}。4レーンの外のゆとり）", 0, sx * SprintEndXM, zo, 0f));
+                l.Add(($"コーン（スプリントの始まりと終わり・{side}。2・3レーンの境の線）", 0, sx * SprintEndXM, z23, 0f));
             }
             float zl4 = -Lc(4);
             foreach (var (x, i) in new[] { -14f, -5.5f, 3f, 11.5f }.Select((x, i) => (x, i))) l.Add(($"ハードル {i + 1}（ホームの直線の 4レーン。間 8.5m）", 1, x, zl4, 90f));
@@ -375,7 +382,7 @@ namespace PixelCity.EditorTools
             Eye(View2, new Vector2(42.7f, -34.1f), 1.5f, new Vector2(22.0f, -37.4f), 0.9f, 40f),
             Eye(View3, new Vector2(86.0f, 36.5f), 1.6f, new Vector2(66.0f, 18.0f), 0.5f, 45f),
         };
-        /// <summary>★撮る時刻（秒。集団が画面に入る時刻）：A 集団が x −9m、B x 27m、C 東の曲走路の出口へ向かう所。ジョグは、その時刻の所。</summary>
+        /// <summary>★撮る時刻（秒。集団が画面に入る時刻）：A 集団が x −9m、B x 27m、C 東の曲走路の出口へ向かう所。スプリントの 2人は、その時刻の所。</summary>
         public static readonly float[] ViewTimes = { 2.4f, 9.6f, 27.0f };
 
         public static string AddViews()
@@ -420,7 +427,7 @@ namespace PixelCity.EditorTools
             var standers = stand.GetComponentsInChildren<PersonBillboard>(true).Select(p => p.transform).ToList();
             if (kv != null && kv.versions.Length > 0) standers.AddRange(kv.versions[0].show.Where(g => g != null && g.GetComponent<PersonBillboard>() != null).Select(g => g.transform));
             var propR = props.GetComponentsInChildren<Renderer>(true).ToList();
-            float lap = pr.LoopLength(pr.loopR) / U / GroupSpeed, cyc = pr.ShuttleCycle(JogSpeed), T = 2f * Mathf.Max(lap, cyc), dt = 0.05f;
+            float lap = pr.LoopLength(pr.loopR) / U / GroupSpeed, cyc = 2f * pr.sprintHalf, T = 2f * Mathf.Max(lap, cyc), dt = 0.05f;
             int steps = Mathf.Min(20000, Mathf.CeilToInt(T / dt)); // 数の上限
             var lanes = pr.runners.Select(r => { pr.Compute(r, 0f, out var p0, out _, out _); return Mathf.FloorToInt((OvalR(p0) - Dan2Stadium.InnerR) / Dan2Stadium.Lane); }).ToArray();
             // 走る人と重ならない物（足もとの長方形）
@@ -449,6 +456,7 @@ namespace PixelCity.EditorTools
             rows.Add(("その6：走る人の道すじが、レーンの中にない（足もと ±0.25m がレーンの線にかかる。0.05秒ごと）", outLane, $"走る人 {pr.runners.Length}・{steps + 1}時点（{T:F1}秒）。レーンの線までのいちばん近い所 {minLaneMargin / U:F3}m"));
             rows.Add(("その6：走る人どうしの重なり（足もとの間 0.5m 未満）", rr, $"いちばん近い所 {minRR / U:F3}m"));
             rows.Add(("その6：走る人と、立つ人・小物・フィニッシュ一式・タイマー・高跳び・スターティングブロックの重なり", ro, hit.Count == 0 ? $"相手の物 {obst.Count}・立つ人 {standers.Count}" : "重なった物：" + string.Join("・", hit)));
+            SprintRow(pr, rows);
             // ④ 立つ人とまわりの物
             int so = 0; var shit = new List<string>();
             var near = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<MeshRenderer>(false)).Where(r => r.enabled && (r.gameObject.hideFlags & HideFlags.DontSave) == 0).ToList();
@@ -502,6 +510,58 @@ namespace PixelCity.EditorTools
                 }
             rows.Add(("その6：小物・立つ人・走る人の足もとと、面の差（1mm より大きい）", feet, (fhit.Count == 0 ? "" : string.Join("・", fhit.Take(6)) + "。") + $"いちばん大きい差 {maxD / U * 1000f:F2}mm（小物 {props.childCount}・立つ人 {standers.Count}・走る人 {rs0}点）"));
         }
+        /// <summary>
+        /// その7 の点検：スプリントの 2人の動きを、位置（Compute）から 0.01秒ごとに測る（2往復）。いちばん速い所の速さ・加速と減速の距離・休み・休みのコマ・走り出す時刻。
+        /// 数える物：休みのコマが地面に足が着いたコマ（4・9）でない／休みが 6〜8秒の外／加速が 8〜10m の外／減速が 10〜12m の外／2人の走り出す時刻の差が 0.02秒より大きい／遅いほうの速さが 8.5 m/秒でない。
+        /// </summary>
+        static void SprintRow(PracticeRunners pr, List<(string name, int n, string note)> rows)
+        {
+            var rs = pr.runners.Where(r => r.path == 1).ToList();
+            if (rs.Count == 0) { rows.Add(("その7：スプリントの人がいない", 1, "")); return; }
+            float dt = 0.01f, T = 4f * pr.sprintHalf; int steps = Mathf.Min(20000, Mathf.CeilToInt(T / dt)); // 数の上限
+            int bad = 0; var notes = new List<string>(); var starts = new List<List<float>>();
+            foreach (var r in rs)
+            {
+                float vmax = 0f, distM = 0f, legStartDist = 0f, accelEnd = float.NaN, decelStart = float.NaN, restStart = float.NaN;
+                var acc = new List<float>(); var dec = new List<float>(); var rest = new List<float>(); var restFrames = new HashSet<int>(); var st = new List<float>();
+                pr.Compute(r, 0f, out var p0, out _, out _); bool moving = false;
+                // 1回目：いちばん速い所の速さ
+                var sp = new float[steps]; var pp = p0;
+                for (int k = 0; k < steps; k++) { pr.Compute(r, (k + 1) * dt, out var p1, out _, out _); sp[k] = (p1 - pp).magnitude / U / dt; pp = p1; vmax = Mathf.Max(vmax, sp[k]); }
+                float vTop = vmax * 0.995f;
+                for (int k = 0; k < steps; k++)
+                {
+                    float t = k * dt, v = sp[k];
+                    if (!moving && v > 1e-4f)
+                    {
+                        moving = true; st.Add(t); legStartDist = distM; accelEnd = float.NaN; decelStart = float.NaN;
+                        if (!float.IsNaN(restStart) && restStart > 0f) rest.Add(t - restStart);
+                    }
+                    if (moving && float.IsNaN(accelEnd) && v >= vTop) { accelEnd = distM; acc.Add(accelEnd - legStartDist); }
+                    if (moving && v >= vTop) decelStart = distM + v * dt;
+                    if (moving && v <= 1e-4f)
+                    {
+                        moving = false; restStart = t; if (!float.IsNaN(decelStart)) dec.Add(distM - decelStart);
+                        pr.Compute(r, t + 0.5f, out _, out _, out float dRest); restFrames.Add(pr.FrameAt(dRest, r.phase0));
+                    }
+                    distM += v * dt;
+                }
+                pr.Compute(r, 0f, out _, out _, out float d0); restFrames.Add(pr.FrameAt(d0, r.phase0)); // 時刻 0（東の端で休む）のコマ
+                bad += restFrames.Count(f => !PlantedFrames.Contains(f));
+                bad += rest.Count(x => x < 6f - 0.02f || x > 8f + 0.02f);
+                bad += acc.Count(x => x < 8f - 0.1f || x > 10f + 0.1f);
+                bad += dec.Count(x => x < 10f - 0.1f || x > 12f + 0.1f);
+                starts.Add(st);
+                notes.Add($"{r.board.name}：いちばん速い所 {vmax:F2} m/秒（1コマ {pr.strideM / vmax / pr.frames * 1000f:F1}ms・1周期 {pr.strideM / vmax:F3}秒）・加速 {(acc.Count > 0 ? acc.Average() : 0f):F2}m・減速 {(dec.Count > 0 ? dec.Average() : 0f):F2}m・" +
+                          $"片道 {pr.SprintLeg(r.speed):F2}秒・休み {(rest.Count > 0 ? string.Join("／", rest.Select(x => x.ToString("F2"))) : "—")}秒・休みのコマ {string.Join("・", restFrames.OrderBy(f => f))}・走り出し {st.Count}回");
+            }
+            float slow = rs.Min(r => r.speed); if (Mathf.Abs(slow - 8.5f) > 0.05f) bad++;
+            float startGap = 0f; for (int i = 1; i < starts.Count; i++) for (int k = 0; k < Mathf.Min(starts[0].Count, starts[i].Count); k++) startGap = Mathf.Max(startGap, Mathf.Abs(starts[0][k] - starts[i][k]));
+            if (startGap > 0.02f) bad++;
+            rows.Add(("その7：スプリントの動き（休みのコマが足の着いたコマでない・休み 6〜8秒の外・加速 8〜10m の外・減速 10〜12m の外・走り出しの時刻の差・速さ 8.5 m/秒）", bad,
+                      string.Join("。", notes) + $"。2人の走り出しの時刻の差 いちばん大きくて {startGap:F2}秒（0.01秒ごと・{steps}時点）"));
+        }
+
         static bool InTri(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
         {
             float d1 = (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y), d2 = (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y), d3 = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y);

@@ -10,7 +10,10 @@ namespace PixelCity
     /// - 道すじ（単位はマス。1マス＝4m）：
     ///   周回（path 0）：中心 center・直線の半分 halfStraight の楕円の走路で、半径 loopR の線（基準の線）を、反時計回り（上から見て。南の直線を東へ）に回る。
     ///     along＝基準の線の上の、前後のずらし（m）、lateral＝基準の線から外への横のずらし（m）。曲走路では、外の人ほど長く走る（コマは自分の進んだ距離で送る）。
-    ///   折り返し（path 1）：北の直線（向こう正面）の、x0〜x1 の間を、半径 shuttleR の線の横 lateral で往復する。西へ走り出す。端で rampM（m）で止まり、turnSeconds の間に向きを変え、また走り出す。
+    ///   スプリント（path 1。2026-12-21 その7 で、ジョグの折り返しから直した）：北の直線（向こう正面）の、x0〜x1 の間を、半径 shuttleR の線の横 lateral で、片道ずつ走る。
+    ///     止まった所から走り出す → accelM（m）で speed まで加速（加速は一定）→ speed で走る → decelM（m）で減速して止まる → 休む → 反対向きに、もう1本。
+    ///     片道を走り始めてから次の片道を走り始めるまでを sprintHalf（秒）にそろえる（速さのちがう人も、いっしょに走り出す。速い人ほど長く休む）。休みのまん中で、向きを反対にする。
+    ///     再生を始めたときは、東の端で休んでいて、sprintWait 秒あとに西へ走り出す。
     /// - コマ送り：自分の進んだ距離 ÷ strideM（1周期で進む距離。コマの絵の、地面に着いた足が後ろへ動く量から決めた）× frames。進む速さと足の動きが合う（速さを変えても、すべらない）。
     /// - 時刻：再生中は、再生を始めてからの時刻＋timeOffset。hold のときは holdTime（撮影・測定用）。編集中は previewTime。
     /// </summary>
@@ -21,10 +24,10 @@ namespace PixelCity
         public class Runner
         {
             public PersonBillboard board;
-            [Tooltip("0：周回、1：折り返し")] public int path;
-            [Tooltip("基準の線の上の前後のずらし（m。周回：前が +。折り返し：始めの位置の、西の端からの距離）")] public float along;
+            [Tooltip("0：周回、1：スプリント（向こう正面を片道ずつ）")] public int path;
+            [Tooltip("基準の線の上の前後のずらし（m。周回：前が +。スプリントでは使わない）")] public float along;
             [Tooltip("基準の線から外への、横のずらし（m）")] public float lateral;
-            [Tooltip("走る速さ（m/秒）")] public float speed = 5f;
+            [Tooltip("走る速さ（m/秒。スプリントでは、いちばん速い所の速さ）")] public float speed = 5f;
             [Tooltip("コマの位相のずらし（0〜1）")] public float phase0;
         }
 
@@ -35,10 +38,13 @@ namespace PixelCity
         public float halfStraight = 10.54875f;
         [Tooltip("足もとの高さ（走路の面）")] public float y;
         [Tooltip("周回の基準の線の半径")] public float loopR = 9.43f;
-        [Tooltip("折り返しの基準の線の半径（北の直線の z＝center.y＋shuttleR）")] public float shuttleR = 10.0f;
-        [Tooltip("折り返しの西の端・東の端の x")] public float shuttleX0, shuttleX1;
-        [Tooltip("折り返しの、止まるまで・走り出すまでの距離（m）")] public float rampM = 2.0f;
-        [Tooltip("折り返しで、止まっている時間（秒）")] public float turnSeconds = 0.4f;
+        [Tooltip("スプリントの基準の線の半径（北の直線の z＝center.y＋shuttleR）")] public float shuttleR = 10.0f;
+        [Tooltip("スプリントの西の端・東の端の x（止まる所）")] public float shuttleX0, shuttleX1;
+        [Header("スプリント（path 1）")]
+        [Tooltip("止まった所から、いちばん速い所になるまでの距離（m）")] public float accelM = 9f;
+        [Tooltip("いちばん速い所から、止まるまでの距離（m）")] public float decelM = 11f;
+        [Tooltip("片道を走り始めてから、次の片道を走り始めるまでの時間（秒。走る時間＋休み。みんなで同じ）")] public float sprintHalf = 16.4f;
+        [Tooltip("再生を始めたとき（時刻 0）、東の端で休んでいて、西へ走り出すまでの時間（秒）")] public float sprintWait = 2f;
         [Header("コマ")]
         [Tooltip("1周期（frames コマ）で進む距離（m）")] public float strideM = 3.42f;
         public int frames = 10;
@@ -81,38 +87,41 @@ namespace PixelCity
             return a;
         }
 
-        // ================= 折り返し =================
-        /// <summary>折り返しの 1往復の時間（秒）。</summary>
-        public float ShuttleCycle(float speed)
+        // ================= スプリント =================
+        /// <summary>スプリントの片道の長さ（m。止まる所から止まる所まで）。</summary>
+        public float SprintLength => (shuttleX1 - shuttleX0) / U;
+
+        /// <summary>いちばん速い所の速さ vmax の人が、片道を走る時間（秒。加速・速い所・減速）。</summary>
+        public float SprintLeg(float vmax)
         {
-            float Ls = (shuttleX1 - shuttleX0) / U, v = Mathf.Max(speed, 0.01f);
-            float leg = (Ls - 2f * rampM) / v + 2f * (2f * rampM / v);
-            return 2f * (leg + turnSeconds);
+            float Ls = SprintLength, v = Mathf.Max(vmax, 0.01f), a = Mathf.Min(accelM, Ls * 0.5f), d = Mathf.Min(decelM, Ls - a);
+            return 2f * a / v + (Ls - a - d) / v + 2f * d / v;
         }
 
-        /// <summary>時刻 t の、折り返しの位置（西の端からの距離 m）と、向き（−1 西・+1 東）、進んだ距離（m）。along＝始めの位置（西へ走り出す前の、西の端からの距離）。</summary>
-        public void ShuttleAt(float speed, float along, float t, out float pos, out float sign, out float dist)
+        /// <summary>止まってから、次に走り出すまでの休み（秒）。</summary>
+        public float SprintRest(float vmax) => Mathf.Max(sprintHalf, SprintLeg(vmax)) - SprintLeg(vmax);
+
+        /// <summary>時刻 t の、スプリントの位置（西の端からの距離 m）と、向き（−1 西・+1 東）、進んだ距離（m。時刻 0 で 0）、今の速さ（m/秒）。</summary>
+        public void SprintAt(float vmax, float t, out float pos, out float sign, out float dist, out float speedNow)
         {
-            float Ls = (shuttleX1 - shuttleX0) / U, v = Mathf.Max(speed, 0.01f), ramp = Mathf.Min(rampM, Ls * 0.5f);
-            float tr = 2f * ramp / v, tc = (Ls - 2f * ramp) / v, leg = tc + 2f * tr, half = leg + turnSeconds, cyc = 2f * half;
-            // 始めの位置 along から：西へ走る脚の中の、時刻の起点を合わせる（along は直線の部分の中、と見る）
-            float x0 = Mathf.Clamp(Ls - along, ramp, Ls - ramp); // 脚の始め（東の端）から進んだ距離
-            float t0 = tr + (x0 - ramp) / v;
-            float tt = t + t0; float n = Mathf.Floor(tt / cyc); float q = tt - n * cyc;
+            float Ls = SprintLength, v = Mathf.Max(vmax, 0.01f), a = Mathf.Min(accelM, Ls * 0.5f), d = Mathf.Min(decelM, Ls - a);
+            float ta = 2f * a / v, tc = (Ls - a - d) / v, td = 2f * d / v, leg = ta + tc + td, half = Mathf.Max(sprintHalf, leg), cyc = 2f * half;
+            // 時刻の起点：西へ走り出す時（q＝0）。時刻 0 は、東の端で休んでいて、走り出す sprintWait 秒前
+            float tt = t + cyc - Mathf.Clamp(sprintWait, 0f, half - leg); float n = Mathf.Floor(tt / cyc); float q = tt - n * cyc;
             dist = n * 2f * Ls;
-            float legIndex = 0f;
-            if (q >= half) { q -= half; legIndex = 1f; dist += Ls; }
-            float d;
-            if (q < tr) d = 0.5f * v / tr * q * q;
-            else if (q < tr + tc) d = ramp + v * (q - tr);
-            else if (q < leg) { float r = leg - q; d = Ls - 0.5f * v / tr * r * r; }
-            else d = Ls;
-            dist += d;
-            // 西へ走る脚（legIndex 0）：東の端から西へ。止まっている間（leg〜half）は、前半は前の向き、後半は次の向き
-            bool turned = q >= leg + turnSeconds * 0.5f;
-            if (legIndex == 0f) { pos = Ls - d; sign = turned ? 1f : -1f; }
-            else { pos = d; sign = turned ? -1f : 1f; }
-            dist -= x0; // 始めの位置で 0
+            bool second = false;
+            if (q >= half) { q -= half; second = true; dist += Ls; }
+            float x;
+            if (q < ta) { x = 0.5f * v / ta * q * q; speedNow = v * q / ta; }
+            else if (q < ta + tc) { x = a + v * (q - ta); speedNow = v; }
+            else if (q < leg) { float r = leg - q; x = Ls - 0.5f * v / td * r * r; speedNow = v * r / td; }
+            else { x = Ls; speedNow = 0f; }
+            dist += x;
+            // 西へ走る片道（1本目）：東の端から西へ。休み（leg〜half）は、前半は走ってきた向き、後半は次に走る向き
+            bool turned = q >= leg + (half - leg) * 0.5f;
+            if (!second) { pos = Ls - x; sign = turned ? 1f : -1f; }
+            else { pos = x; sign = turned ? -1f : 1f; }
+            dist -= 2f * Ls; // 時刻 0（東の端で休んでいる）で 0
         }
 
         // ================= 置く =================
@@ -144,7 +153,7 @@ namespace PixelCity
             }
             else
             {
-                ShuttleAt(r.speed, r.along, t, out float pos, out float sign, out dist);
+                SprintAt(r.speed, t, out float pos, out float sign, out dist, out _);
                 float z = center.y + shuttleR + r.lateral * U; // 北の直線：外＝北
                 p = new Vector2(shuttleX0 + pos * U, z); dir = new Vector2(sign, 0f);
             }
