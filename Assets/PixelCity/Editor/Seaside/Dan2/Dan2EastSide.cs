@@ -486,6 +486,8 @@ namespace PixelCity.EditorTools
         // ================= 2026-12-20（その3c-3 A）：東口の門 C（鉄のフレーム） =================
         // 原型：Pipeline/blender/east_gate/east_gate.py（Claude Code が書いた。Blender 5.2.5 を画面なしで。柱・梁・帯・袖の柵・旗のポール・旗 2色・車止め。1m＝64ドット、絵 1枚・材質 1つ）。
         // 扉は、北側のつなぎの競技場の門の引き戸（GateDoorStadium）を 3枚。位置と、門の中心・幅・扉の止める位置は、ここ（C#）が持つ。
+        // 2026-12-20（その4a）：本人の決定（東口の門は C2）で、C と丸太の門を東口から外し、置く処理・点検・切り替え（^・F）を消した。
+        // 原型（Pipeline の east_gate.py・OBJ・絵）は残す。下の数字（通れる幅・車止め・扉）は、C2 も使う。
         /// <summary>門 C の数字（m）：通れる幅（柱の内の面の間）、柱の太さ、足の板の張り出し、門の外の端（柵の線の上。前の門と同じ 3.80。柵の端の柱の面まで 1.6cm）、柱の高さ。原型の counts.json と同じ値。</summary>
         public const double GateCClear = 5.5, GateCPillar = 0.25, GateCPlateLip = 0.06, GateCOuter = 3.80, GateCH = 4.2, GateCBandBottom = 3.56;
         /// <summary>★車止め：前庭の上、門の線から 2.2m 外（x 94.0）に 4本（z ±0.75・±2.25。柱の芯の間 1.5m、柱の間 1.39m）。前後 1.5m は、前庭の平らな所。</summary>
@@ -498,11 +500,12 @@ namespace PixelCity.EditorTools
         public const string EGModelDir = PixelAssetUtil.ModelFolder + "/Seaside2/EastGate", EGTexDir = PixelAssetUtil.TextureFolder + "/Seaside2/EastGate";
         public const string EGAtlas = "EastGateAtlas.png", EGMat = "M_Sea2_EastGateKit", EGFlagMat = "M_Sea2_EastGateFlagWind";
         public static readonly string[] EGParts = { "EastGateFrame", "EastGatePole", "EastGateFlagA", "EastGateFlagB", "EastGateBollard" };
-        public const string GateOldName = "競技場の門（東口（G4））", BoardG4Name = "案内の板（東口（G4））";
-        public const string GateCName = "競技場の門（東口（G4）。C 鉄のフレーム。その3c-3）", SwitchName = "東口の門の切り替え（^ 今の門と C・F 旗の揺れ。その3c-3）";
-        public const string GateCMeshName = "門 C（柱・梁・帯・袖の柵・旗のポール 2・車止め 4）", GateCDoorName = "門 C の扉（引き戸 3枚・開けた所）", FlagWindName = "旗（揺れる。SG_PixelWindLit）", FlagStaticName = "旗（止まる）";
-        static readonly Dictionary<string, Mesh> egProtos = new Dictionary<string, Mesh>();
-        static Material egMat, egFlagMat;
+        /// <summary>案内の板（東口）。外した物の名前（シーンにあれば消す）：丸太の門（Sea2_ForestGate の東口の物）、C、C の旗の止まる版、前の切り替え。</summary>
+        public const string BoardG4Name = "案内の板（東口（G4））";
+        public const string GateOldName = "競技場の門（東口（G4））", GateCName = "競技場の門（東口（G4）。C 鉄のフレーム。その3c-3）", SwitchName = "東口の門の切り替え（^ 今の門と C・F 旗の揺れ。その3c-3）";
+        public const string FlagWindName = "旗（揺れる。SG_PixelWindLit）", FlagStaticName = "旗（止まる）";
+        /// <summary>外した C の、シーンの形のファイル（その4a で消す）。</summary>
+        static readonly string[] GateCMeshFiles = { "EastSide_GateC_Mesh.asset", "EastSide_GateCDoors_Mesh.asset", "EastSide_GateCFlags_Mesh.asset" };
         /// <summary>旗の揺れ（SG_PixelWindLit の値）：先の端で 16ドット（1マス 256ドット＝1m 64ドット → 0.25m）、細かい揺れの速さ 1.2。</summary>
         public const float FlagAmpDots = 16f, FlagDotsPerUnit = 256f, FlagFreq = 1.2f;
 
@@ -513,12 +516,6 @@ namespace PixelCity.EditorTools
             ti.textureType = TextureImporterType.Default; ti.sRGBTexture = true; ti.filterMode = FilterMode.Point; ti.mipmapEnabled = true; ti.mipMapBias = -0.5f;
             ti.textureCompression = TextureImporterCompression.Uncompressed; ti.wrapMode = TextureWrapMode.Clamp; ti.npotScale = TextureImporterNPOTScale.None; ti.alphaSource = TextureImporterAlphaSource.None; ti.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
-        }
-        /// <summary>原型（OBJ）と絵を取り込み、材質 2つ（標準の Lit・旗の揺れる SG_PixelWindLit。絵は同じ）を作る。</summary>
-        public static string ImportEastGateKit()
-        {
-            var log = ImportGateKit(EGTexDir, EGAtlas, EGMat, EGFlagMat, EGModelDir, EGParts, egProtos, out egMat, out egFlagMat);
-            return "東口の門 C の原型：" + log;
         }
         /// <summary>門の原型（OBJ）と絵を取り込み、材質 2つ（標準の Lit・旗の揺れる SG_PixelWindLit。絵は同じ）を作る（C と、その3c-4 の C2・C3 で共有）。</summary>
         static string ImportGateKit(string texDir, string atlas, string matName, string flagMatName, string modelDir, string[] parts, Dictionary<string, Mesh> protos, out Material mat, out Material flagMat)
@@ -553,122 +550,13 @@ namespace PixelCity.EditorTools
             }
             return string.Join("・", log);
         }
-        public static Mesh EGProto(string stem) => egProtos.TryGetValue(stem, out var m) ? m : null;
-
-        /// <summary>原型の、左右の印（帯の芯が、門の外〔東〕に 3cm）：帯の高さ（3.60〜4.12m）で、門の軸から 1.9m 以内の頂点の、東西の平均（m。正なら東）。</summary>
-        public static double FrameMarkEast()
-        {
-            var m = EGProto("EastGateFrame"); if (m == null) return double.NaN;
-            var vs = m.vertices.Where(v => v.y / U > 3.60 && v.y / U < 4.12 && Math.Abs(v.z / U) < 1.9).ToList(); return vs.Count == 0 ? double.NaN : vs.Average(v => v.x) / U;
-        }
-
-        public sealed class GateCInfo { public double baseH; public List<(string what, double x, double z, double foot, double ground)> feet = new List<(string, double, double, double, double)>(); public int tris, doorTris, flagTris; }
-        public static GateCInfo GateC = new GateCInfo();
-        /// <summary>門 C を置く（前の門〔丸太〕と同じ親の下。前の門は残して、キー ^ で切り替える）。ground は歩く面の高さ（m）。</summary>
-        static string PlaceGateC(Func<double, double, double> ground)
-        {
-            var log = new List<string>(); log.Add(ImportEastGateKit());
-            var all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            var oldGate = all.FirstOrDefault(t => t.name == GateOldName); if (oldGate == null) return "東口の門 C：前の門がない";
-            var parent = oldGate.parent;
-            foreach (var t in all.Where(t => t != null && (t.name == GateCName || t.name == SwitchName)).ToList()) Object.DestroyImmediate(t.gameObject);
-            var root = new GameObject(GateCName).transform; root.SetParent(parent, false); root.SetSiblingIndex(oldGate.GetSiblingIndex() + 1);
-            var info = new GateCInfo(); GateC = info;
-            double gx = G4X, gz = SeasideCompact.EastGateZM; info.baseH = ground(gx, gz);
-            // 形（柱・梁・帯・袖の柵・旗のポール・車止め）：1つの材質
-            if (EGParts.Any(p => EGProto(p) == null) || Dan2NorthLink.Proto("GateDoorStadium") == null) return string.Join("\n", log) + "\n東口の門 C：原型が足りない";
-            var gb = new MeshB(); int gk = gb.Key(egMat);
-            AddProto(gb, gk, EGProto("EastGateFrame"), At(gx, info.baseH, gz));
-            foreach (var sz in new[] { -1.0, 1.0 })
-            {
-                foreach (var dx in new[] { -(GateCPillar / 2 + GateCPlateLip), GateCPillar / 2 + GateCPlateLip }) foreach (var dz in new[] { GateCClear / 2, GateCClear / 2 + GateCPillar + GateCPlateLip })
-                    { double x = gx + dx, z = gz + sz * dz; info.feet.Add(($"柱の足の板の角（{(sz > 0 ? "北" : "南")}）", x, z, info.baseH, ground(x, z))); }
-                { double z = gz + sz * (GateCOuter - 0.02); info.feet.Add(($"袖の柵の端の柱（{(sz > 0 ? "北" : "南")}）", gx, z, info.baseH, ground(gx, z))); }
-            }
-            foreach (var sz in new[] { -1.0, 1.0 })
-            {
-                double z = gz + sz * FlagPoleZ, h = ground(FlagPoleX, z); AddProto(gb, gk, EGProto("EastGatePole"), At(FlagPoleX, h, z, sz > 0 ? 0f : 180f));
-                foreach (var (dx, dz) in new[] { (-0.1, -0.1), (0.1, -0.1), (0.1, 0.1), (-0.1, 0.1) }) info.feet.Add(($"旗のポールの足の板（{(sz > 0 ? "北" : "南")}）", FlagPoleX + dx, z + dz, h, ground(FlagPoleX + dx, z + dz)));
-            }
-            foreach (var bz in BollardZ)
-            {
-                double z = gz + bz, h = ground(BollardX, z); AddProto(gb, gk, EGProto("EastGateBollard"), At(BollardX, h, z));
-                foreach (var (dx, dz) in new[] { (-0.075, 0.0), (0.075, 0.0), (0.0, -0.075), (0.0, 0.075) }) info.feet.Add(("車止めの足", BollardX + dx, z + dz, h, ground(BollardX + dx, z + dz)));
-            }
-            var r = Save(root, GateCMeshName, gb, "EastSide_GateC_Mesh.asset"); info.tris = gb.Tris;
-            // 扉 3枚（開けた所）：北側のつなぎの材質
-            var db = new MeshB(); int dk = db.Key(Dan2NorthLink.KitMaterial); var dr = Dan2NorthLink.Proto("GateDoorStadium");
-            foreach (var dx in GateCDoorDx) if (dr != null) AddProto(db, dk, dr, At(gx - dx, ground(gx - dx, gz + GateCDoorZ0 + 1.05), gz + GateCDoorZ0, -90f));
-            Save(root, GateCDoorName, db, "EastSide_GateCDoors_Mesh.asset"); info.doorTris = db.Tris;
-            // 旗 2枚：同じ形を、揺れる版（SG_PixelWindLit）と止まる版（標準の材質）の 2つの物に
-            var fb = new MeshB(); int fk = fb.Key(egMat);
-            AddProto(fb, fk, EGProto("EastGateFlagA"), At(FlagPoleX, ground(FlagPoleX, gz + FlagPoleZ), gz + FlagPoleZ, 0f));
-            AddProto(fb, fk, EGProto("EastGateFlagB"), At(FlagPoleX, ground(FlagPoleX, gz - FlagPoleZ), gz - FlagPoleZ, 180f));
-            var flagMesh = fb.Save($"{SeasideBuilder.Folder}/EastSide_GateCFlags_Mesh.asset"); info.flagTris = fb.Tris;
-            Obj(root, FlagWindName, flagMesh, new[] { egFlagMat }); Obj(root, FlagStaticName, flagMesh, new[] { egMat });
-            // 切り替え（^・F）は、その3c-4 から PlaceEastGates が作る（C2・C・今の門。C3 は本人の決定で外した）
-            double worstFoot = info.feet.Max(f => Math.Abs(f.foot - f.ground));
-            log.Add($"東口の門 C：({gx},{gz})、地面 {info.baseH:F3}m、三角形 {info.tris}（扉 {info.doorTris}・旗 {info.flagTris}）、足 {info.feet.Count} か所で地面との差 いちばん {worstFoot * 1000:F2}mm、左右の印（帯の芯）東 {FrameMarkEast() * 100:F1}cm");
-            return string.Join("\n", log);
-        }
-
         /// <summary>
-        /// 2026-12-20（その3c-3）：東口の門 C と、東側の穴の地面の点検（海辺の町の点検の表に足す。合格は 0）。G は歩く面の高さ（m。最後の面に上から光線）。
-        /// ①通れる幅に物が入る ②閉めたときのすき間 ③扉の動く範囲と、柵・道・車止め・旗のポール・案内の板 ④車止めの間と前後の平ら ⑤足と地面の差 ⑥左右の鏡写し ⑦穴の地面の開いた辺。
+        /// 2026-12-20（その3c-3）：東側の穴の地面の点検（海辺の町の点検の表に足す。合格は 0）。穴の地面の開いた辺。
+        /// 2026-12-20（その4a）：門 C の 6行（通れる幅・すき間・扉・車止め・足・鏡写し）は、C を外したので消した（C2 の同じ 6行は Gate2Rows）。
         /// </summary>
-        public static void GateCRows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows, Func<double, double, double?> G)
+        public static void EastHoleRows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows)
         {
             var all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToList();
-            var root = all.FirstOrDefault(t => t.name == GateCName); var mf = root != null ? root.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(m => m.name == GateCMeshName) : null;
-            if (mf == null || mf.sharedMesh == null) { rows.Add(("東口の門 C：門がない", 1, "")); return; }
-            double gx = G4X, gz = SeasideCompact.EastGateZM; var ws = mf.sharedMesh.vertices.Select(v => mf.transform.TransformPoint(v)).Select(w => { var (x, z) = Dan2NorthLink.Mm(new Vector2(w.x, w.z)); return (x, h: (w.y - Dan2NorthLink.Y0) / U, z); }).ToList();
-            // ① 通れる幅（柱の内の面の間 5.5m）に、帯より下で入る形の頂点（柵の線から ±0.5m）と、開けた扉
-            var frame = ws.Where(w => Math.Abs(w.x - gx) < 0.5).ToList(); double hb = frame.Min(w => w.h);
-            int inClear = frame.Count(w => w.h - hb < GateCBandBottom - 0.001 && Math.Abs(w.z - gz) < GateCClear / 2 - 1e-4);
-            double pIn = frame.Where(w => w.h - hb < GateCBandBottom - 0.01 && Math.Abs(w.z - gz) > 1.0).Select(w => Math.Abs(w.z - gz)).DefaultIfEmpty(9).Min(); // 帯より下の、いちばん内の頂点（柱・足の板・ボルト・袖の柵）
-            double bandLow = frame.Where(w => Math.Abs(w.z - gz) < 1.9 && w.h - hb > 3.0).Select(w => w.h - hb).DefaultIfEmpty(9).Min();
-            if (GateCDoorZ0 < GateCClear / 2) inClear++;
-            rows.Add(("東口の門 C：通れる幅 5.5m（柱の内の面の間）に、柱・足の板・ボルト・袖の柵・開けた扉が入る", inClear, $"柱・足の板の内の面 ±{pIn:F4}m、帯の下の端の高さ {bandLow:F3}m、開けた扉の南の端 z {gz + GateCDoorZ0:F2}"));
-            // ② 閉めたときのすき間：柱の外の面と袖の柵、袖の柵の端と競技場の柵の端の柱の面、閉めた扉の両端と柱
-            double postFace = (SeasideCompact.GateOuterHalf + SeasideCompact.GateGap) * 4; // 競技場の柵の端の柱の、門の側の面（m）
-            // 袖の柵は柵の線の ±2cm（x）、柱の面は ±12.5cm、足の板は ±18.5cm、ボルトは 14.2〜16.8cm（形の頂点の東西の位置で分ける）
-            double sideEnd = frame.Where(w => w.h - hb < 1.05 && Math.Abs(w.x - gx) < 0.05).Select(w => Math.Abs(w.z - gz)).DefaultIfEmpty(0).Max();
-            double sideIn = frame.Where(w => w.h - hb < 1.05 && Math.Abs(w.x - gx) < 0.05 && Math.Abs(w.z - gz) > 2.0).Select(w => Math.Abs(w.z - gz)).DefaultIfEmpty(9).Min();
-            double pillarOut = frame.Where(w => w.h - hb < 4.19 && Math.Abs(Math.Abs(w.x - gx) - GateCPillar / 2) < 0.005).Select(w => Math.Abs(w.z - gz)).DefaultIfEmpty(0).Max();
-            double closedHalf = (GateCDoorDx.Length * 2.10 - 0.35 * (GateCDoorDx.Length - 1)) / 2; // 閉めた 3枚（重なり 0.35 ずつ）の半分の長さ
-            var gaps = new List<(string, double)> { ("袖の柵の端と競技場の柵の端の柱", postFace - sideEnd), ("柱の外の面と袖の柵", sideIn - pillarOut), ("閉めた扉の端と柱の裏（足りない長さ）", GateCClear / 2 - closedHalf) };
-            rows.Add(("東口の門 C：閉めたとき、柱と袖の柵・袖の柵と柵・扉と柱の間に 2cm を超えるすき間", gaps.Count(g => g.Item2 > 0.02), string.Join("／", gaps.Select(g => $"{g.Item1} {g.Item2 * 100:F1}cm")) + $"（柱の外の面 {pillarOut:F3}・袖の柵の端 {sideEnd:F3}・柵の端の柱の面 {postFace:F3}、閉めた扉 z ±{closedHalf:F2}）"));
-            // ③ 扉の動く範囲（開けた所、と閉める途中）：柵・道・車止め・旗のポール・案内の板
-            double dx0 = gx - GateCDoorDx.Max() - 0.02, dx1 = gx - GateCDoorDx.Min() + 0.02, dz0 = gz + GateCDoorZ0, dz1 = dz0 + 2.10;
-            var obst = new List<(string n, double x0, double z0, double x1, double z1)>
-            {
-                ("競技場の柵（東の辺。内の横の棒まで 12.4cm）", gx - 0.124, gz + postFace, gx + 0.07, gz + 60), ("足の板（北の柱）", gx - GateCPillar / 2 - GateCPlateLip, gz + GateCClear / 2, gx + GateCPillar / 2 + GateCPlateLip, gz + GateCClear / 2 + GateCPillar + GateCPlateLip),
-                ("東口から入る道（3.0）と門の下の舗装", HoleEx0, gz - StemHalfM, gx, gz + GateCClear / 2), ("旗のポールの足の板（北）", FlagPoleX - 0.1, gz + FlagPoleZ - 0.1, FlagPoleX + 0.1, gz + FlagPoleZ + 0.1),
-                ("車止め（北の端）", BollardX - 0.075, gz + BollardZ.Max() - 0.075, BollardX + 0.075, gz + BollardZ.Max() + 0.075),
-            };
-            var board = all.FirstOrDefault(t => t.name == BoardG4Name); if (board != null) { var rs = board.GetComponentsInChildren<Renderer>(true); if (rs.Length > 0) { var b = rs.Select(x => x.bounds).Aggregate((p, q) => { p.Encapsulate(q); return p; }); var (bx0, bz0) = Dan2NorthLink.Mm(new Vector2(b.min.x, b.min.z)); var (bx1, bz1) = Dan2NorthLink.Mm(new Vector2(b.max.x, b.max.z)); obst.Add(("案内の板", bx0, bz0, bx1, bz1)); } }
-            int hitsOpen = obst.Count(o => !(o.x1 <= dx0 || o.x0 >= dx1 || o.z1 <= dz0 || o.z0 >= dz1));
-            int hitsMove = obst.Where(o => !o.n.StartsWith("東口から入る道") && !o.n.StartsWith("足の板")).Count(o => !(o.x1 <= dx0 || o.x0 >= dx1 || o.z1 <= gz - closedHalf || o.z0 >= dz1));
-            rows.Add(("東口の門 C：扉の動く範囲が、柵・道・車止め・旗のポール・案内の板・足の板と重なる", hitsOpen + hitsMove, $"開けた所 x {dx0:F2}〜{dx1:F2}・z {dz0:F2}〜{dz1:F2}（重なり {hitsOpen}）、閉める途中 z {gz - closedHalf:F2}〜{dz1:F2}（道と足の板の上を除いて重なり {hitsMove}）。足の板の西の端まで {(gx - GateCPillar / 2 - GateCPlateLip - dx1) * 100:F1}cm"));
-            // ④ 車止め：柱の間（0.9m 以上）と、前後 1.5m の平ら（地面の高さの差 1cm まで）
-            var bz = BollardZ.OrderBy(z => z).ToList(); double minGap = Enumerable.Range(1, bz.Count - 1).Min(i => bz[i] - bz[i - 1] - 2 * BollardApothem);
-            double lo = double.MaxValue, hi = double.MinValue; for (double x = BollardX - 1.5; x <= BollardX + 1.5 + 1e-9; x += 0.25) for (double z = bz[0]; z <= bz[bz.Count - 1] + 1e-9; z += 0.25) { var g = G(x, gz + z); if (!g.HasValue) continue; lo = Math.Min(lo, g.Value); hi = Math.Max(hi, g.Value); }
-            rows.Add(("東口の門 C：車止めの間が 0.9m より狭い・前後 1.5m が平らでない（差 1cm 超）", (minGap < 0.9 ? 1 : 0) + (hi - lo > 0.01 ? 1 : 0), $"柱の間 {minGap:F3}m（{bz.Count}本、芯の間 {bz[1] - bz[0]:F2}m）、前後 1.5m の高さの差 {(hi - lo) * 100:F2}cm"));
-            // ⑤ 足と地面（最後の面）の差
-            var spots = new List<(string what, double x, double z, double r)>();
-            foreach (var sz in new[] { -1.0, 1.0 })
-            {
-                foreach (var dx in new[] { -(GateCPillar / 2 + GateCPlateLip), GateCPillar / 2 + GateCPlateLip }) foreach (var dz in new[] { GateCClear / 2, GateCClear / 2 + GateCPillar + GateCPlateLip }) spots.Add(("柱の足の板の角", gx + dx, gz + sz * dz, 0.005));
-                spots.Add(("袖の柵の端の柱", gx, gz + sz * (GateCOuter - 0.02), 0.03));
-                foreach (var dx in new[] { -0.1, 0.1 }) foreach (var dz in new[] { -0.1, 0.1 }) spots.Add(("旗のポールの足の板の角", FlagPoleX + dx, gz + sz * FlagPoleZ + dz, 0.005));
-            }
-            foreach (var z in BollardZ) spots.Add(("車止めの足", BollardX, gz + z, 0.08));
-            var feet = new List<(string what, double d)>();
-            foreach (var sp in spots) { var near = ws.Where(w => Math.Sqrt((w.x - sp.x) * (w.x - sp.x) + (w.z - sp.z) * (w.z - sp.z)) < sp.r).ToList(); var g = G(sp.x, sp.z); if (near.Count == 0 || !g.HasValue) { feet.Add((sp.what + "（測れない）", 1)); continue; } feet.Add((sp.what, Math.Abs(near.Min(w => w.h) - g.Value))); }
-            rows.Add(("東口の門 C：柱・袖の柵・旗のポール・車止めの足と、地面の差が 1mm を超える", feet.Count(f => f.d > 0.001), $"足 {feet.Count} か所、いちばん大きい差 {feet.Select(f => f.d).DefaultIfEmpty(0).Max() * 1000:F2}mm"));
-            // ⑥ 左右の鏡写し（原型の帯の芯が、門の外〔東〕に 3cm あるはず）
-            double mark = ws.Where(w => Math.Abs(w.x - gx) < 0.5 && w.h - hb > 3.60 && w.h - hb < 4.12 && Math.Abs(w.z - gz) < 1.9).Select(w => w.x - gx).DefaultIfEmpty(double.NaN).Average();
-            rows.Add(("東口の門 C：左右が鏡写し（帯の芯が門の外〔東〕に寄っていない）", mark > 0.02 && mark < 0.04 ? 0 : 1, $"帯の芯 東 {mark * 100:F2}cm（原型 +3.00cm）"));
             // ⑦ 東側の穴の地面の、開いた辺（穴の縁・道路の帯の下を除く）
             int openAll = 0; var openNote = new List<string>();
             foreach (var (hn, x0, z0, x1, z1) in new[] { (HoleEName, HoleEx0, HoleEz0, HoleEx1, HoleEz1), (HoleMName, HoleMx0, HoleMz0, HoleMx1, HoleMz1) })
@@ -684,7 +572,8 @@ namespace PixelCity.EditorTools
         // ================= 2026-12-20（その3c-4）：東口の門 C2・C3（太い柱・デザインを変える・旗は 1つ） =================
         // 原型：Pipeline/blender/east_gate/east_gate_c2.py・east_gate_c3.py（共有の部品は east_gate_kit2.py。Claude Code が書いた。Blender 5.2.5 を画面なしで）。
         // 石（C2 の台座・C3 の門柱）は、北の門の柱と同じ絵（Steps.png）と材質（M_Sea2_NorthLinkKit）。ほかは EastGate2Atlas（1m＝64ドット）。
-        // 位置・門の中心・旗のポールと車止めの位置・扉の止める位置は、ここ（C#）が持つ。C（その3c-3）は残し、キー ^ で C2 → C → 今の門（丸太）。
+        // 位置・門の中心・旗のポールと車止めの位置・扉の止める位置は、ここ（C#）が持つ。
+        // 2026-12-20（その4a）：東口は C2 だけ。キー ^（C2 → C → 今の門）と F（旗の揺れる／止まる）は、なくした。
         // 2026-12-20：本人の決定で、東口の門は C2。C3 はシーン・切り替え・点検から外した（原型のスクリプト east_gate_c3.py と counts_c3.json は Pipeline に残す。Unity の形のファイルは消した）。
         public sealed class Gate2Ver
         {
@@ -715,6 +604,7 @@ namespace PixelCity.EditorTools
         /// <summary>シーンに置く C2 系の版（本人の決定で C2 だけ）。外した版の、シーンの物の名前（あれば消す）。</summary>
         public static readonly Gate2Ver[] Gate2Vers = { GateC2 };
         public static readonly string[] Gate2RetiredRoots = { "競技場の門（東口（G4）。C3 太い門柱と箱の梁。その3c-4）" };
+        /// <summary>前の切り替えの物の名前（その4a でなくした。シーンにあれば消す）。</summary>
         public const string Switch4Name = "東口の門の切り替え（^ C2・C・今の門、F 旗の揺れ。C2 に決定）";
         static readonly string[] OldSwitchNames = { "東口の門の切り替え（^ C2・C3・C・今の門、F 旗の揺れ。その3c-4）" };
         static readonly Dictionary<string, Mesh> eg2Protos = new Dictionary<string, Mesh>();
@@ -745,44 +635,48 @@ namespace PixelCity.EditorTools
             var db = new MeshB(); int dk = db.Key(Dan2NorthLink.KitMaterial);
             foreach (var dx in Gate2DoorDx) AddProto(db, dk, dr, At(gx - dx, ground(gx - dx, gz + Gate2DoorZ0 + 1.05), gz + Gate2DoorZ0, -90f));
             Save(root, ver.doorName, db, $"EastSide_Gate{ver.key}Doors_Mesh.asset"); info.doorTris = db.Tris;
-            // 旗 1枚：揺れる版（SG_PixelWindLit）と止まる版（標準の材質）
+            // 旗 1枚：揺れる（SG_PixelWindLit）。2026-12-20（その4a）：止まる版とキー F は、なくした
             var fb = new MeshB(); int fk = fb.Key(eg2Mat); AddProto(fb, fk, EG2Proto("EastGate2Flag"), At(Gate2PoleX, ph, pz));
             var flagMesh = fb.Save($"{SeasideBuilder.Folder}/EastSide_Gate{ver.key}Flag_Mesh.asset"); info.flagTris = fb.Tris;
-            Obj(root, FlagWindName, flagMesh, new[] { eg2FlagMat }); Obj(root, FlagStaticName, flagMesh, new[] { eg2Mat });
+            Obj(root, FlagWindName, flagMesh, new[] { eg2FlagMat });
             return $"東口の門 {ver.key}：({gx},{gz})、地面 {info.baseH:F3}m、三角形 {info.tris}（うち石 {info.stoneTris}）・扉 {info.doorTris}・旗 {info.flagTris}";
         }
 
-        /// <summary>東口の門を、C（その3c-3）・C2 の順に置き（外した C3 は消す）、切り替え（^：C2 → C → 今の門〔丸太〕。始めは C2。F：旗の揺れる／止まる）を作る。rebuildC が false なら、今ある C は作り直さない（シーンの差を小さくする）。</summary>
-        static string PlaceEastGates(Func<double, double, double> ground, bool rebuildC = true)
+        /// <summary>
+        /// 東口の門を置く。2026-12-20（その4a）：本人の決定で C2 だけ。外した物（丸太の門・C・C3・切り替え・旗の止まる版）を消してから、C2 を置く。
+        /// 切り替え（^ 門の版・F 旗の揺れ）は作らない（旗は揺れるまま）。
+        /// </summary>
+        static string PlaceEastGates(Func<double, double, double> ground)
         {
-            var log = new List<string> { rebuildC ? PlaceGateC(ground) : "東口の門 C：作り直さない（今ある物）", ImportEastGateKit2() };
-            var all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            var oldGate = all.FirstOrDefault(t => t.name == GateOldName); var c = all.FirstOrDefault(t => t.name == GateCName);
-            if (oldGate == null || c == null) { log.Add("東口の門：今の門か C がない"); return string.Join("\n", log); }
-            var parent = c.parent;
-            foreach (var t in all.Where(t => t != null && Gate2RetiredRoots.Contains(t.name)).ToList()) { log.Add($"外した版を消した：{t.name}"); Object.DestroyImmediate(t.gameObject); }
-            foreach (var v in Gate2Vers) log.Add(PlaceGate2(ground, v, parent, c.GetSiblingIndex() + 1 + Array.IndexOf(Gate2Vers, v)));
-            all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (var t in all.Where(t => t != null && (t.name == SwitchName || t.name == Switch4Name || OldSwitchNames.Contains(t.name))).ToList()) Object.DestroyImmediate(t.gameObject);
-            var roots = Gate2Vers.Select(v => all.FirstOrDefault(t => t != null && t.name == v.rootName)).ToList();
-            if (roots.Any(r => r == null)) { log.Add("東口の門：C2 がない"); return string.Join("\n", log); }
-            GameObject Child(Transform r, string n) { var t = r.Find(n); return t != null ? t.gameObject : null; }
-            var sw = new GameObject(Switch4Name); sw.transform.SetParent(parent, false); sw.transform.SetSiblingIndex(roots[roots.Count - 1].GetSiblingIndex() + 1);
-            var kv = sw.AddComponent<KeyVersions>(); kv.title = "競技場の東口の門"; kv.key = UnityEngine.InputSystem.Key.Equals; kv.keyLabel = "^"; kv.labelRow = 102;
-            kv.versions = Gate2Vers.Select((v, i) => new KeyVersions.Version { label = v.label, show = new[] { roots[i].gameObject } })
-                .Concat(new[] { new KeyVersions.Version { label = "C（鉄のフレーム。その3c-3。旗 2）", show = new[] { c.gameObject } }, new KeyVersions.Version { label = "今の門（丸太。Sea2_ForestGate）", show = new[] { oldGate.gameObject } } }).ToArray();
-            kv.index = 0; kv.Apply();
-            var kf = sw.AddComponent<KeyVersions>(); kf.title = "東口の門の旗"; kf.key = UnityEngine.InputSystem.Key.F; kf.keyLabel = "F"; kf.labelRow = 126;
-            var gates = roots.Concat(new[] { c }).ToArray();
-            kf.versions = new[]
-            {
-                new KeyVersions.Version { label = "揺れる（SG_PixelWindLit）", show = gates.Select(g => Child(g, FlagWindName)).Where(g => g != null).ToArray() },
-                new KeyVersions.Version { label = "止まる", show = gates.Select(g => Child(g, FlagStaticName)).Where(g => g != null).ToArray() },
-            };
-            kf.index = 0; kf.Apply();
-            EditorUtility.SetDirty(kv); EditorUtility.SetDirty(kf);
-            log.Add($"切り替え：^ {string.Join(" → ", kv.versions.Select(v => v.label))}（始めは {kv.Label}）、F 旗 {kf.versions[0].show.Length}・{kf.versions[1].show.Length} 枚の組");
+            var log = new List<string> { ImportEastGateKit2() };
+            var (parent, sibling, removed) = RemoveRetiredGates(); log.AddRange(removed);
+            if (parent == null) { log.Add("東口の門：置く親（案内の板の親）がない"); return string.Join("\n", log); }
+            foreach (var v in Gate2Vers) log.Add(PlaceGate2(ground, v, parent, sibling + Array.IndexOf(Gate2Vers, v)));
             return string.Join("\n", log);
+        }
+
+        /// <summary>
+        /// 2026-12-20（その4a）：東口から、外した物を消す（丸太の門〔Sea2_ForestGate の東口の物。プレハブは消さない〕・C・C3・前の切り替え）。C2 の旗の止まる版（キー F の物）も消し、C2 と揺れる旗を見える状態にする。
+        /// 親は、案内の板（東口）の親。sibling は、消した丸太の門の位置（なければ今の C2 の位置）。
+        /// </summary>
+        static (Transform parent, int sibling, List<string> log) RemoveRetiredGates()
+        {
+            var log = new List<string>();
+            var all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var board = all.FirstOrDefault(t => t.name == BoardG4Name); var old = all.FirstOrDefault(t => t.name == GateOldName);
+            var c2 = all.FirstOrDefault(t => Gate2Vers.Any(v => t.name == v.rootName));
+            var parent = board != null ? board.parent : c2 != null ? c2.parent : null;
+            int sibling = old != null ? old.GetSiblingIndex() : c2 != null ? c2.GetSiblingIndex() : board != null ? board.GetSiblingIndex() : 0;
+            var names = new HashSet<string>(Gate2RetiredRoots) { GateOldName, GateCName, SwitchName, Switch4Name }; names.UnionWith(OldSwitchNames);
+            foreach (var t in all.Where(t => t != null && names.Contains(t.name)).ToList()) { log.Add("東口から外した：" + t.name); Object.DestroyImmediate(t.gameObject); }
+            foreach (var v in Gate2Vers)
+            {
+                var r = all.FirstOrDefault(t => t != null && t.name == v.rootName); if (r == null) continue;
+                r.gameObject.SetActive(true);
+                var st = r.Find(FlagStaticName); if (st != null) { Object.DestroyImmediate(st.gameObject); log.Add($"東口の門 {v.key}：旗の止まる版を消した"); }
+                var w = r.Find(FlagWindName); if (w != null) w.gameObject.SetActive(true);
+            }
+            return (parent, Mathf.Max(0, sibling), log);
         }
 
         /// <summary>
@@ -928,7 +822,7 @@ namespace PixelCity.EditorTools
                 foreach (var dx in new[] { 0.13, 0.19, 0.25 }) if (dr != null) AddProto(gg, gk, dr, At(G1X - dx, Ground(G1X - dx, zd + 1.05), zd, -90f));
                 Save(root, "学校の正門（G1。柱は石、扉は引き戸 3枚・開けた所）", gg, "EastSide_GateG1_Mesh.asset");
                 var g1 = G1Gate; log.Add($"正門（G1）：({G1X},{G1Z})、通れる幅 {g1.clear:F2}m（柱の笠まで）、扉の動く範囲 z {g1.doorFrom:F2}〜{g1.doorTo:F2}・x {g1.doorX0:F2}〜{g1.doorX1:F2}（学校の側）");
-                // ---- 2026-12-20（その3c-3 A）：東口の門 C。（その3c-4）C2 と、切り替え ----
+                // ---- 2026-12-20（その3c-3 A）：東口の門。（その4a）C2 だけ（外した物を消す。切り替えなし） ----
                 log.Add(PlaceEastGates(Ground));
             }
             finally { foreach (var go in tmpC) Object.DestroyImmediate(go); }
@@ -1003,8 +897,8 @@ namespace PixelCity.EditorTools
                 var src = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{pf}.prefab"); var go = (GameObject)PrefabUtility.InstantiatePrefab(src, parent); go.name = label;
                 go.transform.SetPositionAndRotation(new Vector3(p.x, Dan2Stadium.Y0, p.y), Quaternion.Euler(0, yaw, 0)); return go.transform;
             }
-            var tg = PutP("Sea2_ForestGate", "競技場の門（" + g4.label + "）", gp, gy); tg.SetSiblingIndex(Mathf.Min(gi, parent.childCount - 1));
-            var off = Quaternion.Euler(0, gy, 0) * new Vector3(1.25f, 0, -0.3f); var tb = PutP("Sea2_FeeBoard", "案内の板（" + g4.label + "）", gp + new Vector2(off.x, off.z), gy + 180f); tb.SetSiblingIndex(Mathf.Min(gi + 1, parent.childCount - 1));
+            // 2026-12-20（その4a）：東口の門は C2 だけ（丸太の門 Sea2_ForestGate は、東口に置かない。C2 は ⑤ の Place → PlaceEastGates が置く）
+            var off = Quaternion.Euler(0, gy, 0) * new Vector3(1.25f, 0, -0.3f); var tb = PutP("Sea2_FeeBoard", "案内の板（" + g4.label + "）", gp + new Vector2(off.x, off.z), gy + 180f); tb.SetSiblingIndex(Mathf.Min(gi, parent.childCount - 1));
             log.Add($"競技場の門：学校との共用の入口（z 24）をなくし、東口（G4）を ({Dan2NorthLink.Mm(gp).x:F1},{Dan2NorthLink.Mm(gp).z:F1}) に");
             // ---- ② 校門（S05） ----
             var s05 = all.FirstOrDefault(t => t != null && t.name == "校門（学校と競技場の共用入口）"); if (s05 != null) { Object.DestroyImmediate(s05.gameObject); log.Add("校門（S05）：なくした"); }
@@ -1096,10 +990,25 @@ namespace PixelCity.EditorTools
             return string.Join("\n", log);
         }
 
-        // ---- 2026-12-20（その3c-4）：東口の門 C2 だけを作り直すメニュー（地面・柵・道・正門は変えない。外した C3 は消す） ----
-        [MenuItem("PixelCity/海辺の町（段2）/東口の門 C2（その3c-4。C2 に決定。今の SeasideTown に）")]
+        // ---- 2026-12-20（その4a）：東口の門の片づけ（C2 だけにする。形を作り直さない。シーンの差を小さくする） ----
+        [MenuItem("PixelCity/海辺の町（段2）/東口の門を C2 だけにする（その4a。今の SeasideTown に）")]
+        static void Menu4a() { SeasideCompact.On = true; Debug.Log("[PixelCity] " + Apply4aGate()); }
+        /// <summary>今の SeasideTown の東口から、丸太の門・C・切り替え（^・F）・C2 の旗の止まる版を消し、C の形のファイル（シーン用 3つ）を消す。C2 は作り直さない。シーンを保存する。</summary>
+        public static string Apply4aGate()
+        {
+            SeasideCompact.On = true;
+            var scene = EditorSceneManager.GetActiveScene();
+            if (scene.path != SeasideBuilder.ScenePath) scene = EditorSceneManager.OpenScene(SeasideBuilder.ScenePath, OpenSceneMode.Single);
+            var (_, _, log) = RemoveRetiredGates();
+            foreach (var fn in GateCMeshFiles) { string p = $"{SeasideBuilder.Folder}/{fn}"; if (AssetDatabase.LoadAssetAtPath<Mesh>(p) != null) { AssetDatabase.DeleteAsset(p); log.Add("消した形のファイル：" + fn); } }
+            EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
+            return string.Join("\n", log);
+        }
+
+        // ---- 2026-12-20（その3c-4）：東口の門 C2 だけを作り直すメニュー（地面・柵・道・正門は変えない。外した物は消す） ----
+        [MenuItem("PixelCity/海辺の町（段2）/東口の門 C2 を作り直す（その3c-4。今の SeasideTown に）")]
         static void Menu3c4() { SeasideCompact.On = true; Debug.Log("[PixelCity] " + Apply3c4()); }
-        /// <summary>今の SeasideTown の東口に、C2 を置き（外した C3 は消す。C と今の門は残す）、切り替え（^・F）を作り直す。歩く面の高さは、今の穴の地面と地形の区画に、上から光線を当てて測る。シーンを保存する。</summary>
+        /// <summary>今の SeasideTown の東口に、C2 を置き直す（外した物は消す。切り替えは作らない）。歩く面の高さは、今の穴の地面と地形の区画に、上から光線を当てて測る。シーンを保存する。</summary>
         public static string Apply3c4()
         {
             SeasideCompact.On = true; SeasidePlan.Prepare();
@@ -1118,7 +1027,7 @@ namespace PixelCity.EditorTools
                 for (int i = 0; i < n; i++) if (tmpC.Contains(hits[i].collider.gameObject)) y = float.IsNaN(y) ? hits[i].point.y : Mathf.Max(y, hits[i].point.y);
                 return float.IsNaN(y) ? Dan2NorthLink.Nat(x, z) : (y - Dan2NorthLink.Y0) / U;
             }
-            try { log.Add($"歩く面の高さ：光線を当てる形 {tmpC.Count}"); log.Add(PlaceEastGates(Ground, rebuildC: false)); }
+            try { log.Add($"歩く面の高さ：光線を当てる形 {tmpC.Count}"); log.Add(PlaceEastGates(Ground)); }
             finally { foreach (var go in tmpC) Object.DestroyImmediate(go); }
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             return string.Join("\n", log);

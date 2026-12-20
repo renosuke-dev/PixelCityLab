@@ -189,7 +189,8 @@ namespace PixelCity.Behavior
             return new List<FenceGate>
             {
                 new FenceGate { label = "南口", p = south, yaw = 0, side = 0, along = south.X - x0 },
-                new FenceGate { label = "東口（G4）", p = east, yaw = 90, side = 1, along = east.Z - z0 },
+                // 2026-12-20（その4a）：東口は C2（Dan2EastSide が作る。丸太の門ではない）。通れる幅の半分は C2 の笠の内の面 2.75m
+                new FenceGate { label = "東口（G4）", p = east, yaw = 90, side = 1, along = east.Z - z0, inner = 2.75 / 4, forest = false },
                 new FenceGate { label = "北口（G3）", p = new Vec2(s03.pos.X + NorthGateXM / 4, z1), yaw = 0, side = 2, along = x1 - (s03.pos.X + NorthGateXM / 4), inner = NorthGateInnerM / 4, outer = NorthGateOuterM / 4, forest = false },
             };
         }

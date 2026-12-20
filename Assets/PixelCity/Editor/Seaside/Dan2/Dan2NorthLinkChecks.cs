@@ -163,7 +163,7 @@ namespace PixelCity.EditorTools
             ReachDetail = reach;
             RailEndRows(rows);
             EastRows(rows, lines);
-            Dan2EastSide.GateCRows(scene, rows, G); // 2026-12-20（その3c-3）：東口の門 C と、東側の穴の地面の開いた辺
+            Dan2EastSide.EastHoleRows(scene, rows); // 2026-12-20（その3c-3）：東側の穴の地面の開いた辺（その4a：門 C の 6行は、C を外したので消した）
             foreach (var v in Dan2EastSide.Gate2Vers) Dan2EastSide.Gate2Rows(scene, rows, G, v); // 2026-12-20（その3c-4）：東口の門 C2（6行。C3 は本人の決定で外した）
         }
 

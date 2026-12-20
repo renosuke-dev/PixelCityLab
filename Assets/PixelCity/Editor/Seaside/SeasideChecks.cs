@@ -310,11 +310,16 @@ namespace PixelCity.EditorTools
             var onPath = pieces.Where(t => samples[t].Any(OnPath)).ToList();
             rows.Add(("競技場の柵の部品が、道の帯（人の道・競技場の道・東口の前庭）と重なる", onPath.Count, $"柵の部品 {pieces.Count} " + string.Join(" ", onPath.Take(4).Select(t => $"{t.position.x:F1},{t.position.z:F1}"))));
             // ② 門の柱の内の間
-            var gates = all.Where(t => t.name.StartsWith("競技場の門（")).ToList(); int inGate = 0;
+            // 2026-12-20（その4a）：丸太の門（Sea2_ForestGate）は、forest の門の名前で探す（東口の C2 の親の物を、丸太の門と取りちがえない）
+            var fgs = SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03"));
+            var gates = all.Where(t => fgs.Any(g => g.forest && t.name == "競技場の門（" + g.label + "）")).ToList(); int inGate = 0;
             foreach (var g in gates) foreach (var t in pieces) if (samples[t].Any(w => { var lp = g.InverseTransformPoint(w); return Mathf.Abs(lp.x) < (float)SeasideCompact.GateInnerHalf && Mathf.Abs(lp.z) < 0.1f; })) inGate++;
-            // 2026-12-19（その3c-1）：北口（G3）の通れる幅（柱の内の間）にも
-            foreach (var g in SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03")).Where(x => !x.forest)) foreach (var t in pieces) if (samples[t].Any(w => Mathf.Abs(w.x - (float)g.p.X) < (float)g.inner && Mathf.Abs(w.z - (float)g.p.Z) < 0.1f)) inGate++;
-            rows.Add(("競技場の門の柱の内の間に、柵の部品が入る", inGate, $"門 {gates.Count}＋北口（G3）"));
+            // 2026-12-19（その3c-1）：北口（G3）の通れる幅（柱の内の間）にも。2026-12-20（その4a）：東口（G4。C2。柵は南北の向き）にも
+            var others = fgs.Where(x => !x.forest).ToList();
+            foreach (var g in others) foreach (var t in pieces) if (samples[t].Any(w => g.side % 2 == 0
+                ? Mathf.Abs(w.x - (float)g.p.X) < (float)g.inner && Mathf.Abs(w.z - (float)g.p.Z) < 0.1f
+                : Mathf.Abs(w.z - (float)g.p.Z) < (float)g.inner && Mathf.Abs(w.x - (float)g.p.X) < 0.1f)) inGate++;
+            rows.Add(("競技場の門の柱の内の間に、柵の部品が入る", inGate, $"丸太の門 {gates.Count}＋{string.Join("・", others.Select(g => g.label))}"));
             // ③ 角と辺の途中の切れ目
             var s03 = SeasidePlan.L.SiteOf("S03"); var sides = SeasideCompact.FenceSides(s03); var gl = SeasideCompact.FenceGates(s03); int open = 0; var where = new List<string>();
             for (int k = 0; k < 4; k++)

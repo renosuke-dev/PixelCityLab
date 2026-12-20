@@ -267,7 +267,7 @@ namespace PixelCity.EditorTools
             log.Add(PlaceFence(root.transform));
             foreach (var g in SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03")))
             {
-                if (!g.forest) continue; // 北口（G3）は、北側のつなぎ（Dan2NorthLink）が作る
+                if (!g.forest) continue; // 北口（G3）は、北側のつなぎ（Dan2NorthLink）が作る。東口（G4。C2）は、Dan2EastSide が作る（2026-12-20 その4a）
                 var gp = SeasidePlan.V(g.p); float gy = (float)g.yaw;
                 Put("Sea2_ForestGate", "競技場の門（" + g.label + "）", gp, gy);
                 var off = Quaternion.Euler(0, gy, 0) * new Vector3(1.25f, 0, -0.3f);
