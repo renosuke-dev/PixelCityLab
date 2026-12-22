@@ -77,7 +77,7 @@ namespace PixelCity.EditorTools
             var like = src.GetTexture("_BaseMap") as Texture2D; string tp = $"{Sample4Scene.TexFolder}/kit_{key.ToLower()}.png";
             Sample4Scene.WritePng(px, w, h, tp, like);
             var m = AssetDatabase.LoadAssetAtPath<Material>(MatPath(key)); if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, MatPath(key)); } else m.CopyPropertiesFromMaterial(src);
-            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tp)); if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null); m.DisableKeyword("_NORMALMAP"); if (white) m.SetColor("_BaseColor", Color.white); EditorUtility.SetDirty(m);
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tp)); if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", m.GetTexture("_BaseMap")); /* 写し元の絵が残ると、Unity が保存のたびに直しにくる */ if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null); m.DisableKeyword("_NORMALMAP"); if (white) m.SetColor("_BaseColor", Color.white); EditorUtility.SetDirty(m);
             log.Add($"絵 kit_{key.ToLower()}.png（{w}×{h}）：色 {Sample4Shop.Colors(px)}{(note == "" ? "" : "、" + note)}");
         }
 
