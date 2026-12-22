@@ -269,7 +269,7 @@ namespace PixelCity.EditorTools
             foreach (var t in items)
                 if (Points(t).Any(w => roads.Any(c => c.bounds.Contains(new Vector3(w.x, c.bounds.center.y, w.z)) && c.Raycast(new Ray(new Vector3(w.x, 60f, w.z), Vector3.down), out var h, 140f) && w.y > h.point.y + 0.01f))) bad.Add($"{t.name}({t.position.x:F1} {t.position.z:F1})");
             rows.Add(("空き地の柵・板・郵便受けが、車道・歩道の上にある", bad.Count, $"数えた物 {items.Count}（柵 {items.Count(t => t.name.EndsWith("の柵"))}・板 {items.Count(t => t.name.StartsWith("売地"))}・郵便受け {items.Count(t => t.name == "郵便受け")}）、道の形 {roads.Count} " + string.Join(" ", bad.Take(6))));
-            var lh = all.Where(t => t.parent != null && t.parent.name == "建物" && t.name.StartsWith("灯台")).ToList(); int on = 0; var note = new List<string>();
+            var lh = all.Where(t => t.parent != null && (t.parent.name == "建物" || t.parent.name == SeasideKitBlock.RootName) && t.name.StartsWith("灯台")).ToList(); int on = 0; var note = new List<string>();
             foreach (var t in lh)
             {
                 float dep = -99; string id = ""; foreach (var w in Points(t)) { if (w.y > t.position.y + 0.5f) continue; float dd = InPath(new Vector2(w.x, w.z), out var i2); if (dd > dep) { dep = dd; id = i2; } }
