@@ -196,7 +196,7 @@ namespace PixelCity.EditorTools
         static BuildingDef ApartmentDef()
         {
             var c3 = CornerC3.Materials(); var r = BuildingRules.BrickShop; var d = DecidedBuildings.Flat(Apartment, "アパート", SpecPath("Apartment05_C3"), r, c3, out var s, x => Hatch(x, b => b.size.y < 0.2f));
-            d.mats[WallKit.Door] = S4("M_S4E_HouseDoor"); d.mats[WallKit.Balcony] = Mat("RenderWall"); d.mats[WallKit.BalconyDoor] = Mat("BalconyGlass"); d.frames.Add((CafeOpeningKind.BalconyDoor, BalconyWin, Mat("BalconyFrame")));
+            d.mats[WallKit.Door] = S4("M_S4E_HouseDoor"); d.mats[WallKit.Balcony] = Mat("BalconyWall"); d.mats[WallKit.BalconyDoor] = Mat("BalconyGlass"); d.frames.Add((CafeOpeningKind.BalconyDoor, BalconyWin, Mat("BalconyFrame")));
             d.small = () => CornerC3.CafeParts(s, Apartment, c3, false, false); d.service = WallSide.Back; return d;
         }
 
@@ -221,7 +221,10 @@ namespace PixelCity.EditorTools
             Save("RoofShingle", roofM, Tint(Mid(Read(shed.roofMaterial, out _))), st.width, st.height, log); Save("RoofLhAnnex", roofM, Tint(Mid(Read(annex.roofMaterial, out _))), st.width, st.height, log);
             Save("OldBoards", shed.wallMaterial, Boards(Mid(Read(shed.wallMaterial, out _)), null, 64, 64), 64, 64, log, "たての板 8 ごとに1色"); Save("BarnDoor", shed.doorMaterial, Shape(shed.doorMaterial, 9, out int bw, out int bh), bw, bh, log);
             { var px = Read(toilet.wallMaterial, out var t); var g = px.Where((c, i) => i / t.width < 8).ToArray(); var c = px.Where((q, i) => i / t.width > 14).ToArray(); Save("BoothBoards", toilet.wallMaterial, Boards(Mid(c), Mid(g), 64, 32), 64, 32, log, "たての板 8 ごとに1色。緑の帯は、今の絵と同じ高さ"); }
-            Save("WoodDoor", toilet.doorMaterial, Shape(toilet.doorMaterial, 10, out int dw, out int dh), dw, dh, log);
+            { // 板の扉に、今の扉と同じ所（上寄り）の小さな窓（4枚のガラス）
+                var px = Planks(C(0x96623F)); Rect(px, 32, 64, 10, 10, 21, 22, C(0xB6845C)); Rect(px, 32, 64, 11, 11, 20, 21, C(0x3A4654)); for (int k = 0; k < 4; k++) { Rect(px, 32, 64, 14 - k, 11 + k, 15 - k, 11 + k, C(0x7E93A3)); Rect(px, 32, 64, 19 - k, 17 + k, 20 - k, 17 + k, C(0x7E93A3)); }
+                Rect(px, 32, 64, 15, 11, 16, 21, C(0xB6845C)); Rect(px, 32, 64, 11, 16, 20, 16, C(0xB6845C)); Save("WoodDoor", doorM, px, 32, 64, log);
+            }
             Save("LhWall", annex.wallMaterial, Wall(Mid(Read(annex.wallMaterial, out _)), 16), 64, 256, log, "塗り壁（1階分の弱い4段。くり返さない高さ）"); Save("LhDoor", doorM, Planks(C(0x4B5C4F)), 32, 64, log, "今の扉（24×48）の色で、住宅の扉の大きさに引き直し");
             Save("LogFrame", WindowKit.SmallFrame, WindowKit.Frame(WindowKit.Small, C(0x5C4430), C(0x453221), C(0x33251A), C(0x22180F)), 32, 48, log);
             // 集会所
@@ -234,7 +237,8 @@ namespace PixelCity.EditorTools
                 for (int y = 0; y < 256; y++) for (int x = 0; x < 128; x++) px[y * 128 + x] = y < top ? br[y % t.height * t.width + x % t.width] : one[y * 64 + x % 64]; Save("MarketWall", market.wallMaterial, px, 128, 256, log, "腰はレンガ（商店の絵）、上は塗り壁", true);
             }
             Glass("Market", market.shopWindowMaterial, MarketWin, 24, C(0xD1D5DB), C(0xA4ACB3), C(0x7C858C), C(0x5A5E63), log); Save("MarketDoor", market.doorMaterial, Shape(market.doorMaterial, 12, out int mw, out int mh), mw, mh, log);
-            // アパートのベランダの出入り口
+            // アパートのベランダの壁（高さ 28 の低い壁なので、塗り壁の4段は付けず1色）と、出入り口
+            { var c = Mid(Read(apart.balconyMaterial, out _)); Save("BalconyWall", apart.balconyMaterial, Enumerable.Repeat(c, 64).ToArray(), 8, 8, log); }
             Glass("Balcony", apart.balconyDoorMaterial, BalconyWin, 12, C(0xF2EBDD), C(0xDFD7C9), C(0xB9B1A0), C(0x625E57), log, "BalconyGlass");
             AssetDatabase.SaveAssets();
         }
