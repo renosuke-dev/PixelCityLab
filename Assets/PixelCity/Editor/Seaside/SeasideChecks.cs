@@ -240,7 +240,7 @@ namespace PixelCity.EditorTools
                 {
                     foreach (var q in b.box.Corners().Concat(new[] { b.box.c }))
                     {
-                        var qi = b.box.c + (q - b.box.c) * 0.98f; float g = SeasideGround.TerrainY(qi.x, qi.y);
+                        var qi = b.box.c + (q - b.box.c) * 0.98f; float g = SeasideGround.TerrainY(qi.x, qi.y); if (b.kind == "料金所" && Dan2Remains.OnPlate(qi)) g = Mathf.Max(g, Dan2Remains.PlateY); // 2026-12-22：料金所は石の台の上
                         if (g > b.y + 0.012f) { bb++; break; }
                         if (g < b.y - 0.05f) { bf++; break; }
                     }
@@ -260,6 +260,7 @@ namespace PixelCity.EditorTools
                 rows.Add(("建物どうしの重なり", obb, $"建物 {bl.Count}")); rows.Add(("建物と道（車道・歩道の帯）の重なり", obr, "建物の角と中心"));
                 rows.Add(("建物と、畑・敷地（学校・競技場・駐車場・共同畑）の重なり", obf, "")); rows.Add(("敷地どうしの重なり", oss, $"敷地 {siteRects.Count}"));
                 rows.Add(("住宅のまわりの物（車・物置・花壇・生け垣・柵）が道の帯の上", ofr, ""));
+                if (SeasideCompact.On) Dan2Remains.Rows(scene, rows, names.Where(k => k.Value.StartsWith("車道・縁石・歩道") || k.Value.StartsWith("車道の橋")).Select(k => k.Key).ToList()); // 2026-12-22：空き地の柵・板・郵便受けと道、灯台と人の道
                 rows.Add(("建物の足元が埋まる（地面が 1.2cm 以上高い）", bb, $"建物 {SeasidePlan.Buildings.Count}")); rows.Add(("建物の足元が浮く（地面が 5cm 以上低い）", bf, $"建物 {SeasidePlan.Buildings.Count}"));
                 // 2026-12-11 段2 塊B：競技場の走路（1レーンは、内側の線から 0.30m 外で 400m ±5cm。走路の舗装の面が水平）
                 if (Dan2Place.Ready)

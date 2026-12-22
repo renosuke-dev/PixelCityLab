@@ -420,6 +420,13 @@ namespace PixelCity.EditorTools
         // ================= 設備（小物） =================
         static GameObject Prop(string name, Dan2Kit k, System.Action<GameObject> cfg = null, bool shadows = true) { var go = k.SavePrefab(name, Folder, cfg, shadows); CornerC3.Edges(name); return go; }
 
+        /// <summary>遮断機の棒（赤と白の縞 40cm ずつ）。2026-12-22：料金所を道の縁へ移し、車道の幅ぜんぶにかかる長さに伸ばした（縞の間隔は同じ。前は 8本＝3.2m）。</summary>
+        public static string BarrierArm(M m)
+        {
+            var a = new Dan2Kit(m.white, m.red); for (int i = 0; i < Dan2Remains.BarStripes; i++) a.Box(i % 2, new Vector3(0.06f + i * 0.1f, 0.235f, -0.012f), new Vector3(0.06f + (i + 1) * 0.1f, 0.26f, 0.012f));
+            Prop("Sea2_BarrierArm", a); return $"遮断機の棒：縞 {Dan2Remains.BarStripes}";
+        }
+
         static string Props(M m)
         {
             var log = new List<string>();
@@ -442,8 +449,7 @@ namespace PixelCity.EditorTools
             // 遮断機（柱と、別の物の棒。棒は段4で動かす）
             { var k = new Dan2Kit(m.yellow, m.black, m.c3.stone); k.Box(2, new Vector3(-0.08f, 0, -0.08f), new Vector3(0.08f, 0.04f, 0.08f)); k.Box(0, new Vector3(-0.05f, 0.04f, -0.05f), new Vector3(0.05f, 0.27f, 0.05f)); k.Box(1, new Vector3(-0.055f, 0.2f, -0.055f), new Vector3(0.055f, 0.23f, 0.055f));
               Prop("Sea2_BarrierPost", k);
-              var a = new Dan2Kit(m.white, m.red); for (int i = 0; i < 8; i++) a.Box(i % 2, new Vector3(0.06f + i * 0.1f, 0.235f, -0.012f), new Vector3(0.06f + (i + 1) * 0.1f, 0.26f, 0.012f));
-              Prop("Sea2_BarrierArm", a); log.Add("遮断機（柱と棒）"); }
+              BarrierArm(m); log.Add("遮断機（柱と棒）"); }
             // 料金の板（白い板に、色の帯と模様。文字なし）・案内の地図の看板
             { var k = new Dan2Kit(m.wood, m.white, m.dark); k.Box(0, new Vector3(-0.015f, 0, -0.015f), new Vector3(0.015f, 0.45f, 0.015f)); k.Box(1, new Vector3(-0.15f, 0.3f, -0.03f), new Vector3(0.15f, 0.5f, -0.015f));
               for (int i = 0; i < 4; i++) k.Box(2, new Vector3(-0.12f, 0.34f + i * 0.04f, -0.032f), new Vector3(-0.12f + 0.06f + (i % 2) * 0.12f, 0.355f + i * 0.04f, -0.03f)); Prop("Sea2_FeeBoard", k); }

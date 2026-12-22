@@ -92,7 +92,7 @@ namespace PixelCity.EditorTools
 
         static void Prepare(UnityEngine.SceneManagement.Scene scene)
         {
-            SeasideBridges.Prepare(); eyePts = SeasidePersonEye.Points().Select(e => new Vector2(e.eye.x, e.eye.z)).ToList();
+            SeasideBridges.Prepare(); eyePts = SeasidePersonEye.Points().Concat(Dan2Remains.EyePoints()).Select(e => new Vector2(e.eye.x, e.eye.z)).ToList(); // 2026-12-22：足した 4か所も
             pathSegs = new List<(Vector2, Vector2, float)>();
             foreach (var p in SeasidePlan.L.Paths)
             {

@@ -50,6 +50,8 @@ namespace PixelCity.Behavior
         /// <summary>車道の橋の南、川の元の線を残す長さ（橋の中心から南へ。マス）。ここから弓なりに曲げる。</summary>
         public const double KeepSouth = 5.0;
 
+        /// <summary>2026-12-22：灯台の中心（マス）＝岬の印 S20 から陸へ寄せた所（1.46, 7.02）から、さらに東へ 1.0マス（4m。★道 P05 と土台の間が 1.8m）。土台の半径 0.85マス。</summary>
+        public const double LightShiftX = 1.46 + 1.0, LightShiftZ = 7.02, LightBaseR = 0.85; public static Vec2 LighthouseC;
         public static Vec2 Mouth, Lighthouse, ParkC; public static readonly List<Vec2> SeaRoadU = new List<Vec2>();
 
         static (Vec2 p, Vec2 inland) CoastNearX(List<Vec2> coast, double x)
@@ -109,7 +111,12 @@ namespace PixelCity.Behavior
             foreach (var q in rv.Offset(-26.0 / 4, bc.Z - 3.0, Mouth.Z + 9.0)) p07.pts.Add(q);
             // P05 灯台への道：海辺の駐車場の東の縁から、灯台まで
             var p05 = L.Path("P05"); p05.pts.Clear();
-            var pe = new Vec2(ParkC.X + SeasideLayout.SeaParkingD1.sx / 8 + 0.6, ParkC.Z); p05.pts.Add(pe); p05.pts.Add((pe + Lighthouse) * 0.5 + new Vec2(0.5, 0.5)); p05.pts.Add(Lighthouse);
+            var pe = new Vec2(ParkC.X + SeasideLayout.SeaParkingD1.sx / 8 + 0.6, ParkC.Z); p05.pts.Add(pe); var pm = (pe + Lighthouse) * 0.5 + new Vec2(0.5, 0.5); p05.pts.Add(pm);
+            // 2026-12-22（段2の感想の残り ⑥）：灯台を東へずらし、道が灯台を突き抜けないように。P05 は、駐車場から灯台の前を通って、海辺の遊歩道まで（前は、堤防を越えて砂浜の上の印 S20 まで）。
+            // 灯台へは、P05 の東の縁から、土台の縁（扉の前）で終わる枝の道 P22（幅 2m）
+            p05.pts.Add(pm + (Lighthouse - pm) * 0.39); LighthouseC = Lighthouse + new Vec2(LightShiftX, LightShiftZ);
+            double lt = (LighthouseC.Z - pe.Z) / (pm.Z - pe.Z), px = pe.X + (pm.X - pe.X) * lt;
+            var p22 = new SeasideLayout.Line { id = "P22", name = "灯台の入口への枝", type = p05.type, width = 2.0 / 4 }; p22.pts.Add(new Vec2(px + p05.width * 0.5 - 0.01, LighthouseC.Z)); p22.pts.Add(new Vec2(LighthouseC.X - LightBaseR, LighthouseC.Z)); L.Paths.Add(p22);
             // P19 農道・西：つめると畑の真ん中を斜めに横切るので、外す（★）
             L.Paths.RemoveAll(p => p.id == "P19");
 

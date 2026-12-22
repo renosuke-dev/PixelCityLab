@@ -237,7 +237,7 @@ namespace PixelCity.EditorTools
                 Buildings.Add(Make(b.label, b.prefab, b.zone == "Industrial" ? "工場・倉庫" : "店", null, c, front, c + front * 6f));
             }
             // 2026-12-11 段2：新しい建物（商店・集会所・料金所・森の小屋・農具小屋・灯台と付属の建物・駐車場のトイレ）
-            if (SeasideCompact.On && Dan2Place.Ready) foreach (var (label, pf, kind, c, front, access) in Dan2Place.Sites()) Buildings.Add(Make(label, pf, kind, null, c, front, access));
+            if (SeasideCompact.On && Dan2Place.Ready) foreach (var (label, pf, kind, c, front, access) in Dan2Place.Sites()) { var nb = Make(label, pf, kind, null, c, front, access); if (kind == "料金所") { nb.y = Dan2Remains.PlateY; nb.origin.y = nb.y; } Buildings.Add(nb); } // 2026-12-22：料金所は、石の台の上
             foreach (var b in SeasideLayout.School)
             {
                 float a = (float)b.frontDeg * Mathf.Deg2Rad; var front = new Vector2(Mathf.Cos(a), Mathf.Sin(a)); var c = V(b.cM * 0.25);

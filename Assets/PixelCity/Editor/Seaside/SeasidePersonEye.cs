@@ -16,7 +16,7 @@ namespace PixelCity.EditorTools
     {
         public const float Eye = 0.375f; // 1.5m
         static float Yaw(Vector2 d) => Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
-        static float WalkY(Vector2 p) => Mathf.Max(SeasidePlan.Hg(p.x, p.y), SeasidePlan.Hr(p.x, p.y) + 0.035f);
+        public static float WalkY(Vector2 p) => Mathf.Max(SeasidePlan.Hg(p.x, p.y), SeasidePlan.Hr(p.x, p.y) + 0.035f);
 
         /// <summary>★歩道の位置：前（向きの左右 40° の中）1.6 マス以内に街灯の柱があれば、道に沿って 0.8 マスずつ先へずらす（街灯が手前をふさがない）。</summary>
         static float ClearOfLamps(ShapePoly poly, float s, float off, float lo, float hi)

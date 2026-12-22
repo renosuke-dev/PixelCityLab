@@ -25,6 +25,8 @@ namespace PixelCity.EditorTools
         static Vector2 Site(string id) => SeasidePlan.V(SeasidePlan.L.SiteOf(id).pos);
         /// <summary>★灯台：つめた形では、岬の印（S20）が砂浜の上（地面は海面の高さ）だったので、陸の平らな所（海抜 3.2m）へ 7.2マス寄せる。</summary>
         public static readonly Vector2 LighthouseShift = new Vector2(1.46f, 7.02f);
+        /// <summary>灯台の中心（2026-12-22：前の位置から東へ 1.0マス。SeasideCompact が、入口への枝の道といっしょに決める）。</summary>
+        public static Vector2 LighthouseC => SeasidePlan.V(SeasideCompact.LighthouseC);
         /// <summary>★駐車場のトイレ：駐車場（S11）の南の外（敷地の重なりを避ける）。足元の平らな面は SeasideElevation（駐車場のトイレの敷地）。</summary>
         public static Vector2 ToiletC { get { var s = SeasidePlan.L.SiteOf("S11"); return SeasidePlan.V(s.pos) + new Vector2(2.0f, -(float)s.sz * 0.5f - 1.1f); } }
         static Vector2 Toward(Vector2 from, Vector2 to) { var d = to - from; return d.sqrMagnitude < 1e-6f ? Vector2.down : d.normalized; }
@@ -46,11 +48,11 @@ namespace PixelCity.EditorTools
             void Add(string label, string pf, string kind, Vector2 c, Vector2 front, Vector2? access = null) => res.Add((label, pf, kind, c, front, access ?? c + front * 3f));
             { var c = Site("S08"); Add("商店（噴水広場の北。広場を向く）", "Sea2_Shop", "店", c, Snap(Toward(c, plaza)), plaza); }
             { var c = Site("S09"); Add("集会所（噴水広場の南。広場を向く）", "Sea2_Hall", "集会所", c, Snap(Toward(c, plaza)), plaza); }
-            { var c = Site("S13"); var r = NearestRoad(c); Add("料金所（登山口の駐車場の入口）", "Sea2_TollBooth", "料金所", c, Snap(Toward(c, r)), r); }
+            Add("料金所（登山口の駐車場の入口）", "Sea2_TollBooth", "料金所", Dan2Remains.TollC, Dan2Remains.TollFront, Dan2Remains.TollAccess); // 2026-12-22：道の終わりの手前の、右（東）の縁へ（前は S13。道の向きに合わせる）
             { var c = Site("S14"); var park = Site("S11"); Add("森の小屋", "Sea2_Cabin", "森の小屋", c, Snap(Toward(c, park)), park); }
             { var c = Site("S19"); var field = Site("S18"); Add("農具小屋（共同畑の北）", "Sea2_FarmShed", "農具小屋", c, Snap(Toward(c, field)), NearestRoad(c)); }
-            { var c = Site("S20") + LighthouseShift; var r = NearestRoad(c); var f = Snap(Toward(c, r)); Add("灯台（河口の西の岬）", "Sea2_Lighthouse", "灯台", c, f, r);
-              var side = new Vector2(-f.y, f.x); Add("灯台の付属の建物", "Sea2_LighthouseAnnex", "灯台", c + side * 2.4f + f * 0.2f, f, r); }
+            { var c0 = Site("S20") + LighthouseShift; var r = NearestRoad(c0); var f = Snap(Toward(c0, r)); var lc = LighthouseC; Add("灯台（河口の西の岬）", "Sea2_Lighthouse", "灯台", lc, new Vector2(-1, 0), lc + new Vector2(-2f, 0)); // 2026-12-22：道（P05）から東へずらし、扉を道の側（西）へ
+              var side = new Vector2(-f.y, f.x); Add("灯台の付属の建物", "Sea2_LighthouseAnnex", "灯台", c0 + side * 2.4f + f * 0.2f, f, r); } // 付属の建物は、動かさない
             { var s = SeasidePlan.L.SiteOf("S11"); var pc = SeasidePlan.V(s.pos); float hx = (float)s.sx * 0.5f, hz = (float)s.sz * 0.5f;
               var c = ToiletC; Add("駐車場のトイレ（登山口。駐車場の南）", "Sea2_Toilet", "トイレ", c, new Vector2(0, 1), pc); }
             return res;
@@ -71,25 +73,15 @@ namespace PixelCity.EditorTools
             float Yaw(Vector2 f) => Mathf.Atan2(f.x, f.y) * Mathf.Rad2Deg; // 表（-Z の面）が f を向く物は、Yaw(-f)
             Dictionary<string, SeasidePlan.Bldg> B = SeasidePlan.Buildings.Where(b => b.prefab.StartsWith("Sea2_")).GroupBy(b => b.prefab).ToDictionary(g => g.Key, g => g.First());
             int n = 0;
-            // ---- 料金所：遮断機（柱と棒は別の物）・料金の板・止まれの線 ----
-            if (B.TryGetValue("Sea2_TollBooth", out var tb))
-            {
-                var f = tb.front; var side = new Vector2(-f.y, f.x); var p = tb.c + f * 0.7f;
-                var post = Put("Sea2_BarrierPost", "遮断機の柱", p + side * 0.55f, Yaw(side));
-                Put("Sea2_BarrierArm", "遮断機の棒（段4で動かす）", p + side * 0.55f, Yaw(side) - 90f, 0f, post != null ? post.parent : null);
-                Put("Sea2_FeeBoard", "料金の板", tb.c + f * 0.2f - side * 0.55f, Yaw(-f));
-                var k = new Dan2Kit(AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_RoadPaint.mat") ?? m.white);
-                var rr = NearestRoad(tb.c); // ★道の上（料金所の前の車線を横切る）。道の面に沿って 10に分ける
-                for (int i = 0; i < 10; i++) { var a = rr + f * (-0.45f + 0.09f * i); var b = rr + f * (-0.45f + 0.09f * (i + 1)); var mid = (a + b) * 0.5f; k.Strip(0, a, b, 0.09f, SeasidePlan.Hr(mid.x, mid.y) + SeasideGround.RoadY + 0.004f); } // 車道の面（道の高さ −3cm）＋白線の 4mm
-                Save(top.transform, k, "白線（止まれの線・料金所）", $"{SeasideBuilder.Folder}/Dan2_StopLine_Mesh.asset", false); n += 4;
-            }
+            // ---- 料金所：石の台・遮断機（柱と棒は別の物）・料金の板・止まれの線。2026-12-22：道の右の縁へ（Dan2Remains） ----
+            log.Add(Dan2Remains.TollProps(top.transform, m)); n += 5;
             // ---- 駐車場の設備：案内の地図・自動販売機・ごみ箱・車止め・街灯・森の入口の門と道しるべ ----
             {
                 var s = SeasidePlan.L.SiteOf("S11"); var pc = SeasidePlan.V(s.pos); float hx = (float)s.sx * 0.5f, hz = (float)s.sz * 0.5f;
                 Put("Sea2_MapSign", "案内の地図の看板（森の入口）", pc + new Vector2(-hx + 1.6f, hz - 0.35f), 180f);
                 Put("Vending01_C3", "自動販売機（駐車場）", pc + new Vector2(hx - 1.9f, hz - 0.45f), 180f);
                 foreach (var dx in new[] { -2.4f, -2.1f }) Put("TrashBin01_C3", "ごみ箱（駐車場）", pc + new Vector2(hx + dx, hz - 0.35f), 180f);
-                for (int i = 0; i < 6; i++) Put("Sea2_WheelStop", "車止め", pc + new Vector2(-hx + 2.6f + i * 0.75f, -hz + 0.45f), 0f, 0.002f);
+                for (int i = 0; i < 6; i++) Put("Sea2_WheelStop", "車止め", Dan2Remains.WheelStop(i), 0f, 0.002f); // 2026-12-22：道の縁石にかからない所へ
                 Put("StreetLamp01_C3", "街灯（駐車場）", pc + new Vector2(0f, hz - 0.3f), 180f);
                 Put("Sea2_ForestGate", "森の入口の木の門", pc + new Vector2(-hx + 3.4f, hz + 0.6f), 0f);
                 Put("Sea2_Signpost", "道しるべ（森の入口）", pc + new Vector2(-hx + 4.4f, hz + 0.9f), 0f);
@@ -117,11 +109,7 @@ namespace PixelCity.EditorTools
             // ---- 灯台：光の輪を夜だけに（街灯の光に足す）、まわりの柵 ----
             var lhHalos = Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => r.name == "光の輪（灯室）").Cast<Renderer>().ToList();
             Dan2Stadium.AddHalos(lhHalos);
-            if (B.TryGetValue("Sea2_Lighthouse", out var lh))
-            {
-                for (int i = 0; i < 12; i++) { float a = i * Mathf.PI * 2f / 12f; if (Vector2.Dot(new Vector2(Mathf.Cos(a), Mathf.Sin(a)), lh.front) > 0.85f) continue; var p = lh.c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 1.3f; Put("Fence01_075_C3", "灯台の柵", p, a * Mathf.Rad2Deg * -1f); }
-                n += 12;
-            }
+            // 2026-12-22（本人の決定）：灯台のまわりの木の柵は、なくした
             log.Add($"設備 {n}（料金所・駐車場・森の小屋・農具小屋・集会所・灯台）");
             log.Add(Fields(top.transform, m));
             log.Add(Lots(top.transform, m, Put));
@@ -208,14 +196,14 @@ namespace PixelCity.EditorTools
             {
                 var f = b.front; var side = new Vector2(-f.y, f.x);
                 var path = SeasidePlan.FrontPath(b); var gateP = path != null && path.Count > 1 ? path[path.Count - 1] : b.door + f * 1.2f;
-                put("Sea2_Mailbox", "郵便受け", gateP + side * 0.35f - f * 0.15f, Mathf.Atan2(-f.x, -f.y) * Mathf.Rad2Deg);
+                put("Sea2_Mailbox", "郵便受け", Dan2Remains.MailboxPos(gateP + side * 0.35f - f * 0.15f, -f), Mathf.Atan2(-f.x, -f.y) * Mathf.Rad2Deg);
                 put("Sea2_Woodpile", "薪の山", b.c - side * (b.box.hx + 0.3f) - f * 0.2f, Mathf.Atan2(side.x, side.y) * Mathf.Rad2Deg);
                 n += 2;
             }
             foreach (var id in new[] { "F01", "F02", "F03", "F04" })
             {
                 var lot = SeasidePlan.L.Lots.FirstOrDefault(l => l.id == id); if (lot == null) continue;
-                var c = SeasidePlan.V(lot.center); var r = NearestRoad(c); var f = (r - c).normalized; put("Sea2_FeeBoard", "売地の板（★）", c + f * ((float)lot.sz * 0.5f - 0.4f), Mathf.Atan2(-f.x, -f.y) * Mathf.Rad2Deg); n++;
+                var (bp, byaw) = Dan2Remains.LotBoard(id); put("Sea2_FeeBoard", "売地の板（★）", bp, byaw); n++; // 2026-12-22：縮めた区画の中へ
             }
             return $"東岸の住宅の庭：郵便受け・薪の山 {n}";
         }
@@ -232,7 +220,7 @@ namespace PixelCity.EditorTools
                 new LookView { name = "（N）競技場：スタンドから", focus = new Vector3(c.x + 3f, y - 0.03f, c.y - 8.95f), yaw = 0f, pitch = 15f, distance = 3f, fov = 40f }, // いちばん上の段の席から
                 new LookView { name = "（N）競技場：曲走路の外から", focus = new Vector3(c.x + h + 4f, y + 0.2f, c.y), yaw = 270f, pitch = 12f, distance = 9f, fov = 30f },
             };
-            v.views = v.views.Where(x => !x.name.StartsWith("（N）競技場：")).Concat(extra).ToArray(); // 前に足した物だけ外す（「F5 学校と競技場の前」は残す）
+            v.views = v.views.Where(x => !x.name.StartsWith("（N）競技場：") && !x.name.StartsWith(Dan2Remains.ObPrefix)).Concat(extra).ToArray(); // 前に足した物だけ外す（「F5 学校と競技場の前」は残す）
             v.targets = new Transform[v.views.Length]; v.defaultDof = Enumerable.Repeat(PersonDof.なし, v.views.Length).ToArray(); v.dof = PersonDof.なし; v.view = -1; EditorUtility.SetDirty(v); NewTownC3.NoDofAtStart(); // 2026-12-11：ボケは、なしが標準（本人の決定。再生の始めも、なし）
             var pe = Object.FindFirstObjectByType<PersonEyeViews>();
             if (pe != null)
@@ -242,6 +230,7 @@ namespace PixelCity.EditorTools
                 pts.Add(new PersonEyeViews.Point { name = "競技場（走路の外から、直線を見る）", eye = e, yaw = 315f, pitch = -2f });
                 pe.points = pts.ToArray(); EditorUtility.SetDirty(pe);
             }
+            Dan2Remains.AddViews(); // 2026-12-22：斜め上のそろった組と、人の目線 4か所
             return $"位置の切り替え {v.views.Length}（競技場 4 を足した）、人物の目線 {(pe != null ? pe.points.Length : 0)}";
         }
 
@@ -261,7 +250,7 @@ namespace PixelCity.EditorTools
             return $"競技場の人物 {n}";
         }
 
-        static void Save(Transform parent, Dan2Kit k, string name, string path, bool shadows = true)
+        public static void Save(Transform parent, Dan2Kit k, string name, string path, bool shadows = true)
         {
             var used = k.b.KeepUsed(k.mats); var mesh = k.Save(path);
             var go = new GameObject(name); go.transform.SetParent(parent, false); go.AddComponent<MeshFilter>().sharedMesh = mesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = used;

@@ -187,26 +187,8 @@ namespace PixelCity.EditorTools
                 }
             }
             log.Add($"果樹（仮）{fruit}、庭木 {garden}、地図の端の木立 {grove}、草地の木 {meadow}（競技場のまわりで置かなかった木 {stadiumSkipped}。数は置かなかった木を含む）");
-            // 増設の候補 4区画：柵（道の側は入口を空ける）
-            var fence = Pf("Fence01_200_C3"); var eRoot = scene.GetRootGameObjects().First(g => g.name == SeasideProps.Root).transform;
-            foreach (var lot in SeasidePlan.L.Lots)
-            {
-                float r = (float)lot.rotDeg * Mathf.Deg2Rad; var ax = new Vector2(Mathf.Cos(r), Mathf.Sin(r)); var az = new Vector2(-ax.y, ax.x); var c = SeasidePlan.V(lot.center);
-                float hx = (float)lot.sx / 2 - 0.3f, hz = (float)lot.sz / 2 - 0.3f; var acc = (SeasidePlan.V(lot.access) - c).normalized;
-                var corners = new[] { c - ax * hx - az * hz, c + ax * hx - az * hz, c + ax * hx + az * hz, c - ax * hx + az * hz };
-                for (int e = 0; e < 4; e++)
-                {
-                    var a = corners[e]; var bb = corners[(e + 1) % 4]; var mid = (a + bb) * 0.5f; bool front = Vector2.Dot((mid - c).normalized, acc) > 0.7f;
-                    var d = (bb - a); float L = d.magnitude; d /= L; int n = Mathf.FloorToInt(L / 2.0f);
-                    for (int i = 0; i < n; i++)
-                    {
-                        if (front && Mathf.Abs(i + 0.5f - n * 0.5f) < 1.0f) continue; // 入口
-                        var p = a + d * (i * 2.0f + (L - n * 2.0f) * 0.5f);
-                        Put(eRoot, fence, $"増設の候補 {lot.id} の柵", new Vector3(p.x, SeasidePlan.Hl(p.x, p.y), p.y), Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg - 90f); fences++;
-                    }
-                }
-            }
-            log.Add($"増設の候補の柵 {fences}");
+            // 増設の候補 4区画：柵（道の側は入口を空ける）。2026-12-22：つめた地図では、道の帯の外までに縮めた区画の縁に（Dan2Remains）
+            var eRoot = scene.GetRootGameObjects().First(g => g.name == SeasideProps.Root).transform; log.Add(Dan2Remains.LotFences(eRoot));
             log.Add(Props(scene, buildingGos));
             log.Add(CarsAndPeople(scene));
             log.Add(Views(scene));
