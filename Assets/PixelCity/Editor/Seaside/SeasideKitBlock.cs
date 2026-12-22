@@ -35,7 +35,9 @@ namespace PixelCity.EditorTools
             // その3 組1
             ("西岸の住宅 W12", DecidedBuildings.Modern, true), ("西岸の住宅 W15", DecidedBuildings.House, true), ("商店（噴水広場の北。広場を向く）", DecidedBuildings.Shop, false),
             ("西岸の住宅 W17", "House01_RedBrown_Wood_Kit", true), ("西岸の住宅 W18", "House01_GreenGray_Wood_Kit", true), ("西岸の住宅 W09", "House01_BlueGray_Render_Kit", true), ("西岸の住宅 W13", "House01_GreenGray_Render_Kit", true),
-//G2
+            // その3 組2
+            ("西岸の住宅 W01", "House01_Brick_Kit", true), ("西岸の住宅 W07", "House01_GreenGray_Brick_Kit", true), ("西岸の住宅 W11", "House01_RedBrown_Brick_Kit", true),
+            ("平屋の大きな店（信号の十字路の北東。海岸通りを向く）", KitTownHouses.Shop04, false), ("集会所（噴水広場の南。広場を向く）", KitTownHouses.Hall, false),
 //G3
 //G4
         };
