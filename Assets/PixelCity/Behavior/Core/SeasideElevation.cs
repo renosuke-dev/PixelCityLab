@@ -177,6 +177,11 @@ namespace PixelCity.Behavior
                 (SAtZ(SeasideCompact.Zu(150)), 0.6), (MouthS, 0.0), (Length + 1, 0.0),
             };
             Profile.Clear(); Profile.AddRange(pts.OrderBy(p => p.s));
+            if (Mouth)
+            {
+                // 2026-12-22（河口の直し）：前は、河口の手前の約 8m で水面が 0.6m 下がり、岸の砂より水面が高い所があった。河口の手前 56m から、なだらかに 0m へ
+                double a = MouthS + MouthUp, w0 = At(a).water; Profile.RemoveAll(p => p.s > a - 1e-6 && p.s < MouthS - 1e-6); Profile.AddRange(new[] { (a, w0), (MouthS - 8, 0.36), (MouthS - 3, 0.06) }); Profile.Sort((x, y) => x.s.CompareTo(y.s));
+            }
             Steps.Clear(); Steps.Add((sFall, "滝（段3で作る。落差 4m を見込んだ段）"));
             TownReachS0 = SAtZ(SeasideCompact.Zu(580)); TownReachS1 = SAtZ(SeasideCompact.Zu(230));
         }
@@ -412,8 +417,36 @@ namespace PixelCity.Behavior
             double g = Land(x, z);
             var (s, d, curve, _, _) = Nearest(x, z);
             if (Math.Abs(d) < RiverReach(s, z)) g = RiverGround(g, s, d, curve, z);
-            g = Coast(g, CoastDistance(x, z));
+            double dc = CoastDistance(x, z); g = Coast(g, dc);
+            if (Mouth) { double w = MouthWeight(s, d, dc); if (w > 0) g = Lerp(g, MouthGround(g, Land(x, z), s, d, dc), w); }
             return g;
+        }
+
+        // ================= 河口の浜（2026-12-22。つめた形だけ） =================
+        /// <summary>河口の浜の形を使うか（前の形と比べるときだけ false にして、作り直す）。</summary>
+        public static bool MouthOn = true;
+        public static bool Mouth => MouthOn && SeasideCompact.On;
+        /// <summary>河口の浜の始まり（河口から上流へ。マス）と、横の広さ（川の縁から。この間で、まわりの形へなめらかに移る）。</summary>
+        public const double MouthUp = -14.0, MouthSideA = 6.0, MouthSideB = 8.5, MouthReach = 3.5;
+        /// <summary>河口からの、川に沿った位置（マス。上流が負）。川の曲がりの内側（東岸）では、いちばん近い川の点が上流へ飛ぶので、海岸からの距離でも決める（大きい方）。</summary>
+        public double MouthAlong(double s, double dc) => Math.Max(s - MouthS, -dc - 0.5);
+        /// <summary>その所の水面の高さ（m）：川の縁の近くは川の水面、離れると海面 0m。</summary>
+        public double MouthLevel(double s, double d) => At(s).water * (1 - Smooth(1.0, 4.0, Math.Abs(d) - HalfAt(s)));
+        public double MouthWeight(double s, double d, double dc) { double ad = Math.Abs(d) - HalfAt(s); return ad > MouthSideB ? 0 : Smooth(MouthUp + 0.5, MouthUp + 4.5, MouthAlong(s, dc)) * (1 - (dc < ShoreW ? Smooth(MouthSideB - 1.4, MouthSideB - 0.7, ad) : Smooth(MouthSideA, MouthSideB, ad))); } // 水ぎわ（海岸から 4.8m まで）は、つなぎの幅を短く。1.2マスより上は、前の砂浜と同じ高さなので段は出ない
+        /// <summary>河口の水ぎわ：海岸から 1.2マス（4.8m）までは、一定の坂（1マスで約 0.2m。1.3 乗の式は水ぎわで傾きが 0 になり、水ぎわの線が網目ごとに波打つ）。</summary>
+        const double ShoreW = 1.2; static readonly double ShoreLine = SandTop * Math.Pow(ShoreW / SandEnd, 1.3) / ShoreW;
+        /// <summary>なめらかな最小（差が k より小さい所で、角を丸める）。</summary>
+        static double SMin(double a, double b, double k) { double h = Math.Max(0, k - Math.Abs(a - b)) / k; return Math.Min(a, b) - h * h * k * 0.25; }
+        /// <summary>★河口の浜の高さ（m）：海の側の坂（今の砂浜と同じ）と、川の側の坂（水面から 13%）の、低い方。2つが出会う岬の角は、丸くする。堤防の先（川の縁から 14m より内）は、砂浜の上から芝の高さへ、ゆるい坂で上がる（遊歩道の端との段は、端の石が受ける）。</summary>
+        double MouthGround(double orig, double land, double s, double d, double dc)
+        {
+            var (water, half) = At(s); double rb = Math.Abs(d) - half;
+            double reach = MouthReach + 3.0 * Smooth(7.4, 9.5, dc); double nu = Smooth(0, 3.2, reach - rb);
+            double hc = dc < 0 ? Lerp(ShoreLine * dc, Coast(land, dc), Smooth(0.3, 1.5, -dc)) : dc < ShoreW ? ShoreLine * dc : dc < SandEnd ? SandTop * Math.Pow(dc / SandEnd, 1.3) : Lerp(SandTop, land, Smooth(SandEnd, 7.5, dc));
+            if (dc < 0) orig = hc; else if (rb < MouthReach) orig = Lerp(hc, orig, Smooth(7.0, 8.0, dc)); // 堤防と遊歩道の先（端の石の外）
+            if (nu <= 0) return orig;
+            double hr = rb >= 0 ? SMin(water + 0.52 * rb, land, 0.4) : water - 0.75 * (1 - Math.Exp(0.52 * rb / 0.75)); // 水ぎわの前後で、坂が同じ（水ぎわの線が、升ごとに波打たない）
+            return Lerp(orig, SMin(hc, hr, 0.95), nu);
         }
         /// <summary>①海岸：海（沖へ深く）、砂浜（波打ち際 0m → 堤防の下 1.8m）、堤防と遊歩道（2.5m）。</summary>
         public static double Coast(double g, double dc)

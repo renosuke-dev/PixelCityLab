@@ -117,6 +117,7 @@ namespace PixelCity.EditorTools
         static bool InMap(Vector2 p, float inset) => !SeasideCompact.On || (p.x > inset && p.x < SeasideLayout.W - inset && p.y > inset && p.y < SeasideLayout.H - inset);
 
         /// <summary>★段1b 塊D：地図の端の海の所の、水の断面（海の底の土 → 水面）。土の側面（BuildSkirt）が作らない所だけ。</summary>
+        public static void BuildSeaCutOnly(Transform parent, string folder) => BuildSeaCut(parent, folder, SeasidePlan.UY(0));
         static void BuildSeaCut(Transform parent, string folder, float y0)
         {
             var water = CornerBuilder.Lit("M_Seaside_SeaCut_1b", "SeaTown/sea_sea_deep.png", new Color(0.62f, 0.74f, 0.86f), 0.5f);
@@ -192,7 +193,8 @@ namespace PixelCity.EditorTools
                 for (double s = a; s < b - 1e-6; s += ds)
                 {
                     double s1 = Math.Min(b, s + ds); var (w0, h0) = E.At(s + 1e-4); var (w1, h1) = E.At(s1 - 1e-4);
-                    double[] o0 = { -h0 - 0.15, -0.7 * h0, 0.7 * h0, h0 + 0.15 }, o1 = { -h1 - 0.15, -0.7 * h1, 0.7 * h1, h1 + 0.15 };
+                    double e0 = 0.15, e1 = 0.15; if (SeasideElevation.Mouth) { double Ex(double q) => 0.15 + 0.6 * SeasideElevation.Smooth(-12, -6, q - E.MouthS); e0 = Ex(s); e1 = Ex(s1); } // 2026-12-22：河口の近くは、砂の下まで広げる（水ぎわの線は、砂の面の高さで決まる）
+                    double[] o0 = { -h0 - e0, -0.7 * h0, 0.7 * h0, h0 + e0 }, o1 = { -h1 - e1, -0.7 * h1, 0.7 * h1, h1 + e1 };
                     for (int k = 0; k < 3; k++)
                     {
                         var p0 = Pt(s, o0[k], w0); var p1 = Pt(s1, o1[k], w1); var p2 = Pt(s1, o1[k + 1], w1); var p3 = Pt(s, o0[k + 1], w0);

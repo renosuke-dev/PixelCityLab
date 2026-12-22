@@ -118,7 +118,8 @@ namespace PixelCity.EditorTools
         {
             var w = new float[12];
             // 海岸の帯の中（河口のそばで、地形の格子が残る所）：濡れた砂・乾いた砂（芝や草地の絵が、砂浜の上に出ないように）
-            float dcs = (float)E.CoastDistance(x, z); if (dcs < BeachOut - 0.6f) { if (dcs < 1.2f) w[(int)Cls.WetSand] = 1; else w[(int)Cls.Sand] = 1; return w; }
+            float dcs = (float)E.CoastDistance(x, z); if (dcs < BeachOut - 0.6f && !SeasideMouth.In(x, z)) // 2026-12-22：河口の浜の砂は、SeasideMouth が曲線で切る
+             { if (dcs < 1.2f) w[(int)Cls.WetSand] = 1; else w[(int)Cls.Sand] = 1; return w; }
             float v = z - (float)SeasideElevation.ForestEdge(x);
             float forest = (float)SeasideElevation.Smooth(-4, 9, v + 7f * (Noise(x * 0.09f, z * 0.09f) - 0.5f) + 3f * (Noise(x * 0.33f + 3f, z * 0.33f) - 0.5f)); // ★縁を広く、細かいむらも（格子の階段に見えにくく）
             float gx = SeasidePlan.Hg(x + 0.5f, z) - SeasidePlan.Hg(x - 0.5f, z), gz = SeasidePlan.Hg(x, z + 0.5f) - SeasidePlan.Hg(x, z - 0.5f); float slope = Mathf.Sqrt(gx * gx + gz * gz);
@@ -262,6 +263,7 @@ namespace PixelCity.EditorTools
                     for (int j = 0; j < n; j++) for (int i = 0; i < n; i++)
                         {
                             float x = x0 + i * r, z = z0 + j * r; if (x >= SeasideLayout.W - 1e-3f || z >= SeasideLayout.H - 1e-3f) continue; float mx = Mathf.Min(x + r * 0.5f, (float)SeasideLayout.W), mz = Mathf.Min(z + r * 0.5f, (float)SeasideLayout.H);
+                            if (SeasideMouth.InCell(mx, mz)) continue; // 2026-12-22：河口の浜（SeasideMouth が、同じ格子の点で作る）
                             double dc = E.CoastDistance(mx, mz); if (dc < -10) continue;                                                  // 深い海の底（水面が覆う）
                             if (dc < BeachOut - 0.4 && dc > BeachIn + 0.4) continue; // 砂浜の帯が覆う（★川の帯のそばも。砂浜の点を川の帯の縁へ寄せたので、すき間はない）
                             var (s, d, _, _, _) = E.Nearest(mx, mz); if (Math.Abs(d) < StripReach(s) - 0.7f && s > 0.3 && s < E.MouthS + 12) continue; // 川の溝の帯が覆う
@@ -419,6 +421,7 @@ namespace PixelCity.EditorTools
                     var p0 = P(a0); var p1 = P(a1); var p2 = P(b1); var p3 = P(b0);
                     if (Vector3.Cross(p1 - p0, p3 - p0).sqrMagnitude < 1e-6f && Vector3.Cross(p2 - p1, p3 - p2).sqrMagnitude < 1e-6f) continue;
                     double mid = (rows[k] + rows[k + 1]) * 0.5;
+                    if (mid < sandEnd && new[] { a0, a1, b0, b1 }.Any(q => SeasideMouth.CoversSand(q.x, q.y))) continue; // 2026-12-22：河口の浜の砂は、SeasideMouth が作る
                     var cls = mid < 1.2 ? Cls.WetSand : mid < sandEnd ? Cls.Sand : mid < prom - 0.05 ? Cls.Paving : Cls.Lawn;
                     if (mid > sandEnd - 0.02 && mid < wall) cls = Cls.Wall; // 堤防の上の縁（壁は別に作る）
                     mb.Quad(SeaTownBuilder.Mat(cls), p0, p1, p2, p3); quads++;
@@ -452,7 +455,7 @@ namespace PixelCity.EditorTools
         public static string BuildRiverBed(Transform parent, string folder)
         {
             var go = new GameObject("川の溝（川底・岸・護岸・河川敷）"); go.transform.SetParent(parent, false);
-            double L = E.MouthS + 12; int segs = 0, tris = 0; const double ds = 0.5, segLen = 40;
+            double L = SeasideElevation.Mouth ? E.MouthS + SeasideElevation.MouthUp + 0.5 : E.MouthS + 12; int segs = 0, tris = 0; const double ds = 0.5, segLen = 40; // 2026-12-22：河口の浜（SeasideMouth）の手前まで
             for (double s0 = 0; s0 < L; s0 += segLen)
             {
                 var mb = new MB();
@@ -494,7 +497,7 @@ namespace PixelCity.EditorTools
             if (ad < half - 0.01) return SeaTownBuilder.Mat(Cls.RiverBed); // 河口の砂の州は、なめらかな外形の別の面（BuildSandBar）
             if (town && ad < half + 0.16) return SeaTownBuilder.WallMaterial;
             // ★河口の近く（砂浜の帯のそば）は、横の位置だけで絵を決める（乱数で決めると、境が帯の四角の階段に見えた）
-            if (E.CoastDistance(p.x, p.z) < BeachOut + 3) return ad < half + 0.35 ? SeaTownBuilder.Mat(Cls.WetSand) : SeaTownBuilder.Mat(Cls.Sand);
+            if (!SeasideElevation.Mouth && E.CoastDistance(p.x, p.z) < BeachOut + 3) return ad < half + 0.35 ? SeaTownBuilder.Mat(Cls.WetSand) : SeaTownBuilder.Mat(Cls.Sand);
             if (ad < half + 0.3) return SeaTownBuilder.Mat(Cls.WetBank);
             if (!town)
             {
@@ -504,7 +507,7 @@ namespace PixelCity.EditorTools
                 if (!outer && ad < half + bar) return SeaTownBuilder.Mat(Cls.Gravel);
                 if (outer && bend > 0.4 && ad < half + 0.5 + 0.4 * Noise(p.x * 0.4f, p.z * 0.4f) && E.Hills(p.x, p.z) > 1.0) return SeaTownBuilder.Mat(Cls.Rock);
                 if (ad < half + 0.5 + 0.5 * Noise(p.x * 0.35f + 5f, p.z * 0.35f)) return SeaTownBuilder.Mat(Cls.WetBank);
-                if (E.CoastDistance(p.x, p.z) < BeachOut) return SeaTownBuilder.Mat(E.CoastDistance(p.x, p.z) < 1.2 ? Cls.WetSand : Cls.Sand);
+                if (!SeasideElevation.Mouth && E.CoastDistance(p.x, p.z) < BeachOut) return SeaTownBuilder.Mat(E.CoastDistance(p.x, p.z) < 1.2 ? Cls.WetSand : Cls.Sand);
             }
             return SeaTownBuilder.Mat(SeaTownBuilder.TopTwo(Weights(p.x, p.z)).a);
         }

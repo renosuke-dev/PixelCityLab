@@ -66,7 +66,7 @@ namespace PixelCity.EditorTools
             Step("地形", () => SeasideGround.BuildTerrain(ground.transform, Folder));
             Step("地図の端", () => SeasideGround.BuildSkirt(ground.transform, Folder) + "、" + SeasideGround.BuildTable(ground.transform, Folder));
             Step("砂浜", () => SeasideGround.BuildBeach(ground.transform, Folder));
-            Step("川の溝", () => SeasideGround.BuildRiverBed(ground.transform, Folder) + "、" + SeasideGround.BuildSandBar(ground.transform, Folder));
+            Step("川の溝", () => SeasideGround.BuildRiverBed(ground.transform, Folder) + "、" + (SeasideElevation.Mouth ? SeasideMouth.Build(ground.transform, Folder) : SeasideGround.BuildSandBar(ground.transform, Folder))); // 2026-12-22：河口の浜（砂の州は、なくした）
             Step("畑", () => SeasideGround.BuildFields(ground.transform, Folder));
             Step("海", () => SeasideWater.BuildSea(water.transform, Folder));
             Step("川の水面", () => SeasideWater.BuildRiver(water.transform, Folder));

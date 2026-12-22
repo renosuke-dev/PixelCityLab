@@ -248,7 +248,7 @@ namespace PixelCity.EditorTools
                 // ---- 2026-12-11 段1b 塊A-3：つめたあとの重なり（機械の点検） ----
                 var bl = SeasidePlan.Buildings; int obb = 0, obr = 0, obf = 0, ofr = 0;
                 for (int i = 0; i < bl.Count; i++) for (int j = i + 1; j < bl.Count; j++) if (bl[i].box.Overlaps(bl[j].box, 0.05f)) obb++;
-                foreach (var b in bl) if (b.box.Corners().Concat(new[] { b.box.c }).Any(q => SeasideGround.RF.At(q.x, q.y) < 0.02f)) obr++;
+                foreach (var b in bl) if (b.box.Corners().Concat(new[] { b.box.c }).Any(q => b.kind == "料金所" ? Dan2Remains.InCarriage(q) : SeasideGround.RF.At(q.x, q.y) < 0.02f)) obr++; // 2026-12-22（その2）：料金所は、道の縁の帯の上の石の島に建つ（本人の指示）。車道の面とだけ比べる
                 foreach (var b in bl) if (SeasideLayout.Fields.Any(f => b.box.Corners().Any(q => q.x * 4 > f.x0 && q.x * 4 < f.x1 && q.y * 4 > f.z0 && q.y * 4 < f.z1))) obf++;
                 var siteRects = new List<(string n, Rect r)>();
                 foreach (var id in new[] { "S01", "S03", "S07", "S11", "S18" }) { var s = SeasidePlan.L.SiteOf(id); siteRects.Add((s.name, Rect.MinMaxRect((float)(s.pos.X - s.sx / 2), (float)(s.pos.Z - s.sz / 2), (float)(s.pos.X + s.sx / 2), (float)(s.pos.Z + s.sz / 2)))); }

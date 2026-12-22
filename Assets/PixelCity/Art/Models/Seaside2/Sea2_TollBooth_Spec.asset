@@ -16,7 +16,7 @@ MonoBehaviour:
   depth: 0.5
   floors: 1
   floorHeight: 0.625
-  foundationHeight: 0.0625
+  foundationHeight: 0.03125
   foundationOutset: 0.03125
   roofShape: 0
   roofRise: 0.1875
@@ -40,7 +40,7 @@ MonoBehaviour:
   flueDepth: 0.25
   flueRimDepth: 0.03125
   windowSize: {x: 0.25, y: 0.375}
-  windowSillHeight: 0.1875
+  windowSillHeight: 0.19
   doorSize: {x: 0.25, y: 0.5}
   recessDepth: 0.03125
   sillProjection: 0.046875

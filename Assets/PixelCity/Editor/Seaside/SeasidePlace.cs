@@ -204,7 +204,7 @@ namespace PixelCity.EditorTools
             var paving = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Paving.mat"); var pm = new SeasideGround.MB(); int paths = 0;
             foreach (var b in SeasidePlan.Buildings)
             {
-                var fp = SeasidePlan.FrontPath(b); if (fp == null) continue; paths++;
+                if (b.kind == "料金所") continue; var fp = SeasidePlan.FrontPath(b); if (fp == null) continue; paths++; // 2026-12-22（その2）：料金所の窓は車道に面する（通路は作らない）
                 for (int i = 1; i < fp.Count; i++)
                 {
                     var a = fp[i - 1]; var c = fp[i]; var d = (c - a); float L = d.magnitude; if (L < 0.05f) continue; d /= L; var n = new Vector2(-d.y, d.x); const float hw = 0.16f;

@@ -230,16 +230,17 @@ namespace PixelCity.EditorTools
             }, new[] { m.dark, m.c3.trim }, null, parts: false);
         }
 
-        static string TollBooth(M m)
+        /// <summary>料金所の小屋。2026-12-22（その2）：車に乗ったままお金を渡せるように、基礎を低く（25cm → 12.5cm）、窓と窓口の台を下げ（台の上は車道の面から約 1.2m）、窓口のひさしを車道にかからない長さに縮めた。</summary>
+        public static string TollBooth(M m)
         {
             string name = "Sea2_TollBooth"; var s = Spec(name);
             s.wallMaterial = m.booth; s.roofMaterial = m.c3.slate; s.stoneMaterial = m.c3.stone; s.windowMaterial = m.window; s.doorMaterial = m.door; s.trimMaterial = m.c3.trim; s.chimney = false;
-            s.width = 0.625f; s.depth = 0.5f; s.floors = 1; s.floorHeight = 0.625f; s.roofRise = 0.1875f; s.foundationHeight = 0.0625f; s.doorStepCount = 1; s.eaveOverhang = 0.125f; s.vergeOverhang = 0.125f;
+            s.width = 0.625f; s.depth = 0.5f; s.floors = 1; s.floorHeight = 0.625f; s.roofRise = 0.1875f; s.foundationHeight = 0.03125f; s.windowSillHeight = 0.19f; s.doorStepCount = 1; s.eaveOverhang = 0.125f; s.vergeOverhang = 0.125f;
             s.openings = new List<OpeningSpec> { Op(OpeningKind.Window, WallSide.Front, 0, 0.3125f), Op(OpeningKind.Window, WallSide.Left, 0, 0.25f), Op(OpeningKind.Window, WallSide.Right, 0, 0.25f), Op(OpeningKind.Door, WallSide.Back, 0, 0.3125f) };
             return BuildHouse(m, s, name, k =>
             {
-                k.Box(0, new Vector3(-0.375f, 0.53f, -0.5f), new Vector3(0.375f, 0.555f, -0.25f)); // 窓口のひさし
-                k.Box(0, new Vector3(-0.2f, 0.27f, -0.32f), new Vector3(0.2f, 0.29f, -0.25f));     // 窓口の台
+                k.Box(0, new Vector3(-0.375f, 0.60f, -0.38f), new Vector3(0.375f, 0.62f, -0.25f)); // 窓口のひさし
+                k.Box(0, new Vector3(-0.2f, 0.196f, -Dan2Remains.TrayOut), new Vector3(0.2f, 0.224f, -0.25f));     // 窓口の台
             }, new[] { m.c3.trim }, null, parts: false);
         }
 
