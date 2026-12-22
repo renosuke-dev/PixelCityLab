@@ -288,7 +288,7 @@ namespace PixelCity.EditorTools
         }
         static void SaveAll(UnityEngine.SceneManagement.Scene s) { EditorSceneManager.MarkSceneDirty(s); EditorSceneManager.SaveScene(s); AssetDatabase.SaveAssets(); }
         /// <summary>草の板を、ある範囲だけ抜く。</summary>
-        static int CutGrass(UnityEngine.SceneManagement.Scene scene, Func<Vector2, bool> hit)
+        internal static int CutGrass(UnityEngine.SceneManagement.Scene scene, Func<Vector2, bool> hit)
         {
             var g = scene.GetRootGameObjects().FirstOrDefault(x => x.name == SeasideGrass.RootName); if (g == null) return 0; int n = 0;
             foreach (var pb in g.GetComponentsInChildren<PixelBillboards>(true)) { int n0 = pb.cards.Count; var keep = pb.cards.Where(c => { var w = pb.transform.TransformPoint(c.position); return !hit(new Vector2(w.x, w.z)); }).ToList(); if (keep.Count == n0) continue; pb.cards = keep; n += n0 - keep.Count; EditorUtility.SetDirty(pb); }
@@ -327,7 +327,7 @@ namespace PixelCity.EditorTools
             log.Add(Entry(root)); var fee = FeeP;
             log.Add($"車止め {i2}、草 {CutGrass(scene, q => OnPlate(q, 0.06f) || (q - fee).magnitude < 0.2f)}"); SaveAll(scene); return string.Join("、", log);
         }
-        static string Entry(Transform root) { var e = root.GetComponentsInChildren<Transform>(true).First(t => t.name == "玄関の通路（敷石）"); return Dan2NorthLink.Swap(e.parent, e.name, t => SeasidePlace.EntryPaths(t, SeasideBuilder.Folder)); }
+        internal static string Entry(Transform root) { var e = root.GetComponentsInChildren<Transform>(true).First(t => t.name == "玄関の通路（敷石）"); return Dan2NorthLink.Swap(e.parent, e.name, t => SeasidePlace.EntryPaths(t, SeasideBuilder.Folder)); }
 
         public static string Apply6()
         {

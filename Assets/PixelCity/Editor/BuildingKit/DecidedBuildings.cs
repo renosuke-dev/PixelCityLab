@@ -39,7 +39,7 @@ namespace PixelCity.EditorTools
         static Material Mat(string name) => Load<Material>($"{Sample4Scene.MatFolder}/{name}.mat");
 
         /// <summary>陸屋根の建物に共通の所（設定値の写し・壁の寸法・屋根・材質。レンガと縁材と2階の窓は、商店とカフェで同じ物）。</summary>
-        static BuildingDef Flat(string name, string label, string srcSpec, BuildingRules r, CornerC3.Mats c3, out CafeSpec s, Action<CafeSpec> change = null)
+        internal static BuildingDef Flat(string name, string label, string srcSpec, BuildingRules r, CornerC3.Mats c3, out CafeSpec s, Action<CafeSpec> change = null)
         {
             var spec = s = RoofKit.FlatSpec(Load<CafeSpec>(srcSpec), name, r, c3.Paint(new Color32(0x2A, 0x2C, 0x2E, 0xFF))); change?.Invoke(spec);
             var shell = BuildingShell.From(spec, r); var d = new BuildingDef { name = name, label = label, rules = r, shell = shell }; d.temp.Add(spec);

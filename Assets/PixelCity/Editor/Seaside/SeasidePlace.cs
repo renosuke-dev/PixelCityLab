@@ -199,12 +199,14 @@ namespace PixelCity.EditorTools
         /// <summary>2026-12-19（その3c-1）：敷地の印だけを作り直すため（北側のつなぎの穴の中の印を外した形に）。</summary>
         public static string SiteMarksPublic(Transform parent, string folder) => SiteMarks(parent, folder);
         /// <summary>玄関の通路（建物の入口から、道に出る位置へ。幅 1.3m の敷石）。2026-12-20（その3c-2）：これだけを作り直せるように分けた（形は前と同じ作り）。</summary>
-        public static string EntryPaths(Transform parent, string folder)
+        /// <summary>玄関の通路。2026-12-23（街へ広げる その1）：広場の区画の 6棟の分は、版（今の建物・決まった作り）ごとに入口の位置が違うので、ここでは作らず、SeasideKitBlock が同じ作り方で作る（lines：建物ごとの通路の線を渡したとき）。</summary>
+        public static string EntryPaths(Transform parent, string folder, List<List<Vector2>> lines = null, string name = "玄関の通路（敷石）", string asset = "EntryPaths_Mesh")
         {
             var paving = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_C3_Paving.mat"); var pm = new SeasideGround.MB(); int paths = 0;
-            foreach (var b in SeasidePlan.Buildings)
+            if (lines == null) lines = SeasidePlan.Buildings.Where(b => b.kind != "料金所" && !(SeasideCompact.On && Dan2Place.Ready && SeasideKitBlock.Has(b.label))).Select(SeasidePlan.FrontPath).Where(l => l != null).ToList(); // 2026-12-22（その2）：料金所の窓は車道に面する（通路は作らない）
+            foreach (var fp in lines)
             {
-                if (b.kind == "料金所") continue; var fp = SeasidePlan.FrontPath(b); if (fp == null) continue; paths++; // 2026-12-22（その2）：料金所の窓は車道に面する（通路は作らない）
+                paths++;
                 for (int i = 1; i < fp.Count; i++)
                 {
                     var a = fp[i - 1]; var c = fp[i]; var d = (c - a); float L = d.magnitude; if (L < 0.05f) continue; d /= L; var n = new Vector2(-d.y, d.x); const float hw = 0.16f;
@@ -217,7 +219,7 @@ namespace PixelCity.EditorTools
                     }
                 }
             }
-            pm.Save(parent, "玄関の通路（敷石）", $"{folder}/EntryPaths_Mesh.asset", true);
+            pm.Save(parent, name, $"{folder}/{asset}.asset", true);
             return $"玄関の通路 {paths}";
         }
         static string SiteMarks(Transform parent, string folder)

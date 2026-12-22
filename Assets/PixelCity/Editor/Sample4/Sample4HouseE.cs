@@ -73,7 +73,7 @@ namespace PixelCity.EditorTools
         }, BuildingRules.WoodHouse.hiEvery, BuildingRules.WoodHouse.hiMix);
 
         /// <summary>屋根の瓦（256×256。1段 16、1枚 32。半枚ずつずらす）：1枚1色 4段。明るい列は付けない（瓦の端は、形の段と縁の線で出るため）。</summary>
-        static Color32[] Slates(Color32[] px, int w, int h) => Paint(px, w, h, 16, c =>
+        internal static Color32[] Slates(Color32[] px, int w, int h) => Paint(px, w, h, 16, c =>
         {
             float D(int off) { float s = 0f; for (int x = off; x < w; x += 32) for (int y = 2; y < 14; y++) s += Sample4Shop.Lum(px[(c * 16 + y) * w + x]); return s; }
             int o = D(0) < D(16) ? 0 : 16; return Enumerable.Range(0, w / 32).Select(k => k * 32 + o).ToArray();

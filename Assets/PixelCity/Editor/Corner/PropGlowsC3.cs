@@ -283,6 +283,42 @@ namespace PixelCity.EditorTools
             return $"設備の光：{string.Join("、", x.counts.Select(k => k.Key + " " + k.Value))}、光の板 {comp.items.Count}、本物の光源 {x.lights.Count}";
         }
 
+        /// <summary>
+        /// 2026-12-23（街へ広げる その1）：あとから足した建物 1棟の、夜の光の板（店の看板・店の窓・玄関の灯り）を、今ある PropGlows に足す。色・大きさは Build と同じ。板は parent の子に置く。
+        /// 本物の光源と、灯具の形は足さない（窓の位置が今の建物と同じなので、光源は今ある物が両方の版を照らす。灯具は、部品の辞書の灯り）。house：玄関の灯りを付ける建物。
+        /// </summary>
+        public static string AddFor(PropGlows comp, Transform building, Transform parent, bool house)
+        {
+            Material L(string n) => AssetDatabase.LoadAssetAtPath<Material>($"Assets/PixelCity/Materials/LookTest/{n}.mat");
+            var x = new Ctx { root = parent, comp = comp, quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx"), rect = L("M_PropGlowRect_C3"), round = L("M_PropGlowRound_C3"), floorSide = L("M_PropGlowFloorSide_C3"), floorRound = L("M_PropGlowFloorRound_C3") };
+            float groundY = building.position.y; var rs = building.GetComponentsInChildren<MeshRenderer>(true); var lamps = new List<Face>();
+            foreach (var r in rs) for (int i = 0; i < r.sharedMaterials.Length; i++) if (r.sharedMaterials[i] == comp.lampMaterial) lamps.AddRange(Faces(r, i, 0f, false));
+            foreach (var r in rs)
+                for (int i = 0; i < r.sharedMaterials.Length; i++)
+                {
+                    var m = r.sharedMaterials[i]; if (m == null) continue; string mn = m.name;
+                    if (mn.StartsWith("M_Sign"))
+                        foreach (var f in Faces(r, i, 0.01f, false)) { RectHalo(x, "店の看板", building.name, f, SignCol * 0.3f, 1.3f); x.Count("店の看板"); }
+                    else if (mn.EndsWith("ShopWindow") && !mn.Contains("Frame"))
+                        foreach (var f in Faces(r, i, 0.02f, true))
+                        {
+                            RectHalo(x, "店の窓", building.name, f, WarmCol * 0.35f, 1.2f);
+                            Floor(x, "店の窓", building.name, new Vector3(f.c.x, groundY, f.c.z), f.n, f.w * 1.1f, 0.75f, WarmCol * 0.55f, true, groundY); x.Count("店の窓");
+                        }
+                    else if (house && mn.EndsWith("Door"))
+                        foreach (var f in Faces(r, i, 0.02f, true))
+                        {
+                            if (f.c.y - groundY > 0.9f) continue;
+                            var near = lamps.Where(l => (l.c - f.c).magnitude < 0.8f).ToList(); if (near.Count == 0) continue;
+                            var c = near.Aggregate(Vector3.zero, (a, l) => a + l.c) / near.Count; float d = near.Max(l => Vector3.Dot(l.c - f.c, f.n));
+                            RoundHalo(x, "玄関の灯り", building.name, c + f.n * (d - Vector3.Dot(c - f.c, f.n) + 0.02f), 0.36f, WarmCol * 0.9f, f.n);
+                            Floor(x, "玄関の灯り", building.name, new Vector3(f.c.x, groundY, f.c.z), f.n, 0.55f, 0.45f, WarmCol * 0.45f, false, groundY); x.Count("玄関の灯り");
+                        }
+                }
+            EditorUtility.SetDirty(comp);
+            return x.counts.Count == 0 ? "なし" : string.Join("、", x.counts.Select(k => k.Key + " " + k.Value));
+        }
+
         /// <summary>玄関の壁の灯り（形）：壁の台（暗い塗装）と、灯具（M_LampGlowD）。前＝+Z。高さ 0.075、幅 0.045。</summary>
         static Mesh WallLampMesh()
         {

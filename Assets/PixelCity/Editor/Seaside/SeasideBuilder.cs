@@ -87,6 +87,7 @@ namespace PixelCity.EditorTools
             log.Add(SetupCamera(scene));
             if (SeasideCompact.On) log.Add(SeasidePersonEye.Setup(scene)); // 段1b 塊D：人物の目線
             if (SeasideCompact.On && Dan2Place.Ready) log.Add(Dan2Place.Views(scene)); // 2026-12-11 段2：人物の目線にも競技場を足す（人物の目線を作った後で）
+            if (SeasideCompact.On && Dan2Place.Ready) Step("広場の区画（決まった作り）", () => SeasideKitBlock.PlaceInChain(scene)); // 2026-12-23 街へ広げる その1（設備の光を作った後で）
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
             Step("板の計算", () => BoardGpuStandard.Apply(ScenePath, true, SeasideCompact.On ? LowBoardPixelsPerUnit : 0f)); // 木と草の板を、標準と同じ GPU の計算に（シーンを保存する）。★軽くする：小さく映る木の板は、遠く用の形で
             Seconds["全体"] = total.Elapsed.TotalSeconds;
