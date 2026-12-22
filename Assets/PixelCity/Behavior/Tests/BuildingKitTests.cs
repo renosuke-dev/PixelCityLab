@@ -28,5 +28,8 @@ namespace PixelCity.Behavior.Tests
 
         /// <summary>決まりの数字は、全部、決まりの文書の行とつながっている。</summary>
         [Test] public void BuildingRules_EveryNumberHasDocumentRow() => Expect(Run("Rows"));
+
+        /// <summary>2026-12-23（街へ広げる その2）：部品をまとめた版の三角形（位置・向き・色・つや・影）が、まとめる前の建物と同じ。</summary>
+        [Test] public void MergedBuildings_MatchSource() => Expect(Run("Merged"));
     }
 }

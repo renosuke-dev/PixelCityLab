@@ -101,6 +101,7 @@ namespace PixelCity.EditorTools
                 if (auto) d.adjust?.Invoke(places);
                 string attach = BuildingParts.Attach(new BuildingParts.PMats { c3 = CornerC3.Materials() }, d.shell, prefab, places, out _, true);
                 AssetDatabase.SaveAssets();
+                if (BuildingMerge.Exists(name)) autoLog.Add("まとめた版も作り直した：" + BuildingMerge.Build(name)); // 2026-12-23：街へ広げる その2
                 return $"{Count(name)}\n{name}：{edges}、窓の枠 {frames}、{attach}（置き場所は{(auto ? "自動" : "人が決めた物")}）、{t.Elapsed.TotalSeconds:F1}秒" + string.Concat(autoLog.Select(l => "\n  " + l));
             }
             finally { d.Dispose(); }
