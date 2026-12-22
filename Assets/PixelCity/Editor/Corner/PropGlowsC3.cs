@@ -61,6 +61,7 @@ namespace PixelCity.EditorTools
             m.SetFloat("_SrcBlend", (float)BlendMode.One); m.SetFloat("_DstBlend", (float)BlendMode.One);
             m.SetFloat("_ZWrite", 0f); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             m.renderQueue = (int)RenderQueue.Transparent; m.SetOverrideTag("RenderType", "Transparent");
+            UnityEditor.BaseShaderGUI.SetupMaterialBlendMode(m); // 2026-12-22（その8）：URP の検査が付ける値にそろえる（_SrcBlend 1→5。そろえないと、再生・保存のたびにファイルが書き換わる）
             EditorUtility.SetDirty(m);
             return m;
         }

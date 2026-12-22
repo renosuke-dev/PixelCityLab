@@ -51,7 +51,7 @@ namespace PixelCity.LookTest
         void OnGUI()
         {
             if (!showLabel || !Application.isPlaying || versions.Length == 0) return;
-            GUI.Label(new Rect(10, Screen.height - 52, 700, 24), "本部テントの版：" + Label + "（−）");
+            ScreenLabel.Bottom("本部テント", ScreenLabel.HqTent, 700, "本部テントの版：" + Label + "（−）");
         }
     }
 }

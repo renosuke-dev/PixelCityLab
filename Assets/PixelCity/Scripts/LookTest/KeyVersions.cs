@@ -21,7 +21,7 @@ namespace PixelCity.LookTest
         public string title = "版";
         public Key key = Key.LeftBracket;
         [Tooltip("キーの名前（画面の表示）")] public string keyLabel = "@";
-        [Tooltip("画面の下からの表示の位置（画素）")] public int labelRow = 126;
+        [Tooltip("画面の下からの表示の位置（画素）")] public int labelRow = 174; // 2026-12-22：126・150 は、ほかの表示が使う（ScreenLabel）
         public Version[] versions = new Version[0];
         [Tooltip("出している版（再生の始めの状態）")] public int index;
         public bool showLabel = true;
@@ -54,7 +54,7 @@ namespace PixelCity.LookTest
         void OnGUI()
         {
             if (!showLabel || !Application.isPlaying || versions.Length == 0) return;
-            GUI.Label(new Rect(10, Screen.height - labelRow, 900, 24), $"{title}：{Label}（{keyLabel}）");
+            ScreenLabel.Bottom("版 " + title, labelRow, 900, $"{title}：{Label}（{keyLabel}）");
         }
     }
 }

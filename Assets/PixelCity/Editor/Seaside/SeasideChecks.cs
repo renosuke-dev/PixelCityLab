@@ -289,6 +289,9 @@ namespace PixelCity.EditorTools
                 }
             }
             finally { foreach (var g in temp) Object.DestroyImmediate(g); }
+            // 2026-12-22（その8）：シーンに保存されたフォグ（ファイルの m_Fog）。「なし」だと、ビルドで遠くのかすみが出ない。直す所は SeasideFogOnSave
+            var fogLine = File.ReadLines(SeasideBuilder.ScenePath).FirstOrDefault(l => l.StartsWith("  m_Fog:")) ?? "m_Fog の行がない";
+            rows.Add(("その8：シーンに保存されたフォグが、ありになっていない", fogLine.Trim() == "m_Fog: 1" ? 0 : 1, fogLine.Trim()));
             var sb = new StringBuilder(); sb.AppendLine("check,count,note"); foreach (var r in rows) sb.AppendLine($"{r.name},{r.n},{r.note.Replace(',', '、')}");
             File.WriteAllText(CsvPath, sb.ToString(), new UTF8Encoding(false)); AssetDatabase.ImportAsset(CsvPath);
             return "点検：" + string.Join("、", rows.Select(r => $"{r.name} {r.n}"));

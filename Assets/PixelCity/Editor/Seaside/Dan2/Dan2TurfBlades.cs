@@ -153,7 +153,8 @@ namespace PixelCity.EditorTools
                 mt.enableInstancing = false;
                 // ★画面の陰影の効果（SSAO）の、奥行きと向きの下書き（DepthNormals・DepthOnly）に、板を入れない：入れると、板のまわりの芝が暗くなり（1回目。板の画素の明るさ 芝より −7）、
                 // 板が点々と浮いて見えた。入れなければ、板の画素は、後ろの芝と同じ陰影の値を使う（−1.6）。奥行きの先描き（Depth Priming）は使っていないので、板は前のとおり描かれる
-                mt.SetShaderPassEnabled("DepthNormals", false); mt.SetShaderPassEnabled("DepthOnly", false);
+                // 2026-12-22（その8）：DepthOnly は「有効」に。URP の検査が、再生・保存のたびに有効へ戻すため（見え方の差は 0画素。その7 で確かめた）。SSAO が使うのは DepthNormals
+                mt.SetShaderPassEnabled("DepthNormals", false); mt.SetShaderPassEnabled("DepthOnly", true);
                 EditorUtility.SetDirty(mt); return mt;
             }
             return new Mats { low = M("TurfBlade5bLow", AmpLow), tall = M("TurfBlade5bTall", AmpTall) };

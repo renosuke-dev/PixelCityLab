@@ -60,7 +60,7 @@ namespace PixelCity.LookTest
         void OnGUI()
         {
             if (!Application.isPlaying || labels.Length == 0 || (switcher != null && !switcher.showLabel)) return;
-            GUI.Label(new Rect(10, 58, 1400, 24), $"画面の陰影の効果：{labels[Mathf.Clamp(version, 0, labels.Length - 1)]}（F。Shift で逆）");
+            ScreenLabel.Draw("陰影の効果", new Rect(10, ScreenLabel.TopNext + 24f, 1400, 24), $"画面の陰影の効果：{labels[Mathf.Clamp(version, 0, labels.Length - 1)]}（F。Shift で逆）");
         }
     }
 }

@@ -116,9 +116,9 @@ namespace PixelCity.LookTest
 
         void OnGUI()
         {
-            if (!showLabel || !Application.isPlaying) return;
+            if (!showLabel || !Application.isPlaying) { ScreenLabel.TopHidden(); return; }
             string v = view >= 0 && view < views.Length ? views[view].name : "CameraRig";
-            GUI.Label(new Rect(10, 10, 1000, 24), $"位置：{v}（F1〜F9、N＝次、R）／ボケ：{dof}（B、V＝位置の仮の候補）／人物：{(use2x ? "2倍の細かさ" : "今の人物")}（P）・光 {PersonBillboard.Mode}（J）／街灯：L 光源・O 光の輪／設備の光：K");
+            ScreenLabel.Top("位置", $"位置：{v}（F1〜F9、N＝次、R）／ボケ：{dof}（B、V＝位置の仮の候補）／人物：{(use2x ? "2倍の細かさ" : "今の人物")}（P）・光 {PersonBillboard.Mode}（J）／街灯：L 光源・O 光の輪／設備の光：K");
         }
     }
 }

@@ -72,7 +72,7 @@ namespace PixelCity.Air
         {
             if (!showLabel || !Application.isPlaying) return;
             string t = $"かすみ {(fog != null ? fog.level.ToString() : "-")}（3）／粒 {(glowQ != null && glowQ.level != AirGlowQ.Level.Q0 ? glowQ.level.ToString() : motes != null ? motes.level.ToString() : "-")}（4）／地面 {G(groundLevel)}（5）／足元の小物 {S(propLevel)}（6）／色調整 {(tone != null ? tone.level.ToString() : "-")}（7）／全部入り⇔標準（8）";
-            GUI.Label(new Rect(10, Screen.height - 54, 1200, 24), t);
+            ScreenLabel.Bottom("空気感", ScreenLabel.Air, 1200, t);
         }
     }
 }

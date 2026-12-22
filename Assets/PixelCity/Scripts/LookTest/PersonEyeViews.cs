@@ -97,7 +97,7 @@ namespace PixelCity.LookTest
         void OnGUI()
         {
             if (!Application.isPlaying || !showLabel || !Active) return;
-            GUI.Label(new Rect(10, 34, 1000, 24), $"人物の目線 {current + 1}/{points.Length}：{points[current].name}（I＝次、Shift+I＝前、Esc＝戻る、右ドラッグ＝見回す）");
+            ScreenLabel.Draw("人物の目線", new Rect(10, ScreenLabel.TopNext, 1000, 24), $"人物の目線 {current + 1}/{points.Length}：{points[current].name}（I＝次、Shift+I＝前、Esc＝戻る、右ドラッグ＝見回す）");
         }
     }
 }

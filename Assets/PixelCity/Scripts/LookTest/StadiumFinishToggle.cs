@@ -41,7 +41,7 @@ namespace PixelCity.LookTest
         void OnGUI()
         {
             if (!showLabel || !Application.isPlaying) return;
-            GUI.Label(new Rect(10, Screen.height - 28, 600, 24), "競技場のフィニッシュ一式：" + (shown ? "出す" : "消す（足す前）") + "（0）");
+            ScreenLabel.Bottom("フィニッシュ一式", ScreenLabel.Finish, 600, "競技場のフィニッシュ一式：" + (shown ? "出す" : "消す（足す前）") + "（0）");
         }
     }
 }

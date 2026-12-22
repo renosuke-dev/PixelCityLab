@@ -48,7 +48,7 @@ namespace PixelCity
             // 切り替えた直後の1秒だけ、左下に今の状態を出す（どの車の分かは関係ないので、1台だけが描く）
             if (!Application.isPlaying || Time.frameCount - s_frame > 60 || s_frame < 0) return;
             foreach (var m in s_all) { if (m != this) return; break; }
-            GUI.Label(new Rect(10, Screen.height - 30, 600, 24), $"ドアミラー：{(Show ? "あり" : "なし")}（M）");
+            ScreenLabel.Bottom("ドアミラー", ScreenLabel.Mirror, 600, $"ドアミラー：{(Show ? "あり" : "なし")}（M）");
         }
     }
 }

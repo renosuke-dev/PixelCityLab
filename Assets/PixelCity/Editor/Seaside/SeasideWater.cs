@@ -21,13 +21,15 @@ namespace PixelCity.EditorTools
         static SeasideElevation E => SeasidePlan.E;
         const float Dot = 1f / 128f;
 
-        static Material Transparent(string name, string tex, float alpha, float smooth, int queueOffset = 0)
+        static Material Transparent(string name, string tex, float alpha, float smooth)
         {
             var m = CornerBuilder.Lit(name, $"SeaTown/{tex}.png", new Color(1f, 1f, 1f, alpha), smooth);
             m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f); m.SetFloat("_ZWrite", 0f);
             m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha); m.SetFloat("_SrcBlendAlpha", 1f); m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
-            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.SetOverrideTag("RenderType", "Transparent"); m.renderQueue = (int)RenderQueue.Transparent + queueOffset;
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.SetOverrideTag("RenderType", "Transparent"); m.renderQueue = (int)RenderQueue.Transparent;
             m.SetShaderPassEnabled("DepthOnly", false); m.SetShaderPassEnabled("ShadowCaster", false);
+            // 2026-12-22（その8）：URP の検査（ShaderGUI）が付ける値にそろえてから書く（_SrcBlend 5→1、描く順 3000）。そろえないと、再生・保存のたびに、材質のファイルが書き換わる
+            UnityEditor.BaseShaderGUI.SetupMaterialBlendMode(m);
             EditorUtility.SetDirty(m); return m;
         }
 
@@ -92,11 +94,11 @@ namespace PixelCity.EditorTools
             int k = 0;
             foreach (var (a, b, alpha) in new[] { (-1.5f, 5f, 0.78f), (5f, 7.5f, 0.5f), (7.5f, 10f, 0.25f) })
             {
-                k++; var m = Transparent($"M_Seaside_SeaShore{k}", "sea_sea_shore", alpha, 0.75f, -10);
+                k++; var m = Transparent($"M_Seaside_SeaShore{k}", "sea_sea_shore", alpha, 0.75f);
                 Put(go.transform, $"岸の近くの海 {k}（{alpha:P0}）", Band($"{folder}/SeaShore_{k}_Mesh.asset", -a, -b, y0 + 0.002f, 1f, false, 0f), m);
             }
             // 寄せて返す波の白い帯（3本）
-            var waves = go.AddComponent<SeaWaves>(); var wm = Transparent("M_Seaside_Wave", "sea_wave", 0.9f, 0.75f, -5);
+            var waves = go.AddComponent<SeaWaves>(); var wm = Transparent("M_Seaside_Wave", "sea_wave", 0.9f, 0.75f);
             var bands = new List<SeaWaves.Band>();
             foreach (var (dc, ph, reach) in new[] { (-1.2f, 0f, 1.6f), (-2.6f, 0.33f, 2.2f), (-4.0f, 0.66f, 2.8f) })
             {

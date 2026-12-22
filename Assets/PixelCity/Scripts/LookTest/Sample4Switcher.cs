@@ -211,7 +211,7 @@ namespace PixelCity.LookTest
             if (!showLabel || !Application.isPlaying) return;
             var it = Current; var v = CurrentView();
             string s = $"見本：{(it != null ? it.name : "-")}（X）／版 {(it != null && it.labels != null && version < it.labels.Length ? it.labels[version] : VersionNames[Mathf.Clamp(version, 0, VersionNames.Length - 1)])}（Z）／位置：{(v != null ? v.name : "-")}（C）／灰色の確かめ {(gray ? "入" : "切")}（T）／市松模様 {(checker ? "入" : "切")}（Y）／横並び（U）／ボケなし";
-            GUI.Label(new Rect(10, 34, 1400, 24), s);
+            ScreenLabel.Draw("見本", new Rect(10, ScreenLabel.TopNext, 1400, 24), s);
         }
     }
 }
