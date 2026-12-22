@@ -62,6 +62,13 @@ namespace PixelCity.EditorTools
         /// <summary>上に重ねた箱（いちばん下の箱だけが持つ）。窓・枠・部品・点検は、箱ごとに同じ処理をくり返す。ground：いちばん下の箱（自分がそうなら空）。</summary>
         public readonly List<BuildingShell> upper = new List<BuildingShell>();
         public BuildingShell ground;
+        // ---- 2026-12-23 街へ広げる その3：L字の翼 ----
+        /// <summary>翼：下の箱の表（Front）の前に、90°回して付けた切妻の箱。中の座標は 棟＝x。回した後は、Right（妻）が建物の表、Front が左、Back が右。Left は下の箱に付く側なので、壁・角・基礎を作らない。</summary>
+        public bool wing;
+        /// <summary>この箱の中の座標 → 建物の座標。</summary>
+        public Vector3 ToBody(Vector3 v) => new Vector3(at.x, 0f, at.y) + (wing ? new Vector3(v.z, v.y, -v.x) : v);
+        /// <summary>同じことを、行列で（屋根の処理に渡す）。</summary>
+        public Matrix4x4 BodyMatrix => Matrix4x4.TRS(new Vector3(at.x, 0f, at.y), wing ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity, Vector3.one);
         /// <summary>壁の材質の番号（箱ごとに、壁の色を変えるとき）。</summary>
         public int wallSub = WallKit.Wall;
         /// <summary>
@@ -76,7 +83,7 @@ namespace PixelCity.EditorTools
         /// <summary>上に箱を重ねる。</summary>
         public BuildingShell Stack(BuildingShell u) { u.ground = this; upper.Add(u); return u; }
         /// <summary>箱 o の壁（side）が、この箱の同じ側の壁と、同じ面にあるか（面がそろって、下から上まで続いている）。</summary>
-        public bool SamePlane(BuildingShell o, WallSide side) => o == this || Mathf.Abs(Vector3.Dot(o.Wall(side).origin - Wall(side).origin, Wall(side).normal)) < 1e-4f;
+        public bool SamePlane(BuildingShell o, WallSide side) => o == this || o.wing == wing && Mathf.Abs(Vector3.Dot(o.Wall(side).origin - Wall(side).origin, Wall(side).normal)) < 1e-4f;
         /// <summary>箱 o の壁の左の端が、この箱の壁の左の端から、どれだけ右にあるか。</summary>
         public float Shift(BuildingShell o, WallSide side) => o == this ? 0f : Vector3.Dot(o.Wall(side).origin - Wall(side).origin, Wall(side).right);
         /// <summary>この側の壁と同じ面の箱のうち、いちばん上の箱（箱が1つなら自分）。</summary>
@@ -95,6 +102,7 @@ namespace PixelCity.EditorTools
 
         public Face Wall(WallSide side)
         {
+            if (wing) { var p = at; at = Vector2.zero; wing = false; var f = Wall(side); at = p; wing = true; f.origin = ToBody(f.origin); f.right = new Vector3(f.right.z, 0f, -f.right.x); f.normal = new Vector3(f.normal.z, 0f, -f.normal.x); return f; }
             float hw = width * 0.5f, hd = depth * 0.5f; var c = new Vector3(at.x, 0f, at.y);
             switch (side)
             {

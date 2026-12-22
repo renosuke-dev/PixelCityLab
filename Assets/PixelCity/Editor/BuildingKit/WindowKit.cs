@@ -34,6 +34,7 @@ namespace PixelCity.EditorTools
         public static readonly Pattern CafeWin = new Pattern { w = 96, h = 64, left = 3, top = 3, right = 93, bottom = 47, mullions = new[] { (31, 34), (63, 65) }, solidBottom = true };
 
         /// <summary>2026-12-18 モダンな家：窓の種類（絵・枠の表・枠の絵の組）。大きさ（ドット）は、枠の表の w・h。</summary>
+        /// <summary>pattern が空の種類は、枠を付けない（2026-12-23：集会所の2枚扉）。</summary>
         public sealed class Style { public string name; public Pattern pattern; public Material glass, frame; }
 
         public static Material Mat(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{Sample4Scene.MatFolder}/{name}.mat");

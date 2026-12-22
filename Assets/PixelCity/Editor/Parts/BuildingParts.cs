@@ -526,6 +526,8 @@ namespace PixelCity.EditorTools
         /// <summary>取り付ける所1つ。壁の部品：wall・s（外から見た左の端からの位置）・y（部品の下の端の高さ）。屋上：x・z（建物の原点から）と yaw。</summary>
         public struct Place
         {
+            /// <summary>2026-12-23（その3）：角に近い窓・扉のある壁の雨水の管。幅 21 は集水器（いちばん上）だけなので、窓の下の台とは、管と金具の幅（12）で比べ、集水器は、窓・扉の穴そのものと比べる。</summary>
+            public bool tight;
             public string key, variant, why;
             public WallSide wall; public float s, y;
             public bool roof; public float x, z, yaw;
@@ -631,7 +633,7 @@ namespace PixelCity.EditorTools
             var (s0, s1, y0, y1) = RangeIn(s, p); float length = s.Wall(p.wall).length;
             // 開口部（窓台の出・段も含める）
             foreach (var o in s.OnPlane(p.wall)) // 箱を重ねた建物は、同じ面にある、ほかの箱の窓も（雨水の管は、上の箱から地面まで通る）
-                if (s1 > o.s0 - s.sillE - m && s0 < o.s1 + s.sillE + m && y1 > o.y0 - s.sillT - m && y0 < o.y1 + m) yield return $"{o.floor + 1}階の{o.kind}にかかる";
+                if (p.tight ? (s1 > o.s0 - m && s0 < o.s1 + m) || (p.s + 6 * D > o.s0 - s.sillE && p.s - 6 * D < o.s1 + s.sillE) : s1 > o.s0 - s.sillE - m && s0 < o.s1 + s.sillE + m && y1 > o.y0 - s.sillT - m && y0 < o.y1 + m) yield return $"{o.floor + 1}階の{o.kind}にかかる";
             // 壁の外周の帯
             if (s.cornerW > 0f && (s0 < s.cornerW + m || s1 > length - s.cornerW - m)) yield return "角の柱にかかる";
             if (p.key == "RainPipe") { if (7 * D < Mathf.Max(s.beltP, Mathf.Max(s.plinthP, s.foundationP)) - 1e-4f) yield return "管が帯・基礎の出より壁に近い"; } // 管は帯の前を通る（壁から 7ドット）

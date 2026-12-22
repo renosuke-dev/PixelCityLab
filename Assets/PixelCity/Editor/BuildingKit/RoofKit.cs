@@ -96,21 +96,41 @@ namespace PixelCity.EditorTools
         /// <summary>切妻の屋根まわり。</summary>
         public static void Gable(HouseSpec s, BuildingRules r, PixelMeshBuilder b) { Tiles(s, b); Boards(s, r, b); if (s.chimney) Chimney(s, r, b); }
 
+        /// <summary>
+        /// 2026-12-23（街へ広げる その3）：L字の家の屋根まわり。翼は、本体と同じ勾配の切妻を 90°回して、本体の棟の下まで差し込む（HouseBuilder の L字と同じ考え方。谷は、2つの屋根の面の交わり）。
+        /// 本体の表の軒の裏と鼻隠しは、翼の壁の所で切る。翼の軒の裏と鼻隠しは、本体の表の鼻隠しに突き当てて止める。破風の板は、翼の先だけ。
+        /// </summary>
+        public static void GableL(HouseSpec s, BuildingShell wing, BuildingRules r, PixelMeshBuilder b)
+        {
+            float half = wing.depth * 0.5f, L = wing.width, eave = r.eaveOut * Dot, verge = r.vergeOut * Dot; Tiles(s, b);
+            Boards(s, r, b, new Cut { front = (wing.at.x - half, wing.at.x + half) }); if (s.chimney) Chimney(s, r, b);
+            var w = Object.Instantiate(s); w.hideFlags = HideFlags.DontSave;
+            try
+            {
+                w.wing = false; w.chimney = false; w.width = L; w.depth = wing.depth; w.roofRise = s.roofRise / (s.depth * 0.5f) * half;
+                b.SetTransform(wing.BodyMatrix); Boards(w, r, b, new Cut { from = eave - L * 0.5f }); b.SetTransform(null);
+                w.width = L + s.depth * 0.5f - verge; Tiles(w, b, wing.BodyMatrix * Matrix4x4.Translate(new Vector3((verge - s.depth * 0.5f) * 0.5f, 0f, 0f)));
+            }
+            finally { b.SetTransform(null); Object.DestroyImmediate(w); }
+        }
+        /// <summary>軒の板を切る所。front：表の軒の、この x の間を作らない。from：軒の板を、この x から始める（−x の破風は作らない）。</summary>
+        sealed class Cut { public (float a, float b)? front; public float? from; }
+
         /// <summary>瓦の段と棟瓦：HouseBuilder の処理（BuildGableRoof）を別のメッシュに作らせ、瓦の面だけを写す（軒の裏・鼻隠し・破風は Boards で作る）。</summary>
-        static void Tiles(HouseSpec s, PixelMeshBuilder b)
+        static void Tiles(HouseSpec s, PixelMeshBuilder b, Matrix4x4? to = null)
         {
             var tmp = new PixelMeshBuilder(8); Call(typeof(HouseBuilder), "BuildGableRoof", s, tmp);
             var m = new Mesh();
             try
             {
-                tmp.WriteTo(m); var v = m.vertices; var n = m.normals; var uv = m.uv; var t = m.GetTriangles(HouseBuilder.SubRoof);
+                tmp.WriteTo(m); var v = m.vertices; var n = m.normals; if (to.HasValue) for (int i = 0; i < v.Length; i++) { v[i] = to.Value.MultiplyPoint3x4(v[i]); n[i] = to.Value.MultiplyVector(n[i]); } var uv = m.uv; var t = m.GetTriangles(HouseBuilder.SubRoof);
                 for (int i = 0; i < t.Length; i += 3) b.AddTriangleOrdered(WallKit.Roof, v[t[i]], v[t[i + 1]], v[t[i + 2]], uv[t[i]], uv[t[i + 1]], uv[t[i + 2]], n[t[i]], n[t[i + 1]], n[t[i + 2]]);
             }
             finally { Object.DestroyImmediate(m); }
         }
 
         /// <summary>軒の裏・鼻隠し・破風の板。屋根板の下の面は y＝棟の下端 − 勾配×|z|。破風の板の幅は、屋根の面に直角に測るので、鉛直には √(1+勾配²) 倍。</summary>
-        static void Boards(HouseSpec s, BuildingRules r, PixelMeshBuilder b)
+        static void Boards(HouseSpec s, BuildingRules r, PixelMeshBuilder b, Cut cut = null)
         {
             const int Board = WallKit.Trim;
             var (pitch, plate, ridge) = Frame(s); float hw = s.width * 0.5f, hd = s.depth * 0.5f, slope = Mathf.Sqrt(1f + pitch * pitch);
@@ -119,11 +139,16 @@ namespace PixelCity.EditorTools
             foreach (int sg in new[] { -1, 1 })
             {
                 var dn = new Vector3(0f, -1f, -sg * pitch).normalized; float L = zi * slope;
-                b.AddQuad(Board, new Vector3(-xi, Under(zi), sg * zi), new Vector3(-xi, ridge, 0f), new Vector3(xi, ridge, 0f), new Vector3(xi, Under(zi), sg * zi),
-                    new Vector2(-xi, 0f), new Vector2(-xi, L), new Vector2(xi, L), new Vector2(xi, 0f), dn); // 軒の裏（屋根の面に平行。鼻隠しと破風の板の内側）
-                WallKit.Box(b, Board, new Vector3(-xi, Top(zo) - r.fasciaH * Dot, sg * zi), new Vector3(xi, Top(zo), sg * zo), BoxFaces.Front | BoxFaces.Back | BoxFaces.Bottom); // 鼻隠し
+                float x0 = cut?.from ?? -xi; var gap = sg < 0 ? cut?.front : null;
+                foreach (var (xa, xb) in gap.HasValue ? new[] { (x0, gap.Value.a), (gap.Value.b, xi) } : new[] { (x0, xi) })
+                {
+                    b.AddQuad(Board, new Vector3(xa, Under(zi), sg * zi), new Vector3(xa, ridge, 0f), new Vector3(xb, ridge, 0f), new Vector3(xb, Under(zi), sg * zi),
+                        new Vector2(xa, 0f), new Vector2(xa, L), new Vector2(xb, L), new Vector2(xb, 0f), dn); // 軒の裏（屋根の面に平行。鼻隠しと破風の板の内側）
+                    WallKit.Box(b, Board, new Vector3(xa, Top(zo) - r.fasciaH * Dot, sg * zi), new Vector3(xb, Top(zo), sg * zo), BoxFaces.Front | BoxFaces.Back | BoxFaces.Bottom); // 鼻隠し
+                }
                 foreach (int sx in new[] { -1, 1 })
                 {
+                    if (sx < 0 && cut?.from != null) continue;
                     Vector3 V(float x, float y, float z) => new Vector3(sx * x, y, sg * z); Vector2 T(float z, float y) => new Vector2(z, y); var outN = new Vector3(sx, 0f, 0f);
                     b.AddQuad(Board, V(xo, Top(zo) - H, zo), V(xo, Top(zo), zo), V(xo, Top(0f), 0f), V(xo, Top(0f) - H, 0f), T(zo, Top(zo) - H), T(zo, Top(zo)), T(0f, Top(0f)), T(0f, Top(0f) - H), outN);      // 表
                     b.AddQuad(Board, V(xi, Top(zo) - H, zo), V(xi, Under(zo), zo), V(xi, ridge, 0f), V(xi, Top(0f) - H, 0f), T(zo, Top(zo) - H), T(zo, Under(zo)), T(0f, ridge), T(0f, Top(0f) - H), -outN);   // 裏（軒の裏より下へ出た分）

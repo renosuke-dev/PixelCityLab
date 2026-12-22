@@ -18,11 +18,13 @@ namespace PixelCity.EditorTools
         const float Dot = BuildingRules.Dot;
         public const string Bakery = "Shop02a_Kit", Flower = "Shop02b_Kit", Books = "Shop03_Kit", HouseRender = "House01_RedBrown_Render_Kit";
         public static readonly string[] Names = { Bakery, Flower, Books, HouseRender };
+        /// <summary>2026-12-23（その3）：広場の区画の分と、残りの23棟の分（KitTownHouses）。</summary>
+        public static IEnumerable<string> All => Names.Concat(KitTownHouses.Names);
 
         [MenuItem("PixelCity/建物の仕組み/広場の区画の建物を作る（12-23）")]
         static void Menu() => Debug.Log("[PixelCity] " + BuildAll());
 
-        public static string BuildAll() { var log = new List<string>(); Pictures(log); foreach (var n in Names) log.Add(BuildingKit.Build(Def(n))); return string.Join("\n", log); }
+        public static string BuildAll() { var log = new List<string>(); Pictures(log); foreach (var n in Names) log.Add(BuildingKit.Build(Def(n))); log.Add(KitTownHouses.BuildAll()); return string.Join("\n", log); }
 
         public static BuildingDef Def(string name) => name switch
         {
@@ -30,13 +32,13 @@ namespace PixelCity.EditorTools
             Flower => ShopDef(name, "花屋", "Shop02b_C3", "Flower", "AwningNavy"),
             Books => ShopDef(name, "店舗ビル", "Shop03_C3", "Books", null),
             HouseRender => HouseDef(name),
-            _ => throw new ArgumentException("広場の区画にない名前: " + name),
+            _ => KitTownHouses.Def(name),
         };
 
-        static string MatPath(string key) => $"{Sample4Scene.MatFolder}/M_Kit_{key}.mat";
-        static Material Mat(string key) { var m = AssetDatabase.LoadAssetAtPath<Material>(MatPath(key)); if (m == null) throw new InvalidOperationException("材質がない（KitTownBuildings.Pictures を先に）: " + key); return m; }
-        static Material S4(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{Sample4Scene.MatFolder}/{name}.mat");
-        static string SpecPath(string prefab) => $"{PixelAssetUtil.ModelFolder}/Detail3/{prefab}_Spec.asset";
+        internal static string MatPath(string key) => $"{Sample4Scene.MatFolder}/M_Kit_{key}.mat";
+        internal static Material Mat(string key) { var m = AssetDatabase.LoadAssetAtPath<Material>(MatPath(key)); if (m == null) throw new InvalidOperationException("材質がない（KitTownBuildings.Pictures を先に）: " + key); return m; }
+        internal static Material S4(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{Sample4Scene.MatFolder}/{name}.mat");
+        internal static string SpecPath(string prefab) => $"{PixelAssetUtil.ModelFolder}/Detail3/{prefab}_Spec.asset";
 
         // ---- 定義 ----
 
@@ -67,15 +69,15 @@ namespace PixelCity.EditorTools
 
         // ---- 絵 ----
 
-        static Color32 C(uint v) => new Color32((byte)(v >> 16), (byte)(v >> 8), (byte)v, 255);
-        static Color32[] Read(Material m, out Texture2D tex) { tex = m.GetTexture("_BaseMap") as Texture2D; return LookTestP4Builder.ReadPixels(tex); }
+        internal static Color32 C(uint v) => new Color32((byte)(v >> 16), (byte)(v >> 8), (byte)v, 255);
+        internal static Color32[] Read(Material m, out Texture2D tex) { tex = m.GetTexture("_BaseMap") as Texture2D; return LookTestP4Builder.ReadPixels(tex); }
 
-        static void Save(string key, Material src, Color32[] px, int w, int h, List<string> log, string note = "")
+        internal static void Save(string key, Material src, Color32[] px, int w, int h, List<string> log, string note = "", bool white = false)
         {
             var like = src.GetTexture("_BaseMap") as Texture2D; string tp = $"{Sample4Scene.TexFolder}/kit_{key.ToLower()}.png";
             Sample4Scene.WritePng(px, w, h, tp, like);
             var m = AssetDatabase.LoadAssetAtPath<Material>(MatPath(key)); if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, MatPath(key)); } else m.CopyPropertiesFromMaterial(src);
-            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tp)); if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null); m.DisableKeyword("_NORMALMAP"); EditorUtility.SetDirty(m);
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tp)); if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null); m.DisableKeyword("_NORMALMAP"); if (white) m.SetColor("_BaseColor", Color.white); EditorUtility.SetDirty(m);
             log.Add($"絵 kit_{key.ToLower()}.png（{w}×{h}）：色 {Sample4Shop.Colors(px)}{(note == "" ? "" : "、" + note)}");
         }
 
@@ -106,7 +108,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>左上から数えた画素（両端を含む）。</summary>
-        static void Rect(Color32[] px, int w, int h, int x0, int y0, int x1, int y1, Color32 c) { for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) px[(h - 1 - y) * w + x] = c; }
+        internal static void Rect(Color32[] px, int w, int h, int x0, int y0, int x1, int y1, Color32 c) { for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) px[(h - 1 - y) * w + x] = c; }
 
         /// <summary>日よけ：縦の列ごとに1色（布の色かクリーム。カフェの日よけと同じ考え方）。</summary>
         static void Awning(string key, Material src, List<string> log)

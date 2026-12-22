@@ -32,8 +32,8 @@ namespace PixelCity.EditorTools
         public static string PrefabPath(string kit) => BuildingKit.PrefabPath(kit + Suffix);
         public static bool Exists(string kit) => AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(kit)) != null;
 
-        [MenuItem("PixelCity/建物の仕組み/まとめた版を作る（広場の6棟。12-23）")]
-        static void Menu() => Debug.Log("[PixelCity] " + string.Join("\n", SeasideKitBlock.Block.Select(b => Build(b.kit))));
+        [MenuItem("PixelCity/建物の仕組み/まとめた版を作る（海辺の町に置いた建物。12-23）")]
+        static void Menu() => Debug.Log("[PixelCity] " + string.Join("\n", SeasideKitBlock.Block.Select(b => b.kit).Distinct().Select(Build)));
 
         /// <summary>まとめた版の Prefab を書き出す（同じ名前があれば、中身を入れ替える）。</summary>
         public static string Build(string kit)
@@ -56,6 +56,7 @@ namespace PixelCity.EditorTools
             {
                 var mesh = r.GetComponent<MeshFilter>().sharedMesh; if (!r.enabled || !r.gameObject.activeSelf || mesh == null) continue;
                 if (r.GetComponents<Component>().Any(c => !(c is Transform || c is MeshFilter || c is MeshRenderer))) continue;
+                if (r.GetComponentInParent<PixelCity.SchoolClock>(true) != null) continue; // 2026-12-23 その3：針が動く時計（集会所）は、そのまま残す
                 var mats = r.sharedMaterials; if (mats.Length != mesh.subMeshCount || !r.receiveShadows || r.gameObject.layer != root.layer) throw new InvalidOperationException($"{kit}：まとめられない部品 {r.name}");
                 parts++; draws += mats.Length; used.Add(r);
                 for (int s = 0; s < mats.Length; s++) src.Add(new Src { mesh = mesh, sub = s, m = r.transform.localToWorldMatrix, mat = mats[s], cast = r.shadowCastingMode != ShadowCastingMode.Off });

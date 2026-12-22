@@ -17,11 +17,12 @@ namespace PixelCity.EditorTools
     /// - 夜の光の板は、版ごとに持つ。本物の光源は、今ある物をそのまま使う（窓の位置が同じ）。
     /// - 足元の小物（S1・S2）は、決まった作りの基礎・雨水の管・室外機などに重なる物だけ、決まった作りの版では、少しずらした写しを出す。
     /// 2026-12-23（その2）：置く形は、部品をまとめた版（BuildingMerge）。扉・看板・窓の位置と、重なりの判定は、まとめる前の Prefab を、一時的に同じ位置へ置いて測る（Sources）。
-    /// メニュー「PixelCity > 海辺の町（段2） > 街へ広げる その1 広場の区画を置く（12-23。今の SeasideTown に）」。町の作り直し（SeasideBuilder）でも、同じ処理を呼ぶ。
+    /// 2026-12-23（その3）：残りの23棟も、同じ処理で置き換える（Block に足した。キー T 1つで、29棟を切り替える）。
+    /// メニュー「PixelCity > 海辺の町（段2） > 街へ広げる 決まった作りの建物を置く（12-23。今の SeasideTown に）」。町の作り直し（SeasideBuilder）でも、同じ処理を呼ぶ。
     /// </summary>
     public static class SeasideKitBlock
     {
-        public const string RootName = "街へ広げる その1 広場の区画（決まった作り）";
+        public const string RootName = "街へ広げる 決まった作りの建物";
         const string GlowName = "夜の光（決まった作り）", PropMark = "（決まった作りの版）";
         const float Dot = BuildingRules.Dot;
 
@@ -31,9 +32,15 @@ namespace PixelCity.EditorTools
             ("カフェ（噴水広場の西。広場を向く）", DecidedBuildings.Cafe, false), ("花屋（噴水広場の西。広場を向く）", KitTownBuildings.Flower, false),
             ("店舗ビル（噴水広場の西。通学路を向く）", KitTownBuildings.Books, false), ("パン屋（噴水広場の西。通学路を向く）", KitTownBuildings.Bakery, false),
             ("西岸の住宅 W05", KitTownBuildings.HouseRender, true), ("西岸の住宅 W06", DecidedBuildings.Modern, true),
+            // その3 組1
+            ("西岸の住宅 W12", DecidedBuildings.Modern, true), ("西岸の住宅 W15", DecidedBuildings.House, true), ("商店（噴水広場の北。広場を向く）", DecidedBuildings.Shop, false),
+            ("西岸の住宅 W17", "House01_RedBrown_Wood_Kit", true), ("西岸の住宅 W18", "House01_GreenGray_Wood_Kit", true), ("西岸の住宅 W09", "House01_BlueGray_Render_Kit", true), ("西岸の住宅 W13", "House01_GreenGray_Render_Kit", true),
+//G2
+//G3
+//G4
         };
 
-        [MenuItem("PixelCity/海辺の町（段2）/街へ広げる その1 広場の区画を置く（12-23。今の SeasideTown に）")] static void M() => Debug.Log("[PixelCity] " + Apply());
+        [MenuItem("PixelCity/海辺の町（段2）/街へ広げる 決まった作りの建物を置く（12-23。今の SeasideTown に）")] static void M() => Debug.Log("[PixelCity] " + Apply());
 
         public static string Apply()
         {
@@ -44,12 +51,13 @@ namespace PixelCity.EditorTools
 
         public static bool Has(string label) => Block.Any(b => b.label == label);
 
-        /// <summary>扉の面の中心（表の面の、1階の扉）。扉は、材質の名前に Door が付く。</summary>
+        /// <summary>扉の面の中心（表の面の、1階の扉。同じ面に2つあるとき〔集会所の2枚扉・トイレ〕は、その真ん中）。扉は、材質の名前に Door が付く。</summary>
         static Vector3 DoorCenter(Transform t, Vector2 front)
         {
             var f3 = new Vector3(front.x, 0, front.y);
-            return t.GetComponentsInChildren<MeshRenderer>(true).Where(r => !r.name.Contains("枠")).SelectMany(r => Enumerable.Range(0, r.sharedMaterials.Length).Where(i => r.sharedMaterials[i] != null && r.sharedMaterials[i].name.Contains("Door")).SelectMany(i => PropGlowsC3.Faces(r, i, 0.02f, true)))
-                .Where(f => Vector3.Dot(f.n, f3) > 0.9f && f.c.y - t.position.y < 0.9f && f.h > 0.35f).OrderByDescending(f => Vector3.Dot(f.c, f3)).First().c;
+            var fs = t.GetComponentsInChildren<MeshRenderer>(true).Where(r => !r.name.Contains("枠")).SelectMany(r => Enumerable.Range(0, r.sharedMaterials.Length).Where(i => r.sharedMaterials[i] != null && r.sharedMaterials[i].name.Contains("Door")).SelectMany(i => PropGlowsC3.Faces(r, i, 0.02f, true)))
+                .Where(f => Vector3.Dot(f.n, f3) > 0.9f && f.c.y - t.position.y < 0.9f && f.h > 0.35f).OrderByDescending(f => Vector3.Dot(f.c, f3)).ToList();
+            var same = fs.Where(f => Vector3.Dot(fs[0].c - f.c, f3) < 0.01f).ToList(); return same.Aggregate(Vector3.zero, (a, f) => a + f.c) / same.Count;
         }
         /// <summary>決まった作りの版の、玄関の通路：今の通路（SeasidePlan.FrontPath）と同じ向き・同じ決まりで、始まりを扉の中心の前へ横にずらす。</summary>
         static List<Vector2> NewPath(SeasidePlan.Bldg b, Transform t)
@@ -67,12 +75,12 @@ namespace PixelCity.EditorTools
             public void Dispose() { foreach (var g in all) Object.DestroyImmediate(g); }
         }
 
-        static GameObject Root(UnityEngine.SceneManagement.Scene scene) => scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName);
+        static GameObject Root(UnityEngine.SceneManagement.Scene scene) => scene.GetRootGameObjects().FirstOrDefault(g => g.name.StartsWith("街へ広げる"));
         static Transform Old(UnityEngine.SceneManagement.Scene scene, string label) => scene.GetRootGameObjects().First(g => g.name == "建物").transform.Cast<Transform>().First(t => t.name == label);
 
         public static string PlaceInChain(UnityEngine.SceneManagement.Scene scene)
         {
-            var log = new List<string>(); foreach (var n in KitTownBuildings.Names) if (AssetDatabase.LoadAssetAtPath<GameObject>(BuildingKit.PrefabPath(n)) == null) { log.Add(KitTownBuildings.BuildAll()); break; }
+            var log = new List<string>(); var none = KitTownBuildings.All.Where(n => AssetDatabase.LoadAssetAtPath<GameObject>(BuildingKit.PrefabPath(n)) == null).ToList(); if (none.Count > 0) { KitTownBuildings.Pictures(log); KitTownHouses.Pictures(log); foreach (var n in none) log.Add(BuildingKit.Build(KitTownBuildings.Def(n))); } // 無い物だけ作る（今ある Prefab の番号を変えない）
             foreach (var b in Block) if (!BuildingMerge.Exists(b.kit)) log.Add(BuildingMerge.Build(b.kit));
             using var srcs = new Sources(l => Old(scene, l));
             var glows = Object.FindFirstObjectByType<PropGlows>(FindObjectsInactive.Include); var air = scene.GetRootGameObjects().First(g => g.name.StartsWith("空気感")).transform;
@@ -97,7 +105,7 @@ namespace PixelCity.EditorTools
             log.Add("決まった作りの" + SeasidePlace.EntryPaths(root.transform, SeasideBuilder.Folder, lines, "玄関の通路（決まった作り）", "EntryPaths_Block_Kit_Mesh")); neu.Add(root.transform.Find("玄関の通路（決まった作り）").gameObject);
             log.Add($"通路の上の草 {Dan2Remains.CutGrass(scene, q => lines.Any(l => Near(q, l) < 0.2f))}");
             log.Add(Props(scene, air, srcs.all, neu, old, lines));
-            var kv = root.AddComponent<KeyVersions>(); kv.title = "広場の区画の建物"; kv.key = Key.T; kv.keyLabel = "T";
+            var kv = root.AddComponent<KeyVersions>(); kv.title = "町の建物"; kv.key = Key.T; kv.keyLabel = "T";
             kv.versions = new[] { new KeyVersions.Version { label = "決まった作り", show = neu.ToArray() }, new KeyVersions.Version { label = "今の建物", show = old.ToArray() } }; kv.Set(0);
             EditorUtility.SetDirty(kv); EditorUtility.SetDirty(glows);
             return string.Join("\n", log);
@@ -178,7 +186,7 @@ namespace PixelCity.EditorTools
         /// <summary>海辺の町の点検（SeasideChecks）に足す行。</summary>
         public static void Rows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows)
         {
-            var root = Root(scene); if (root == null) { rows.Add(("広場の区画（決まった作り）がない", 1, "")); return; }
+            var root = Root(scene); if (root == null) { rows.Add(("決まった作りの建物がない", 1, "")); return; }
             var kv = root.GetComponent<KeyVersions>(); int pos = 0, road = 0, path = 0, near = 0, door = 0; var lines = new List<List<Vector2>>(); var dn = new List<string>(); var note = new List<string>(); var nn = new List<string>(); var glows = Object.FindFirstObjectByType<PropGlows>(FindObjectsInactive.Include);
             using var srcs = new Sources(l => root.transform.Cast<Transform>().First(t => t.name == l));
             foreach (var (label, kit, _) in Block)
@@ -197,24 +205,36 @@ namespace PixelCity.EditorTools
                 note.Add($"{kit} 道 {a0.road * 4:F2}→{a1.road * 4:F2}m・人の道 {a0.path * 4:F2}→{a1.path * 4:F2}m"); nn.Add($"{kit} {a1.near * 4:F2}m");
                 { var l = NewPath(b, srcs[label]); lines.Add(l); var c = DoorCenter(srcs[label], b.front); var side = new Vector2(-b.front.y, b.front.x); float off = l == null ? 9f : Mathf.Abs(Vector2.Dot(new Vector2(c.x, c.z) - l[0], side)); if (off > 0.02f || l.Count < 2) door++; var c0 = DoorCenter(o, b.front); dn.Add($"{kit} {Mathf.Abs(Vector2.Dot(new Vector2(c0.x, c0.z) - b.door, side)) * 4:F2}→{off * 4:F2}m"); }
             }
-            rows.Add(("広場の区画：決まった作りの建物の位置・向きが、今の建物と違う", pos, $"{Block.Length}棟"));
-            rows.Add(("広場の区画：決まった作りの建物が、道（車道・歩道）に新しくかかる", road, string.Join("、", note)));
-            rows.Add(("広場の区画：決まった作りの建物が、人の道に新しくかかる", path, "上の行の「人の道」"));
-            rows.Add(("広場の区画：決まった作りの建物と、となりの建物の間が 0.2m より狭い", near, string.Join("、", nn)));
-            rows.Add(("広場の区画：玄関の通路の中心が、扉の中心から外れる", door, "今の建物→決まった作り：" + string.Join("、", dn)));
+            rows.Add(("決まった作り：決まった作りの建物の位置・向きが、今の建物と違う", pos, $"{Block.Length}棟"));
+            rows.Add(("決まった作り：決まった作りの建物が、道（車道・歩道）に新しくかかる", road, string.Join("、", note)));
+            rows.Add(("決まった作り：決まった作りの建物が、人の道に新しくかかる", path, "上の行の「人の道」"));
+            rows.Add(("決まった作り：決まった作りの建物と、となりの建物の間が 0.2m より狭い", near, string.Join("、", nn)));
+            rows.Add(("決まった作り：玄関の通路の中心が、扉の中心から外れる", door, "今の建物→決まった作り：" + string.Join("、", dn)));
             int Kind(string k, bool isNew) => glows.items.Count(i => i.kind == k && i.halo != null && !i.halo.name.Contains("地面") && i.halo.transform.IsChildOf(root.transform) == isNew && Block.Any(b => i.halo.name.EndsWith($"（{b.label}）")));
             int gl = 0; var gn = new List<string>(); foreach (var k in new[] { "店の看板", "店の窓", "玄関の灯り" }) { int a = Kind(k, false), c = Kind(k, true); if (c < a) gl++; gn.Add($"{k} 今 {a}・決まった作り {c}"); }
-            rows.Add(("広場の区画：夜の光の板が、今の建物より少ない種類", gl, string.Join("、", gn)));
+            rows.Add(("決まった作り：夜の光の板が、今の建物より少ない種類", gl, string.Join("、", gn)));
             int hit = 0, np = 0; using (var col = new Colliders(srcs.all))
                 foreach (var gr in scene.GetRootGameObjects().First(g => g.name.StartsWith("空気感")).transform.Cast<Transform>().Where(t => t.name.StartsWith("足元の小物"))) foreach (Transform t in gr) if (OnBlock(t.position) && !kv.versions[1].show.Contains(t.gameObject)) { np++; if (col.Hit(t.position, t.rotation, PropBox(t)) || OnPath(t.position, t.rotation, PropBox(t), lines)) hit++; }
-            rows.Add(("広場の区画：足元の小物が、決まった作りの建物か、その玄関の通路に重なる", hit, $"S1・S2 の {np}"));
-            int md = 0; var mn = new List<string>(); foreach (var (label, kit, _) in Block)
+            rows.Add(("決まった作り：足元の小物が、決まった作りの建物か、その玄関の通路に重なる", hit, $"S1・S2 の {np}"));
+            // 2026-12-23（その3）：家のまわりの物（車・物置・花壇・生け垣・柵）、設備、道ばたの車、木の幹に、今の建物は重ならず、決まった作りの建物だけが重なる物
+            int yard = 0, yn = 0; var yl = new List<string>(); using (var neu = new Colliders(srcs.all)) using (var was = new Colliders(Block.Select(k => Old(scene, k.label).gameObject)))
+                foreach (var gr in scene.GetRootGameObjects().Where(g => g.name.StartsWith("住宅のまわり") || g.name == "設備" || g.name == "車" || g.name == "自然物")) foreach (Transform t in gr.transform)
+                    {
+                        if (!Block.Any(k => (SeasidePlan.Buildings.First(x => x.label == k.label).box.c - new Vector2(t.position.x, t.position.z)).sqrMagnitude < 25f)) continue; yn++;
+                        foreach (var mf in t.GetComponentsInChildren<MeshFilter>().Where(f => f.sharedMesh != null && f.name != "縁の線" && !f.name.StartsWith("板（GPU")))
+                        {
+                            var bd = mf.sharedMesh.bounds; var sc = mf.transform.lossyScale; bool tree = gr.name == "自然物"; var c = tree ? new Vector3(0f, 0.4f, 0f) : Vector3.Scale(bd.center, sc); var h = tree ? new Vector3(0.06f, 0.3f, 0.06f) : Vector3.Max(Vector3.Scale(bd.extents, sc) - Vector3.one * 0.005f, Vector3.one * 0.002f); // 木は幹だけ
+                            if (neu.Hit(mf.transform.position, mf.transform.rotation, (c, h)) && !was.Hit(mf.transform.position, mf.transform.rotation, (c, h))) { yard++; yl.Add(t.name); break; }
+                        }
+                    }
+            rows.Add(("決まった作り：家のまわりの物・設備・車・木の幹に、新しく重なる", yard, $"近くの {yn}" + string.Concat(yl.Select(q => "、" + q))));
+            int md = 0; var mn = new List<string>(); var done = new HashSet<string>(); foreach (var (label, kit, _) in Block)
             {
                 var g = root.transform.Cast<Transform>().First(t => t.name == label); if (PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(g.gameObject) != BuildingMerge.PrefabPath(kit)) { md++; mn.Add(kit + " まとめた版ではない"); continue; }
-                int d = BuildingMerge.Diff(kit, out var dn2); md += d; mn.Add(dn2);
+                if (!done.Add(kit)) continue; int d = BuildingMerge.Diff(kit, out var dn2); md += d; mn.Add(dn2);
             }
-            rows.Add(("広場の区画：まとめた版の三角形（位置・向き・色・影）が、まとめる前と違う", md, string.Join("、", mn)));
-            rows.Add(("広場の区画：切り替え（キー T）の中身がない", kv.versions.Sum(v => v.show.Count(g => g == null)) + (kv.versions.Length == 2 && kv.key == Key.T ? 0 : 1), $"決まった作り {kv.versions[0].show.Length}・今の建物 {kv.versions[1].show.Length}、今は「{kv.Label}」"));
+            rows.Add(("決まった作り：まとめた版の三角形（位置・向き・色・影）が、まとめる前と違う", md, string.Join("、", mn)));
+            rows.Add(("決まった作り：切り替え（キー T）の中身がない", kv.versions.Sum(v => v.show.Count(g => g == null)) + (kv.versions.Length == 2 && kv.key == Key.T ? 0 : 1), $"決まった作り {kv.versions[0].show.Length}・今の建物 {kv.versions[1].show.Length}、今は「{kv.Label}」"));
         }
     }
 }

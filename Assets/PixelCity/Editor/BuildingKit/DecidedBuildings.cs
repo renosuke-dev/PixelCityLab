@@ -89,10 +89,24 @@ namespace PixelCity.EditorTools
         /// <summary>住宅：E ＋ 角の板 K1 ＋ 玄関 G2。表が道。勝手口はなく、台所は左の側面の裏寄り。name・rules・色を変えると、前の版（Sample4HouseE・Sample4HouseK）も同じ処理で作れる。</summary>
         public static BuildingDef HouseDef(string name, BuildingRules r, uint? corner = null, uint? belt = null)
         {
+            var d = GableDef(name, "住宅", PixelAssetUtil.ModelFolder + "/Detail3/House01_C3_BlueGray_Wood_Spec.asset", r, out _, corner, belt);
+            d.places = HousePlaces(d.shell);
+            return d;
+        }
+
+        /// <summary>2026-12-23（街へ広げる その3）：切妻の家に共通の所（HouseDef から分けた）。大きさ・窓・翼（L字）は srcSpec（HouseSpec）から読む。部品の置き場所は空（自動）。</summary>
+        internal static BuildingDef GableDef(string name, string label, string srcSpec, BuildingRules r, out HouseSpec spec, uint? corner = null, uint? belt = null)
+        {
             var c3 = CornerC3.Materials(); var pm = new BuildingParts.PMats { c3 = c3 };
-            var s = RoofKit.GableSpec(Load<HouseSpec>(PixelAssetUtil.ModelFolder + "/Detail3/House01_C3_BlueGray_Wood_Spec.asset"), name, r);
-            var shell = BuildingShell.From(s, r); var d = new BuildingDef { name = name, label = "住宅", rules = r, shell = shell, service = WallSide.Left }; d.temp.Add(s);
-            d.roof = b => RoofKit.Gable(s, r, b);
+            var s = spec = RoofKit.GableSpec(Load<HouseSpec>(srcSpec), name, r);
+            var shell = BuildingShell.From(s, r); var d = new BuildingDef { name = name, label = label, rules = r, shell = shell, service = WallSide.Left }; d.temp.Add(s);
+            if (s.wing)
+            {
+                var u = BuildingShell.From(s, r); u.openings.Clear(); u.wing = true; u.width = s.wingLength; u.depth = s.wingWidth; u.roofRise = s.roofRise / (s.depth * 0.5f) * s.wingWidth * 0.5f; u.at = new Vector2(s.wingCenterX, -s.depth * 0.5f - s.wingLength * 0.5f);
+                foreach (var o in s.wingOpenings) { bool door = o.kind == OpeningKind.Door; u.Add(door ? CafeOpeningKind.Door : CafeOpeningKind.Window, o.wall == WallSide.Front ? WallSide.Right : o.wall == WallSide.Left ? WallSide.Front : WallSide.Back, o.floor, o.center, door ? s.doorSize : s.windowSize, door ? 0f : s.windowSillHeight); }
+                shell.Stack(u); d.roof = b => RoofKit.GableL(s, u, r, b);
+            }
+            else d.roof = b => RoofKit.Gable(s, r, b);
             uint cc = corner ?? r.trimRgb, bc = belt ?? r.trimRgb; var m = d.mats;
             d.cornerSub = cc == r.trimRgb ? WallKit.Trim : WallKit.Corner; d.beltSub = bc == r.trimRgb ? WallKit.Trim : bc == cc ? WallKit.Corner : WallKit.Belt;
             m[WallKit.Wall] = Mat("M_S4E_HouseWall"); m[WallKit.Roof] = Mat("M_S4E_HouseRoof"); m[WallKit.Door] = Mat("M_S4E_HouseDoor"); m[WallKit.Window] = WindowKit.SmallGlass;
@@ -100,22 +114,22 @@ namespace PixelCity.EditorTools
             m[WallKit.Flue] = s.flueMaterial; m[WallKit.FlueDeep] = s.flueDeepMaterial; m[WallKit.Chimney] = Mat("M_S4E1_Brick"); m[WallKit.ChimneyCap] = Mat("M_S4B_Trim");
             d.frames.Add((CafeOpeningKind.Window, WindowKit.Small, WindowKit.SmallFrame)); d.doorFrame = pm.Flat(r.frameRgb);
             d.small = () => HouseSmall(shell, c3, name);
-            d.places = HousePlaces(shell);
             return d;
         }
 
         /// <summary>住宅の小物（今の住宅にある物のうち、残した物）：窓台の下の雨だれと、花台（表の1階と、左の2階）。</summary>
-        static void HouseSmall(BuildingShell s, CornerC3.Mats c3, string name)
+        internal static void HouseSmall(BuildingShell body, CornerC3.Mats c3, string name, bool flowers = true)
         {
             var mats = new[] { c3.Part("streaks"), c3.wood, c3.Part("flowerbox") }; var b = new PixelMeshBuilder(3); b.SetUvScale(1, PixelAssetUtil.UvScaleFor(c3.wood));
-            foreach (var o in s.openings.Where(o => o.kind == CafeOpeningKind.Window))
+            foreach (var s in body.Boxes) foreach (var o in s.openings.Where(o => o.kind == CafeOpeningKind.Window))
             {
                 var w = s.Wall(o.wall); float y0 = o.y0, c = o.Center; int h = o.floor == 0 ? 20 : 32;
                 PropMesh.Decal(b, 0, w.P(c, y0 - s.sillT - (h * 0.5f + 1f) * Dot, 0.5f * Dot), w.right * (16 * Dot), Vector3.up * (h * Dot), w.normal);
-                if (!((o.wall == WallSide.Front && o.floor == 0) || (o.wall == WallSide.Left && o.floor == 1))) continue;
+                if (!flowers || !(s.wing ? o.wall == WallSide.Right && o.floor == 0 : (o.wall == WallSide.Front && o.floor == 0) || (o.wall == WallSide.Left && o.floor == 1))) continue; // 翼は、建物の表（妻）の1階
                 WallKit.Box(b, 1, w.P(c - 15 * Dot, y0, s.sillP - 7 * Dot), w.P(c + 15 * Dot, y0 + 8 * Dot, s.sillP - 1 * Dot));
                 PropMesh.Decal(b, 2, w.P(c, y0 + 7 * Dot, s.sillP - 0.5f * Dot), w.right * (32 * Dot), Vector3.up * (14 * Dot), w.normal);
             }
+            if (!flowers) mats = b.KeepUsed(mats);
             WindowKit.SetChild(BuildingKit.PrefabPath(name), "小物", PixelAssetUtil.SaveMesh(b, BuildingKit.MeshPath(name, "_Small")), mats);
         }
 

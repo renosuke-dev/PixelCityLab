@@ -17,7 +17,7 @@ namespace PixelCity.EditorTools
     public static class BuildingKitCheck
     {
         /// <summary>まとめた版（BuildingMerge）が、まとめる前の建物と違う所の一覧。</summary>
-        public static string[] Merged() => SeasideKitBlock.Block.Select(b => BuildingMerge.Diff(b.kit, out var n) == 0 ? null : n).Where(n => n != null).ToArray();
+        public static string[] Merged() => SeasideKitBlock.Block.Select(b => b.kit).Distinct().Select(k => BuildingMerge.Diff(k, out var n) == 0 ? null : n).Where(n => n != null).ToArray();
 
         // ---- 面の比べ ----
 
