@@ -181,7 +181,7 @@ XD = [-SB] + CX + [SB]; deck(co, nr, 5.72, XD); abutment(so, co, SEAT1, st, nr, 
 info['B1'] = dict(span=2 * S0, rise=RISE, rise_ratio=2 * S0 / RISE, rib=[.60, .70], girder=[.50, GT - GB], girder_ratio=2 * S0 / (GT - GB), hangers=dict(size=[.20, .22], pitch=P, per_side=len(HX)), portal_under=PB - ROAD, crossbeam=.60, stringer=.375, under=GB, slab_under=-.35, seat=SEAT1, top=rib(0) + .35)
 
 # ================= B2：桁橋 =================
-st, nr, so, co = new('B2_Steel'), new('B2_Near'), new('B2_Stone'), new('B2_Conc'); S0 = 12.8; SB = S0 + .62; END = S0 + .50; GY = (-4.35, -1.45, 1.45, 4.35); T2, B2 = -.345, -1.08; SEAT2 = B2 - .15; TF = .04; CAP = SEAT2
+st, nr, so, co = new('B2_Steel'), new('B2_Near'), new('B2_Stone'), new('B2_Conc'); S0 = 12.8; SB = S0 + .62; END = S0 + .50; GY = (-4.35, -1.45, 1.45, 4.35); T2, B2 = -.345, -1.06; SEAT2 = B2 - .15; TF = .04; CAP = SEAT2
 pw, ph = round(4.80 * 64), round((T2 - B2 - 2 * TF) * 64); pz = g3.alloc(('web2',), pw, ph, lambda x, y: C4[1] if x % 137 == 0 else C4[3] if x % 137 == 1 else plate(pw, ph)(x, y)); XG = [-END, -S0 * 2 / 3, -S0 / 3, 0, S0 / 3, S0 * 2 / 3, END]
 def wuv(pts, ids, n): x0 = min(pts[i][0] for i in ids); return [(pz[0] + min(pw, (pts[i][0] - x0) * 64), pz[1] + min(ph, max(0, (pts[i][2] - B2 - TF) * 64))) for i in ids]
 tw2, th2 = 58, ph - 8; tz = g3.alloc(('splice2',), tw2, th2, bolts(plate(tw2, th2), [(x, y) for x in (4, 13, 22, 33, 42, 51) for y in range(4, th2 - 5, 9)]))
