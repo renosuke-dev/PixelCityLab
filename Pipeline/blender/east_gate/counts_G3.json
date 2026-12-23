@@ -1,0 +1,170 @@
+{
+ "atlas": {
+  "colours": 51,
+  "dots_per_m": 64,
+  "palette_srgb": [
+   [
+    "24282D",
+    "363C43",
+    "4E555D",
+    "6E767F"
+   ],
+   [
+    "8E8A7C",
+    "B6B1A1",
+    "D6D1C0",
+    "EDE9DB"
+   ],
+   [
+    "0C4046",
+    "145B62",
+    "207880",
+    "38979C"
+   ],
+   [
+    "50555B",
+    "6D737A",
+    "8D939A",
+    "B0B5BA"
+   ],
+   [
+    "4A161C",
+    "6E2229",
+    "92343A",
+    "B85A5C"
+   ]
+  ],
+  "rows": 902,
+  "sha256": "05307a2a2499cbe220b76044b8e2f778c82c9fd829d348b412712f7710871efc",
+  "size": [
+   512,
+   1024
+  ],
+  "stone": "Steps.png (north_link/stair_kit.py, 1m = 32 dots), not written here",
+  "strips": 64
+ },
+ "blender": "5.2.5 LTS",
+ "clear_half": 2.75,
+ "info": {
+  "beam": {
+   "bottom": 4.1,
+   "depth": 0.47,
+   "top": 4.89
+  },
+  "pillar": {
+   "body": 0.6,
+   "centre": [
+    0,
+    3.14
+   ],
+   "plinth": 0.7,
+   "shaft_top": 4.1
+  },
+  "top": 4.89
+ },
+ "left_right_mark": 0.0,
+ "objects": {
+  "EastGateG3_Bollard": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 1,
+    "manifold": true,
+    "volume_m3": 0.014296
+   },
+   "max_east_north_up": [
+    0.08777,
+    0.08777,
+    0.8
+   ],
+   "min_east_north_up": [
+    -0.08777,
+    -0.08777,
+    0.0
+   ],
+   "open_edges": 0,
+   "sha256": "8272485b3321fd407758358d4193650e6debf05358c81bc79932b4fb19c76929",
+   "shells": 1,
+   "triangles": 124,
+   "triangles_by_part": {
+    "bollard": 124
+   }
+  },
+  "EastGateG3_Frame": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 95,
+    "manifold": true,
+    "volume_m3": 6.176264
+   },
+   "max_east_north_up": [
+    0.39,
+    3.8,
+    4.89
+   ],
+   "min_east_north_up": [
+    -0.39,
+    -3.8,
+    -0.06
+   ],
+   "open_edges": 0,
+   "sha256": "e16cbe7ff698da8cd47217b822b336ecb61d32a7252e3431f26708d6ec4272c1",
+   "shells": 95,
+   "triangles": 1172,
+   "triangles_by_part": {
+    "beam_core": 12,
+    "board": 12,
+    "board_rims": 24,
+    "core": 24,
+    "corners": 96,
+    "cornice": 24,
+    "foot": 40,
+    "foot_line": 24,
+    "fret": 216,
+    "head": 64,
+    "mid_band": 24,
+    "plinth": 24,
+    "plinth_cap": 24,
+    "posts": 216,
+    "rails": 48,
+    "raised": 192,
+    "side_bars": 24,
+    "side_post": 24,
+    "side_rails": 48,
+    "under": 12
+   }
+  },
+  "EastGateG3_Pole": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 8,
+    "manifold": true,
+    "volume_m3": 0.036297
+   },
+   "max_east_north_up": [
+    0.11,
+    0.11,
+    6.07
+   ],
+   "min_east_north_up": [
+    -0.11,
+    -0.11,
+    0.0
+   ],
+   "open_edges": 0,
+   "sha256": "b0945d0afaa3f9a952ff644357791d28e22670de14c6394bf04fc64c48fad2f2",
+   "shells": 8,
+   "triangles": 224,
+   "triangles_by_part": {
+    "clips": 24,
+    "nuts": 80,
+    "plate": 12,
+    "pole": 108
+   }
+  }
+ },
+ "outer_half": 3.8,
+ "top": 4.89,
+ "triangles_placed": 1892,
+ "version": "G3",
+ "west_face_below_2_2m": -0.39
+}

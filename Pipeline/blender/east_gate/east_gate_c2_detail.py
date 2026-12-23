@@ -3,6 +3,7 @@
 # - PA：形は C2 と同じ。鉄の部材は、面ごとに「幅に合う帯」を貼る（1m＝64ドット。縁の暗い線・塗りのむら・さびとはがれ）。石は、切り石の目地と欠け。象牙色の板は、雨のしみ。
 #   絵の元は Codex の原案（SourceArt/テクスチャ原案/pbt-steel・pbt-stone・pbt-board）。色は C2 の色の段だけ（さびだけ 2色を足す）。
 # - PB：PA ＋ 足の板の下の板・リブ、柱の継ぎ手の帯、骨組みの節の板、リベット、帯の板の上の水切り。
+# - 2026-12-23（描き込み その2）：さび・塗りのはがれ・しみをなくした。塗りのむらは、段の半分より小さい弱い筋（TINT）。段の npz は make_textures2.py --gate が作る（rust はすべて 0）。
 # 旗（揺れる物）は、C2 の物をそのまま使うので、書き出さない。
 #   blender --background --factory-startup --python-exit-code 1 --python east_gate_c2_detail.py -- --ver PA --fields <make_textures.py --gate が作る npz> --out <新しいフォルダ>
 import argparse, json, math, runpy, shutil, sys, zlib
@@ -24,18 +25,20 @@ def alloc(key, w, h, fn):
         y = cur[0] + PAD; cur[0] = y + h + PAD; assert cur[0] <= k.AH, 'atlas is full'
         k.zone(X0, y, w, h, fn, PAD); zones[key] = (X0, y, w, h)
     return zones[key]
+TINT = {-1: .93, 0: 1., 1: 1.06}
+def tint(c, q): return bytes(max(0, min(255, round(v * q))) for v in c)
 def strip(mat, s, o, w):
     """鉄の部材の帯：長さ 500 ドット、幅 w。o：H 横の部材（上の縁が明るく、下の縁が暗い）、V 縦の部材（両方の縁が暗い）。"""
     seed = zlib.crc32(f'{mat}{s}{o}{w}'.encode()); g, r = (STEEL_G, RUST) if o == 'H' else (STEEL_G.T[:, ::-1], RUST.T[:, ::-1]); y0 = seed % 200; x0 = (seed >> 8) % 256; r2 = np.maximum(np.roll(r, (90, 131), (0, 1)), r) if w >= 5 else r
     def fn(x, y):
         a, b = (y0 + y) % 256, (x0 + x) % 256; q = r2[a, b]
         if q and mat == k.STEEL and 0 < y < w - 1: return RUST_C[q - 1]
-        i = s + int(np.clip(g[a, b], -1, 1))
+        i = s
         if w >= 3:
             if o == 'H': i = s - 1 if y == 0 else min(3, s + 1) if y == w - 1 else i
             elif y in (0, w - 1): i = s - 1
             elif w < 5: i = max(s, i) if y == w // 2 else i
-        return k.PAL[mat][max(0, min(3, i))]
+        c = k.PAL[mat][max(0, min(3, i))]; return c if i != s else tint(c, TINT[int(np.clip(g[a, b], -1, 1))])
     return alloc((mat, s, o, w), 500, w, fn)
 def flat(f, base=2, by_normal=True):
     old = base_flat(f, base, by_normal)
@@ -65,9 +68,9 @@ def stone_block(o, part, x0, x1, y0, y1, z0, z1, split_at=None):
         return [(x + off + (pts[i][ax] - o0) * 64, y + min(h, (pts[i][2] - z0) * 64 * (5 / wz if wz < 8 else 1))) for i in ids]
     k.box(o, part, (x0, y0, z0), (x1, y1, z1), fn)
 k.stone_block = stone_block
-# 象牙色の板：上と下の縁の線は C2 と同じ。中に、塗りのむらと、上から垂れた雨のしみ
+# 象牙色の板：上と下の縁の線は C2 と同じ。中に、塗りのごく弱い筋（雨のしみは、なくした）
 bx, by, bw, bh = k.BOARD
-k.zone(bx, by, bw, bh, lambda x, y: k.PAL[k.IVORY][3] if y == bh - 1 else k.PAL[k.IVORY][1] if y == 0 else k.PAL[k.IVORY][max(0, min(3, 2 + int(BOARD_G[y, x % 256])))])
+k.zone(bx, by, bw, bh, lambda x, y: k.PAL[k.IVORY][3] if y == bh - 1 else k.PAL[k.IVORY][1] if y == 0 else tint(k.PAL[k.IVORY][2], {-1: .97, 0: 1., 1: 1.02}[int(BOARD_G[y, x % 256])]))
 
 def rivet(o, c, n, r=.019, h=.013):
     """リベットの頭（低い四角すい。閉じた立体）。c は面の上の点、n は面の外の向き。"""

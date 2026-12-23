@@ -17,6 +17,7 @@ namespace PixelCity.EditorTools
     ///   つや（Smoothness）は、絵の透明度に入れる（URP Lit の標準の機能）。
     ///   入れない物：ノーマルマップのある材質（石・屋上の床・敷石）、光る材質（M_LampGlowD。夜に明るさを変える）、切り抜きの絵（雨だれ・花台・看板の腕）、
     ///   大きさが 8 で割り切れない絵（看板の 28、室外機の 44×30 など。縮小した絵の画素の組が元と変わり、遠くや斜めの面で見た目が変わるため）。
+    ///   帯の絵（名前が pbt_strip_。2026-12-23 描き込み その2）は、使っている行の組（16行ずつ）と長さだけを切り出して入れる（128行ぜんぶを入れると、色の数だけ大きくなるため）。
     /// - 影（shadow）：影だけを描く形を1つ持ち、見える形は影を描かない。縁の線は、もとから影を描かないので、影の形に入れない。
     /// メニュー「PixelCity > 建物の仕組み > まとめた版を作る（広場の6棟。12-23）」。
     /// </summary>
@@ -44,7 +45,7 @@ namespace PixelCity.EditorTools
         }
 
         sealed class Src { public Mesh mesh; public int sub; public Matrix4x4 m; public Material mat; public bool cast; }
-        sealed class Cell { public Color32[] px; public int w, h, tw, th, x, y; public bool clamp; }
+        sealed class Cell { public Color32[] px; public int w, h, tw, th, x, y; public bool clamp; /* 帯の絵：切り出した行の組（row：元の絵の、はじめの行） */ public List<Cell> subs; public int row; public bool strip; public IEnumerable<Cell> Each => subs ?? (IEnumerable<Cell>)new[] { this }; }
 
         /// <summary>まとめた形を作って返す（save：アセットに保存する。しないときは、試し用に、その場だけの物）。atlas：絵も1枚にまとめる。shadow：影の形を1つにする。</summary>
         public static GameObject Make(string kit, bool atlas, bool shadow, bool save, out string log)
@@ -70,9 +71,9 @@ namespace PixelCity.EditorTools
                     var m = g.Key; if (!Fits(m)) continue; var c = Cells(m, g); if (c != null) cells[m] = c;
                 }
                 float smax = Scale(cells.Keys.Select(m => m.GetFloat("_Smoothness")).Distinct().ToArray());
-                foreach (var (m, c) in cells) { byte a = (byte)Mathf.RoundToInt(m.GetFloat("_Smoothness") / smax * 255f); for (int i = 0; i < c.px.Length; i++) c.px[i].a = a; }
-                foreach (var (m, c) in cells.ToList()) if (c.px.All(p => p.Equals(c.px[0]))) { colors[m] = c.px[0]; cells.Remove(m); }
-                var px = Pack(cells.OrderByDescending(c => c.Value.h).ThenBy(c => c.Key.name, StringComparer.Ordinal).Select(c => c.Value).ToList(), colors.OrderBy(c => c.Key.name, StringComparer.Ordinal).Select(c => c.Value).Distinct().ToList(), slot, out W, out H);
+                foreach (var (m, c) in cells) { byte a = (byte)Mathf.RoundToInt(m.GetFloat("_Smoothness") / smax * 255f); foreach (var e in c.Each) for (int i = 0; i < e.px.Length; i++) e.px[i].a = a; }
+                foreach (var (m, c) in cells.ToList()) if (c.subs == null && c.px.All(p => p.Equals(c.px[0]))) { colors[m] = c.px[0]; cells.Remove(m); }
+                var px = Pack(cells.SelectMany(c => c.Value.Each.Select(e => (name: c.Key.name, e))).OrderBy(c => c.e.strip ? 1 : 0).ThenByDescending(c => c.e.h).ThenBy(c => c.name, StringComparer.Ordinal).Select(c => c.e).ToList(), colors.OrderBy(c => c.Key.name, StringComparer.Ordinal).Select(c => c.Value).Distinct().ToList(), slot, out W, out H);
                 tex = Texture(name, px, W, H, save);
                 opaque = Mat("M_" + name, colors.Keys.Concat(cells.Keys).First(), tex, smax, save);
             }
@@ -81,7 +82,7 @@ namespace PixelCity.EditorTools
             Vector2 Uv(Material m, Vector2 uv, Vector2 baseTile)
             {
                 if (colors.TryGetValue(m, out var col)) { var p = slot[col]; return new Vector2((p.x + 1.5f) / W, (p.y + 1.5f) / H); }
-                if (cells.TryGetValue(m, out var c)) { uv -= baseTile; return new Vector2((c.x + uv.x * c.tw) / W, (c.y + uv.y * c.th) / H); }
+                if (cells.TryGetValue(m, out var c)) { uv -= baseTile; if (c.subs != null) { int y = Mathf.FloorToInt(uv.y * c.th); var e = c.subs.First(q => y >= q.row && y < q.row + q.h); return new Vector2((e.x + uv.x * c.tw) / W, (e.y + uv.y * c.th - e.row) / H); } return new Vector2((c.x + uv.x * c.tw) / W, (c.y + uv.y * c.th) / H); }
                 return uv;
             }
             foreach (var r in used)
@@ -136,6 +137,7 @@ namespace PixelCity.EditorTools
             if (bc != Color.white) { var lin = bc.linear; for (int i = 0; i < p.Length; i++) { byte a = p[i].a; Color q = ((Color)p[i]).linear; p[i] = new Color(q.r * lin.r, q.g * lin.g, q.b * lin.b, 1f).gamma; p[i].a = a; } }
             int w = t.width, h = t.height; if (p.All(q => q.r == p[0].r && q.g == p[0].g && q.b == p[0].b)) return new Cell { px = new[] { p[0] }, w = 1, h = 1, tw = 1, th = 1 };
             if (w % 8 != 0 || h % 8 != 0) return null;
+            if (t.name.StartsWith("pbt_strip_")) return Strips(p, w, h, use);
             int nx = 1, ny = 1;
             foreach (var s in use)
             {
@@ -147,13 +149,36 @@ namespace PixelCity.EditorTools
             return new Cell { px = o2, w = w * nx, h = h * ny, tw = w, th = h, clamp = clamp };
         }
 
+        /// <summary>帯の絵：三角形が使う行を 16行ずつの組にし、続いた組ごとに、使う長さだけ切り出す（組の中は元の絵のままなので、縮小した絵も 4段まで同じ）。</summary>
+        static Cell Strips(Color32[] p, int w, int h, IEnumerable<Src> use)
+        {
+            var len = new int[h / StripRows]; // 組ごとの、使う長さ（0 は使わない）
+            foreach (var s in use)
+            {
+                var uv = s.mesh.uv; var tri = s.mesh.GetTriangles(s.sub);
+                for (int i = 0; i < tri.Length; i += 3)
+                {
+                    Vector2 a = uv[tri[i]], b = uv[tri[i + 1]], c = uv[tri[i + 2]], o = BaseTile(a, b, c); if (o.y != 0f) throw new InvalidOperationException("帯の絵の、行の外を使っている: " + s.mesh.name); int L = Mathf.CeilToInt((Mathf.Max(a.x, Mathf.Max(b.x, c.x)) - o.x) * w) + 1;
+                    int k0 = Mathf.FloorToInt(Mathf.Min(a.y, Mathf.Min(b.y, c.y)) * h) / StripRows, k1 = Mathf.Min(h - 1, Mathf.FloorToInt(Mathf.Max(a.y, Mathf.Max(b.y, c.y)) * h)) / StripRows; for (int k = k0; k <= k1; k++) len[k] = Mathf.Max(len[k], L);
+                }
+            }
+            var r = new Cell { tw = w, th = h, subs = new List<Cell>() };
+            for (int k = 0; k < len.Length; k++)
+            {
+                if (len[k] == 0) continue; int e = k; while (e + 1 < len.Length && len[e + 1] > 0) e++; int cw = (Enumerable.Range(k, e - k + 1).Max(i => len[i]) + StripRows - 1) / StripRows * StripRows, ch = (e - k + 1) * StripRows, y0 = k * StripRows; var o = new Color32[cw * ch];
+                for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) o[y * cw + x] = p[(y0 + y) * w + x % w]; r.subs.Add(new Cell { px = o, w = cw, h = ch, row = y0, strip = true }); k = e;
+            }
+            return r;
+        }
+        const int StripRows = 16;
+
         static int Up(int v) => (v + Align - 1) / Align * Align;
 
         /// <summary>棚に並べる。まわりの余白は、くり返しの絵なら続きの画素、そうでない絵なら縁の画素。無地の色は、最後の棚に 4×4 で。</summary>
         static Color32[] Pack(List<Cell> cells, List<Color32> cols, Dictionary<Color32, (int x, int y)> slot, out int W, out int H)
         {
             int colW = Up(Mathf.CeilToInt(Mathf.Sqrt(cols.Count)) * 4), colH = Up(Mathf.CeilToInt(cols.Count / (colW / 4f)) * 4); W = 0; H = int.MaxValue;
-            var boxes = cells.Select(c => (w: Up(Align + c.w + Pad), h: Up(Align + c.h + Pad))).Append((w: colW, h: colH)).ToList(); (int x, int y)[] best = null;
+            var boxes = cells.Select(c => c.strip ? (w: c.w, h: c.h) : (w: Up(Align + c.w + Pad), h: Up(Align + c.h + Pad))).Append((w: colW, h: colH)).ToList(); (int x, int y)[] best = null;
             foreach (int tw in new[] { 256, 512, 1024, 2048 })
             {
                 if (boxes.Max(b => b.w) > tw) continue; var at = new (int x, int y)[boxes.Count]; var shelves = new List<(int y, int h, int x)>(); int top = 0;
@@ -168,9 +193,9 @@ namespace PixelCity.EditorTools
             var px = new Color32[W * H];
             for (int i = 0; i < cells.Count; i++)
             {
-                var c = cells[i]; var (bx, by) = best[i]; c.x = bx + Align; c.y = by + Align;
+                var c = cells[i]; var (bx, by) = best[i]; int off = c.strip ? 0 : Align; c.x = bx + off; c.y = by + off;
                 int M(int v, int n, bool cl) => cl ? Mathf.Clamp(v, 0, n - 1) : ((v % n) + n) % n;
-                for (int y = 0; y < boxes[i].h; y++) for (int x = 0; x < boxes[i].w; x++) px[(by + y) * W + bx + x] = c.px[M(y - Align, c.h, c.clamp) * c.w + M(x - Align, c.w, c.clamp)];
+                for (int y = 0; y < boxes[i].h; y++) for (int x = 0; x < boxes[i].w; x++) px[(by + y) * W + bx + x] = c.px[M(y - off, c.h, c.clamp) * c.w + M(x - off, c.w, c.clamp)];
             }
             var (cx, cy) = best[cells.Count];
             for (int i = 0; i < cols.Count; i++) { int x0 = cx + i % (colW / 4) * 4, y0 = cy + i / (colW / 4) * 4; slot[cols[i]] = (x0, y0); for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) px[(y0 + y) * W + x0 + x] = cols[i]; }

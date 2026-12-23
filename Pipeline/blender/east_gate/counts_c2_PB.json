@@ -1,6 +1,6 @@
 {
   "atlas": {
-    "colours": 27,
+    "colours": 40,
     "dots_per_m": 64,
     "palette_srgb": [
       [
@@ -34,7 +34,7 @@
         "B85A5C"
       ]
     ],
-    "sha256": "d1d501cde9c5b7773ebe61bcf5f63b1bd4685c0eab41a322f672a9a4f0cd0c69",
+    "sha256": "9727921a2cbe8817805d389296b400807654776b3d25ead739f2ff6e564431c2",
     "size": [
       512,
       1024

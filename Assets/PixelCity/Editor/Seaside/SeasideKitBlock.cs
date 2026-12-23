@@ -42,7 +42,7 @@ namespace PixelCity.EditorTools
             ("西岸の住宅 W04", "House02_Kit", true), ("西岸の住宅 W10", "House02_GreenGray_Wood_Kit", true), ("西岸の住宅 W16", "House02_Kit", true),
             ("農具小屋（共同畑の北）", KitTownHouses.Shed, false), ("灯台の付属の建物", KitTownHouses.Annex, false), ("駐車場のトイレ（登山口。駐車場の南）", KitTownHouses.Toilet, false), ("森の小屋", KitTownHouses.Cabin, true),
             // その3 組4
-            ("西岸の住宅 W08", "House03_Kit", true), ("西岸の住宅 W14", "House03_RedBrown_Brick_Kit", true), ("アパート W02", KitTownHouses.Apartment, true), ("アパート W03", KitTownHouses.Apartment, true),
+            ("西岸の住宅 W08", DetailTrial.HousePB, true), ("西岸の住宅 W14", "House03_RedBrown_Brick_Kit", true), ("アパート W02", KitTownHouses.Apartment, true), ("アパート W03", KitTownHouses.Apartment, true),
         };
 
         [MenuItem("PixelCity/海辺の町（段2）/街へ広げる 決まった作りの建物を置く（12-23。今の SeasideTown に）")] static void M() => Debug.Log("[PixelCity] " + Apply());
@@ -86,6 +86,7 @@ namespace PixelCity.EditorTools
         public static string PlaceInChain(UnityEngine.SceneManagement.Scene scene)
         {
             var log = new List<string>(); var none = KitTownBuildings.All.Where(n => AssetDatabase.LoadAssetAtPath<GameObject>(BuildingKit.PrefabPath(n)) == null).ToList(); if (none.Count > 0) { KitTownBuildings.Pictures(log); KitTownHouses.Pictures(log); foreach (var n in none) log.Add(BuildingKit.Build(KitTownBuildings.Def(n))); } // 無い物だけ作る（今ある Prefab の番号を変えない）
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(BuildingKit.PrefabPath(DetailTrial.HousePB)) == null) log.Add(DetailTrial.House()); // 2026-12-23（描き込み その2）：W08 は、描き込みの版 PB
             foreach (var b in Block) if (!BuildingMerge.Exists(b.kit)) log.Add(BuildingMerge.Build(b.kit));
             using var srcs = new Sources(l => Old(scene, l));
             var glows = Object.FindFirstObjectByType<PropGlows>(FindObjectsInactive.Include); var air = scene.GetRootGameObjects().First(g => g.name.StartsWith("空気感")).transform;
@@ -113,6 +114,7 @@ namespace PixelCity.EditorTools
             var kv = root.AddComponent<KeyVersions>(); kv.title = "町の建物"; kv.key = Key.T; kv.keyLabel = "T";
             kv.versions = new[] { new KeyVersions.Version { label = "決まった作り", show = neu.ToArray() }, new KeyVersions.Version { label = "今の建物", show = old.ToArray() } }; kv.Set(0);
             EditorUtility.SetDirty(kv); EditorUtility.SetDirty(glows);
+            log.Add(DetailTrial.BridgeInChain(scene)); log.Add(DetailTrial.GateInChain(scene)); // 2026-12-23（描き込み その2）：人の橋の PB と、東口の門の版
             return string.Join("\n", log);
         }
 
