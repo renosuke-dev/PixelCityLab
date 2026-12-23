@@ -306,7 +306,7 @@ namespace PixelCity.EditorTools
                     double west = near.Where(p => p.h < 2.2).Min(p => p.x) + gx - doorX, outer = near.Where(p => p.h < 0.9).Max(p => p.z), top = near.Max(p => p.h), foot = near.Min(p => p.h); bool ok = clear > 2.7499 && under > 4.099 && west > 0 && Math.Abs(postFace - outer) < 0.02 && foot < 0.001; if (!ok) fit++;
                     note.Add($"{v.label}：通れる幅の半分 {clear:F3}・梁の下 {under:F2}・扉まで {west * 100:F1}cm・柵の柱まで {(postFace - outer) * 100:F1}cm・足 {foot * 100:F1}cm・高さ {top:F2}m・三角形 {tr.Length / 3}");
                 }
-            rows.Add(("描き込み：東口の門の版の切り替え（キー ,）の中身がない・前の門が描かれている", bad, $"版 {kv.versions.Length}、今は「{kv.Label}」"));
+            rows.Add(("描き込み：東口の門の版の切り替え（コンマのキー）の中身がない・前の門が描かれている", bad, $"版 {kv.versions.Length}、今は「{kv.Label}」"));
             rows.Add(("描き込み：東口の門の版で、通れる幅 5.5m・梁の下 4.10m・扉・柵・地面と合わない物", fit, string.Join("、", note)));
         }
     }

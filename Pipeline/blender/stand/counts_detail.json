@@ -1,0 +1,215 @@
+{
+ "StandBeamJointD": {
+  "by_part": {
+   "bolts": 120,
+   "gussets": 16
+  },
+  "triangles": 136
+ },
+ "StandBench4D": {
+  "by_part": {
+   "back_struts": 36,
+   "cross_rails": 24,
+   "leg_plate": 36,
+   "legs": 36,
+   "seat_arms": 36,
+   "seat_back": 20
+  },
+  "triangles": 188
+ },
+ "StandEaveD": {
+  "by_part": {
+   "drip": 12,
+   "fascia": 12
+  },
+  "triangles": 24
+ },
+ "StandPostBaseD": {
+  "by_part": {
+   "foot_band": 24,
+   "nuts": 80,
+   "plate": 12,
+   "ribs": 32
+  },
+  "triangles": 148
+ },
+ "StandPostHeadD": {
+  "by_part": {
+   "head": 36
+  },
+  "triangles": 36
+ },
+ "StandRailFootD": {
+  "by_part": {
+   "collar": 40,
+   "plate": 12
+  },
+  "triangles": 52
+ },
+ "_atlas": {
+  "colours": 174,
+  "size": [
+   512,
+   512
+  ],
+  "strips": 19
+ },
+ "_concrete": {
+  "before": {
+   "aisle": {
+    "neighbour_diff_pairs": 0.0655,
+    "share": {
+     "0": 0.0,
+     "1": 0.1517,
+     "2": 0.8248,
+     "3": 0.0234
+    }
+   },
+   "riser": {
+    "neighbour_diff_pairs": 0.0398,
+    "share": {
+     "0": 0.0994,
+     "1": 0.8835,
+     "2": 0.017,
+     "3": 0.0
+    }
+   },
+   "stair": {
+    "neighbour_diff_pairs": 0.0379,
+    "share": {
+     "0": 0.0,
+     "1": 0.0759,
+     "2": 0.8504,
+     "3": 0.0737
+    }
+   },
+   "tread": {
+    "neighbour_diff_pairs": 0.0391,
+    "share": {
+     "0": 0.0,
+     "1": 0.2238,
+     "2": 0.736,
+     "3": 0.0402
+    }
+   },
+   "vert": {
+    "neighbour_diff_pairs": 0.0508,
+    "share": {
+     "0": 0.029,
+     "1": 0.8721,
+     "2": 0.099,
+     "3": 0.0
+    }
+   }
+  },
+  "colours": 32,
+  "neighbour_diff": {
+   "aisle": 0.094,
+   "riser": 0.07,
+   "tread": 0.118,
+   "vert": 0.129
+  },
+  "size": [
+   128,
+   192
+  ]
+ },
+ "_zones": {
+  "BEAM": [
+   4,
+   390,
+   500,
+   26
+  ],
+  "BOTTOM": [
+   4,
+   439,
+   500,
+   8
+  ],
+  "DRIP": [
+   250,
+   470,
+   66,
+   2
+  ],
+  "EAVE": [
+   250,
+   452,
+   66,
+   13
+  ],
+  "EDGE": [
+   4,
+   421,
+   500,
+   13
+  ],
+  "FOOT": [
+   26,
+   84,
+   10,
+   10
+  ],
+  "POST": [
+   4,
+   372,
+   300,
+   13
+  ],
+  "ROOF_TOP": [
+   250,
+   4,
+   128,
+   360
+  ],
+  "ROOF_UNDER": [
+   382,
+   4,
+   128,
+   360
+  ],
+  "SEAT_BACK": [
+   70,
+   40,
+   128,
+   22
+  ],
+  "SEAT_EDGE": [
+   70,
+   114,
+   128,
+   4
+  ],
+  "SEAT_FRONT": [
+   70,
+   104,
+   128,
+   4
+  ],
+  "SEAT_REAR": [
+   70,
+   70,
+   128,
+   26
+  ],
+  "SEAT_TOP": [
+   70,
+   8,
+   128,
+   26
+  ],
+  "SPLICE": [
+   4,
+   452,
+   23,
+   16
+  ],
+  "TRIM": [
+   40,
+   452,
+   200,
+   8
+  ]
+ }
+}
