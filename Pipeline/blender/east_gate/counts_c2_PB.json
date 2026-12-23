@@ -1,0 +1,259 @@
+{
+  "atlas": {
+    "colours": 27,
+    "dots_per_m": 64,
+    "palette_srgb": [
+      [
+        "24282D",
+        "363C43",
+        "4E555D",
+        "6E767F"
+      ],
+      [
+        "8E8A7C",
+        "B6B1A1",
+        "D6D1C0",
+        "EDE9DB"
+      ],
+      [
+        "0C4046",
+        "145B62",
+        "207880",
+        "38979C"
+      ],
+      [
+        "50555B",
+        "6D737A",
+        "8D939A",
+        "B0B5BA"
+      ],
+      [
+        "4A161C",
+        "6E2229",
+        "92343A",
+        "B85A5C"
+      ]
+    ],
+    "sha256": "d1d501cde9c5b7773ebe61bcf5f63b1bd4685c0eab41a322f672a9a4f0cd0c69",
+    "size": [
+      512,
+      1024
+    ],
+    "stone": "Steps.png (north_link/stair_kit.py, 1m = 32 dots), not written here"
+  },
+  "blender": "5.2.5 LTS",
+  "gate_m": {
+    "band": {
+      "board": [
+        4.32,
+        0.5000000000000002
+      ],
+      "face_x": 0.195,
+      "recess": 0.005,
+      "rim": 0.04
+    },
+    "beam": {
+      "bottom": 4.1,
+      "chord": 0.1,
+      "depth": 0.4,
+      "diagonal": 0.06,
+      "diagonal_horizontal_width": 0.0954,
+      "front_diagonals_hidden_not_made": 6,
+      "length": 7.48,
+      "panel": 0.618,
+      "panels_inner": 10,
+      "top": 4.8
+    },
+    "clear_at_caps": 5.5,
+    "passage_height": 4.1,
+    "pillar": {
+      "bottom": 0.9249999999999999,
+      "centre_y": 3.14,
+      "chamfer": 0.03,
+      "plate": [
+        0.52,
+        0.52,
+        0.025
+      ],
+      "section": 0.4,
+      "top": 4.074999999999999
+    },
+    "plinth": {
+      "body": [
+        0.7,
+        0.7,
+        0.82
+      ],
+      "cap": [
+        0.7799999999999999,
+        0.7799999999999999,
+        0.08
+      ],
+      "inner_face": 2.79,
+      "top": 0.8999999999999999
+    },
+    "side_panel": {
+      "bar": 0.05,
+      "bars": 1,
+      "from_y": 3.49,
+      "gap": 0.105,
+      "height": 0.8999999999999999,
+      "to_y": 3.8
+    }
+  },
+  "left_right_mark": {
+    "east_mean_m": 0.031,
+    "vertices": 96,
+    "where": "frame vertices 4.19-4.71 m high within 2.3 m of the axis"
+  },
+  "material_slots": {
+    "own": "EastGate2Atlas.png",
+    "stone": "Steps.png (M_Sea2_NorthLinkKit)"
+  },
+  "objects": {
+    "EastGateC2PB_Bollard": {
+      "atlas": "own",
+      "bmesh": {
+        "loose_parts": 1,
+        "manifold": true,
+        "volume_m3": 0.014296
+      },
+      "max_east_north_up": [
+        0.08777,
+        0.08777,
+        0.8
+      ],
+      "min_east_north_up": [
+        -0.08777,
+        -0.08777,
+        0.0
+      ],
+      "open_edges": 0,
+      "sha256": "a78c0d62f1569b4dd26e7e0727e4a57e8b5a39b7bbb2fd6e697bdbe170d3b582",
+      "shells": 1,
+      "triangles": 124,
+      "triangles_by_part": {
+        "bollard": 124
+      }
+    },
+    "EastGateC2PB_Frame": {
+      "atlas": "own",
+      "bmesh": {
+        "loose_parts": 138,
+        "manifold": true,
+        "volume_m3": 1.902826
+      },
+      "max_east_north_up": [
+        0.31,
+        3.8,
+        4.8
+      ],
+      "min_east_north_up": [
+        -0.31,
+        -3.8,
+        0.0
+      ],
+      "open_edges": 0,
+      "sha256": "ad1407502a5c6fbd072feb2482fe25be0c6a0b7d90be414aa600eb6913d2ebea",
+      "shells": 138,
+      "triangles": 1360,
+      "triangles_by_part": {
+        "board": 12,
+        "board_rims": 24,
+        "chord_bottom": 12,
+        "chord_top": 12,
+        "diagonals": 216,
+        "drip": 12,
+        "gussets": 96,
+        "nuts": 160,
+        "pads": 24,
+        "pillars": 56,
+        "plates": 48,
+        "ribs": 128,
+        "rivets": 360,
+        "side_bars": 24,
+        "side_post": 24,
+        "side_rails": 48,
+        "splices": 56,
+        "truss_posts": 48
+      }
+    },
+    "EastGateC2PB_Pole": {
+      "atlas": "own",
+      "bmesh": {
+        "loose_parts": 8,
+        "manifold": true,
+        "volume_m3": 0.036297
+      },
+      "max_east_north_up": [
+        0.11,
+        0.11,
+        6.07
+      ],
+      "min_east_north_up": [
+        -0.11,
+        -0.11,
+        0.0
+      ],
+      "open_edges": 0,
+      "sha256": "ef59a5d501f83aa7cadb30b5733a112b10e81060acee2b08e7ce49137e1c11e6",
+      "shells": 8,
+      "triangles": 224,
+      "triangles_by_part": {
+        "clips": 24,
+        "nuts": 80,
+        "plate": 12,
+        "pole": 108
+      }
+    },
+    "EastGateC2PB_Stone": {
+      "atlas": "own",
+      "bmesh": {
+        "loose_parts": 4,
+        "manifold": true,
+        "volume_m3": 0.900944
+      },
+      "max_east_north_up": [
+        0.39,
+        3.53,
+        0.9
+      ],
+      "min_east_north_up": [
+        -0.39,
+        -3.53,
+        0.0
+      ],
+      "open_edges": 0,
+      "sha256": "8f756e28f5538c799dc0f64c0034274c263c36d7dda1e0f4f865942e6315b8f2",
+      "shells": 4,
+      "triangles": 48,
+      "triangles_by_part": {
+        "plinth": 24,
+        "plinth_cap": 24
+      }
+    }
+  },
+  "outline_triangles": 0,
+  "shared": {
+    "bollard": {
+      "height": 0.8,
+      "radius": 0.08,
+      "sides": 8
+    },
+    "flag": {
+      "colour": "teal (flag A of C)",
+      "height": 0.8,
+      "length": 1.2,
+      "top": 5.85,
+      "uv_v": "0 at the pole side -> 1 at the free end"
+    },
+    "pole": {
+      "plate": 0.22,
+      "radius": 0.045,
+      "sides": 8,
+      "top": 6.0
+    }
+  },
+  "triangles_total": 1756,
+  "version": "C2 stone plinths + steel truss beam"
+}
