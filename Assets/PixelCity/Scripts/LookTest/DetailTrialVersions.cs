@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 namespace PixelCity.LookTest
 {
     /// <summary>
-    /// 2026-12-23（指示：Phase 2 人の目線での描き込みの試し）：住宅 1棟・東口の門 C2・人の橋の、描き込みの版（P0 今のまま → PA → PB → PC）を、キー 1 で、まとめて切り替える。
+    /// 2026-12-23（指示：Phase 2 人の目線での描き込みの試し）：住宅 1棟・東口の門 C2・人の橋の、描き込みの版（P0 今のまま → PA → PB → PC）を、キー「,」で、まとめて切り替える。
     /// - P0 の物は消さずに、描くのだけを止める（forceRenderingOff。シーンには保存されない）。版の物は、同じ位置に置いて、選んだ物だけを出す。
     /// - 住宅は、キー T（決まった作り／今の建物）で「今の建物」にしている間は、版の物も出さない（P0 の物が出ているときだけ、版に差し替える）。
     /// - PC は住宅だけ。門と橋は、PC のときは PB を出す。
@@ -22,8 +22,8 @@ namespace PixelCity.LookTest
         }
 
         public static readonly string[] Labels = { "P0 今のまま", "PA 絵の描き込みを足す", "PB PA＋形の細部", "PC 住宅は前の建物の絵（門と橋は PB のまま）" };
-        public Key key = Key.Digit1;
-        public string keyLabel = "1";
+        public Key key = Key.Comma;
+        public string keyLabel = ",";
         [Tooltip("画面の下からの表示の位置（画素）")] public int labelRow = 198;
         public Item[] items = new Item[0];
         [Tooltip("出している版（0＝P0）")] public int index;

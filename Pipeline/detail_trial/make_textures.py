@@ -125,5 +125,5 @@ if __name__ == '__main__':
         o[y:y + h] = q; y += h
     assert y == 128; log.append(save(out, 'pbt_bridge_deck.png', match(o, (153.6, 113.4, 79.9))))     # br_wood_deck.png の平均
     log.append(save(out, 'pbt_bridge_rail.png', match(T[strips(timber, seam=False, seed=9)], (148.1, 110.0, 79.2))))      # br_wood_rail.png の平均
-    st = lum(cells('stone')); S = np.stack([hexrgb(h) for h in ('5B5751', '7C776D', '8F8778', 'A79E8B', 'C0B49B')]); g = steps(st, 14, 14, (8, 30, 80, 95)); log.append(save(out, 'pbt_bridge_stone.png', S[g[::2, ::2] + 2]))
+    st = lum(cells('stone')); S = np.stack([hexrgb(h) for h in ('5B5751', '7C776D', '8F8778', 'A79E8B', 'C0B49B')]); g = steps(st, 3, 3, (9, 30, 74, 93)); log.append(save(out, 'pbt_bridge_stone.png', S[g[::2, ::2] + 2]))
     json.dump({f'{o}{w}': y for (o, w), y in layout().items()}, open(out / 'pbt_strips.json', 'w')); print('\n'.join(log))

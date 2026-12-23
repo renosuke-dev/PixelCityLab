@@ -13,7 +13,7 @@ using Object = UnityEngine.Object;
 namespace PixelCity.EditorTools
 {
     /// <summary>
-    /// 2026-12-23（指示：Phase 2 人の目線での描き込みの試し）：住宅 1棟（西岸の住宅 W08＝House03_Kit）・東口の門 C2・人の橋に、描き込みの版 PA・PB（住宅は PC も）を作り、キー 1 で切り替える。
+    /// 2026-12-23（指示：Phase 2 人の目線での描き込みの試し）：住宅 1棟（西岸の住宅 W08＝House03_Kit）・東口の門 C2・人の橋に、描き込みの版 PA・PB（住宅は PC も）を作り、キー「,」で切り替える。
     /// 今の物（P0。決まった作りの Prefab・まとめた版・門と橋の形・材質・絵）は、読むだけで、書き換えない。
     /// - PA：P0 の形をそのまま写し、面ごとに UV と材質だけを替える。細い部材は、幅に合う「帯」（縁の暗い線・木目・塗りのむら。pbt_strip_*）を、長さの向きに貼る。
     /// - PB：PA ＋ 形の細部（住宅：窓と扉の上の水切り・窓台の受け・帯の上の水切り・角の板の足・軒の裏の垂木。門：Blender の原型。橋：金具・ボルト・柱の頭・地覆）。
@@ -24,7 +24,7 @@ namespace PixelCity.EditorTools
     /// </summary>
     public static class DetailTrial
     {
-        public const string RootName = "描き込みの試し（住宅 W08・東口の門・人の橋。キー 1）", HouseLabel = "西岸の住宅 W08", HouseKit = "House03_Kit", BridgeName = "人だけが渡る橋（噴水広場の東）";
+        public const string RootName = "描き込みの試し（住宅 W08・東口の門・人の橋。キー ,）", HouseLabel = "西岸の住宅 W08", HouseKit = "House03_Kit", BridgeName = "人だけが渡る橋（噴水広場の東）";
         public const string TexSub = "DetailTrial", MatFolder = PixelAssetUtil.MaterialFolder + "/DetailTrial", ModelDir = PixelAssetUtil.ModelFolder + "/DetailTrial";
         const float Dot = 1f / PixelAssetUtil.DotsPerUnit;
         /// <summary>帯の置き場所（make_textures.py の layout と同じ。幅 → 下の行。H 横の部材、V 縦の部材）。</summary>
