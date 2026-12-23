@@ -192,3 +192,13 @@ MonoBehaviour:
     dotsPerUnit: 256
   - texture: {fileID: 2800000, guid: 0037c43d662bec3449a87f8604746cc9, type: 3}
     dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: 85524d676f7580f4893fa145175c48d8, type: 3}
+    dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: 26ddb92d019877b4aa02543565428460, type: 3}
+    dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: e1e1a0e65b1e9e64bb91d4ef9c0de9ed, type: 3}
+    dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: 5dc4f46e1fdf69341b2ab5b32aa27cf0, type: 3}
+    dotsPerUnit: 256
+  - texture: {fileID: 2800000, guid: 6bbd21daf7d378f4bb471537c7be23fa, type: 3}
+    dotsPerUnit: 256

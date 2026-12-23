@@ -114,7 +114,7 @@ namespace PixelCity.EditorTools
             var kv = root.AddComponent<KeyVersions>(); kv.title = "町の建物"; kv.key = Key.T; kv.keyLabel = "T";
             kv.versions = new[] { new KeyVersions.Version { label = "決まった作り", show = neu.ToArray() }, new KeyVersions.Version { label = "今の建物", show = old.ToArray() } }; kv.Set(0);
             EditorUtility.SetDirty(kv); EditorUtility.SetDirty(glows);
-            log.Add(DetailTrial.BridgeInChain(scene)); log.Add(DetailTrial.GateInChain(scene)); if (scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).All(t => t.name != Dan2Stand.DetailRoot) || scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Any(t => t.name.StartsWith("スタンドの版（"))) log.Add(Dan2Stand.ImportKit() + "\n" + Dan2Stand.PlaceDetail(scene)); // 2026-12-24（描き込み その3）：人の橋の PB、東口の門 G2、スタンドの描き込みの版（決まった物）
+            log.Add(DetailTrial.BridgeInChain(scene)); log.Add(DetailTrial.GateInChain(scene)); if (scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).All(t => t.name != Dan2Stand.DetailRoot) || scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Any(t => t.name.StartsWith("スタンドの版（"))) log.Add(Dan2Stand.ImportKit() + "\n" + Dan2Stand.PlaceDetail(scene)); log.Add(StadiumSet.InChain(scene)); // 2026-12-24（描き込み その3）：門 5つ・競技場の柵・照明塔の版（StadiumSet）と、：人の橋の PB、東口の門 G2、スタンドの描き込みの版（決まった物）
             return string.Join("\n", log);
         }
 

@@ -262,7 +262,7 @@ namespace PixelCity.EditorTools
                 rows.Add(("住宅のまわりの物（車・物置・花壇・生け垣・柵）が道の帯の上", ofr, ""));
                 if (SeasideCompact.On) Dan2Remains.Rows(scene, rows, names.Where(k => k.Value.StartsWith("車道・縁石・歩道") || k.Value.StartsWith("車道の橋")).Select(k => k.Key).ToList()); // 2026-12-22：空き地の柵・板・郵便受けと道、灯台と人の道
                 if (SeasideCompact.On) SeasideKitBlock.Rows(scene, rows); // 2026-12-23：街へ広げる その1（広場の区画）
-                if (SeasideCompact.On) DetailTrial.Rows(scene, rows); // 2026-12-23：描き込み その2（人の橋・東口の門の版）
+                if (SeasideCompact.On) { DetailTrial.Rows(scene, rows); StadiumSet.Rows(scene, rows); } // 2026-12-23：描き込み その2（人の橋・東口の門の版）
                 rows.Add(("建物の足元が埋まる（地面が 1.2cm 以上高い）", bb, $"建物 {SeasidePlan.Buildings.Count}")); rows.Add(("建物の足元が浮く（地面が 5cm 以上低い）", bf, $"建物 {SeasidePlan.Buildings.Count}"));
                 // 2026-12-11 段2 塊B：競技場の走路（1レーンは、内側の線から 0.30m 外で 400m ±5cm。走路の舗装の面が水平）
                 if (Dan2Place.Ready)

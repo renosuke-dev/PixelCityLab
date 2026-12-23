@@ -39,7 +39,7 @@ namespace PixelCity.EditorTools
         internal static Material Mat(string name, Material like, Texture2D tex, Color? color = null)
         {
             Folder(MatFolder); string p = $"{MatFolder}/{name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(p); bool isNew = m == null;
-            if (isNew) m = new Material(like); else m.CopyPropertiesFromMaterial(like); m.name = name; var c = color ?? Color.white;
+            if (isNew) m = new Material(like); else m.CopyPropertiesFromMaterial(like); m.name = name; var c = color ?? Color.white; c = new Color(Mathf.Round(c.r * 1000f) / 1000f, Mathf.Round(c.g * 1000f) / 1000f, Mathf.Round(c.b * 1000f) / 1000f, 1f); /* 2026-12-24：端数の丸めの差で、保存のたびに変わらないように */
             m.SetTexture("_BaseMap", tex); m.SetTexture("_MainTex", tex); m.SetColor("_BaseColor", c); m.SetColor("_Color", c); UnityEditor.BaseShaderGUI.SetupMaterialBlendMode(m);
             if (isNew) AssetDatabase.CreateAsset(m, p); else EditorUtility.SetDirty(m); return m;
         }
@@ -89,7 +89,7 @@ namespace PixelCity.EditorTools
 
         internal static Mesh Save(Mesh made, string file)
         {
-            Folder(ModelDir); string p = $"{ModelDir}/{file}.asset"; made.name = file; var old = AssetDatabase.LoadAssetAtPath<Mesh>(p); if (old == null) { AssetDatabase.CreateAsset(made, p); return made; }
+            Folder(ModelDir); string p = $"{ModelDir}/{file}.asset"; made.name = Path.GetFileName(file); var old = AssetDatabase.LoadAssetAtPath<Mesh>(p); if (old == null) { AssetDatabase.CreateAsset(made, p); return made; }
             old.Clear(); old.indexFormat = made.indexFormat; old.SetVertices(made.vertices); old.SetNormals(made.normals); if (made.tangents.Length > 0) old.SetTangents(made.tangents); old.SetUVs(0, made.uv); old.subMeshCount = made.subMeshCount; for (int s = 0; s < made.subMeshCount; s++) old.SetTriangles(made.GetTriangles(s), s);
             old.RecalculateBounds(); old.UploadMeshData(false); EditorUtility.SetDirty(old); Object.DestroyImmediate(made); return old;
         }
