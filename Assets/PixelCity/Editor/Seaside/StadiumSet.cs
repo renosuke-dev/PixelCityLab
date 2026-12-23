@@ -14,15 +14,18 @@ using Object = UnityEngine.Object;
 namespace PixelCity.EditorTools
 {
     /// <summary>
-    /// 2026-12-24（指示：Phase 2 描き込み その3）：東口の門 G2 とそろいの、学校と競技場の門・競技場の柵・ナイターの照明塔と、森の門。「今の物」は消さず、キーで切り替える。
-    /// - 門 5つ（学校の正門・通用門・北の門・南口・森の門）：キー「,」（今 → 新。はじめは新）。通れる幅・位置・扉の開き方は、前と同じ。
-    /// - 競技場の柵：キー「.」（今 → F1 石の縁と黒い鉄の格子 → F2 レンガの腰壁と格子。はじめは F1）。区間は、同じ形を並べ、長さの倍率で合わせる。遠くでは、細い桟を、透ける絵 1枚に替える（ちらつきと重さのため）。
-    /// - 照明塔 4 と車道の橋：キー「/」（今 → 新。はじめは新）。夜の光（光る材質・光の輪）は、前と同じ仕組み。本物の光源は足さない。橋は、前の形（RoadBridge_Mesh）に、帯の絵と細部を足す（Bridge）。
+    /// 2026-12-24（指示：Phase 2 描き込み その3・その4）：東口の門 G2 とそろいの、学校と競技場の門・競技場の柵・ナイターの照明塔と、森の門・車道の橋。
+    /// - 決まった物（2026-12-24 に本人が決定。前の版は、シーンから外した）：門 4つ（学校の正門・通用門・北の門・南口）、競技場の柵 F2（レンガの腰壁と黒い鉄の格子）、照明塔 4。
+    ///   町を作る流れでは、前の作り（Dan2EastSide・Dan2NorthLink・Dan2Stadium）が置いた物を、ここで外して、置き換える。点検（競技場の柵・照明の柱）は、置き換えた後の物を測る（FencePieces）。
+    /// - 森の門：入口の位置・通れる幅は、前の門と同じ。
+    /// - 柵は、区間ごとに同じ形を並べ、長さの倍率で合わせる。遠くでは、細い桟を、透ける絵 1枚に替える（ちらつきと重さのため）。夜の光（光る材質・光の輪）は、前と同じ仕組み。本物の光源は足さない。
     /// 形と絵は Pipeline/blender/stadium_set/stadium_set.py（Blender）。町を作る流れ（SeasideKitBlock.PlaceInChain）が InChain を呼ぶ。
     /// </summary>
     public static class StadiumSet
     {
-        public const string GateRoot = "門 5つの版（今・新。キー ,）", FenceRoot = "競技場の柵の版（今・F1・F2。キー .）", LightRoot = "ナイターの照明塔と車道の橋の版（今・新。キー /）";
+        public const string GateRoot = "学校と競技場の門（描き込みの版。2026-12-24）", ForestRoot = "森の門（描き込みの版。2026-12-24）", FenceRoot = "競技場の柵（F2。2026-12-24）", LightRoot = "ナイターの照明塔（描き込みの版。2026-12-24）", TowerName = "照明の柱", OldSchoolGate = "校門（学校と競技場の共用入口）";
+        /// <summary>その3で置いた、切り替えの親（外した物。シーンにあれば、消す）。</summary>
+        static readonly string[] Retired = { "門 5つの版", "競技場の柵の版", "ナイターの照明塔の版", "ナイターの照明塔と車道の橋の版" };
         const string Dir = DetailTrial.ModelDir + "/StadiumSet", GateHalo = "正門の灯り"; const float U = 0.25f;
         static Mesh P(string n) => DetailTrial.ProtoAt($"{Dir}/{n}.obj");
         static Material Kit(string n) => DetailTrial.Mat("M_PBT_" + n, DetailTrial.Load("M_Sea2_EastGate2Kit"), DetailTrial.AtlasTex(n + "_Atlas"));
@@ -33,13 +36,21 @@ namespace PixelCity.EditorTools
         /// <summary>材質ごとの形を、材質の数だけの面の組にまとめる。</summary>
         static Mesh Subs(params Mesh[] ms) { var m = new Mesh(); m.CombineMeshes(ms.Select(x => new CombineInstance { mesh = x }).ToArray(), false, false); return m; }
         static MeshRenderer Put(Transform parent, string name, Mesh mesh, params Material[] mats) { var g = DetailTrial.Child(parent, name); g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = mats; return r; }
-        /// <summary>前に置いた版を外す。前に隠した「今の物」は、出してから外す。</summary>
+        /// <summary>前に置いた物（root）と、その3の切り替えの親を外す。隠していた物は、出してから外す。</summary>
         static void Clear(UnityEngine.SceneManagement.Scene scene, string root)
         {
-            foreach (var g in scene.GetRootGameObjects().Where(g => g.name == root || root == LightRoot && g.name.StartsWith("ナイターの照明塔の版")).ToList()) { var kv = g.GetComponent<KeyVersions>(); if (kv != null && kv.versions.Length > 0) kv.Set(0); Object.DestroyImmediate(g); }
+            foreach (var g in scene.GetRootGameObjects().Where(g => g.name == root || Retired.Any(g.name.StartsWith)).ToList()) { var kv = g.GetComponent<KeyVersions>(); if (kv != null && kv.versions.Length > 0) kv.Set(0); Object.DestroyImmediate(g); }
+            CleanGlows();
+        }
+        /// <summary>消した物の、夜の光の登録を外す。</summary>
+        static void CleanGlows()
+        {
             foreach (var l in Object.FindObjectsByType<LampLights>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (l.halos.Any(h => h == null)) { l.halos = l.halos.Where(h => h != null).ToArray(); EditorUtility.SetDirty(l); }
             foreach (var p in Object.FindObjectsByType<PropGlows>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (p.items.RemoveAll(i => i.halo == null) > 0) EditorUtility.SetDirty(p);
         }
+        static Transform Root(UnityEngine.SceneManagement.Scene scene, string n) => scene.GetRootGameObjects().FirstOrDefault(g => g.name == n)?.transform;
+        static Transform NewRoot(UnityEngine.SceneManagement.Scene scene, string n) { var g = new GameObject(n); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(g, scene); return g.transform; }
+        static void Drop(IEnumerable<Transform> ts) { foreach (var t in ts.ToList()) if (t != null) Object.DestroyImmediate(t.gameObject); }
         static KeyVersions Keys(UnityEngine.SceneManagement.Scene scene, string root, string title, Key key, string label, int row)
         {
             var g = new GameObject(root); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(g, scene); var kv = g.AddComponent<KeyVersions>(); kv.title = title; kv.key = key; kv.keyLabel = label; kv.labelRow = row; return kv;
@@ -58,20 +69,27 @@ namespace PixelCity.EditorTools
                 new GateDef { old = "学校の通用門（G2", stem = "SideGate", label = "学校の通用門", pos = Dan2NorthLink.W(gx, hu, Dan2NorthLink.G2Z), yaw = 90, outer = 2.395, clear = 2.0 },
                 new GateDef { old = "競技場の北の門（G3", stem = "NorthGate", label = "競技場の北の門", pos = Dan2NorthLink.W(gx, 0, Dan2NorthLink.G3Z), yaw = -90, outer = 2.395, clear = 2.0 },
                 new GateDef { old = "競技場の門（南口", stem = "SouthGate", label = "競技場の南口", pos = Dan2NorthLink.W(sx, 0, sz), yaw = 90, outer = 3.80, clear = 2.76 },
-                new GateDef { old = "森の入口の木の門", stem = "ForestGate", label = "森の門", atlas = "ForestGate", yaw = 90, outer = -1, clear = 2.76 },
             };
         }
         public static string GatesInChain(UnityEngine.SceneManagement.Scene scene)
         {
-            Clear(scene, GateRoot); var all = All(scene); var log = new List<string>(); var defs = Gates(); var olds = defs.Select(d => all.FirstOrDefault(t => t.name.StartsWith(d.old))).ToList(); if (olds.Any(o => o == null)) return "門の版：今の門がない（" + string.Join("・", defs.Where((d, i) => olds[i] == null).Select(d => d.label)) + "）ので、置かない";
-            var kv = Keys(scene, GateRoot, "門 5つ", Key.Comma, ",", 198); var neu = new List<GameObject>();
-            for (int i = 0; i < defs.Count; i++)
+            bool had = Root(scene, GateRoot) != null; Clear(scene, GateRoot); var all = All(scene); var log = new List<string>(); var defs = Gates(); var olds = all.Where(t => defs.Any(d => t.name.StartsWith(d.old))).ToList(); if (!had && olds.Count == 0) return "門：学校と競技場の門がないので、置かない";
+            var root = NewRoot(scene, GateRoot);
+            foreach (var d in defs)
             {
-                var d = defs[i]; if (d.stem == "ForestGate") d.pos = olds[i].position; var mats = new List<Material> { Kit(d.atlas) }; var mesh = P(d.stem); bool lamp = d.stem == "SchoolGate"; if (lamp) { mesh = DetailTrial.Save(Subs(mesh, P("SchoolGate_Glass")), "SchoolGate_Mesh"); mats.Add(Glow); }
-                var r = Put(kv.transform, "新しい門：" + d.label, mesh, mats.ToArray()); r.transform.SetPositionAndRotation(d.pos, Quaternion.Euler(0, d.yaw, 0)); neu.Add(r.gameObject); if (lamp) Halos(r.transform, P("SchoolGate_Glass"), log); log.Add($"{d.label}：三角形 {mesh.triangles.Length / 3}");
+                var mats = new List<Material> { Kit("StadiumGates") }; var mesh = P(d.stem); bool lamp = d.stem == "SchoolGate"; if (lamp) { mesh = DetailTrial.Save(Subs(mesh, P("SchoolGate_Glass")), "SchoolGate_Mesh"); mats.Add(Glow); }
+                var r = Put(root, "門：" + d.label, mesh, mats.ToArray()); r.transform.SetPositionAndRotation(d.pos, Quaternion.Euler(0, d.yaw, 0)); if (lamp) Halos(r.transform, P("SchoolGate_Glass"), log); log.Add($"{d.label}：三角形 {mesh.triangles.Length / 3}");
             }
-            kv.versions = new[] { V("今の門", olds.Select(o => o.gameObject)), V("新しい門（G2 とそろい）", neu) }; kv.Set(1); EditorUtility.SetDirty(kv); return string.Join("、", log);
+            int no = olds.Count; Drop(olds); return string.Join("、", log) + $"、外した前の門 {no}";
         }
+        /// <summary>森の門（その3の版）。位置は、前の作り（Dan2Place）が置いた門か、いまある門から。</summary>
+        public static string ForestInChain(UnityEngine.SceneManagement.Scene scene)
+        {
+            var old = All(scene).FirstOrDefault(t => t.name.StartsWith("森の入口の木の門")); var had = Root(scene, ForestRoot) ?? All(scene).FirstOrDefault(t => t.name == "新しい門：森の門"); if (old == null && had == null) return "森の門：入口の門がないので、置かない";
+            var pos = old != null ? old.position : had.position; Clear(scene, ForestRoot); var root = NewRoot(scene, ForestRoot); root.position = pos; var r = Put(root, "森の門", P("ForestGate"), Kit("ForestGate")); r.transform.localRotation = Quaternion.Euler(0, 90, 0); if (old != null) Drop(new[] { old }); return $"森の門：三角形 {P("ForestGate").triangles.Length / 3}";
+        }
+        /// <summary>学校の敷地の東の柵の外の芝に残っていた、段1b のころの校門（S05。今の町を作る流れでは、置かない）を消す。</summary>
+        public static string RemoveOldSchoolGate(UnityEngine.SceneManagement.Scene scene) { var t = All(scene).Where(x => x.name == OldSchoolGate).ToList(); Drop(t); return $"古い校門：消した {t.Count}"; }
         /// <summary>灯りの前の、丸い光の板（夜だけ。玄関の灯りと同じ材質。本物の光源は足さない）。灯り 1つに、板 1枚（いつもカメラを向く）。</summary>
         static void Halos(Transform gate, Mesh glass, List<string> log)
         {
@@ -122,7 +140,7 @@ namespace PixelCity.EditorTools
         }
         static GameObject Fence(Transform parent, string f, string label, Material kit, Material grille, List<string> log)
         {
-            var root = DetailTrial.Child(parent, "新しい柵：" + label); int n = 0, near = 0, far = 0; double lo = 99, hi = 0; var made = "21se".ToDictionary(c => c, c => (Chunk(f, c, false), Chunk(f, c, true)));
+            var root = DetailTrial.Child(parent, "柵：" + label); int n = 0, near = 0, far = 0; double lo = 99, hi = 0; var made = "21se".ToDictionary(c => c, c => (Chunk(f, c, false), Chunk(f, c, true)));
             foreach (var r in Runs())
             {
                 double len = (r.s1 - r.s0) / U; int bays = Mathf.Max(1, Mathf.RoundToInt((float)(len / Bay))); double d = len / bays; lo = Math.Min(lo, d); hi = Math.Max(hi, d); float yaw = Mathf.Atan2(r.dir.x, r.dir.y) * Mathf.Rad2Deg;
@@ -137,30 +155,48 @@ namespace PixelCity.EditorTools
         }
         public static string FenceInChain(UnityEngine.SceneManagement.Scene scene)
         {
-            Clear(scene, FenceRoot); var old = All(scene).Where(t => t.name == Dan2Stadium.FenceName).ToList(); if (old.Count == 0) return "柵の版：今の柵がないので、置かない"; var kv = Keys(scene, FenceRoot, "競技場の柵", Key.Period, ".", 222); var log = new List<string>(); var kit = Kit("StadiumFence"); var gr = Grille();
-            var f1 = Fence(kv.transform, "Fence1", "F1 石の縁と、黒い鉄の格子", kit, gr, log); var f2 = Fence(kv.transform, "Fence2", "F2 レンガの腰壁と、黒い鉄の格子", kit, gr, log); kv.versions = new[] { V("今の柵（木）", old.Select(t => t.gameObject)), V("F1 石の縁と、黒い鉄の格子", new[] { f1 }), V("F2 レンガの腰壁と、黒い鉄の格子", new[] { f2 }) }; kv.Set(1); EditorUtility.SetDirty(kv); return string.Join("、", log);
+            bool had = Root(scene, FenceRoot) != null; Clear(scene, FenceRoot); var old = All(scene).Where(t => t.name == Dan2Stadium.FenceName).ToList(); if (!had && old.Count == 0) return "競技場の柵がないので、置かない"; var log = new List<string>();
+            Fence(NewRoot(scene, FenceRoot), "Fence2", "F2 レンガの腰壁と、黒い鉄の格子", Kit("StadiumFence"), Grille(), log); int no = old.Count; Drop(old); return string.Join("、", log) + $"、外した前の柵の部品 {no}";
+        }
+        /// <summary>競技場の柵のまとまり（点検が使う）。t：区間の始まりの柱の芯（ローカルの +z へ伸び、+x が外）、len：長さ（マス）。</summary>
+        public static List<(Transform t, float len)> FencePieces(UnityEngine.SceneManagement.Scene scene)
+        {
+            var r = Root(scene, FenceRoot); var l = new List<(Transform, float)>(); if (r == null || r.childCount == 0) return l;
+            foreach (Transform c in r.GetChild(0)) { var b = c.Find("近く").GetComponent<MeshFilter>().sharedMesh.bounds; l.Add((c, Mathf.Round((b.max.z - 0.05f) / ((float)Bay * U)) * (float)Bay * U * c.localScale.z)); } return l;
+        }
+        /// <summary>柵のまとまりの形の足もと（高さ 0.5m まで）の、内の面・芯・外の面を、1/32マスおきに。</summary>
+        public static List<Vector3> FenceSamples(Transform t)
+        {
+            var v = t.Find("近く").GetComponent<MeshFilter>().sharedMesh.vertices.Where(p => p.y < 0.125f).ToList(); float x0 = v.Min(p => p.x), x1 = v.Max(p => p.x), z0 = v.Min(p => p.z), z1 = v.Max(p => p.z), sc = t.localScale.z; var l = new List<Vector3>(); int n = Mathf.CeilToInt((z1 - z0) * sc * 32f);
+            for (int i = 0; i <= n; i++) foreach (float x in new[] { x0, 0f, x1 }) l.Add(t.TransformPoint(new Vector3(x, 0, Mathf.Lerp(z0, z1, i / (float)n)))); return l;
         }
 
         // ================= ナイターの照明塔 =================
         public static string LightsInChain(UnityEngine.SceneManagement.Scene scene)
         {
-            Clear(scene, LightRoot); var old = All(scene).Where(t => t.name == "照明の柱").ToList(); if (old.Count == 0) return "照明塔の版：今の照明がないので、置かない"; var kv = Keys(scene, LightRoot, "照明塔と車道の橋", Key.Slash, "/", 246); var kit = Kit("StadiumTower"); var body = DetailTrial.Save(Subs(P("Tower"), P("Tower_Glass")), "StadiumTower_Mesh"); var fine = P("TowerFine"); var neu = new List<GameObject>(); var halos = new List<Renderer>();
-            foreach (var o in old)
+            var had = Root(scene, LightRoot); var old = All(scene).Where(t => t.name == TowerName && (had == null || t.parent != had)).ToList(); if (had == null && old.Count == 0) return "照明塔：照明の柱がないので、置かない";
+            // 位置と向き：前の作り（Dan2Stadium）が置いた柱から。なければ、いまある照明塔から（灯具の向き：前の物は −z、原型は +x）
+            var at = (old.Count > 0 ? old.Select(o => (o.position, rot: o.rotation * Quaternion.Euler(0, 90, 0), halo: o.Find("光の輪"))) : had.Cast<Transform>().Select(o => (o.position, rot: o.rotation, halo: o.Find("光の輪")))).ToList(); var root = NewRoot(scene, LightRoot + "（置く途中）");
+            var kit = Kit("StadiumTower"); var body = DetailTrial.Save(Subs(P("Tower"), P("Tower_Glass")), "StadiumTower_Mesh"); var fine = P("TowerFine"); var halos = new List<Renderer>();
+            foreach (var (pos, rot, halo) in at)
             {
-                var g = DetailTrial.Child(kv.transform, "新しい照明塔"); g.transform.SetPositionAndRotation(o.position, o.rotation * Quaternion.Euler(0, 90, 0)); var rb = Put(g.transform, "柱・台・灯具", body, kit, Glow); var rf = Put(g.transform, "はしご・手すり・ボルト（近くだけ）", fine, kit); // 灯具の向き：今の物は −z、原型は +x
-                var lg = g.AddComponent<LODGroup>(); lg.fadeMode = LODFadeMode.None; lg.SetLODs(new[] { new LOD(0.5f, new Renderer[] { rb, rf }), new LOD(0f, new Renderer[] { rb }) }); lg.RecalculateBounds(); float rel = (float)(lg.size / U / (2 * 70 * Math.Tan(15 * Math.PI / 180))) * QualitySettings.lodBias; lg.SetLODs(new[] { new LOD(Mathf.Min(0.99f, rel), new Renderer[] { rb, rf }), new LOD(0.0001f, new Renderer[] { rb }) });
-                var oh = o.Find("光の輪"); if (oh != null) { var h = Object.Instantiate(oh.gameObject, g.transform); h.name = "光の輪"; h.transform.position = oh.position; halos.Add(h.GetComponent<Renderer>()); } neu.Add(g);
+                var g = DetailTrial.Child(root, TowerName); g.transform.SetPositionAndRotation(pos, rot); var rb = Put(g.transform, "柱・台・灯具", body, kit, Glow); var rf = Put(g.transform, "はしご・手すり・ボルト（近くだけ）", fine, kit); NearOnly(g, 70, new Renderer[] { rb }, rf);
+                if (halo != null) { var h = Object.Instantiate(halo.gameObject, g.transform); h.name = "光の輪"; h.transform.position = halo.position; halos.Add(h.GetComponent<Renderer>()); }
             }
-            int nt = neu.Count; var (ob, nb, blog) = Bridge(scene, halos); var olds = old.Select(t => t.gameObject).ToList(); if (nb != null) { olds.Add(ob); neu.Add(nb); }
-            Dan2Stadium.AddHalos(halos); kv.versions = new[] { V("今", olds), V("新しい照明塔・描き込みの橋", neu) }; kv.Set(1); EditorUtility.SetDirty(kv); return blog + $"\n照明塔 {nt}：三角形 1つ {body.triangles.Length / 3 + fine.triangles.Length / 3}（遠く {body.triangles.Length / 3}）、光の輪 {halos.Count}";
+            int no = old.Count; Drop(old); Clear(scene, LightRoot); root.name = LightRoot; Dan2Stadium.AddHalos(halos); return $"照明塔 {at.Count}：三角形 1つ {body.triangles.Length / 3 + fine.triangles.Length / 3}（遠く {body.triangles.Length / 3}）、光の輪 {halos.Count}、外した前の柱 {no}";
+        }
+        /// <summary>far m より遠くで、near の物を消す（カメラの縦の画角 30°のとき）。</summary>
+        static void NearOnly(GameObject g, double far, Renderer[] always, params Renderer[] near)
+        {
+            var lg = g.AddComponent<LODGroup>(); lg.fadeMode = LODFadeMode.None; var both = always.Concat(near).ToArray(); lg.SetLODs(new[] { new LOD(0.5f, both), new LOD(0f, always) }); lg.RecalculateBounds(); float rel = (float)(lg.size / U / (2 * far * Math.Tan(15 * Math.PI / 180))) * QualitySettings.lodBias; lg.SetLODs(new[] { new LOD(Mathf.Min(0.99f, rel), both), new LOD(0.0001f, always) });
         }
 
         // ================= 車道の橋 =================
         const string OldBridge = "車道の橋（海岸通り。歩道つき）", NewBridge = "車道の橋（描き込みの版）";
         /// <summary>車道の橋の描き込み。元の形は、橋の処理（SeasideBridges）が保存した RoadBridge_Mesh（書き換えない）。床・縁石・歩道の絵は、前のまま（道とつながる所なので）。</summary>
-        static (GameObject old, GameObject neu, string log) Bridge(UnityEngine.SceneManagement.Scene scene, List<Renderer> halos)
+        public static string BridgeInChain(UnityEngine.SceneManagement.Scene scene)
         {
-            var t = All(scene).FirstOrDefault(x => x.name == OldBridge); if (t == null) return (null, null, "車道の橋がない"); var src = t.GetComponent<MeshFilter>().sharedMesh; var sm = t.GetComponent<MeshRenderer>().sharedMaterials; Texture2D Tx(string n) { var x = DetailTrial.Tex(n); if (PixelDensitySettings.Load().DotsPerUnitFor(x) != 256) { PixelDensitySettings.Set(x, 256); AssetDatabase.SaveAssetIfDirty(PixelDensitySettings.Load()); } return x; }
+            var halos = new List<Renderer>(); var t = All(scene).FirstOrDefault(x => x.name == OldBridge); if (t == null) return All(scene).Any(x => x.name == NewBridge) ? "車道の橋：描き込みの版は、そのまま" : "車道の橋がない"; var src = t.GetComponent<MeshFilter>().sharedMesh; var sm = t.GetComponent<MeshRenderer>().sharedMaterials; Texture2D Tx(string n) { var x = DetailTrial.Tex(n); if (PixelDensitySettings.Load().DotsPerUnitFor(x) != 256) { PixelDensitySettings.Set(x, 256); AssetDatabase.SaveAssetIfDirty(PixelDensitySettings.Load()); } return x; }
             var likeS = SeasideBridges1b.Steel; var teal = DetailTrial.Tint(new Color32(62, 107, 113, 255)); Material steel = DetailTrial.Mat("M_PBT_RoadBridgeSteel", likeS, DetailTrial.Tex("pbt_strip_metal"), teal), wide = DetailTrial.Mat("M_PBT_RoadBridgeSteelWide", likeS, DetailTrial.Tex("pbt_planks_metal"), teal), iron = DetailTrial.Mat("M_PBT_RoadBridgeIron", likeS, DetailTrial.Tex("pbt_strip_metal"), DetailTrial.Tint(new Color32(0x4E, 0x55, 0x5D, 255)));
             Material conc = DetailTrial.Mat("M_PBT_RoadBridgeConcrete", SeasideBridges1b.Pier, Tx("pbt_bridge_conc")), stone = DetailTrial.Mat("M_PBT_RoadBridgeStone", SeasideBridges1b.Stone, DetailTrial.Tex("pbt_bridge_stone")), ivory = DetailTrial.Mat("M_PBT_RoadBridgePlate", likeS, DetailTrial.Tex("pbt_strip_metal"), DetailTrial.Tint(new Color32(0xD6, 0xD1, 0xC0, 255)));
             var rail = DetailTrial.Mat("M_PBT_RoadBridgeRailing", sm.First(m => m.name == "M_C3_BridgeRailing"), Tx("part_pbt_bridge_rail")); var S = new DetailTrial.Rule { kind = DetailTrial.Kind.Strip, mat = steel, wide = wide, along = 0.25f, check = true };
@@ -171,7 +207,7 @@ namespace PixelCity.EditorTools
             var mesh = DetailTrial.Save(Subs(subs.ToArray()), "RoadBridgePB_Mesh"); foreach (var z in All(scene).Where(x => x != null && x.name == NewBridge).ToList()) if (z != null) Object.DestroyImmediate(z.gameObject);
             var r = Put(t.parent, NewBridge, mesh, all); /* 前の橋のとなり（町のまとまりの中）に置く：点検は、町のまとまりの中の、見えている橋を測る */ r.transform.SetPositionAndRotation(t.position, t.rotation); var lights = Object.FindObjectsByType<LampLights>(FindObjectsInactive.Include, FindObjectsSortMode.None).SelectMany(l => l.halos).Where(h => h != null).ToHashSet();
             foreach (Transform c in t) { var k = Object.Instantiate(c.gameObject, r.transform); k.name = c.name; k.transform.SetPositionAndRotation(c.position, c.rotation); foreach (var (x, y) in c.GetComponentsInChildren<Renderer>(true).Zip(k.GetComponentsInChildren<Renderer>(true), (x, y) => (x, y))) if (lights.Contains(x)) halos.Add(y); }
-            return (t.gameObject, r.gameObject, $"車道の橋：三角形 {mesh.triangles.Length / 3}（前 {src.triangles.Length / 3}。上限 {src.triangles.Length / 2}）");
+            int ot = src.triangles.Length / 3; Drop(new[] { t }); r.gameObject.SetActive(true); CleanGlows(); Dan2Stadium.AddHalos(halos); return $"車道の橋：三角形 {mesh.triangles.Length / 3}（橋の処理の形 {ot}）";
         }
         /// <summary>橋の細部：欄干の柱の足と頭・手すりの継ぎ手、吊り材の上下の留め金、アーチの継ぎ目の板とボルト、橋げたの縦の板・水切り・下の縁、排水の口、伸縮の継ぎ目の金物、橋脚の頭、親柱の足・笠石・無地の銘板。位置は SeasideBridges と同じ式。</summary>
         static void BridgeParts(PixelMeshBuilder b)
@@ -220,52 +256,31 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 置く =================
-        public static string InChain(UnityEngine.SceneManagement.Scene scene) => GatesInChain(scene) + "\n" + FenceInChain(scene) + "\n" + LightsInChain(scene);
-        [MenuItem("PixelCity/海辺の町（段2）/描き込み：門 5つ・競技場の柵・照明塔の版を置く（12-24。今の SeasideTown に）")] static void M() => Debug.Log("[PixelCity] " + Apply("gfl"));
-        public static string Apply(string what)
+        public static string InChain(UnityEngine.SceneManagement.Scene scene) => string.Join("\n", GatesInChain(scene), ForestInChain(scene), FenceInChain(scene), LightsInChain(scene), BridgeInChain(scene), RemoveOldSchoolGate(scene));
+        [MenuItem("PixelCity/海辺の町（段2）/描き込み：門・競技場の柵・照明塔・森の門・車道の橋を置く（12-24。今の SeasideTown に）")] static void M() => Debug.Log("[PixelCity] " + Apply());
+        public static string Apply()
         {
-            SeasideCompact.On = true; SeasidePlan.Prepare(); var scene = EditorSceneManager.GetActiveScene(); if (scene.path != SeasideBuilder.ScenePath) throw new InvalidOperationException("SeasideTown を開いてから: " + scene.path); var log = new List<string>();
-            if (what.Contains('g')) log.Add(GatesInChain(scene)); if (what.Contains('f')) log.Add(FenceInChain(scene)); if (what.Contains('l')) log.Add(LightsInChain(scene)); AssetDatabase.SaveAssets(); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); return string.Join("\n", log);
+            SeasideCompact.On = true; SeasidePlan.Prepare(); var scene = EditorSceneManager.GetActiveScene(); if (scene.path != SeasideBuilder.ScenePath) throw new InvalidOperationException("SeasideTown を開いてから: " + scene.path);
+            string log = InChain(scene); AssetDatabase.SaveAssets(); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); return log;
         }
 
         // ================= 点検 =================
         public static void Rows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows)
         {
-            KeyVersions Kv(string root) => scene.GetRootGameObjects().FirstOrDefault(g => g.name == root)?.GetComponent<KeyVersions>(); int Broken(KeyVersions k, int n) => k == null ? 1 : (k.versions.Length == n ? 0 : 1) + k.versions.Sum(v => v.show.Count(g => g == null) + (v.show.Length == 0 ? 1 : 0));
-            var kg = Kv(GateRoot); rows.Add(("描き込み：門 5つの版の切り替え（コンマのキー）の中身がない", Broken(kg, 2), kg == null ? "" : "今は「" + kg.Label + "」"));
-            if (kg != null)
+            var all = All(scene); var tg = Root(scene, GateRoot); var tf = Root(scene, ForestRoot); var defs = Gates(); int bad = 0; var note = new List<string>();
+            var left = all.Where(t => t.name == OldSchoolGate || t.name == Dan2Stadium.FenceName || t.name.StartsWith("森の入口の木の門") || t.name == OldBridge || defs.Any(d => t.name.StartsWith(d.old)) || t.parent == null && Retired.Any(t.name.StartsWith) || t.name == TowerName && (t.parent == null || t.parent.name != LightRoot)).Select(t => t.name).Distinct().ToList();
+            rows.Add(("描き込み：外した物（前の門・前の柵・前の照明・前の橋・古い校門・切り替え）が残っている", left.Count, string.Join("・", left)));
+            foreach (var d in defs)
             {
-                int bad = 0; var note = new List<string>(); var defs = Gates();
-                for (int i = 0; i < defs.Count && i < kg.versions[1].show.Length; i++)
-                {
-                    var d = defs[i]; var g = kg.versions[1].show[i]; var v = g.GetComponent<MeshFilter>().sharedMesh.vertices; double clear = v.Where(p => p.y < 0.52f).Min(p => Mathf.Abs(p.z)) / U, over = v.Where(p => p.y > 0.54f && Mathf.Abs(p.z) < d.clear * U - 0.16f).Select(p => p.y).DefaultIfEmpty(9).Min() / U, foot = v.Min(p => p.y) / U;
-                    double outer = d.outer < 0 ? 0 : v.Where(p => p.y < 0.2f && p.x > -0.028f && p.x < 0f && p.z < 0 != (d.stem != "NorthGate" ? false : true)).Max(p => Mathf.Abs(p.z)) / U; // 扉のない側
-                    bool ok = clear > d.clear - 0.0011 && over > 2.1 && foot < 0 && (d.outer < 0 || Math.Abs(outer - d.outer) < 0.011); if (!ok) bad++; note.Add($"{d.label}：通れる幅の半分 {clear:F3}・上の材の下 {over:F2}・柵の端まで {(d.outer < 0 ? "—" : ((d.outer - outer) * 100).ToString("F1") + "cm")}・三角形 {g.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3}");
-                }
-                rows.Add(("描き込み：新しい門で、通れる幅・上の材の下 2.1m・足・柵の端と合わない物", bad, string.Join("、", note)));
+                var g = tg == null ? null : tg.Find("門：" + d.label); if (g == null) { bad++; note.Add(d.label + "：ない"); continue; }
+                var v = g.GetComponent<MeshFilter>().sharedMesh.vertices; double clear = v.Where(p => p.y < 0.52f).Min(p => Mathf.Abs(p.z)) / U, over = v.Where(p => p.y > 0.54f && Mathf.Abs(p.z) < d.clear * U - 0.16f).Select(p => p.y).DefaultIfEmpty(9).Min() / U, foot = v.Min(p => p.y) / U;
+                double outer = v.Where(p => p.y < 0.2f && p.x > -0.028f && p.x < 0f && p.z < 0 != (d.stem != "NorthGate" ? false : true)).Max(p => Mathf.Abs(p.z)) / U; // 扉のない側
+                bool ok = clear > d.clear - 0.0011 && over > 2.1 && foot < 0 && Math.Abs(outer - d.outer) < 0.011 && (g.position - d.pos).magnitude < 1e-3f; if (!ok) bad++; note.Add($"{d.label}：通れる幅の半分 {clear:F3}・上の材の下 {over:F2}・柵の端まで {(d.outer - outer) * 100:F1}cm・三角形 {g.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3}");
             }
-            var kf = Kv(FenceRoot); if (kf != null)
-            {
-                rows.Add(("描き込み：競技場の柵の版の切り替え（ピリオドのキー）の中身がない", Broken(kf, 3), "今は「" + kf.Label + "」")); var bands = new List<(Vector2 a, Vector2 b, float hw)>(); foreach (var p in SeasidePlan.L.Paths) for (int i = 1; i < p.pts.Count; i++) bands.Add((SeasidePlan.V(p.pts[i - 1]), SeasidePlan.V(p.pts[i]), (float)p.width * 0.5f)); var ls = Dan2WaitArea.Lines; for (int li = 0; li < ls.Count; li++) for (int i = 1; i < ls[li].Count; i++) bands.Add((ls[li][i - 1], ls[li][i], Dan2WaitArea.LineHalf[li]));
-                bool OnPath(Vector2 q) => bands.Any(s => { var ab = s.b - s.a; float t = ab.sqrMagnitude < 1e-8f ? 0 : Mathf.Clamp01(Vector2.Dot(q - s.a, ab) / ab.sqrMagnitude); return (s.a + ab * t - q).magnitude < s.hw; });
-                foreach (var ver in kf.versions.Skip(1))
-                {
-                    int on = 0, open = 0, inGate = 0; var root = ver.show[0].transform; var gs = SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03")); var runs = Runs(); var cover = new List<(int side, double s0, double s1)>();
-                    foreach (Transform c in root)
-                    {
-                        var m = c.Find("近く").GetComponent<MeshFilter>().sharedMesh; var pts = m.vertices.Select(c.TransformPoint).Select(w => new Vector2(w.x, w.z)).Distinct().ToList(); if (pts.Any(OnPath)) on++; var pc = new Vector2(c.position.x, c.position.z); var f2 = new Vector2(c.forward.x, c.forward.z); var r = runs.First(q => (q.dir - f2).magnitude < 0.01f && Mathf.Abs(Vector2.Dot(pc - q.a, new Vector2(-q.dir.y, q.dir.x))) < 0.01f); var al = pts.Select(p => Vector2.Dot(p - r.a, r.dir)).ToList(); cover.Add((r.side, al.Min(), al.Max()));
-                    }
-                    foreach (var g in gs) inGate += cover.Count(c => c.side == g.side && c.s1 > g.along - g.outer + 0.002 && c.s0 < g.along + g.outer - 0.002); foreach (var r in runs) { double cur = r.s0; foreach (var c in cover.Where(c => c.side == r.side && c.s1 > r.s0 && c.s0 < r.s1).OrderBy(c => c.s0)) { if (c.s0 > cur + 0.003) open++; cur = Math.Max(cur, c.s1); } if (cur < r.s1 - 0.003 - (r.g1 ? 0 : Half * U)) open++; }
-                    rows.Add(($"描き込み：柵 {ver.label.Substring(0, 2)} が、道の帯・門の中に入る、切れ目がある", on + inGate + open, $"まとまり {root.childCount}、道 {on}・門 {inGate}・切れ目 {open}"));
-                }
-            }
-            var kl = Kv(LightRoot); if (kl != null)
-            {
-                rows.Add(("描き込み：照明塔の版の切り替え（スラッシュのキー）の中身がない", Broken(kl, 2), "今は「" + kl.Label + "」")); int bad = 0; for (int i = 0; i < 4 && i < kl.versions[1].show.Length; i++) { var a = kl.versions[0].show[i].transform; var b = kl.versions[1].show[i].transform; if ((a.position - b.position).magnitude > 1e-3f || b.Find("光の輪") == null || Vector3.Dot(-a.forward, b.right) < 0.999f || b.GetComponentInChildren<MeshFilter>(true).sharedMesh.bounds.max.y > 5.37f) bad++; }
-                rows.Add(("描き込み：新しい照明塔の、位置・向き・高さ・光の輪が、今の物と合わない", bad, ""));
-                var nb = kl.versions[1].show.FirstOrDefault(g => g != null && g.name == NewBridge); var ob = kl.versions[0].show.FirstOrDefault(g => g != null && g.name == OldBridge); int nt = nb == null ? 0 : nb.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3, ot = ob == null ? 0 : ob.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3; float wide = nb == null || ob == null ? 9 : (nb.GetComponent<MeshRenderer>().bounds.size - ob.GetComponent<MeshRenderer>().bounds.size).magnitude;
-                rows.Add(("描き込み：車道の橋の新しい形がない・三角形が前の 1.5倍を超える・大きさが 20cm より変わる", nt > 0 && nt <= ot * 1.5f && wide < 0.05f && nb.transform.childCount == ob.transform.childCount ? 0 : 1, $"三角形 {ot} → {nt}、大きさの差 {wide * 4:F2}m"));
-            }
+            rows.Add(("描き込み：学校と競技場の門 4つで、位置・通れる幅・上の材の下 2.1m・足・柵の端と合わない物", bad, string.Join("、", note)));
+            rows.Add(("描き込み：森の門がない", tf != null && tf.childCount > 0 ? 0 : 1, ""));
+            var tl = Root(scene, LightRoot); int tb = tl == null ? 4 : Math.Abs(tl.childCount - 4); if (tl != null) foreach (Transform b in tl) if (b.Find("光の輪") == null || b.GetComponentInChildren<MeshFilter>(true).sharedMesh.bounds.max.y > 5.37f || Vector3.Dot(b.right, (new Vector3(Dan2Stadium.C.x, b.position.y, Dan2Stadium.C.y) - b.position).normalized) < 0.999f) tb++;
+            rows.Add(("描き込み：照明塔 4つの、数・向き（走路の中心へ）・高さ・光の輪が合わない", tb, "")); var nb = all.FirstOrDefault(t => t.name == NewBridge); rows.Add(("描き込み：車道の橋の描き込みの版がない", nb != null ? 0 : 1, nb == null ? "" : $"三角形 {nb.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3}"));
         }
     }
 }

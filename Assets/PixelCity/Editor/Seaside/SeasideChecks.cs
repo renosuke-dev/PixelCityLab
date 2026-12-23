@@ -46,9 +46,10 @@ namespace PixelCity.EditorTools
                 }
                 Physics.SyncTransforms();
                 var hits = new RaycastHit[32];
-                (string name, float y)? Top(float x, float z)
+                // from：光線の始まりの高さ。2026-12-24（描き込み その4）：車道の橋の上だけ、床から 1マス（4m）上から（アーチの上の横つなぎ〔床から 4.7m 以上〕の下から、床を見る）
+                (string name, float y)? Top(float x, float z, float from = 60f)
                 {
-                    int n = Physics.RaycastNonAlloc(new Vector3(x, 60f, z), Vector3.down, hits, 140f); if (n == 0) return null;
+                    int n = Physics.RaycastNonAlloc(new Vector3(x, from, z), Vector3.down, hits, 140f); if (n == 0) return null;
                     int bi = 0; for (int i = 1; i < n; i++) if (hits[i].distance < hits[bi].distance) bi = i;
                     return (names.TryGetValue(hits[bi].collider, out var nm) ? nm : hits[bi].collider.name, hits[bi].point.y);
                 }
@@ -83,7 +84,7 @@ namespace PixelCity.EditorTools
                         {
                             if (float.IsNaN(off)) continue; var q = c + n * off; pts++;
                             if (q.x < 0.2f || q.x > SeasideLayout.W - 0.2f || q.y < 0.2f || q.y > SeasideLayout.H - 0.2f) continue;
-                            var t = Top(q.x, q.y); if (t == null) { buried++; if (where.Count < 6) where.Add($"埋{q.x:F0},{q.y:F0}"); continue; }
+                            var t = onBridge ? Top(q.x, q.y, SeasidePlan.Hr(q.x, q.y) + 1f) : Top(q.x, q.y); if (t == null) { buried++; if (where.Count < 6) where.Add($"埋{q.x:F0},{q.y:F0}"); continue; }
                             bool roadObj = t.Value.name.StartsWith("車道・縁石・歩道") || t.Value.name.StartsWith("白線") || t.Value.name.StartsWith("車道の橋");
                             if (!roadObj) { buried++; if (where.Count < 6) where.Add($"埋{q.x:F0},{q.y:F0}={t.Value.name}"); continue; }
                             float want = SeasidePlan.Hr(q.x, q.y) + (onBridge ? (isWalk ? 0.004f : -0.029f) : (isWalk ? WalkY : RoadY));
@@ -301,16 +302,14 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>
-        /// 2026-12-19（その3b）：競技場の柵と門と木。シーンの「競技場の柵」の部品を、ローカルの x に沿って 1/32マスおきに測る（柱の中心の線と、板の外の面）。
+        /// 2026-12-19（その3b）：競技場の柵と門と木。2026-12-24（描き込み その4）から、決まった柵 F2 のまとまり（StadiumSet.FencePieces）を、1/32マスおきに測る（足もとの内の面・芯・外の面）。
         /// ①道の帯（町の人の道・競技場の道・前庭）と重なる部品、②門の柱の内の間に入る部品、③柵の角と辺の途中の切れ目（門と、学校との共用の入口の北の切れ目を除く）、④柵の中の木の幹。
         /// </summary>
         static void FenceRows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows)
         {
             var all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToList();
-            var pieces = all.Where(t => t.name == Dan2Stadium.FenceName).ToList();
-            float Len(Transform t) { var s = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject); string n = s != null ? s.name : ""; return n.StartsWith("Fence01_075") ? 0.75f : n.StartsWith("Fence01_100") ? 1f : 2f; }
-            List<Vector3> Samples(Transform t) { var l = new List<Vector3>(); float L = Len(t); for (float x = 0; x <= L + 1e-4f; x += 1f / 32f) { l.Add(t.TransformPoint(new Vector3(x, 0, 0))); l.Add(t.TransformPoint(new Vector3(x, 0, -0.016f))); } return l; }
-            var samples = pieces.ToDictionary(t => t, Samples);
+            var fence = StadiumSet.FencePieces(scene); var pieces = fence.Select(f => f.t).ToList(); var lens = fence.ToDictionary(f => f.t, f => f.len);
+            var samples = pieces.ToDictionary(t => t, StadiumSet.FenceSamples); if (pieces.Count == 0) rows.Add(("競技場の柵（F2）がない", 1, ""));
             // ① 道の帯
             var bands = new List<(Vector2 a, Vector2 b, float hw)>();
             foreach (var p in SeasidePlan.L.Paths) for (int i = 1; i < p.pts.Count; i++) bands.Add((SeasidePlan.V(p.pts[i - 1]), SeasidePlan.V(p.pts[i]), (float)p.width * 0.5f));
@@ -318,23 +317,20 @@ namespace PixelCity.EditorTools
             var fcs = Dan2EastSide.CheckForecourtsU; // 2026-12-20（その3c-2）：前庭は、正門と東口の外の 2つ（柵の線から 5cm 外から）
             bool OnPath(Vector3 w)
             {
-                var q = new Vector2(w.x, w.z); if (fcs.Any(fc => fc.Contains(q))) return true;
+                var q = new Vector2(w.x, w.z);
                 foreach (var (a, b, hw) in bands) { var ab = b - a; float l2 = ab.sqrMagnitude; float t = l2 < 1e-8f ? 0f : Mathf.Clamp01(Vector2.Dot(q - a, ab) / l2); if ((a + ab * t - q).magnitude < hw) return true; }
                 return false;
             }
-            var onPath = pieces.Where(t => samples[t].Any(OnPath)).ToList();
+            // 道の帯は、壁の足もとの厚みまで。前庭（柵の線の 5cm 外から始まる舗装）は、前の柵と同じく、柵の線（芯）で測る（壁の外の半分は、舗装の縁に載る）
+            var onPath = pieces.Where(t => samples[t].Where((w, i) => OnPath(w) || i % 3 == 1 && fcs.Any(fc => fc.Contains(new Vector2(w.x, w.z)))).Any()).ToList();
             rows.Add(("競技場の柵の部品が、道の帯（人の道・競技場の道・東口の前庭）と重なる", onPath.Count, $"柵の部品 {pieces.Count} " + string.Join(" ", onPath.Take(4).Select(t => $"{t.position.x:F1},{t.position.z:F1}"))));
             // ② 門の柱の内の間
-            // 2026-12-20（その4a）：丸太の門（Sea2_ForestGate）は、forest の門の名前で探す（東口の C2 の親の物を、丸太の門と取りちがえない）
-            var fgs = SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03"));
-            var gates = all.Where(t => fgs.Any(g => g.forest && t.name == "競技場の門（" + g.label + "）")).ToList(); int inGate = 0;
-            foreach (var g in gates) foreach (var t in pieces) if (samples[t].Any(w => { var lp = g.InverseTransformPoint(w); return Mathf.Abs(lp.x) < (float)SeasideCompact.GateInnerHalf && Mathf.Abs(lp.z) < 0.1f; })) inGate++;
-            // 2026-12-19（その3c-1）：北口（G3）の通れる幅（柱の内の間）にも。2026-12-20（その4a）：東口（G4。C2。柵は南北の向き）にも
-            var others = fgs.Where(x => !x.forest).ToList();
-            foreach (var g in others) foreach (var t in pieces) if (samples[t].Any(w => g.side % 2 == 0
+            // 2026-12-24（描き込み その4）：南口も、門の計画の位置と幅で測る（前の丸太の門の物は、外した）
+            var gs3 = SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03")); int inGate = 0;
+            foreach (var g in gs3) foreach (var t in pieces) if (samples[t].Any(w => g.side % 2 == 0
                 ? Mathf.Abs(w.x - (float)g.p.X) < (float)g.inner && Mathf.Abs(w.z - (float)g.p.Z) < 0.1f
                 : Mathf.Abs(w.z - (float)g.p.Z) < (float)g.inner && Mathf.Abs(w.x - (float)g.p.X) < 0.1f)) inGate++;
-            rows.Add(("競技場の門の柱の内の間に、柵の部品が入る", inGate, $"丸太の門 {gates.Count}＋{string.Join("・", others.Select(g => g.label))}"));
+            rows.Add(("競技場の門の柱の内の間に、柵の部品が入る", inGate, string.Join("・", gs3.Select(g => g.label))));
             // ③ 角と辺の途中の切れ目
             var s03 = SeasidePlan.L.SiteOf("S03"); var sides = SeasideCompact.FenceSides(s03); var gl = SeasideCompact.FenceGates(s03); int open = 0; var where = new List<string>();
             for (int k = 0; k < 4; k++)
@@ -343,9 +339,9 @@ namespace PixelCity.EditorTools
                 var cover = new List<(float s0, float s1)>();
                 foreach (var t in pieces)
                 {
-                    var p0 = new Vector2(t.position.x, t.position.z) - a; var e = t.TransformPoint(new Vector3(Len(t), 0, 0)); var p1 = new Vector2(e.x, e.z) - a;
+                    var p0 = new Vector2(t.position.x, t.position.z) - a; var e = t.position + t.forward * lens[t]; var p1 = new Vector2(e.x, e.z) - a;
                     if (Mathf.Abs(Vector2.Dot(p0, nrm)) > 0.02f || Mathf.Abs(Vector2.Dot(p1, nrm)) > 0.02f) continue; // この辺の部品だけ
-                    float u0 = Vector2.Dot(p0, dir), u1 = Vector2.Dot(p1, dir); cover.Add((Mathf.Min(u0, u1) - (float)SeasideCompact.PostHalf, Mathf.Max(u0, u1) + (float)SeasideCompact.PostHalf));
+                    float u0 = Vector2.Dot(p0, dir), u1 = Vector2.Dot(p1, dir); cover.Add((Mathf.Min(u0, u1), Mathf.Max(u0, u1)));
                 }
                 foreach (var g in gl.Where(g => g.side == k)) cover.Add(((float)(g.along - g.outer), (float)(g.along + g.outer))); // 2026-12-20（その3c-2）：学校との共用の入口の北の切れ目は、なくした
                 cover.Sort((p, q) => p.s0.CompareTo(q.s0)); float cur = 0f;

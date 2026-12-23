@@ -914,7 +914,7 @@ namespace PixelCity.EditorTools
             foreach (var t in all.Where(t => t.name == "ハードル（積んだ物）")) AddM("ハードル", t);
             foreach (var t in all.Where(t => t.name == "ベンチ（本部テントのとなり）")) AddM("ベンチ", t);
             var others = new List<(string n, (double x0, double z0, double x1, double z1) r)>();
-            foreach (var t in all.Where(t => t.name == Dan2Stadium.FenceName)) { var r = Rect(t); if (r.HasValue) others.Add(("柵", r.Value)); }
+            foreach (var (t, _) in StadiumSet.FencePieces(scene)) { var r = Rect(t); if (r.HasValue) others.Add(("柵", r.Value)); }
             foreach (var t in all.Where(t => t.name == "照明の柱")) { var r = Rect(t); if (r.HasValue) others.Add(("照明の柱", r.Value)); }
             double Dist((double x0, double z0, double x1, double z1) a, (double x0, double z0, double x1, double z1) b) { double dx = Math.Max(0, Math.Max(a.x0 - b.x1, b.x0 - a.x1)), dz = Math.Max(0, Math.Max(a.z0 - b.z1, b.z0 - a.z1)); double ox = Math.Min(a.x1, b.x1) - Math.Max(a.x0, b.x0), oz = Math.Min(a.z1, b.z1) - Math.Max(a.z0, b.z0); return dx > 0 || dz > 0 ? Math.Sqrt(dx * dx + dz * dz) : -Math.Min(ox, oz); }
             double SegRect(Vector2 a, Vector2 b, (double x0, double z0, double x1, double z1) r)

@@ -883,7 +883,7 @@ namespace PixelCity.EditorTools
             var top = root.transform.Find("段2の設備（2026-12-11）"); if (top == null) return "段2の設備がない";
             var all = root.GetComponentsInChildren<Transform>(true).ToList();
             // ---- ① 競技場の柵と門 ----
-            var olds = all.Where(t => t != null && t.name == Dan2Stadium.FenceName).ToList(); var parent = olds[0].parent; int idx = olds.Min(t => t.GetSiblingIndex()); int oldN = olds.Count;
+            var olds = all.Where(t => t != null && t.name == Dan2Stadium.FenceName).ToList(); if (olds.Count == 0) return "前の柵がない（2026-12-24 から、競技場の柵は F2〔StadiumSet〕。この手順は、使わない）"; var parent = olds[0].parent; int idx = olds.Min(t => t.GetSiblingIndex()); int oldN = olds.Count;
             foreach (var t in olds) Object.DestroyImmediate(t.gameObject);
             var before = new HashSet<Transform>(parent.Cast<Transform>());
             log.Add($"競技場の柵：前 {oldN} → 後 " + Dan2Stadium.PlaceFence(parent));

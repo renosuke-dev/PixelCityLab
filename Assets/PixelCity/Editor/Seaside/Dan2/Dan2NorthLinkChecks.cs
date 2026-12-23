@@ -133,6 +133,12 @@ namespace PixelCity.EditorTools
                 if (mine) { if (bur) buriedMine++; if (flo) floatMine++; } else { if (bur) buriedOther++; if (flo) floatOther++; }
                 if ((bur || flo) && fenceNotes.Count < 6) fenceNotes.Add($"{t.name}（{M(new Vector2(t.position.x, t.position.z)).x:F1},{M(new Vector2(t.position.x, t.position.z)).y:F1}）{(bur ? $"埋まり {worstB * 100:F0}cm" : $"浮き {worstF * 100:F0}cm")}");
             }
+            // 2026-12-24（描き込み その4）：競技場の柵は、決まった柵 F2 のまとまり。前の柵と同じ、柵の線（芯）の上で測る（足は地面の下 30cm まである）
+            foreach (var (t, _) in StadiumSet.FencePieces(scene))
+            {
+                double worstB = 0, worstF = 0; foreach (var w in StadiumSet.FenceSamples(t).Where((_, i) => i % 3 == 1)) { var gy = groundU(w.x, w.z); if (!gy.HasValue) continue; double d = (gy.Value - w.y) / U; worstB = Math.Max(worstB, d); worstF = Math.Max(worstF, -d); }
+                bool bur = worstB > 0.02, flo = worstF > 0.05; if (bur) buriedMine++; if (flo) floatMine++; if ((bur || flo) && fenceNotes.Count < 6) fenceNotes.Add($"{t.name}（{M(new Vector2(t.position.x, t.position.z)).x:F1},{M(new Vector2(t.position.x, t.position.z)).y:F1}）{(bur ? $"埋まり {worstB * 100:F0}cm" : $"浮き {worstF * 100:F0}cm")}");
+            }
             // 新しい柵・手すりの柱：形の頂点のいちばん低い所（柱の足）と、その所の歩く面の差
             var feet = new List<(string n, Vector2 m, double foot, double ground)>();
             foreach (var mf in all.Select(t => t.GetComponent<MeshFilter>()).Where(m => m != null && m.sharedMesh != null && m.transform.parent != null && (m.transform.parent.name == Dan2NorthLink.RootName || m.transform.parent.parent?.name == Dan2NorthLink.RootName || m.transform.parent.name == Dan2EastSide.RootName)))
