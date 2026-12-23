@@ -321,7 +321,8 @@ def objxyz(p): return (-p[0], p[2], p[1])
 def num(x): return '%.8f' % (x if abs(x) >= 0.5e-8 else 0.0)
 def fmt(v): return ' '.join(num(k) for k in v)
 
-def export(out, objs, mtl_name, atlas_name):
+def export(out, objs, mtl_name, atlas_name, open_ok=()):
+    """open_ok：見えない面を省いた（閉じていない）形の名前。柵のように、たくさん並べる物だけ。"""
     meta = {}
     for o in objs:
         mat = 'EastGate2' if o.atlas == 'own' else 'Steps'
@@ -339,7 +340,7 @@ def export(out, objs, mtl_name, atlas_name):
             for m in range(3): edges[(tri[m], tri[(m + 1) % 3])] += 1
             lines.append('f ' + ' '.join(f'{idx + 1}/{3 * k + j + 1}/{k + 1}' for j, idx in enumerate(tri)))
         open_edges = sum(1 for (a, b), cnt in edges.items() if cnt != 1 or edges[(b, a)] != 1)
-        assert open_edges == 0, (o.name, open_edges)
+        assert open_edges == 0 or o.name in open_ok, (o.name, open_edges)
         path = out / f'{o.name}.obj'
         path.write_text('\n'.join(lines) + '\n', encoding='ascii', newline='\n')
         lo = [min(v[i] for v in o.V) for i in range(3)]; hi = [max(v[i] for v in o.V) for i in range(3)]
@@ -355,6 +356,7 @@ def export(out, objs, mtl_name, atlas_name):
             bm = bmesh.new()
             try:
                 bm.from_mesh(me)
+                if o.name in open_ok: continue
                 assert all(e.is_manifold and e.is_contiguous for e in bm.edges), 'bad edge ' + o.name
                 assert bm.calc_volume(signed=True) > 0, 'inside out ' + o.name
                 meta[o.name]['bmesh'] = dict(manifold=True, volume_m3=round(bm.calc_volume(signed=True), 6), loose_parts=o.shells)

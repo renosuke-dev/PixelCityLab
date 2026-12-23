@@ -16,27 +16,27 @@ namespace PixelCity.EditorTools
     /// 2026-12-23（指示：Phase 2 人の目線での描き込みの試し → 描き込み その2）：人の目線で見る面の描き込み。本人の決定で、住宅 W08（House03_Kit）と人の橋は PB（絵の描き込み ＋ 形の細部）。
     /// - 住宅：House03_Kit の面ごとに UV と材質を替え、細部（窓と扉の上の水切り・窓台の受け・帯の上の水切り・角の板の足・軒の裏の垂木）を足した Prefab（House03_Kit_PB）を作る。置くのは、ほかの決まった作りの建物と同じ（SeasideKitBlock.Block）。
     /// - 橋：橋の処理が作った形（FootBridge_Mesh）から PB の形を作り、シーンの橋に入れる（BridgeInChain。SeasideKitBlock.PlaceInChain が呼ぶ）。
-    /// - 東口の門：版 4つ（今の門 C2 の PB → G1 → G2 → G3）を、キー「,」で切り替える（GateInChain。同じく PlaceInChain が呼ぶ。門 C2 がないときは、何もしない）。前の門の形（C2 の P0）は、点検の物差しに残し、描かない。
+    /// - 東口の門：G2（レンガの門柱と、鉄のアーチ。2026-12-24 に本人が決定。GateInChain。同じく PlaceInChain が呼ぶ。門 C2 がないときは、何もしない）。前の門の形（C2 の P0）は、点検の物差しに残し、描かない。
     /// - 金物・鉄の絵に、さび・塗りのはがれ・茶色のしみは、描かない。
-    /// 絵は Pipeline/detail_trial/make_textures.py・make_textures2.py（原案は Codex）、門の形は Pipeline/blender/east_gate/east_gate_c2_detail.py（PB）・east_gate_g.py（G1〜G3）。
-    /// メニュー「PixelCity > 海辺の町（段2） > 描き込み：橋の PB と東口の門の版を置く（12-23。今の SeasideTown に）」。
+    /// 絵は Pipeline/detail_trial/make_textures.py・make_textures2.py（原案は Codex）、門の形は Pipeline/blender/east_gate/east_gate_g.py（--ver G2）。
+    /// メニュー「PixelCity > 海辺の町（段2） > 描き込み：人の橋の PB と東口の門 G2 を置く（12-24。今の SeasideTown に）」。
     /// </summary>
     public static class DetailTrial
     {
-        public const string RootName = "東口の門の版（今の門・G1・G2・G3。キー ,）", HousePB = "House03_Kit_PB", HouseLabel = "西岸の住宅 W08", HouseKit = "House03_Kit", BridgeName = "人だけが渡る橋（噴水広場の東）";
+        public const string RootName = "東口の門（G2。2026-12-24）", HousePB = "House03_Kit_PB", HouseLabel = "西岸の住宅 W08", HouseKit = "House03_Kit", BridgeName = "人だけが渡る橋（噴水広場の東）";
         public const string TexSub = "DetailTrial", MatFolder = PixelAssetUtil.MaterialFolder + "/DetailTrial", ModelDir = PixelAssetUtil.ModelFolder + "/DetailTrial";
         const float Dot = 1f / PixelAssetUtil.DotsPerUnit;
         /// <summary>帯の置き場所（make_textures.py の layout と同じ。幅 → 下の行。H 横の部材、V 縦の部材）。</summary>
         static readonly int[] Wid = { 2, 3, 4, 6, 8, 10, 12, 16 }, RowH = { 0, 2, 5, 9, 15, 23, 33, 45 }, RowV = { 64, 66, 69, 73, 79, 87, 97, 109 };
 
-        [MenuItem("PixelCity/海辺の町（段2）/描き込み：橋の PB と東口の門の版を置く（12-23。今の SeasideTown に）")] static void M() => Debug.Log("[PixelCity] " + Apply());
+        [MenuItem("PixelCity/海辺の町（段2）/描き込み：人の橋の PB と東口の門 G2 を置く（12-24。今の SeasideTown に）")] static void M() => Debug.Log("[PixelCity] " + Apply());
 
         // ================= 材質 =================
-        static Texture2D Tex(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{PixelAssetUtil.TextureFolder}/{TexSub}/{n}.png") ?? throw new InvalidOperationException("絵がない: " + n);
-        static Material Load(string n, string sub = "") => AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{sub}{n}.mat");
-        static void Folder(string f) { if (AssetDatabase.IsValidFolder(f)) return; Folder(Path.GetDirectoryName(f).Replace('\\', '/')); AssetDatabase.CreateFolder(Path.GetDirectoryName(f).Replace('\\', '/'), Path.GetFileName(f)); }
+        internal static Texture2D Tex(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{PixelAssetUtil.TextureFolder}/{TexSub}/{n}.png") ?? throw new InvalidOperationException("絵がない: " + n);
+        internal static Material Load(string n, string sub = "") => AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{sub}{n}.mat");
+        internal static void Folder(string f) { if (AssetDatabase.IsValidFolder(f)) return; Folder(Path.GetDirectoryName(f).Replace('\\', '/')); AssetDatabase.CreateFolder(Path.GetDirectoryName(f).Replace('\\', '/'), Path.GetFileName(f)); }
         /// <summary>like の写しに、絵と色を入れた材質（あれば、中身を入れ直す）。</summary>
-        static Material Mat(string name, Material like, Texture2D tex, Color? color = null)
+        internal static Material Mat(string name, Material like, Texture2D tex, Color? color = null)
         {
             Folder(MatFolder); string p = $"{MatFolder}/{name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(p); bool isNew = m == null;
             if (isNew) m = new Material(like); else m.CopyPropertiesFromMaterial(like); m.name = name; var c = color ?? Color.white;
@@ -44,14 +44,14 @@ namespace PixelCity.EditorTools
             if (isNew) AssetDatabase.CreateAsset(m, p); else EditorUtility.SetDirty(m); return m;
         }
         /// <summary>灰色の帯の絵の、いちばん多い段（0.90）が、元の 1色になるように掛ける色。</summary>
-        static Color Tint(Color c) { float k = Mathf.GammaToLinearSpace(0.90f); var l = c.linear; return new Color(Mathf.Min(1, l.r / k), Mathf.Min(1, l.g / k), Mathf.Min(1, l.b / k), 1f).gamma; }
+        internal static Color Tint(Color c) { float k = Mathf.GammaToLinearSpace(0.90f); var l = c.linear; return new Color(Mathf.Min(1, l.r / k), Mathf.Min(1, l.g / k), Mathf.Min(1, l.b / k), 1f).gamma; }
 
         // ================= UV の貼り替え =================
-        enum Kind { Keep, Tile, Strip }
+        internal enum Kind { Keep, Tile, Strip }
         /// <summary>1つの材質の替え方。Tile：UV に scale を掛ける。Strip：面ごとに幅に合う帯（wide は、幅 18ドットを超える面に貼る、くり返しの板の絵）。along：0 なら位置から、0 より大きいなら、元の UV の縦に掛けて長さの向きにする（反った橋の手すり）。</summary>
-        sealed class Rule { public Kind kind; public Material mat, wide; public Vector2 scale = Vector2.one; public float along; }
+        internal sealed class Rule { public Kind kind; public Material mat, wide; public Vector2 scale = Vector2.one; public float along; }
 
-        static Mesh Remap(Mesh src, Material[] mats, Func<Material, Rule> rule, out Material[] outMats)
+        internal static Mesh Remap(Mesh src, Material[] mats, Func<Material, Rule> rule, out Material[] outMats)
         {
             var v = src.vertices; var n = src.normals; var uv = src.uv; if (uv.Length == 0) uv = new Vector2[v.Length];
             var ov = new List<Vector3>(); var on = new List<Vector3>(); var ou = new List<Vector2>(); var om = new List<Material>(); var ot = new List<List<int>>();
@@ -87,7 +87,7 @@ namespace PixelCity.EditorTools
         /// <summary>四角（三角形 2つ）の、共有する辺（対角線）か。</summary>
         static bool Shared(int[] id, int q, int a, int b, Vector3[] v) { bool Has(int p) => Enumerable.Range(3 - q, 3).Any(k => (v[id[k]] - v[p]).sqrMagnitude < 1e-10f); return Has(a) && Has(b); }
 
-        static Mesh Save(Mesh made, string file)
+        internal static Mesh Save(Mesh made, string file)
         {
             Folder(ModelDir); string p = $"{ModelDir}/{file}.asset"; made.name = file; var old = AssetDatabase.LoadAssetAtPath<Mesh>(p); if (old == null) { AssetDatabase.CreateAsset(made, p); return made; }
             old.Clear(); old.indexFormat = made.indexFormat; old.SetVertices(made.vertices); old.SetNormals(made.normals); if (made.tangents.Length > 0) old.SetTangents(made.tangents); old.SetUVs(0, made.uv); old.subMeshCount = made.subMeshCount; for (int s = 0; s < made.subMeshCount; s++) old.SetTriangles(made.GetTriangles(s), s);
@@ -173,52 +173,36 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 東口の門 =================
-        /// <summary>門の版：名前（ファイルの頭）、石の形が別の OBJ か、灯りのガラスがあるか、画面の表示。</summary>
-        public static readonly (string key, string stem, string label)[] GateVers =
-        {
-            ("PB", "EastGateC2PB", "今の門（石の台座・鉄の柱・骨組みの梁）"), ("G1", "EastGateG1", "G1 石の門柱と、箱形の梁"), ("G2", "EastGateG2", "G2 レンガの門柱と、鉄のアーチ"), ("G3", "EastGateG3", "G3 えんじと象牙色の板で包んだ門"),
-        };
+        const string GateStem = "EastGateG2", GateLabel = "東口の門 G2 レンガの門柱と、鉄のアーチ";
         static string GateDir => $"{ModelDir}/EastGate";
-        static bool HasProto(string file) => File.Exists($"{GateDir}/{file}.obj");
-        static Mesh Proto(string file)
+        static Mesh Proto(string file) => ProtoAt($"{GateDir}/{file}.obj");
+        /// <summary>Blender の原型（OBJ。1m ＝ 0.25マス。法線は、ファイルのまま）を読む。</summary>
+        internal static Mesh ProtoAt(string op)
         {
-            string op = $"{GateDir}/{file}.obj"; var mi = (ModelImporter)AssetImporter.GetAtPath(op) ?? throw new InvalidOperationException("形がない: " + op);
+            var mi = (ModelImporter)AssetImporter.GetAtPath(op) ?? throw new InvalidOperationException("形がない: " + op);
             if (!mi.isReadable || mi.importNormals != ModelImporterNormals.Import || Mathf.Abs(mi.globalScale - 0.25f) > 1e-6f || mi.materialImportMode != ModelImporterMaterialImportMode.None)
             { mi.globalScale = 0.25f; mi.useFileScale = true; mi.importNormals = ModelImporterNormals.Import; mi.importAnimation = mi.importCameras = mi.importLights = mi.importBlendShapes = false; mi.isReadable = true; mi.optimizeMeshPolygons = mi.optimizeMeshVertices = false; mi.meshCompression = ModelImporterMeshCompression.Off; mi.materialImportMode = ModelImporterMaterialImportMode.None; mi.SaveAndReimport(); }
             return AssetDatabase.LoadAllAssetsAtPath(op).OfType<Mesh>().First();
         }
-        /// <summary>門の版を 1つ置く。足の高さは、前の門の形（頂点）から読む：門の芯・ポール・車止めの、いちばん低い点。</summary>
-        static GameObject Gate((string key, string stem, string label) ver, Transform parent, MeshFilter p0, List<string> log)
+        /// <summary>門を置く。足の高さは、前の門の形（頂点）から読む：門の芯・ポール・車止めの、いちばん低い点。</summary>
+        static GameObject Gate(Transform parent, MeshFilter p0, List<string> log)
         {
-            string tn = ver.stem + "_Atlas"; var ti = (TextureImporter)AssetImporter.GetAtPath($"{PixelAssetUtil.TextureFolder}/{TexSub}/{tn}.png") ?? throw new InvalidOperationException("絵がない: " + tn);
-            if (ti.wrapMode != TextureWrapMode.Clamp || ti.alphaSource != TextureImporterAlphaSource.None) { ti.wrapMode = TextureWrapMode.Clamp; ti.alphaSource = TextureImporterAlphaSource.None; ti.SaveAndReimport(); }
-            var tex = Tex(tn); if (PixelDensitySettings.Load().DotsPerUnitFor(tex) != 256) { PixelDensitySettings.Set(tex, 256); AssetDatabase.SaveAssetIfDirty(PixelDensitySettings.Load()); }
+            var tex = AtlasTex(GateStem + "_Atlas");
             var vs = p0.sharedMesh.vertices.Select(p0.transform.TransformPoint).ToArray(); double gx = Dan2EastSide.G4X, gz = SeasideCompact.EastGateZM;
             Matrix4x4 At(double x, double z, float r) { var q = Dan2NorthLink.W(x, 0, z); float y = vs.Where(p => new Vector2(p.x - q.x, p.z - q.z).magnitude < r).Min(p => p.y); return Matrix4x4.Translate(new Vector3(q.x, y, q.z)); }
             var mid = Dan2NorthLink.W(gx, 0, gz); float by = vs.Where(p => Mathf.Abs(p.x - mid.x) < 0.1f && Mathf.Abs(p.z - mid.z) < 0.9f).Min(p => p.y); var core = Matrix4x4.Translate(new Vector3(mid.x, by, mid.z));
-            var list = new List<CombineInstance>(); void Add(string n, Matrix4x4 m) => list.Add(new CombineInstance { mesh = Proto($"{ver.stem}_{n}"), transform = m });
-            Add("Frame", core); if (HasProto(ver.stem + "_Stone")) Add("Stone", core); Add("Pole", At(Dan2EastSide.Gate2PoleX, gz + Dan2EastSide.Gate2PoleZ, 0.04f)); foreach (var z in Dan2EastSide.BollardZ) Add("Bollard", At(Dan2EastSide.Gate2BollardX, gz + z, 0.03f));
-            var mesh = new Mesh(); mesh.CombineMeshes(list.ToArray(), true, true); var mats = new List<Material> { Mat($"M_PBT_EastGate{ver.key}", Load("M_Sea2_EastGate2Kit"), tex) }; var g = Child(parent, "東口の門 " + ver.label);
-            if (HasProto(ver.stem + "_Glass"))
-            { // 灯りのガラスは、街灯と同じ光る材質（夜に点く）。その前に、玄関の灯りと同じ丸い光の板（本物の光源は足さない）
-                var glass = new Mesh(); glass.CombineMeshes(new[] { new CombineInstance { mesh = Proto(ver.stem + "_Glass"), transform = core } }, true, true); mats.Add(AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/M_LampGlowD.mat"));
-                var two = new Mesh(); two.CombineMeshes(new[] { new CombineInstance { mesh = mesh }, new CombineInstance { mesh = glass } }, false, false); mesh = two; Halos(g.transform, glass, mid, log);
-            }
-            g.AddComponent<MeshFilter>().sharedMesh = Save(mesh, ver.stem + "_Mesh"); g.AddComponent<MeshRenderer>().sharedMaterials = mats.ToArray();
-            log.Add($"門 {ver.key}：三角形 {g.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3}（前の C2 {p0.sharedMesh.triangles.Length / 3}）"); return g;
+            var list = new List<CombineInstance>(); void Add(string n, Matrix4x4 m) => list.Add(new CombineInstance { mesh = Proto($"{GateStem}_{n}"), transform = m });
+            Add("Frame", core); Add("Pole", At(Dan2EastSide.Gate2PoleX, gz + Dan2EastSide.Gate2PoleZ, 0.04f)); foreach (var z in Dan2EastSide.BollardZ) Add("Bollard", At(Dan2EastSide.Gate2BollardX, gz + z, 0.03f));
+            var mesh = new Mesh(); mesh.CombineMeshes(list.ToArray(), true, true); var mats = new List<Material> { Mat("M_PBT_EastGateG2", Load("M_Sea2_EastGate2Kit"), tex) }; var g = Child(parent, GateLabel);
+            g.AddComponent<MeshFilter>().sharedMesh = Save(mesh, GateStem + "_Mesh"); g.AddComponent<MeshRenderer>().sharedMaterials = mats.ToArray();
+            log.Add($"東口の門 G2：三角形 {g.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3}（前の C2 {p0.sharedMesh.triangles.Length / 3}）"); return g;
         }
-        const string GateHalo = "門の灯り";
-        static void Halos(Transform parent, Mesh glass, Vector3 mid, List<string> log)
+        /// <summary>Blender の門などの、1枚の絵（端で止める・透明なし・1マス 256ドット）。</summary>
+        internal static Texture2D AtlasTex(string tn)
         {
-            var glows = Object.FindFirstObjectByType<PropGlows>(FindObjectsInactive.Include); var m = AssetDatabase.LoadAssetAtPath<Material>("Assets/PixelCity/Materials/LookTest/M_PropGlowRound_C3.mat"); if (glows == null || m == null) { log.Add("門の灯り：光の板の材質がない"); return; }
-            glows.items.RemoveAll(i => i.halo == null || i.kind == GateHalo); var vs = glass.vertices; int n = 0;
-            foreach (var c in vs.GroupBy(v => (v.x > vs.Average(q => q.x), v.z > mid.z)))
-            {
-                var b = new Bounds(c.First(), Vector3.zero); foreach (var v in c) b.Encapsulate(v); var f = c.Key.Item1 ? Vector3.right : Vector3.left; var h = Child(parent, $"{GateHalo} {++n}"); h.transform.position = b.center + f * (b.extents.x + 0.02f); h.transform.localScale = Vector3.one * 0.30f;
-                h.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx"); var r = h.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off;
-                r.enabled = false; glows.items.Add(new PropGlows.Item { kind = GateHalo, halo = r, color = PropGlowsC3.WarmCol * 0.6f, faceCamera = true, faceNormal = f });
-            }
-            EditorUtility.SetDirty(glows); log.Add($"門の灯り {n}");
+            var ti = (TextureImporter)AssetImporter.GetAtPath($"{PixelAssetUtil.TextureFolder}/{TexSub}/{tn}.png") ?? throw new InvalidOperationException("絵がない: " + tn);
+            if (ti.wrapMode != TextureWrapMode.Clamp || ti.alphaSource != TextureImporterAlphaSource.None) { ti.wrapMode = TextureWrapMode.Clamp; ti.alphaSource = TextureImporterAlphaSource.None; ti.SaveAndReimport(); }
+            var tex = Tex(tn); if (PixelDensitySettings.Load().DotsPerUnitFor(tex) != 256) { PixelDensitySettings.Set(tex, 256); AssetDatabase.SaveAssetIfDirty(PixelDensitySettings.Load()); } return tex;
         }
 
         // ================= 人の橋 =================
@@ -271,16 +255,15 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 置く =================
-        static GameObject Child(Transform parent, string n) { var g = new GameObject(n); g.transform.SetParent(parent, false); return g; }
-        /// <summary>東口の門の版を置く（門 C2 がシーンにないときは、何もしない）。はじめは、今の門（PB）。</summary>
+        internal static GameObject Child(Transform parent, string n) { var g = new GameObject(n); g.transform.SetParent(parent, false); return g; }
+        /// <summary>東口の門 G2 を置く（門 C2 がシーンにないときは、何もしない）。</summary>
         public static string GateInChain(UnityEngine.SceneManagement.Scene scene)
         {
-            foreach (var g in scene.GetRootGameObjects().Where(g => g.name == RootName || g.name.StartsWith("描き込みの試し")).ToList()) Object.DestroyImmediate(g);
-            var c2 = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).FirstOrDefault(t => t.name == Dan2EastSide.GateC2.rootName); if (c2 == null) return "東口の門 C2 がないので、門の版は置かない";
+            foreach (var g in scene.GetRootGameObjects().Where(g => g.name == RootName || g.name.StartsWith("東口の門の版") || g.name.StartsWith("描き込みの試し")).ToList()) Object.DestroyImmediate(g);
+            var c2 = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).FirstOrDefault(t => t.name == Dan2EastSide.GateC2.rootName); if (c2 == null) return "東口の門 C2 がないので、G2 は置かない";
             var p0 = c2.Cast<Transform>().First(t => t.name == Dan2EastSide.GateC2.meshName); var pr = p0.GetComponent<MeshRenderer>(); pr.forceRenderingOff = false; pr.enabled = false; EditorUtility.SetDirty(pr); // 点検の物差し（位置と足の高さ）に残し、描かない
             var root = new GameObject(RootName); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene); var log = new List<string>();
-            var kv = root.AddComponent<KeyVersions>(); kv.title = "東口の門"; kv.key = UnityEngine.InputSystem.Key.Comma; kv.keyLabel = ","; kv.labelRow = 198;
-            kv.versions = GateVers.Select(v => new KeyVersions.Version { label = v.label, show = new[] { Gate(v, root.transform, p0.GetComponent<MeshFilter>(), log) } }).ToArray(); kv.Set(0); EditorUtility.SetDirty(kv); return string.Join("\n", log);
+            Gate(root.transform, p0.GetComponent<MeshFilter>(), log); return string.Join("\n", log);
         }
 
         public static string Apply()
@@ -290,24 +273,24 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 点検 =================
-        /// <summary>海辺の町の点検に足す行：PB の住宅と橋が入っているか、門の版ごとの、通れる幅・梁の下の高さ・扉との重なり・地面との差・柵とのすき間。</summary>
+        /// <summary>海辺の町の点検に足す行：PB の住宅と橋が入っているか、東口の門 G2 の、通れる幅・梁の下の高さ・扉との重なり・地面との差・柵とのすき間。</summary>
         public static void Rows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows)
         {
             var all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToList(); var br = all.FirstOrDefault(t => t.name == BridgeName); var bm = br != null ? br.GetComponent<MeshFilter>().sharedMesh : null;
             rows.Add(("描き込み：人の橋に PB の形が入っていない", bm != null && bm.name == "FootBridgePB_Mesh" ? 0 : 1, bm == null ? "なし" : bm.name));
-            var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName); if (root == null) { rows.Add(("描き込み：東口の門の版がない", 1, "")); return; }
-            var kv = root.GetComponent<KeyVersions>(); double gx = Dan2EastSide.G4X, gz = SeasideCompact.EastGateZM; var p0 = all.First(t => t.name == Dan2EastSide.GateC2.meshName); var pv = p0.GetComponent<MeshFilter>().sharedMesh.vertices.Select(p0.TransformPoint).ToArray();
-            int bad = kv.versions.Sum(v => v.show.Count(g => g == null)) + (kv.versions.Length == GateVers.Length ? 0 : 1) + (p0.GetComponent<MeshRenderer>().enabled ? 1 : 0); var note = new List<string>(); int fit = 0;
+            var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == RootName); if (root == null) { rows.Add(("描き込み：東口の門 G2 がない", 1, "")); return; }
+            double gx = Dan2EastSide.G4X, gz = SeasideCompact.EastGateZM; var p0 = all.First(t => t.name == Dan2EastSide.GateC2.meshName); var pv = p0.GetComponent<MeshFilter>().sharedMesh.vertices.Select(p0.TransformPoint).ToArray();
+            int bad = (root.transform.childCount == 1 ? 0 : 1) + (p0.GetComponent<MeshRenderer>().enabled ? 1 : 0) + all.Count(t => t.name.StartsWith("東口の門の版")); var note = new List<string>(); int fit = 0;
             double postFace = (SeasideCompact.GateOuterHalf + SeasideCompact.GateGap) * 4, doorX = gx - Dan2EastSide.Gate2DoorDx.Min() + 0.0201; var g0 = Dan2NorthLink.W(gx, 0, gz); float by = pv.Where(p => Mathf.Abs(p.x - g0.x) < 0.1f && Mathf.Abs(p.z - g0.z) < 0.9f).Min(p => p.y);
-            foreach (var v in kv.versions) foreach (var g in v.show.Where(g => g != null))
+            foreach (Transform g in root.transform)
                 {
                     var mf = g.GetComponent<MeshFilter>(); var m = mf.sharedMesh; var w = m.vertices.Select(q => { var p = mf.transform.TransformPoint(q); var (x, z) = Dan2NorthLink.Mm(new Vector2(p.x, p.z)); return (x: x - gx, h: (p.y - by) * 4.0, z: Math.Abs(z - gz)); }).ToArray(); var near = w.Where(p => Math.Abs(p.x) < 0.665).ToList();
                     double clear = near.Where(p => p.h < 4.09).Min(p => p.z), under = 9; var tr = m.triangles; for (int i = 0; i < tr.Length; i += 3) { var a = w[tr[i]]; var b = w[tr[i + 1]]; var c = w[tr[i + 2]]; if (Math.Max(Math.Abs(a.x), Math.Max(Math.Abs(b.x), Math.Abs(c.x))) < 0.665 && Math.Min(a.z, Math.Min(b.z, c.z)) < 2.74) under = Math.Min(under, Math.Min(a.h, Math.Min(b.h, c.h))); }
                     double west = near.Where(p => p.h < 2.2).Min(p => p.x) + gx - doorX, outer = near.Where(p => p.h < 0.9).Max(p => p.z), top = near.Max(p => p.h), foot = near.Min(p => p.h); bool ok = clear > 2.7499 && under > 4.099 && west > 0 && Math.Abs(postFace - outer) < 0.02 && foot < 0.001; if (!ok) fit++;
-                    note.Add($"{v.label}：通れる幅の半分 {clear:F3}・梁の下 {under:F2}・扉まで {west * 100:F1}cm・柵の柱まで {(postFace - outer) * 100:F1}cm・足 {foot * 100:F1}cm・高さ {top:F2}m・三角形 {tr.Length / 3}");
+                    note.Add($"{g.name}：通れる幅の半分 {clear:F3}・梁の下 {under:F2}・扉まで {west * 100:F1}cm・柵の柱まで {(postFace - outer) * 100:F1}cm・足 {foot * 100:F1}cm・高さ {top:F2}m・三角形 {tr.Length / 3}");
                 }
-            rows.Add(("描き込み：東口の門の版の切り替え（コンマのキー）の中身がない・前の門が描かれている", bad, $"版 {kv.versions.Length}、今は「{kv.Label}」"));
-            rows.Add(("描き込み：東口の門の版で、通れる幅 5.5m・梁の下 4.10m・扉・柵・地面と合わない物", fit, string.Join("、", note)));
+            rows.Add(("描き込み：東口の門が G2 だけでない・前の門が描かれている", bad, ""));
+            rows.Add(("描き込み：東口の門 G2 で、通れる幅 5.5m・梁の下 4.10m・扉・柵・地面と合わない物", fit, string.Join("、", note)));
         }
     }
 }

@@ -19,7 +19,7 @@ namespace PixelCity.EditorTools
     ///   区画を 2つずつまとめて、1まとまりに、段と通路・椅子（近く／遠く）・手すりと屋根、の 4つの描く物。
     /// - C#（ここ）：段・通路・通り抜け・階段・端・屋根の柱の位置・梁・屋根の板・手すりの管と柱・椅子の並べ方・遠くの形・裏の道。Blender（stand_parts.py）：椅子・足・つなぎ・軒。
     /// - 描き込みの版（2026-12-23 描き込み その2。Layout.detail）：同じ数字の形に、面ごとの絵（StandDetailAtlas・StandDetailConcrete。stand_detail.py）と、形の細部（すべり止めの帯・手すりのつなぎ・柱の足と頭・梁の継ぎ目の板・入口の縁取り）を足した物。
-    ///   キー「.」で、描き込み ↔ 今 を切り替える（PlaceDetail）。裏の道は、どちらの版でも同じ物（全体のほうに置く）。
+    ///   2026-12-24（描き込み その3）：本人の決定で、描き込みの版だけにした（前の版と、キー「.」の切り替えは、外した）。裏の道は、全体の親（FullRoot）に置く。
     /// 長さは m。位置は走路の中心から（x 東・z 北）、高さ h は走路の面（Y0）から。
     /// </summary>
     public static class Dan2Stand
@@ -51,7 +51,7 @@ namespace PixelCity.EditorTools
         public sealed class Piece { public Seg kind; public double x0, x1; public int n, sec; }
         public sealed class Layout
         {
-            public string root, file, label; public bool lite, fullPaths, detail; public int only = -1; /* 描き込みの版：このまとまりだけを作る（−1 はぜんぶ） */ public List<Piece> pieces = new List<Piece>(); public List<int[]> groups = new List<int[]>(); public List<string> secNames = new List<string>();
+            public string root, file, label; public bool lite, fullPaths, detail, pathsOnly; /* pathsOnly：裏の道だけを作る（2026-12-24。段・椅子・屋根は、描き込みの版が作る） */ public List<Piece> pieces = new List<Piece>(); public List<int[]> groups = new List<int[]>(); public List<string> secNames = new List<string>();
             public double X0 => pieces[0].x0; public double XE => pieces[pieces.Count - 1].x1;
             public List<Piece> Passes => pieces.Where(p => p.kind == Seg.Pass).ToList();
             public double RoofX0 => X0 - 0.20; public double RoofX1 => XE + 0.20;
@@ -88,13 +88,13 @@ namespace PixelCity.EditorTools
         /// 南口の門からまっすぐ入れることを優先して、全体を東へ 1.92m 寄せた（x −53.08〜+38.06。入口 −34.69・−4.51・+16.00）。東の端はフィニッシュの線（42.20）の 4.14m 手前。
         /// </summary>
         public const double FullX0 = -53.08;
-        public static Layout Full => Make(FullRoot, "Dan2_Stand", "全体", FullX0, true, true,
+        public static Layout Full { get { var L = Make(FullRoot, "Dan2_Stand", "裏の道", FullX0, true, true,
             new[] { "E B4 S", "B3 S P S", "B4 S", "B4 S", "B3 S P S", "B4 S", "B3 S P S", "B4 S", "B4 S E" },
-            new[] { new[] { 0, 1 }, new[] { 2, 3 }, new[] { 4, 5 }, new[] { 6, 7 }, new[] { 8 } });
+            new[] { new[] { 0, 1 }, new[] { 2, 3 }, new[] { 4, 5 }, new[] { 6, 7 }, new[] { 8 } }); L.pathsOnly = true; return L; } }
 
-        public const string DetailRoot = "スタンド（描き込みの版。2026-12-23）", KeyRoot = "スタンドの版（描き込み・今。キー .）";
-        /// <summary>描き込みの版：全体と同じ並び。only：試しに作る、まとまりの番号（0 から。−1 はぜんぶ）。</summary>
-        public static Layout FullDetail(int only = -1) { var L = Full; L.root = DetailRoot; L.file = "Dan2_StandD"; L.label = "描き込みの版"; L.fullPaths = false; L.detail = true; L.only = only; return L; }
+        public const string DetailRoot = "スタンド（描き込みの版。2026-12-23）";
+        /// <summary>描き込みの版（2026-12-24 に決定。スタンドは、これだけ）：全体と同じ並び。</summary>
+        public static Layout FullDetail() { var L = Full; L.root = DetailRoot; L.file = "Dan2_StandD"; L.label = "描き込みの版"; L.fullPaths = L.pathsOnly = false; L.detail = true; return L; }
 
         public static Kind KindOf(Seg s) => s == Seg.Stair ? Kind.Stair : s == Seg.Pass ? Kind.Pass : Kind.Tier;
         public static Kind KindAt(Layout L, double x)
@@ -420,7 +420,7 @@ namespace PixelCity.EditorTools
             double bias = L.lite ? QualitySettings.lodBias : 1.0;
             for (int g = 0; g < L.groups.Count; g++)
             {
-                if (L.only >= 0 && g != L.only) continue;
+                if (L.pathsOnly) break;
                 var (gx0, gx1) = L.GroupRange(g); var secs = L.groups[g];
                 string gname = string.Join("・", secs.Select(s => (s + 1).ToString()));
                 var groot = new GameObject($"区画 {gname}（{string.Join("／", secs.Select(s => L.secNames[s]))}。x {gx0:F2}〜{gx1:F2}）").transform; groot.SetParent(root, false);
@@ -484,7 +484,7 @@ namespace PixelCity.EditorTools
                 info.groups.Add($"区画 {gname}：x {gx0:F2}〜{gx1:F2}・段と通路 {body.Tris}・椅子 近く {near.Tris}／遠く {far.Tris}・手すりと屋根 {rr.Tris}");
             }
             // ---- 裏の道 ----
-            info.pathTris = D ? 0 : BuildPaths(L, root); // 裏の道は、全体（今の版）のほうにだけ置く
+            info.pathTris = D ? 0 : BuildPaths(L, root); // 裏の道は、全体の親のほうにだけ置く
             log.Add($"スタンド（{L.label}）：x {L.X0:F2}〜{L.XE:F2}（{L.XE - L.X0:F2}m）・z {Back:F2}〜{AisleNorth:F2}。区画 {L.secNames.Count}（まとまり {L.groups.Count}）、通り抜け {string.Join("・", L.Passes.Select(p => ((p.x0 + p.x1) / 2).ToString("F2")))}、椅子 {info.benches} 組、屋根の柱 {info.posts}、手すりの柱 {info.railPosts}。" +
                     $"三角形：段と通路 {info.bodyTris}・椅子（近く）{info.seatNearTris}・（遠く）{info.seatFarTris}・手すり {info.railTris}・屋根 {info.roofTris}・道 {info.pathTris}。" +
                     $"遠くの形へ：割合 {info.lodSwitch:F4}（大きさ {info.lodSize:F1}m。LOD bias {QualitySettings.lodBias} を入れて {info.lodSwitchM:F1}m で切り替わる）\n  " + string.Join("\n  ", info.groups));
@@ -753,20 +753,19 @@ namespace PixelCity.EditorTools
         /// <summary>海辺の町を始めから作る流れ（Dan2Place）の中で：全体を置き、見る位置を直す（物の移設は Dan2Stadium・Dan2Finish が新しい位置に置く）。</summary>
         public static string PlaceInChain(UnityEngine.SceneManagement.Scene scene) => PlaceFull(scene) + "\n" + PlaceDetail(scene);
         [MenuItem("PixelCity/海辺の町（段2）/描き込み：スタンドの描き込みの版を置く（12-23。今の SeasideTown に）")] static void MenuD() => Debug.Log("[PixelCity] " + ApplyDetail());
-        public static string ApplyDetail(int only = -1)
+        public static string ApplyDetail()
         {
             SeasideCompact.On = true; SeasidePlan.Prepare(); var scene = EditorSceneManager.GetActiveScene(); if (scene.path != SeasideBuilder.ScenePath) throw new InvalidOperationException("SeasideTown を開いてから: " + scene.path);
-            string log = ImportKit() + "\n" + PlaceDetail(scene, only); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets(); return log;
+            string log = ImportKit() + "\n" + PlaceDetail(scene); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets(); return log;
         }
-        /// <summary>描き込みの版を、全体（今の版）と同じ所に置き、キー「.」で切り替える（はじめは描き込み）。試し（only）のときは、今の版の同じまとまりだけを替える。</summary>
-        public static string PlaceDetail(UnityEngine.SceneManagement.Scene scene, int only = -1)
+        /// <summary>描き込みの版を置く。前の版（全体の親の中の「区画 …」）と、版の切り替え、その形のファイルがあれば、外す（2026-12-24）。</summary>
+        public static string PlaceDetail(UnityEngine.SceneManagement.Scene scene)
         {
-            var all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToList(); var full = all.FirstOrDefault(t => t.name == FullRoot); if (full == null) return "スタンドの描き込み：全体がない";
-            foreach (var t in all.Where(t => t != null && t.name == KeyRoot).ToList()) Object.DestroyImmediate(t.gameObject);
-            string log = Build(FullDetail(only), full.parent); var det = full.parent.Cast<Transform>().First(t => t.name == DetailRoot);
-            var now = full.Cast<Transform>().Where(t => t.name.StartsWith("区画 ")).ToList(); foreach (var t in now) t.gameObject.SetActive(true); if (only >= 0) now = new List<Transform> { now[only] };
-            var g = new GameObject(KeyRoot); g.transform.SetParent(full.parent, false); var kv = g.AddComponent<KeyVersions>(); kv.title = "スタンド"; kv.key = UnityEngine.InputSystem.Key.Period; kv.keyLabel = "."; kv.labelRow = 222;
-            kv.versions = new[] { new KeyVersions.Version { label = "描き込み", show = new[] { det.gameObject } }, new KeyVersions.Version { label = "今", show = now.Select(t => t.gameObject).ToArray() } }; kv.Set(0); EditorUtility.SetDirty(kv); return log;
+            var all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToList(); var full = all.FirstOrDefault(t => t.name == FullRoot); if (full == null) return "スタンドの描き込み：全体の親がない";
+            foreach (var t in all.Where(t => t != null && t.name.StartsWith("スタンドの版（")).ToList()) Object.DestroyImmediate(t.gameObject);
+            var old = full.Cast<Transform>().Where(t => t.name.StartsWith("区画 ")).ToList(); foreach (var t in old) Object.DestroyImmediate(t.gameObject);
+            int del = 0; foreach (var guid in AssetDatabase.FindAssets("Dan2_Stand_ t:Mesh", new[] { SeasideBuilder.Folder })) { var p = AssetDatabase.GUIDToAssetPath(guid); var fn = Path.GetFileName(p); if (new[] { "Dan2_Stand_Body", "Dan2_Stand_Seats", "Dan2_Stand_RailRoof" }.Any(fn.StartsWith)) { AssetDatabase.DeleteAsset(p); del++; } }
+            return $"前の版：外した区画 {old.Count}、消した形のファイル {del}\n" + Build(FullDetail(), full.parent);
         }
         static string PlaceFull(UnityEngine.SceneManagement.Scene scene)
         {
@@ -811,11 +810,9 @@ namespace PixelCity.EditorTools
         public static void StandRows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows)
         {
             var L = Current(scene); if (L == null) { rows.Add(("スタンド：ない", 1, "")); return; }
-            StandRows(scene, rows, L, "スタンド：");
-            if (!scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Any(t => t.name == DetailRoot)) { rows.Add(("スタンドの描き込み：ない", 1, "")); return; }
-            StandRows(scene, rows, FullDetail(), "スタンドの描き込み："); // 2026-12-23：描き込みの版にも、同じ行を当てる
-            var kv = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<KeyVersions>(true)).FirstOrDefault(k => k.name == KeyRoot); int bad = kv == null ? 1 : kv.versions.Sum(v => v.show.Count(g => g == null)) + (kv.versions.Length == 2 && kv.versions[1].show.Length == Full.groups.Count ? 0 : 1);
-            rows.Add(("スタンドの描き込み：版の切り替え（ピリオドのキー）の中身がない", bad, kv == null ? "" : "今は「" + kv.Label + "」"));
+            var all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToList(); if (L.pathsOnly && all.All(t => t.name != DetailRoot)) { rows.Add(("スタンド：描き込みの版がない", 1, "")); return; }
+            StandRows(scene, rows, L.pathsOnly ? FullDetail() : L, "スタンド：");
+            if (L.pathsOnly) { int left = all.Count(t => t.name.StartsWith("スタンドの版（") || t.parent != null && t.parent.name == FullRoot && t.name.StartsWith("区画 ")); rows.Add(("スタンド：前の版か、版の切り替えが残っている", left, "")); }
         }
         static void StandRows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows, Layout L, string P)
         {
@@ -825,8 +822,8 @@ namespace PixelCity.EditorTools
             List<Vector3> VM(MeshFilter m) => m.sharedMesh.vertices.Select(v => m.transform.TransformPoint(v)).Select(w => { var (x, z) = Dan2NorthLink.Mm(new Vector2(w.x, w.z)); return new Vector3((float)x, (float)((w.y - Dan2NorthLink.Y0) / U), (float)z); }).ToList();
             var near = mfs.Where(m => m.name == "椅子（近くの形）").SelectMany(VM).ToList(); var far = mfs.Where(m => m.name == "椅子（遠くの形）").SelectMany(VM).ToList();
             var railRoof = mfs.Where(m => m.name.StartsWith("手すりと屋根")).SelectMany(VM).ToList();
-            var path = mfs.Where(m => m.name.StartsWith("裏の") || m.name == PathObjName).SelectMany(VM).ToList(); var body = mfs.Where(m => m.name.StartsWith("段と通路")).SelectMany(VM).ToList();
-            string tag = L.detail ? "描き込みの版" : L.lite ? "全体" : "試しの区画";
+            var path = (L.detail ? all.First(t => t.name == FullRoot).GetComponentsInChildren<MeshFilter>(true).Where(m => m.sharedMesh != null).ToList() : mfs).Where(m => m.name.StartsWith("裏の") || m.name == PathObjName).SelectMany(VM).ToList(); var body = mfs.Where(m => m.name.StartsWith("段と通路")).SelectMany(VM).ToList();
+            string tag = L.detail ? "全体" : L.lite ? "全体" : "試しの区画";
             // ① めりこみ・浮き
             int sink = near.Concat(far).Count(v => v.y < Floor(L, v.x, v.z) - 0.001); double worstSink = near.Concat(far).Select(v => Floor(L, v.x, v.z) - v.y).DefaultIfEmpty(0).Max();
             int floatN = 0; double worstGap = 0; var benches = Benches(L);
@@ -898,8 +895,8 @@ namespace PixelCity.EditorTools
             rows.Add((P + "走路の外の帯 1.0m に物がある", inBand, $"{tag}：いちばん北の頂点 z {northMost:F3}（帯の南の縁 {band:F2}、走路の外の縁 {edge:F2}）"));
             // ⑦ 裏の道の高さ
             int pathBad = path.Count(v => Math.Abs(v.y - (Dan2NorthLink.Nat(v.x, v.z) + HS)) > 0.001); double pathWorst = path.Select(v => Math.Abs(v.y - (Dan2NorthLink.Nat(v.x, v.z) + HS))).DefaultIfEmpty(0).Max();
-            if (!L.detail) rows.Add((P + "裏の道の高さが、地面＋6.4cm（競技場の道と同じ）から 1mm を超えてずれる", pathBad, $"{tag}：頂点 {path.Count}、いちばん大きい差 {pathWorst * 1000:F2}mm（勾配 0%）"));
-            if (L.lite && !L.detail) MovedRows(scene, rows, all);
+            rows.Add((P + "裏の道の高さが、地面＋6.4cm（競技場の道と同じ）から 1mm を超えてずれる", pathBad, $"{tag}：頂点 {path.Count}、いちばん大きい差 {pathWorst * 1000:F2}mm（勾配 0%）"));
+            if (L.lite) MovedRows(scene, rows, all);
         }
 
         /// <summary>⑧ 動かした物（本部テント・用具庫と更衣室・ハードル 2・ベンチ 3）と、柵・照明の柱・道・走路の外の帯 1.0m の重なり（平面。1cm より深い物）。⑨ 用具庫と柵の間 0.5m 以上。</summary>
