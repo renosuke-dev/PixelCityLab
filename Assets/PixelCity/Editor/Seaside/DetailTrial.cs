@@ -49,7 +49,7 @@ namespace PixelCity.EditorTools
         // ================= UV の貼り替え =================
         internal enum Kind { Keep, Tile, Strip }
         /// <summary>1つの材質の替え方。Tile：UV に scale を掛ける。Strip：面ごとに幅に合う帯（wide は、幅 18ドットを超える面に貼る、くり返しの板の絵）。along：0 なら位置から、0 より大きいなら、元の UV の縦に掛けて長さの向きにする（反った橋の手すり）。</summary>
-        internal sealed class Rule { public Kind kind; public Material mat, wide; public Vector2 scale = Vector2.one; public float along; }
+        internal sealed class Rule { public Kind kind; public Material mat, wide; public Vector2 scale = Vector2.one; public float along; /* 真なら、元の UV の縦が長さの向きの面だけ along を使う（車道の橋） */ public bool check; }
 
         internal static Mesh Remap(Mesh src, Material[] mats, Func<Material, Rule> rule, out Material[] outMats)
         {
@@ -70,11 +70,12 @@ namespace PixelCity.EditorTools
                     var w = Vector3.Cross(nn, d).normalized; if (Mathf.Abs(w.y) > 1e-3f ? w.y < 0 : w.x + w.z < 0) w = -w;
                     float w0 = id.Min(k => Vector3.Dot(v[k], w)), w1 = id.Max(k => Vector3.Dot(v[k], w)), dots = (w1 - w0) / Dot; int h = Mathf.Abs(Mathf.RoundToInt(w0 * 37f) * 31 + Mathf.RoundToInt(nn.x * 2 + nn.z * 5) * 17 + (vert ? Mathf.RoundToInt(c.x * 9) * 13 + Mathf.RoundToInt(c.z * 9) * 7 : 0)) % 128;
                     bool wide = dots > 18f && r.wide != null; int si = Enumerable.Range(0, Wid.Length).OrderBy(k => Mathf.Abs(Wid[k] - dots)).First(); float row = (vert || level ? RowV : RowH)[si]; var tr = ot[Sub(wide ? r.wide : r.mat)]; var seen = new Dictionary<int, int>();
+                    bool useAlong = r.along > 0 && (!r.check || Mathf.Abs((id.Max(k => uv[k].y) - id.Min(k => uv[k].y)) * r.along - best) < 0.15f * best);
                     foreach (int k in id)
                     {
                         if (!seen.TryGetValue(k, out int j))
                         {
-                            seen[k] = j = ov.Count; ov.Add(v[k]); on.Add(n[k]); float u = (r.along > 0 ? uv[k].y * r.along : Vector3.Dot(v[k], d)) + h / 128f, q = Vector3.Dot(v[k], w);
+                            seen[k] = j = ov.Count; ov.Add(v[k]); on.Add(n[k]); float u = (useAlong ? uv[k].y * r.along : Vector3.Dot(v[k], d)) + h / 128f, q = Vector3.Dot(v[k], w);
                             ou.Add(wide ? new Vector2(u, q * 2f) : new Vector2(u, (row + 0.02f + (q - w0) / Mathf.Max(1e-6f, w1 - w0) * (Wid[si] - 0.04f)) / 128f));
                         }
                         tr.Add(j);

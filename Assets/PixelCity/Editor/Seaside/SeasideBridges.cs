@@ -14,7 +14,7 @@ namespace PixelCity.EditorTools
     /// </summary>
     public static class SeasideBridges
     {
-        const float DeckRoad = -0.029f, DeckWalk = 0.004f, Dot = 1f / 128f;
+        internal const float DeckRoad = -0.029f, DeckWalk = 0.004f, Dot = 1f / 128f;
         public const float DeckRoadY = DeckRoad, DeckWalkY = DeckWalk; // 点検が使う（床の車道・歩道の、道の高さからの差）
         public static readonly List<(string name, float leftA, float leftB, float rightA, float rightB)> Rails = new List<(string, float, float, float, float)>();
         public static (Vector2 c, Vector2 d, float halfLen, float halfWidth) RoadBridge, FootBridge;
