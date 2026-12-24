@@ -17,6 +17,7 @@ namespace PixelCity.EditorTools
     /// 2026-12-24（指示：Phase 2 描き込み その3・その4）：東口の門 G2 とそろいの、学校と競技場の門・競技場の柵・ナイターの照明塔と、森の門・車道の橋。
     /// - 決まった物（2026-12-24 に本人が決定。前の版は、シーンから外した）：門 4つ（学校の正門・通用門・北の門・南口）、競技場の柵 F2（レンガの腰壁と黒い鉄の格子）、照明塔 4。
     ///   町を作る流れでは、前の作り（Dan2EastSide・Dan2NorthLink・Dan2Stadium）が置いた物を、ここで外して、置き換える。点検（競技場の柵・照明の柱）は、置き換えた後の物を測る（FencePieces）。
+    /// - 車道の橋は、B2 桁橋（2026-12-24 に本人が決定〔描き込み その5〕。その3の版と B1 下路式アーチは、シーンから外した）。
     /// - 森の門：入口の位置・通れる幅は、前の門と同じ。
     /// - 柵は、区間ごとに同じ形を並べ、長さの倍率で合わせる。遠くでは、細い桟を、透ける絵 1枚に替える（ちらつきと重さのため）。夜の光（光る材質・光の輪）は、前と同じ仕組み。本物の光源は足さない。
     /// 形と絵は Pipeline/blender/stadium_set/stadium_set.py（Blender）。町を作る流れ（SeasideKitBlock.PlaceInChain）が InChain を呼ぶ。
@@ -25,7 +26,7 @@ namespace PixelCity.EditorTools
     {
         public const string GateRoot = "学校と競技場の門（描き込みの版。2026-12-24）", ForestRoot = "森の門の版（今・M1・M2・M3。キー ,）", FenceRoot = "競技場の柵（F2。2026-12-24）", LightRoot = "ナイターの照明塔（描き込みの版。2026-12-24）", TowerName = "照明の柱", OldSchoolGate = "校門（学校と競技場の共用入口）";
         /// <summary>その3で置いた、切り替えの親（外した物。シーンにあれば、消す）。</summary>
-        static readonly string[] Retired = { "門 5つの版", "競技場の柵の版", "ナイターの照明塔の版", "ナイターの照明塔と車道の橋の版" };
+        static readonly string[] Retired = { "門 5つの版", "競技場の柵の版", "ナイターの照明塔の版", "ナイターの照明塔と車道の橋の版", "車道の橋の版" };
         const string Dir = DetailTrial.ModelDir + "/StadiumSet", GateHalo = "正門の灯り"; const float U = 0.25f;
         static Mesh P(string n) => DetailTrial.ProtoAt($"{Dir}/{n}.obj");
         static Material Kit(string n) => DetailTrial.Mat("M_PBT_" + n, DetailTrial.Load("M_Sea2_EastGate2Kit"), DetailTrial.AtlasTex(n + "_Atlas"));
@@ -215,7 +216,7 @@ namespace PixelCity.EditorTools
         /// <summary>車道の橋の描き込み。元の形は、橋の処理（SeasideBridges）が保存した RoadBridge_Mesh（書き換えない）。床・縁石・歩道の絵は、前のまま（道とつながる所なので）。</summary>
         public static string BridgeInChain(UnityEngine.SceneManagement.Scene scene)
         {
-            var halos = new List<Renderer>(); var t = All(scene).FirstOrDefault(x => x.name == OldBridge); if (t == null) return All(scene).Any(x => x.name == NewBridge) ? "車道の橋：描き込みの版は、そのまま" : "車道の橋がない"; var src = t.GetComponent<MeshFilter>().sharedMesh; var sm = t.GetComponent<MeshRenderer>().sharedMaterials; Texture2D Tx(string n) { var x = DetailTrial.Tex(n); if (PixelDensitySettings.Load().DotsPerUnitFor(x) != 256) { PixelDensitySettings.Set(x, 256); AssetDatabase.SaveAssetIfDirty(PixelDensitySettings.Load()); } return x; }
+            var halos = new List<Renderer>(); var t = All(scene).FirstOrDefault(x => x.name == OldBridge); if (t == null) return All(scene).Any(x => x.name == NewBridge || x.name == BridgeB2) ? "車道の橋のもとの形：もう使ったので、作らない" : "車道の橋がない"; var src = t.GetComponent<MeshFilter>().sharedMesh; var sm = t.GetComponent<MeshRenderer>().sharedMaterials; Texture2D Tx(string n) { var x = DetailTrial.Tex(n); if (PixelDensitySettings.Load().DotsPerUnitFor(x) != 256) { PixelDensitySettings.Set(x, 256); AssetDatabase.SaveAssetIfDirty(PixelDensitySettings.Load()); } return x; }
             var likeS = SeasideBridges1b.Steel; var teal = DetailTrial.Tint(new Color32(62, 107, 113, 255)); Material steel = DetailTrial.Mat("M_PBT_RoadBridgeSteel", likeS, DetailTrial.Tex("pbt_strip_metal"), teal), wide = DetailTrial.Mat("M_PBT_RoadBridgeSteelWide", likeS, DetailTrial.Tex("pbt_planks_metal"), teal), iron = DetailTrial.Mat("M_PBT_RoadBridgeIron", likeS, DetailTrial.Tex("pbt_strip_metal"), DetailTrial.Tint(new Color32(0x4E, 0x55, 0x5D, 255)));
             Material conc = DetailTrial.Mat("M_PBT_RoadBridgeConcrete", SeasideBridges1b.Pier, Tx("pbt_bridge_conc")), stone = DetailTrial.Mat("M_PBT_RoadBridgeStone", SeasideBridges1b.Stone, DetailTrial.Tex("pbt_bridge_stone")), ivory = DetailTrial.Mat("M_PBT_RoadBridgePlate", likeS, DetailTrial.Tex("pbt_strip_metal"), DetailTrial.Tint(new Color32(0xD6, 0xD1, 0xC0, 255)));
             var rail = DetailTrial.Mat("M_PBT_RoadBridgeRailing", sm.First(m => m.name == "M_C3_BridgeRailing"), Tx("part_pbt_bridge_rail")); var S = new DetailTrial.Rule { kind = DetailTrial.Kind.Strip, mat = steel, wide = wide, along = 0.25f, check = true };
@@ -275,7 +276,7 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 置く =================
-        public static string InChain(UnityEngine.SceneManagement.Scene scene) => string.Join("\n", GatesInChain(scene), ForestInChain(scene), FenceInChain(scene), LightsInChain(scene), BridgeInChain(scene), BridgeVersions(scene), RemoveOldSchoolGate(scene));
+        public static string InChain(UnityEngine.SceneManagement.Scene scene) => string.Join("\n", GatesInChain(scene), ForestInChain(scene), FenceInChain(scene), LightsInChain(scene), BridgeInChain(scene), BridgeB2InChain(scene), RemoveOldSchoolGate(scene));
         [MenuItem("PixelCity/海辺の町（段2）/描き込み：門・競技場の柵・照明塔・森の門・車道の橋を置く（12-24。今の SeasideTown に）")] static void M() => Debug.Log("[PixelCity] " + Apply());
         public static string Apply()
         {
@@ -283,25 +284,28 @@ namespace PixelCity.EditorTools
             string log = InChain(scene); AssetDatabase.SaveAssets(); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); return log;
         }
 
-        // ---- 車道の橋の版（2026-12-24 描き込み その4。キー「/」：今 → B1 下路式アーチ → B2 桁橋。はじめは B1）----
-        const string BridgeRoot = "車道の橋の版（今・B1・B2。キー /）", LampName = "橋の親柱の灯り（車道の橋）", FoamName = "橋脚の下流の白い泡（車道の橋）"; public static readonly string[] BridgeLabels = { "今の橋（その3の版）", "B1 下路式アーチ", "B2 桁橋" }; const float NearM = 70f;
-        static string BridgeName(int i) => "車道の橋：" + BridgeLabels[i];
-        /// <summary>形は Pipeline/blender/road_bridge/road_bridge.py（橋の長さの向き・横・道の面からの高さ）。ここで、橋の位置と向きへ置き、道の計画の高さ（反りと横の傾き）を足す。床・縁石・歩道・水面の影は、今の橋の形から。</summary>
-        public static string BridgeVersions(UnityEngine.SceneManagement.Scene scene)
+        // ---- 車道の橋 B2 桁橋（2026-12-24 描き込み その4 で作り、その5 で決まった）----
+        const string BridgeB2 = "車道の橋：B2 桁橋", LampName = "橋の親柱の灯り（車道の橋）", FoamName = "橋脚の下流の白い泡（車道の橋）"; const float NearM = 70f;
+        /// <summary>外した橋：もとの形（SeasideBridges の橋に、その3の細部を足した物）と B1。もとの形は、町を作る流れの中で、床・縁石・歩道・欄干・水面の影の形を B2 に渡したあと、消す。</summary>
+        static bool RetiredBridge(string n) => n == OldBridge || n == NewBridge || n.StartsWith("車道の橋：") && n != BridgeB2;
+        /// <summary>形は Pipeline/blender/road_bridge/road_bridge.py（橋の長さの向き・横・道の面からの高さ）。ここで、橋の位置と向きへ置き、道の計画の高さ（反りと横の傾き）を足す。もとの形（BridgeInChain が置いた物）があれば B2 を作り直し、なければ、いまある B2 をそのまま残す。</summary>
+        public static string BridgeB2InChain(UnityEngine.SceneManagement.Scene scene)
         {
-            Clear(scene, BridgeRoot); var all = All(scene); Drop(all.Where(t => t.name == BridgeName(1) || t.name == BridgeName(2) || t.name == FoamName)); var cur = All(scene).FirstOrDefault(t => t.name == NewBridge); if (cur == null) return "車道の橋の版：今の橋がないので、置かない";
-            // 親柱の灯りは、どの版でも同じ位置なので、外へ出して、いつも出す
-            var lamp = all.FirstOrDefault(t => t != null && t.name == LampName); if (cur.childCount > 0) { if (lamp != null) Drop(new[] { lamp }); lamp = DetailTrial.Child(cur.parent, LampName).transform; lamp.SetPositionAndRotation(cur.position, cur.rotation); foreach (var c in cur.Cast<Transform>().ToList()) c.SetParent(lamp, true); CleanGlows(); }
-            var src = cur.GetComponent<MeshFilter>().sharedMesh; var sm = cur.GetComponent<MeshRenderer>().sharedMaterials; Material kit = Kit("RoadBridge4"), stone = sm.First(m => m.name == "M_PBT_RoadBridgeStone"), conc = sm.First(m => m.name == "M_PBT_RoadBridgeConcrete"); var shows = new List<List<GameObject>> { new List<GameObject> { cur.gameObject } }; var log = new List<string>();
-            foreach (var (i, key, front) in new[] { (1, "B1", 12.20f), (2, "B2", 12.20f) })
-            {
-                var parts = new List<(Mesh m, Material mat)> { (Bend(key + "_Steel", cur, null), kit), (Merge(C(Bend(key + "_Stone", cur, stone), Matrix4x4.identity), C(Pitching(cur, stone, front), Matrix4x4.identity)), stone), (Bend(key + "_Conc", cur, conc), conc) };
-                for (int k = 0; k < sm.Length; k++) { string n = sm[k].name; bool rail = i == 2 && n == "M_PBT_RoadBridgeRailing"; if (n is "M_C3_Road" or "M_C3_Curb" or "M_C3_Sidewalk" || n.Contains("BridgeShadow") || rail) { var q = new Mesh(); q.CombineMeshes(new[] { new CombineInstance { mesh = src, subMeshIndex = k } }, true, false); parts.Add((rail ? RailTo(q, cur) : q, sm[k])); } }
-                var mesh = DetailTrial.Save(Subs(parts.Select(x => x.m).ToArray()), $"RoadBridge4_{key}_Mesh"); var r = Put(cur.parent, BridgeName(i), mesh, parts.Select(x => x.mat).ToArray()); r.transform.SetPositionAndRotation(cur.position, cur.rotation);
-                var nm = DetailTrial.Save(Bend(key + "_Near", cur, null), $"RoadBridge4_{key}_Near_Mesh"); var nr = Put(r.transform, "車道の橋の細部（近くだけ）", nm, kit); nr.shadowCastingMode = ShadowCastingMode.Off; NearOnly(r.gameObject, NearM, new Renderer[] { r }, nr); shows.Add(new List<GameObject> { r.gameObject }); log.Add($"{key} 三角形 {mesh.triangles.Length / 3 + nm.triangles.Length / 3}（遠く {mesh.triangles.Length / 3}）");
-            }
-            var foam = SplitFoam(scene, cur.parent, log); if (foam != null) { shows[0].Add(foam); shows[2].Add(foam); }
-            var kv = Keys(scene, BridgeRoot, "車道の橋", Key.Slash, "/", 222); kv.versions = BridgeLabels.Select((l, i) => V(l, shows[i])).ToArray(); kv.Set(1); EditorUtility.SetDirty(kv); return "車道の橋の版：" + string.Join("、", log);
+            Clear(scene, BridgeB2); var cur = All(scene).FirstOrDefault(t => t.name == NewBridge); if (cur == null) return All(scene).Any(t => t.name == BridgeB2) ? "車道の橋：B2 は、そのまま" : "車道の橋：もとの形がないので、置かない"; cur.gameObject.SetActive(true); Drop(All(scene).Where(t => t.name.StartsWith("車道の橋：") || t.name == FoamName));
+            // 親柱の灯りは、もとの形の子から、外へ出す
+            if (cur.childCount > 0) { Drop(All(scene).Where(t => t.name == LampName)); var lamp = DetailTrial.Child(cur.parent, LampName).transform; lamp.SetPositionAndRotation(cur.position, cur.rotation); foreach (var c in cur.Cast<Transform>().ToList()) c.SetParent(lamp, true); CleanGlows(); }
+            var src = cur.GetComponent<MeshFilter>().sharedMesh; var sm = cur.GetComponent<MeshRenderer>().sharedMaterials; Material kit = Kit("RoadBridge4"), stone = sm.First(m => m.name == "M_PBT_RoadBridgeStone"), conc = sm.First(m => m.name == "M_PBT_RoadBridgeConcrete"); var log = new List<string>();
+            var parts = new List<(Mesh m, Material mat)> { (Bend("B2_Steel", cur, null), kit), (Merge(C(Bend("B2_Stone", cur, stone), Matrix4x4.identity), C(Pitching(cur, stone, 12.20f), Matrix4x4.identity)), stone), (Bend("B2_Conc", cur, conc), conc) };
+            for (int k = 0; k < sm.Length; k++) { string n = sm[k].name; bool rail = n == "M_PBT_RoadBridgeRailing"; if (n is "M_C3_Road" or "M_C3_Curb" or "M_C3_Sidewalk" || n.Contains("BridgeShadow") || rail) { var q = new Mesh(); q.CombineMeshes(new[] { new CombineInstance { mesh = src, subMeshIndex = k } }, true, false); parts.Add((rail ? RailTo(q, cur) : q, sm[k])); } }
+            var mesh = DetailTrial.Save(Subs(parts.Select(x => x.m).ToArray()), "RoadBridge4_B2_Mesh"); var r = Put(cur.parent, BridgeB2, mesh, parts.Select(x => x.mat).ToArray()); r.transform.SetPositionAndRotation(cur.position, cur.rotation);
+            var nm = DetailTrial.Save(Bend("B2_Near", cur, null), "RoadBridge4_B2_Near_Mesh"); var nr = Put(r.transform, "車道の橋の細部（近くだけ）", nm, kit); nr.shadowCastingMode = ShadowCastingMode.Off; NearOnly(r.gameObject, NearM, new Renderer[] { r }, nr);
+            SplitFoam(scene, cur.parent, log); Drop(new[] { cur }); CleanGlows(); return $"車道の橋：B2 三角形 {mesh.triangles.Length / 3 + nm.triangles.Length / 3}（遠く {mesh.triangles.Length / 3}）、" + string.Join("、", log);
+        }
+        [MenuItem("PixelCity/海辺の町（段2）/描き込み：車道の橋を B2 だけにする（12-24。今の SeasideTown に）")] static void MB2() => Debug.Log("[PixelCity] " + ApplyBridge());
+        public static string ApplyBridge()
+        {
+            SeasideCompact.On = true; SeasidePlan.Prepare(); var scene = EditorSceneManager.GetActiveScene(); if (scene.path != SeasideBuilder.ScenePath) throw new InvalidOperationException("SeasideTown を開いてから: " + scene.path);
+            string log = BridgeB2InChain(scene); AssetDatabase.SaveAssets(); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); return log;
         }
         /// <summary>原型（m を 0.25 倍した、まっすぐな形）を、橋の位置・向き・道の高さに合わせる。tile：石・コンクリートの材質なら、まっすぐな形の面の向きから、UV を付ける。</summary>
         static Mesh Bend(string file, Transform t, Material tile)
@@ -336,12 +340,12 @@ namespace PixelCity.EditorTools
             for (int i = 0; i < tr.Length; i += 3) { float m = (So(v[tr[i]]).s + So(v[tr[i + 1]]).s + So(v[tr[i + 2]]).s) / 3; if (Mathf.Abs(m) < half * 9 / 13f) keep.AddRange(new[] { tr[i], tr[i + 1], tr[i + 2] }); }
             var nv = v.Select(p => { var (s, o) = So(p); float up = t.TransformPoint(p).y - RoadY(s, o), s1 = s * k, o1 = o + Mathf.Sign(o) * dn; var g = c + d * s1 + nn * o1; return t.InverseTransformPoint(new Vector3(g.x, RoadY(s1, o1) + up, g.y)); }).ToArray(); q.triangles = keep.ToArray(); q.vertices = nv; var one = new Mesh(); one.CombineMeshes(new[] { new CombineInstance { mesh = q } }, true, false); one.Optimize(); return one;
         }
-        /// <summary>川の白い水のうち、橋脚の下流の泡（18枚の三角形）を、別の物に分ける（川の中に橋脚のない B1 では、消すため）。もう分けてあれば、前に分けた形を使う。</summary>
-        static GameObject SplitFoam(UnityEngine.SceneManagement.Scene scene, Transform parent, List<string> log)
+        /// <summary>川の白い水のうち、橋脚の下流の泡（18枚の三角形）を、別の物に分ける（その4で、川の中に橋脚のない B1 のために分けた。B2 では、いつも出す）。もう分けてあれば、前に分けた形を使う。</summary>
+        static void SplitFoam(UnityEngine.SceneManagement.Scene scene, Transform parent, List<string> log)
         {
-            var o = All(scene).FirstOrDefault(t => t.name.StartsWith("白い水と泡（滝の段の下")); if (o == null) { log.Add("橋脚の泡：川の白い水がない"); return null; } var f = o.GetComponent<MeshFilter>(); var src = AssetDatabase.LoadAllAssetsAtPath($"{PixelAssetUtil.ModelFolder}/Seaside/RiverFoam_Mesh.asset").OfType<Mesh>().FirstOrDefault() ?? f.sharedMesh; var c = SeasideBridges.RoadBridge.c; Mesh Part(bool pier) { var m = Object.Instantiate(src); var v = m.vertices; var tr = m.triangles; var l = new List<int>(); for (int i = 0; i < tr.Length; i += 3) { var w = o.TransformPoint((v[tr[i]] + v[tr[i + 1]] + v[tr[i + 2]]) / 3); if ((new Vector2(w.x, w.z) - c).magnitude < 8f == pier) l.AddRange(new[] { tr[i], tr[i + 1], tr[i + 2] }); } m.triangles = l.ToArray(); return m; }
-            Mesh fall = Part(false), pf = Part(true); if (pf.triangles.Length == 0) { log.Add("橋脚の泡：見つからない"); return null; } int np = pf.triangles.Length / 3, nf = fall.triangles.Length / 3; f.sharedMesh = DetailTrial.Save(fall, "RiverFoamFall_Mesh"); var r0 = o.GetComponent<MeshRenderer>(); var r = Put(parent, FoamName, DetailTrial.Save(pf, "RiverFoamPier_Mesh"), r0.sharedMaterials); r.transform.SetPositionAndRotation(o.position, o.rotation); r.shadowCastingMode = r0.shadowCastingMode; r.receiveShadows = r0.receiveShadows;
-            var rf = Object.FindFirstObjectByType<RiverFlow>(FindObjectsInactive.Include); rf.parts = rf.parts.Where(p => p.renderer != null).Append(new RiverFlow.Part { renderer = r, speed = rf.parts.First(p => p.renderer == r0).speed }).ToArray(); EditorUtility.SetDirty(rf); log.Add($"橋脚の泡 {np}（滝の白い水 {nf}）"); return r.gameObject;
+            var o = All(scene).FirstOrDefault(t => t.name.StartsWith("白い水と泡（滝の段の下")); if (o == null) { log.Add("橋脚の泡：川の白い水がない"); return; } var f = o.GetComponent<MeshFilter>(); var src = AssetDatabase.LoadAllAssetsAtPath($"{PixelAssetUtil.ModelFolder}/Seaside/RiverFoam_Mesh.asset").OfType<Mesh>().FirstOrDefault() ?? f.sharedMesh; var c = SeasideBridges.RoadBridge.c; Mesh Part(bool pier) { var m = Object.Instantiate(src); var v = m.vertices; var tr = m.triangles; var l = new List<int>(); for (int i = 0; i < tr.Length; i += 3) { var w = o.TransformPoint((v[tr[i]] + v[tr[i + 1]] + v[tr[i + 2]]) / 3); if ((new Vector2(w.x, w.z) - c).magnitude < 8f == pier) l.AddRange(new[] { tr[i], tr[i + 1], tr[i + 2] }); } m.triangles = l.ToArray(); return m; }
+            Mesh fall = Part(false), pf = Part(true); if (pf.triangles.Length == 0) { log.Add("橋脚の泡：見つからない"); return; } int np = pf.triangles.Length / 3, nf = fall.triangles.Length / 3; f.sharedMesh = DetailTrial.Save(fall, "RiverFoamFall_Mesh"); var r0 = o.GetComponent<MeshRenderer>(); var r = Put(parent, FoamName, DetailTrial.Save(pf, "RiverFoamPier_Mesh"), r0.sharedMaterials); r.transform.SetPositionAndRotation(o.position, o.rotation); r.shadowCastingMode = r0.shadowCastingMode; r.receiveShadows = r0.receiveShadows;
+            var rf = Object.FindFirstObjectByType<RiverFlow>(FindObjectsInactive.Include); rf.parts = rf.parts.Where(p => p.renderer != null).Append(new RiverFlow.Part { renderer = r, speed = rf.parts.First(p => p.renderer == r0).speed }).ToArray(); EditorUtility.SetDirty(rf); log.Add($"橋脚の泡 {np}（滝の白い水 {nf}）");
         }
 
         // ================= 点検 =================
@@ -358,35 +362,32 @@ namespace PixelCity.EditorTools
             }
             rows.Add(("描き込み：森の門の M1〜M3 で、通れる幅・上の材の下 2.1m・足・三角形 1500 と合わない物", n, string.Join("、", note)));
         }
-        /// <summary>車道の橋の B1・B2：版の中身・三角形・車道の上の空き 4.7m（歩道は 2.5m）・桁の下と水面の空き・床が今の橋と同じ・橋脚と橋台の足。下から上・上から下への光線で、実物の形を測る。</summary>
+        /// <summary>車道の橋 B2：橋が 1つだけ出ている・親柱の灯り・橋脚の泡・三角形・車道の上の空き 4.7m（歩道は 2.5m）・桁の下と水面の空き 1.86m（前の橋）・橋脚と橋台の足。下から上への光線で、実物の形を測る。</summary>
         static void BridgeRows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows)
         {
-            var kv = Root(scene, BridgeRoot)?.GetComponent<KeyVersions>(); int bad = kv == null || kv.versions.Length != 3 || kv.versions.Any(v => v.show.Length == 0 || v.show.Any(g => g == null)) || kv.versions[1].show.Any(g => g.name == FoamName) || !kv.versions[2].show.Any(g => g.name == FoamName) || All(scene).All(t => t.name != LampName || !t.gameObject.activeInHierarchy) ? 1 : 0;
-            rows.Add(("描き込み：車道の橋の版の切り替え（スラッシュのキー）の中身・親柱の灯り・橋脚の泡がない", bad, kv == null ? "" : "今は「" + kv.Label + "」")); if (bad > 0) return; SeasideBridges.Prepare(); var (c, d, l, _) = SeasideBridges.RoadBridge; var nn = new Vector2(-d.y, d.x); var E = SeasidePlan.E; int n = 0; var note = new List<string>(); var tmp = new GameObject("tmp 橋の点検"); var mc = tmp.AddComponent<MeshCollider>(); var qh = Physics.queriesHitBackfaces; Physics.queriesHitBackfaces = true;
+            var all = All(scene); var bs = all.Where(t => t.name == BridgeB2 && t.gameObject.activeInHierarchy).ToList(); int bad = (bs.Count == 1 ? 0 : 1) + (all.Any(t => t.name == LampName && t.gameObject.activeInHierarchy) ? 0 : 1) + (all.Any(t => t.name == FoamName && t.gameObject.activeInHierarchy) ? 0 : 1);
+            rows.Add(("描き込み：車道の橋 B2・親柱の灯り・橋脚の下流の泡が、出ていない", bad, $"B2 {bs.Count}")); if (bs.Count != 1) return; SeasideBridges.Prepare(); var (c, d, l, _) = SeasideBridges.RoadBridge; var nn = new Vector2(-d.y, d.x); var E = SeasidePlan.E; var tmp = new GameObject("tmp 橋の点検"); var mc = tmp.AddComponent<MeshCollider>(); var qh = Physics.queriesHitBackfaces; Physics.queriesHitBackfaces = true;
             try
             {
-                for (int i = 0; i < 3; i++)
-                {
-                    var g = kv.versions[i].show[0]; var m = g.GetComponent<MeshFilter>().sharedMesh; var mats = g.GetComponent<MeshRenderer>().sharedMaterials; var near = g.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.gameObject != g && f.name.StartsWith("車道の橋の細部")); int tri = m.triangles.Length / 3 + (near == null ? 0 : near.sharedMesh.triangles.Length / 3);
-                    // 水面の影の板を除いた形で測る
-                    var solid = new Mesh { indexFormat = IndexFormat.UInt32 }; solid.CombineMeshes(Enumerable.Range(0, m.subMeshCount).Where(k => !mats[k].name.Contains("BridgeShadow")).Select(k => new CombineInstance { mesh = m, subMeshIndex = k }).ToArray(), true, false); tmp.transform.SetPositionAndRotation(g.transform.position, g.transform.rotation); mc.sharedMesh = solid; Physics.SyncTransforms();
-                    float Up(float s, float o, float from) { var q = c + (d * s + nn * o) * U; return mc.Raycast(new Ray(new Vector3(q.x, from, q.y), Vector3.up), out var h, 20f) ? h.distance / U : 99f; }
-                    float lane = 99, walk = 99, water = 99; for (float s = -19f; s <= 19f; s += 0.25f) { foreach (float o in new[] { -3.4f, -2.6f, -1.75f, -0.9f, 0f, 0.9f, 1.75f, 2.6f, 3.4f }) lane = Mathf.Min(lane, Up(s, o, RoadY(s * U, o * U) + SeasideBridges.DeckRoad + 0.02f) + 0.02f / U); foreach (float o in new[] { -5.3f, -4.7f, -4.1f, 4.1f, 4.7f, 5.3f }) if (Mathf.Abs(s) < 17.6f) walk = Mathf.Min(walk, Up(s, o, RoadY(s * U, o * U) + SeasideBridges.DeckWalk + 0.02f) + 0.02f / U); }
-                    for (float s = -6.4f; s <= 6.0f; s += 0.4f) for (float o = -6.4f; o <= 6.4f; o += 0.4f) { if (Mathf.Abs(s) < 1.1f) continue; var q = c + (d * s + nn * o) * U; var (rs, off, _, _, _) = E.Nearest(q.x, q.y); var (w, half) = E.At(rs); if (Mathf.Abs((float)off) > half) continue; water = Mathf.Min(water, Up(s, o, SeasidePlan.UY(w) + 0.02f) + 0.02f / U); }
-                    // 足：石とコンクリートのいちばん低い所が、その位置の地面（川底）より下
-                    float foot = 0; if (i > 0) { var lows = Enumerable.Range(0, m.subMeshCount).Where(k => mats[k].name.EndsWith("BridgeStone") || mats[k].name.EndsWith("BridgeConcrete")).SelectMany(k => m.GetTriangles(k)).Distinct().Select(k => g.transform.TransformPoint(_v(m)[k])).Where(p => p.y < RoadY(0, 0) - 4.3f * U).ToList(); foot = lows.Count == 0 ? 9 : lows.Max(p => p.y - SeasidePlan.Hg(p.x, p.z)) / U; }
-                    int limit = i == 1 ? 9000 : i == 2 ? 7000 : 99999; bool ok = i == 0 || lane >= 4.7f && walk >= 2.5f && tri <= limit && foot < 0; if (!ok) n++; note.Add($"{(i == 0 ? "今" : "B" + i)}：車道の上の空き {lane:F2}m・歩道の上 {(walk > 90 ? "なし" : walk.ToString("F2") + "m")}・桁の下と水面 {water:F2}m・足 {foot:F2}m・三角形 {tri}");
-                }
+                var g = bs[0]; var m = g.GetComponent<MeshFilter>().sharedMesh; var mats = g.GetComponent<MeshRenderer>().sharedMaterials; var near = g.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.transform != g && f.name.StartsWith("車道の橋の細部")); int tri = m.triangles.Length / 3 + (near == null ? 0 : near.sharedMesh.triangles.Length / 3);
+                // 水面の影の板を除いた形で測る
+                var solid = new Mesh { indexFormat = IndexFormat.UInt32 }; solid.CombineMeshes(Enumerable.Range(0, m.subMeshCount).Where(k => !mats[k].name.Contains("BridgeShadow")).Select(k => new CombineInstance { mesh = m, subMeshIndex = k }).ToArray(), true, false); tmp.transform.SetPositionAndRotation(g.position, g.rotation); mc.sharedMesh = solid; Physics.SyncTransforms();
+                float Up(float s, float o, float from) { var q = c + (d * s + nn * o) * U; return mc.Raycast(new Ray(new Vector3(q.x, from, q.y), Vector3.up), out var h, 20f) ? h.distance / U : 99f; }
+                float lane = 99, walk = 99, water = 99; for (float s = -19f; s <= 19f; s += 0.25f) { foreach (float o in new[] { -3.4f, -2.6f, -1.75f, -0.9f, 0f, 0.9f, 1.75f, 2.6f, 3.4f }) lane = Mathf.Min(lane, Up(s, o, RoadY(s * U, o * U) + SeasideBridges.DeckRoad + 0.02f) + 0.02f / U); foreach (float o in new[] { -5.3f, -4.7f, -4.1f, 4.1f, 4.7f, 5.3f }) if (Mathf.Abs(s) < 17.6f) walk = Mathf.Min(walk, Up(s, o, RoadY(s * U, o * U) + SeasideBridges.DeckWalk + 0.02f) + 0.02f / U); }
+                for (float s = -6.4f; s <= 6.0f; s += 0.4f) for (float o = -6.4f; o <= 6.4f; o += 0.4f) { if (Mathf.Abs(s) < 1.1f) continue; var q = c + (d * s + nn * o) * U; var (rs, off, _, _, _) = E.Nearest(q.x, q.y); var (w, half) = E.At(rs); if (Mathf.Abs((float)off) > half) continue; water = Mathf.Min(water, Up(s, o, SeasidePlan.UY(w) + 0.02f) + 0.02f / U); }
+                // 足：石とコンクリートのいちばん低い所が、その位置の地面（川底）より下
+                var lows = Enumerable.Range(0, m.subMeshCount).Where(k => mats[k].name.EndsWith("BridgeStone") || mats[k].name.EndsWith("BridgeConcrete")).SelectMany(k => m.GetTriangles(k)).Distinct().Select(k => g.TransformPoint(_v(m)[k])).Where(p => p.y < RoadY(0, 0) - 4.3f * U).ToList(); float foot = lows.Count == 0 ? 9 : lows.Max(p => p.y - SeasidePlan.Hg(p.x, p.z)) / U;
+                bool ok = lane >= 4.7f && walk >= 2.5f && water >= 1.86f && water < 90 && tri <= 7000 && foot < 0; string A(float v) => v > 90 ? "なし" : v.ToString("F2") + "m";
+                rows.Add(("描き込み：車道の橋 B2 が、車道の上 4.7m・歩道の上 2.5m・桁の下と水面 1.86m・橋台と橋脚の足・三角形 7000 と合わない", ok ? 0 : 1, $"車道の上の物 {A(lane)}・歩道の上の物 {A(walk)}・桁の下と水面 {A(water)}・足 {foot:F2}m・三角形 {tri}（細部 {(near == null ? 0 : near.sharedMesh.triangles.Length / 3)}）"));
             }
             finally { Physics.queriesHitBackfaces = qh; Object.DestroyImmediate(tmp); }
-            rows.Add(("描き込み：車道の橋の B1・B2 で、車道の上 4.7m・歩道の上 2.5m・橋台と橋脚の足・三角形（B1 9000・B2 7000）と合わない物", n, string.Join("、", note)));
         }
         static Mesh _vm; static Vector3[] _vv; static Vector3[] _v(Mesh m) { if (_vm != m) { _vm = m; _vv = m.vertices; } return _vv; }
         public static void Rows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows)
         {
             var all = All(scene); var tg = Root(scene, GateRoot); var tf = Root(scene, ForestRoot); var defs = Gates(); int bad = 0; var note = new List<string>();
-            var left = all.Where(t => t.name == OldSchoolGate || t.name == Dan2Stadium.FenceName || t.name.StartsWith("森の入口の木の門") || t.name == OldBridge || defs.Any(d => t.name.StartsWith(d.old)) || t.parent == null && Retired.Any(t.name.StartsWith) || t.name == TowerName && (t.parent == null || t.parent.name != LightRoot)).Select(t => t.name).Distinct().ToList();
-            rows.Add(("描き込み：外した物（前の門・前の柵・前の照明・前の橋・古い校門・切り替え）が残っている", left.Count, string.Join("・", left)));
+            var left = all.Where(t => t.name == OldSchoolGate || t.name == Dan2Stadium.FenceName || t.name.StartsWith("森の入口の木の門") || RetiredBridge(t.name) || defs.Any(d => t.name.StartsWith(d.old)) || t.parent == null && Retired.Any(t.name.StartsWith) || t.name == TowerName && (t.parent == null || t.parent.name != LightRoot)).Select(t => t.name).Distinct().ToList();
+            rows.Add(("描き込み：外した物（前の門・前の柵・前の照明・前の橋と B1・古い校門・切り替え）が残っている", left.Count, string.Join("・", left)));
             foreach (var d in defs)
             {
                 var g = tg == null ? null : tg.Find("門：" + d.label); if (g == null) { bad++; note.Add(d.label + "：ない"); continue; }
@@ -397,7 +398,7 @@ namespace PixelCity.EditorTools
             rows.Add(("描き込み：学校と競技場の門 4つで、位置・通れる幅・上の材の下 2.1m・足・柵の端と合わない物", bad, string.Join("、", note)));
             ForestRows(tf, rows);
             var tl = Root(scene, LightRoot); int tb = tl == null ? 4 : Math.Abs(tl.childCount - 4); if (tl != null) foreach (Transform b in tl) if (b.Find("光の輪") == null || b.GetComponentInChildren<MeshFilter>(true).sharedMesh.bounds.max.y > 5.37f || Vector3.Dot(b.right, (new Vector3(Dan2Stadium.C.x, b.position.y, Dan2Stadium.C.y) - b.position).normalized) < 0.999f) tb++;
-            rows.Add(("描き込み：照明塔 4つの、数・向き（走路の中心へ）・高さ・光の輪が合わない", tb, "")); var nb = all.FirstOrDefault(t => t.name == NewBridge); rows.Add(("描き込み：車道の橋の描き込みの版がない", nb != null ? 0 : 1, nb == null ? "" : $"三角形 {nb.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3}")); BridgeRows(scene, rows);
+            rows.Add(("描き込み：照明塔 4つの、数・向き（走路の中心へ）・高さ・光の輪が合わない", tb, "")); BridgeRows(scene, rows);
         }
     }
 }
