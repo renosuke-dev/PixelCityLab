@@ -267,6 +267,7 @@ namespace PixelCity.EditorTools
                             double dc = E.CoastDistance(mx, mz); if (dc < -10) continue;                                                  // 深い海の底（水面が覆う）
                             if (dc < BeachOut - 0.4 && dc > BeachIn + 0.4) continue; // 砂浜の帯が覆う（★川の帯のそばも。砂浜の点を川の帯の縁へ寄せたので、すき間はない）
                             var (s, d, _, _, _) = E.Nearest(mx, mz); if (Math.Abs(d) < StripReach(s) - 0.7f && s > 0.3 && s < E.MouthS + 12) continue; // 川の溝の帯が覆う
+                            if (SeasideTrail.InCell(mx, mz)) continue; // 2026-12-24：山道（SeasideTrail が、切り込んだ細かい格子で作る。縁の高さは同じ）
                             if (InHole(mx, mz)) continue; // 2026-12-19（その3c-1）：北側のつなぎの区画（Dan2NorthLink が、同じ縁の点で作る）
                             Vector3 P(int ii, int jj) => new Vector3(Mathf.Min(x0 + ii * r, (float)SeasideLayout.W), hy[jj * (n + 1) + ii], Mathf.Min(z0 + jj * r, (float)SeasideLayout.H));
                             var a = P(i, j); var b = P(i, j + 1); var c = P(i + 1, j + 1); var e = P(i + 1, j);

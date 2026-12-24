@@ -64,6 +64,7 @@ namespace PixelCity.EditorTools
             var water = new GameObject("水"); water.transform.SetParent(root.transform, false);
             var nature = new GameObject("森と山並み"); nature.transform.SetParent(root.transform, false);
             Step("地形", () => SeasideGround.BuildTerrain(ground.transform, Folder));
+            if (SeasideCompact.On) Step("山道の地面", () => SeasideTrail.BuildGround(ground.transform, Folder)); // 2026-12-24 森の入口：山道（P10・P11・P13）の切り込みと階段
             Step("地図の端", () => SeasideGround.BuildSkirt(ground.transform, Folder) + "、" + SeasideGround.BuildTable(ground.transform, Folder));
             Step("砂浜", () => SeasideGround.BuildBeach(ground.transform, Folder));
             Step("川の溝", () => SeasideGround.BuildRiverBed(ground.transform, Folder) + "、" + (SeasideElevation.Mouth ? SeasideMouth.Build(ground.transform, Folder) : SeasideGround.BuildSandBar(ground.transform, Folder))); // 2026-12-22：河口の浜（砂の州は、なくした）

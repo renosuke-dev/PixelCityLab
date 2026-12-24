@@ -1,0 +1,520 @@
+{
+ "atlas": {
+  "colours": 70,
+  "dots_per_m": 64,
+  "palette_srgb": [
+   [
+    "24282D",
+    "363C43",
+    "4E555D",
+    "6E767F"
+   ],
+   [
+    "8E8A7C",
+    "B6B1A1",
+    "D6D1C0",
+    "EDE9DB"
+   ],
+   [
+    "0C4046",
+    "145B62",
+    "207880",
+    "38979C"
+   ],
+   [
+    "50555B",
+    "6D737A",
+    "8D939A",
+    "B0B5BA"
+   ],
+   [
+    "4A161C",
+    "6E2229",
+    "92343A",
+    "B85A5C"
+   ],
+   [
+    "17181B",
+    "222428",
+    "2E3136",
+    "43474E"
+   ]
+  ],
+  "rows": 599,
+  "sha256": "af0515450faa9634611931d2fd70a2936db824e8c0e678c9867dbc3869d54ab8",
+  "size": [
+   1024,
+   1024
+  ],
+  "stone": "Steps.png (north_link/stair_kit.py, 1m = 32 dots), not written here",
+  "zones": 104
+ },
+ "blender": "5.2.5 LTS",
+ "info": {
+  "N1": {
+   "clear": 2.404,
+   "lamp_top": 1.91,
+   "newel_d": 0.4,
+   "newel_h": 1.4,
+   "wall": [
+    2.76,
+    0.74,
+    0.5
+   ]
+  },
+  "N2": {
+   "beam_under": 2.56,
+   "clear": 2.5599999999999996,
+   "clear_foot": 2.2399999999999998,
+   "fence": 3.7,
+   "post": 0.28,
+   "post_h": 2.87,
+   "sign_under": 2.31
+  },
+  "N3": {
+   "bench": [
+    1.7,
+    0.42
+   ],
+   "clear": 2.484,
+   "newel_d": 0.26,
+   "newel_h": 0.9,
+   "signpost_h": 1.4,
+   "wall": [
+    1.7,
+    0.36
+   ]
+  }
+ },
+ "objects": {
+  "EntryN1": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 36,
+    "manifold": true,
+    "volume_m3": 3.463144
+   },
+   "max_east_north_up": [
+    -0.01104,
+    4.96753,
+    1.91
+   ],
+   "min_east_north_up": [
+    -0.65882,
+    -4.98018,
+    -0.45
+   ],
+   "open_edges": 0,
+   "sha256": "4786a8f635d788f5f74e5c29e01452a3d45e2a462b15e5f0d05934d195de6d51",
+   "shells": 36,
+   "triangles": 856,
+   "triangles_by_part": {
+    "band": 176,
+    "cap": 200,
+    "lamp": 176,
+    "newel": 88,
+    "rocks": 136,
+    "wall": 80
+   }
+  },
+  "EntryN1_Glass": {
+   "atlas": "own",
+   "max_east_north_up": [
+    -0.198,
+    1.522,
+    1.736
+   ],
+   "min_east_north_up": [
+    -0.402,
+    -1.522,
+    1.435
+   ],
+   "open_edges": 32,
+   "sha256": "49679d6fa8776c327025316246f48e387de3400015fa2045dc16f148c2bcd0bf",
+   "shells": 8,
+   "triangles": 16,
+   "triangles_by_part": {
+    "glass": 16
+   }
+  },
+  "EntryN2": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 28,
+    "manifold": true,
+    "volume_m3": 1.372853
+   },
+   "max_east_north_up": [
+    0.01,
+    5.42012,
+    2.87
+   ],
+   "min_east_north_up": [
+    -0.61,
+    -5.42012,
+    -0.55
+   ],
+   "open_edges": 0,
+   "sha256": "b2ba51a9251cea1149b057cb11da0a146c439fa2c25fa55ddeb9fb938499b2e6",
+   "shells": 28,
+   "triangles": 696,
+   "triangles_by_part": {
+    "beam": 12,
+    "bolts": 48,
+    "brace": 24,
+    "chain": 48,
+    "fence_post": 224,
+    "fence_rail": 152,
+    "foot": 88,
+    "post": 88,
+    "sign": 12
+   }
+  },
+  "EntryN3": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 26,
+    "manifold": true,
+    "volume_m3": 1.573255
+   },
+   "max_east_north_up": [
+    0.84,
+    3.92671,
+    1.4
+   ],
+   "min_east_north_up": [
+    -0.61882,
+    -3.92615,
+    -0.45
+   ],
+   "open_edges": 0,
+   "sha256": "37088d4d12d98cedcf13f974cf2de65e7075a4bee9fac7f22c22f9519859fd8d",
+   "shells": 26,
+   "triangles": 676,
+   "triangles_by_part": {
+    "arrow": 32,
+    "band": 72,
+    "bench": 28,
+    "bench_leg": 64,
+    "boot_stone": 32,
+    "cap": 120,
+    "newel": 72,
+    "rocks": 136,
+    "scraper": 36,
+    "signpost": 44,
+    "wall": 40
+   }
+  },
+  "TrailBar": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 3,
+    "manifold": true,
+    "volume_m3": 0.028654
+   },
+   "max_east_north_up": [
+    0.12866,
+    1.12014,
+    0.0424
+   ],
+   "min_east_north_up": [
+    -0.06447,
+    -1.12015,
+    -0.25
+   ],
+   "open_edges": 0,
+   "sha256": "7e6c4ed922b0ff9e045c6997376dfea31e6e0fa232e36929472bfb6987aa46e9",
+   "shells": 3,
+   "triangles": 56,
+   "triangles_by_part": {
+    "log": 24,
+    "stake": 32
+   }
+  },
+  "TrailRail": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 7,
+    "manifold": true,
+    "volume_m3": 0.139745
+   },
+   "max_east_north_up": [
+    -0.60079,
+    1.33984,
+    4.17948
+   ],
+   "min_east_north_up": [
+    -6.99948,
+    1.21977,
+    -0.33322
+   ],
+   "open_edges": 0,
+   "sha256": "a5efc9c3c19c11e3f2646f70a9be950cda189ab9a1c292a904770b2faa30392e",
+   "shells": 7,
+   "triangles": 224,
+   "triangles_by_part": {
+    "post": 120,
+    "rail": 104
+   }
+  },
+  "TrailRoot1": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 5,
+    "manifold": true,
+    "volume_m3": 0.0063
+   },
+   "max_east_north_up": [
+    0.14254,
+    1.4016,
+    0.0835
+   ],
+   "min_east_north_up": [
+    -0.17384,
+    -0.02419,
+    -0.11963
+   ],
+   "open_edges": 0,
+   "sha256": "c4032547ce3b40e5bbe9e5957ea427234e44842e52cb8a1bdcd2c65e09bc0f90",
+   "shells": 5,
+   "triangles": 96,
+   "triangles_by_part": {
+    "root": 96
+   }
+  },
+  "TrailRoot2": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 4,
+    "manifold": true,
+    "volume_m3": 0.004487
+   },
+   "max_east_north_up": [
+    0.07431,
+    0.92193,
+    0.0847
+   ],
+   "min_east_north_up": [
+    -0.35396,
+    -0.02423,
+    -0.11862
+   ],
+   "open_edges": 0,
+   "sha256": "59254d6dcd557dc3f5387584614f2d31c221c8a01442e6d6f58e07505eed3b68",
+   "shells": 4,
+   "triangles": 76,
+   "triangles_by_part": {
+    "root": 76
+   }
+  },
+  "TrailRoot3": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 4,
+    "manifold": true,
+    "volume_m3": 0.005257
+   },
+   "max_east_north_up": [
+    0.40876,
+    1.02295,
+    0.07472
+   ],
+   "min_east_north_up": [
+    -0.15371,
+    -0.02306,
+    -0.11065
+   ],
+   "open_edges": 0,
+   "sha256": "3b5d3de26b26cbd75853d5f39f71ef27d1278f71c2ece115bf13ecf7ca04b6ab",
+   "shells": 4,
+   "triangles": 76,
+   "triangles_by_part": {
+    "root": 76
+   }
+  },
+  "TrailStepA": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 3,
+    "manifold": true,
+    "volume_m3": 0.065874
+   },
+   "max_east_north_up": [
+    0.06928,
+    1.18,
+    -3e-05
+   ],
+   "min_east_north_up": [
+    -0.19801,
+    -1.18,
+    -0.34
+   ],
+   "open_edges": 0,
+   "sha256": "55b6b6f40d3c6eb3c78b6ff51ec7da8be7b22aed05f6dfb70f77224eadf2b90e",
+   "shells": 3,
+   "triangles": 64,
+   "triangles_by_part": {
+    "log": 32,
+    "stake": 32
+   }
+  },
+  "TrailStepB": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 3,
+    "manifold": true,
+    "volume_m3": 0.074065
+   },
+   "max_east_north_up": [
+    0.06773,
+    1.18,
+    -4e-05
+   ],
+   "min_east_north_up": [
+    -0.20985,
+    -1.18,
+    -0.34
+   ],
+   "open_edges": 0,
+   "sha256": "55eb9e01aad2f9ff7dfb9a4804f5085d67212d65c9902d300aa4d2938544c509",
+   "shells": 3,
+   "triangles": 64,
+   "triangles_by_part": {
+    "log": 32,
+    "stake": 32
+   }
+  },
+  "TrailStepC": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 3,
+    "manifold": true,
+    "volume_m3": 0.060686
+   },
+   "max_east_north_up": [
+    0.06894,
+    1.18,
+    -0.00024
+   ],
+   "min_east_north_up": [
+    -0.19148,
+    -1.18,
+    -0.34
+   ],
+   "open_edges": 0,
+   "sha256": "b541cd566f0a55fbd97d6bc14267bb8c1118fee1d6f27c1b522124029bc68b32",
+   "shells": 3,
+   "triangles": 64,
+   "triangles_by_part": {
+    "log": 32,
+    "stake": 32
+   }
+  },
+  "TrailStone1": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 1,
+    "manifold": true,
+    "volume_m3": 0.012515
+   },
+   "max_east_north_up": [
+    0.13477,
+    0.11168,
+    0.112
+   ],
+   "min_east_north_up": [
+    -0.15056,
+    -0.11657,
+    -0.2
+   ],
+   "open_edges": 0,
+   "sha256": "ba17399a7f030f01e56cd91568b409593533880faec22c050aa5c717bd8c4807",
+   "shells": 1,
+   "triangles": 34,
+   "triangles_by_part": {
+    "stone": 34
+   }
+  },
+  "TrailStone2": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 1,
+    "manifold": true,
+    "volume_m3": 0.019135
+   },
+   "max_east_north_up": [
+    0.15951,
+    0.16354,
+    0.1456
+   ],
+   "min_east_north_up": [
+    -0.19221,
+    -0.12543,
+    -0.2
+   ],
+   "open_edges": 0,
+   "sha256": "ffc98cb24db59506fa008c4d10c3bee6c0e34a89f671096eae97ccc7d025d79f",
+   "shells": 1,
+   "triangles": 34,
+   "triangles_by_part": {
+    "stone": 34
+   }
+  },
+  "TrailStone3": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 1,
+    "manifold": true,
+    "volume_m3": 0.040455
+   },
+   "max_east_north_up": [
+    0.22354,
+    0.23232,
+    0.1904
+   ],
+   "min_east_north_up": [
+    -0.20577,
+    -0.20649,
+    -0.2
+   ],
+   "open_edges": 0,
+   "sha256": "217ed7f5a363155959ea367c098c7471436082a4cb776b915c7d3f5ddf64c0c8",
+   "shells": 1,
+   "triangles": 40,
+   "triangles_by_part": {
+    "stone": 40
+   }
+  },
+  "TrailStone4": {
+   "atlas": "own",
+   "bmesh": {
+    "loose_parts": 1,
+    "manifold": true,
+    "volume_m3": 0.079529
+   },
+   "max_east_north_up": [
+    0.25218,
+    0.27581,
+    0.2688
+   ],
+   "min_east_north_up": [
+    -0.31282,
+    -0.23617,
+    -0.2
+   ],
+   "open_edges": 0,
+   "sha256": "bab70dda76abc3ecfbf2698f534d8e9ef5e8896d2cebcf94e18d615df1135872",
+   "shells": 1,
+   "triangles": 40,
+   "triangles_by_part": {
+    "stone": 40
+   }
+  }
+ },
+ "stair": {
+  "rise": 0.178,
+  "s0": 0.7,
+  "steps": 17,
+  "tread": 0.36
+ }
+}

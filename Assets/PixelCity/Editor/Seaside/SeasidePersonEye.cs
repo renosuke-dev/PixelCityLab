@@ -76,7 +76,7 @@ namespace PixelCity.EditorTools
             }
             // 7. 森の入口（登山口から森の中へ）
             {
-                var p = OnPath("P10", 0.6f, out var d); Add("森の入口（登山口から森へ）", p, SeasidePlan.Hg(p.x, p.y), Yaw(d), -2f); // ★小道を森の中まで入って、少し上向き
+                var r10 = SeasideTrail.Routes[0]; var p = SeasideTrail.At(r10, r10.Len * 0.6f, 0f, out var d); Add("森の入口（登山口から森へ）", p, SeasideTrail.Y(p.x, p.y), Yaw(d), -2f); /* 2026-12-24：山道の線と面の上に */ // ★小道を森の中まで入って、少し上向き
             }
             // 8. 東岸の輪（生活道路の歩道）
             {

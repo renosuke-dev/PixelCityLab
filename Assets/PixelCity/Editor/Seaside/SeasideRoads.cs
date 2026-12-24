@@ -24,7 +24,7 @@ namespace PixelCity.EditorTools
     /// </summary>
     public static class SeasideRoads
     {
-        const float RoadY = -0.03125f, WalkY = 0.002f, RingY = 0.0035f, PaintY = RoadY + 0.004f, DiscY = RoadY + 0.0015f, Dot = 1f / 128f;
+        internal const float RoadY = -0.03125f; const float WalkY = 0.002f, RingY = 0.0035f, PaintY = RoadY + 0.004f, DiscY = RoadY + 0.0015f, Dot = 1f / 128f;
         static Material M(string n) => AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{n}.mat");
 
         /// <summary>平らに組んだメッシュを、頂点ごとに道の高さへ上げる。</summary>

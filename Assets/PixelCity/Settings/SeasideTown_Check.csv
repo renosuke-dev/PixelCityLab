@@ -14,11 +14,11 @@ check,count,note
 地面の穴（真上から光線を当てて、何にも当たらない所）,0,79050点（0.5マスおき）
 木の根元が水の中,0,
 木の根元が車道・歩道の上,0,
-草の根元が、車道・歩道・人の道・広場・駐車場・橋の上（いちばん上の面）,0,草の板 16586枚 
+草の根元が、車道・歩道・人の道・広場・駐車場・橋の上（いちばん上の面）,0,草の板 16593枚 
 草の根元が、水面・濡れた砂・海,0,
 草の根元が、建物の中,0,建物 44
 草の根元が、競技場と走路の敷地の中,0,
-草の板の総数が上限より多い（枚）,0,16586枚、上限 36000
+草の板の総数が上限より多い（枚）,0,16593枚、上限 36000
 足元の小物が浮く（足元の地面が 1.2cm 以上低い）,0,S2 の 221 
 足元の小物が埋まる（足元の地面が 1.2cm 以上高い）,0,S2 の 221
 建物どうしの重なり,0,建物 44
@@ -32,7 +32,7 @@ check,count,note
 決まった作り：決まった作りの建物が、道（車道・歩道）に新しくかかる,0,Cafe01_Kit 道 36.00→36.00m・人の道 5.19→5.19m、Shop02b_Kit 道 36.00→36.00m・人の道 7.59→7.52m、Shop03_Kit 道 28.44→28.13m・人の道 7.88→7.88m、Shop02a_Kit 道 30.76→30.44m・人の道 5.15→4.75m、House01_RedBrown_Render_Kit 道 3.01→2.94m・人の道 12.38→11.69m、House04_Kit 道 2.94→2.63m・人の道 13.06→12.94m、House04_Kit 道 2.88→2.56m・人の道 36.00→36.00m、House01_Kit 道 2.90→2.84m・人の道 36.00→36.00m、Sea2_Shop_Kit 道 16.01→16.01m・人の道 24.25→24.25m、House01_RedBrown_Wood_Kit 道 2.66→2.60m・人の道 25.24→25.37m、House01_GreenGray_Wood_Kit 道 2.73→2.65m・人の道 24.95→25.06m、House01_BlueGray_Render_Kit 道 3.06→3.00m・人の道 36.00→36.00m、House01_GreenGray_Render_Kit 道 2.78→2.70m・人の道 36.00→36.00m、House01_Brick_Kit 道 2.91→2.85m・人の道 8.31→8.60m、House01_GreenGray_Brick_Kit 道 2.32→2.54m・人の道 36.00→36.00m、House01_RedBrown_Brick_Kit 道 1.93→1.88m・人の道 36.00→36.00m、Shop04_Kit 道 10.73→10.77m・人の道 16.37→16.37m、Sea2_Hall_Kit 道 15.07→15.07m・人の道 18.25→18.25m、House02_Kit 道 2.60→2.53m・人の道 28.77→28.87m、House02_GreenGray_Wood_Kit 道 2.45→2.39m・人の道 36.00→36.00m、House02_Kit 道 2.73→2.65m・人の道 36.00→36.00m、Sea2_FarmShed_Kit 道 16.69→16.94m・人の道 -1.44→-1.38m、Sea2_LighthouseAnnex_Kit 道 27.43→27.37m・人の道 1.93→2.19m、Sea2_Toilet_Kit 道 17.22→17.53m・人の道 36.00→36.00m、Sea2_Cabin_Kit 道 36.00→36.00m・人の道 36.00→36.00m、House03_Kit_PB 道 0.83→1.11m・人の道 36.00→36.00m、House03_RedBrown_Brick_Kit 道 2.95→3.21m・人の道 36.00→36.00m、Apartment05_Kit 道 3.04→3.04m・人の道 33.51→33.21m、Apartment05_Kit 道 2.38→2.38m・人の道 36.00→36.00m
 決まった作り：決まった作りの建物が、人の道に新しくかかる,0,上の行の「人の道」
 決まった作り：決まった作りの建物と、となりの建物の間が 0.2m より狭い,0,Cafe01_Kit 13.53m、Shop02b_Kit 15.67m、Shop03_Kit 13.27m、Shop02a_Kit 15.39m、House01_RedBrown_Render_Kit 12.37m、House04_Kit 17.39m、House04_Kit 14.29m、House01_Kit 10.99m、Sea2_Shop_Kit 36.00m、House01_RedBrown_Wood_Kit 13.58m、House01_GreenGray_Wood_Kit 13.41m、House01_BlueGray_Render_Kit 14.03m、House01_GreenGray_Render_Kit 9.99m、House01_Brick_Kit 17.74m、House01_GreenGray_Brick_Kit 13.54m、House01_RedBrown_Brick_Kit 11.84m、Shop04_Kit 36.00m、Sea2_Hall_Kit 11.16m、House02_Kit 11.43m、House02_GreenGray_Wood_Kit 12.89m、House02_Kit 10.93m、Sea2_FarmShed_Kit 36.00m、Sea2_LighthouseAnnex_Kit 7.05m、Sea2_Toilet_Kit 16.31m、Sea2_Cabin_Kit 36.00m、House03_Kit_PB 13.87m、House03_RedBrown_Brick_Kit 9.64m、Apartment05_Kit 16.76m、Apartment05_Kit 16.74m
-決まった作り：玄関の通路の中心が、扉の中心から外れる,0,今の建物→決まった作り：Cafe01_Kit 3.80→0.00m、Shop02b_Kit 1.75→0.00m、Shop03_Kit 3.25→0.00m、Shop02a_Kit 1.75→0.00m、House01_RedBrown_Render_Kit 2.00→0.00m、House04_Kit 3.63→0.00m、House04_Kit 3.63→0.00m、House01_Kit 2.00→0.00m、Sea2_Shop_Kit 0.48→0.00m、House01_RedBrown_Wood_Kit 2.00→0.00m、House01_GreenGray_Wood_Kit 2.00→0.00m、House01_BlueGray_Render_Kit 2.00→0.00m、House01_GreenGray_Render_Kit 2.00→0.00m、House01_Brick_Kit 2.00→0.00m、House01_GreenGray_Brick_Kit 2.00→0.00m、House01_RedBrown_Brick_Kit 2.00→0.00m、Shop04_Kit 0.25→0.00m、Sea2_Hall_Kit 0.61→0.00m、House02_Kit 1.00→0.00m、House02_GreenGray_Wood_Kit 1.00→0.00m、House02_Kit 1.00→0.00m、Sea2_FarmShed_Kit 0.00→0.00m、Sea2_LighthouseAnnex_Kit 1.00→0.00m、Sea2_Toilet_Kit 0.00→0.00m、Sea2_Cabin_Kit 0.01→0.00m、House03_Kit_PB 1.50→0.00m、House03_RedBrown_Brick_Kit 1.50→0.00m、Apartment05_Kit 0.00→0.00m、Apartment05_Kit 0.00→0.00m
+決まった作り：玄関の通路の中心が、扉の中心から外れる,0,今の建物→決まった作り：Cafe01_Kit 3.80→0.00m、Shop02b_Kit 1.75→0.00m、Shop03_Kit 3.25→0.00m、Shop02a_Kit 1.75→0.00m、House01_RedBrown_Render_Kit 2.00→0.00m、House04_Kit 3.63→0.00m、House04_Kit 3.63→0.00m、House01_Kit 2.00→0.00m、Sea2_Shop_Kit 0.48→0.00m、House01_RedBrown_Wood_Kit 2.00→0.00m、House01_GreenGray_Wood_Kit 2.00→0.00m、House01_BlueGray_Render_Kit 2.00→0.00m、House01_GreenGray_Render_Kit 2.00→0.00m、House01_Brick_Kit 2.00→0.00m、House01_GreenGray_Brick_Kit 2.00→0.00m、House01_RedBrown_Brick_Kit 2.00→0.00m、Shop04_Kit 0.25→0.00m、Sea2_Hall_Kit 0.61→0.00m、House02_Kit 1.00→0.00m、House02_GreenGray_Wood_Kit 1.00→0.00m、House02_Kit 1.00→0.00m、Sea2_FarmShed_Kit 0.00→0.00m、Sea2_LighthouseAnnex_Kit 1.00→0.00m、Sea2_Toilet_Kit 0.00→0.00m、House03_Kit_PB 1.50→0.00m、House03_RedBrown_Brick_Kit 1.50→0.00m、Apartment05_Kit 0.00→0.00m、Apartment05_Kit 0.00→0.00m
 決まった作り：夜の光の板が、今の建物より少ない種類,0,店の看板 今 5・決まった作り 5、店の窓 今 12・決まった作り 12、玄関の灯り 今 17・決まった作り 19
 決まった作り：足元の小物が、決まった作りの建物か、その玄関の通路に重なる,0,S1・S2 の 246
 決まった作り：家のまわりの物・設備・車・木の幹に、新しく重なる,0,近くの 93
@@ -48,6 +48,14 @@ check,count,note
 描き込み：照明塔 4つの、数・向き（走路の中心へ）・高さ・光の輪が合わない,0,
 描き込み：車道の橋 B2・親柱の灯り・橋脚の下流の泡が、出ていない,0,B2 1
 描き込み：車道の橋 B2 が、車道の上 4.7m・歩道の上 2.5m・桁の下と水面 1.86m・橋台と橋脚の足・三角形 7000 と合わない,0,車道の上の物 なし・歩道の上の物 なし・桁の下と水面 1.87m・足 -0.79m・三角形 5750（細部 832）
+山道：地面・土・階段・部品がない,0,
+山道：道の面の土が、地面から浮く（2.5cm より）・埋まる・地形が上に出る,0,915点。土と地面の間 1.6cm まで
+山道：道の面の横の傾きが 5% より大きい,0,最大 1.1%
+山道：切り込みの縁と、まわりの地形の間に、すき間か段がある,0,756点。差は 1.7cm まで（網点の板の厚み 1.6cm を含む）
+山道：階段の蹴上げ 0.15〜0.20m・踏み面 0.35m と合わない段、踏み面の上に出た地面,0,17段、蹴上げ 0.176〜0.178m、踏み面 0.36〜0.36m
+山道：階段でない所の傾きが 25% より大きい区間,0,P10 0〜6m 47%（最大 49%）、P10 7〜12m 11%（最大 18%）、P10 12〜17m 17%（最大 22%）、P10 17〜22m 13%（最大 22%）、P11 0〜5m 10%（最大 18%）、P11 5〜10m 8%（最大 10%）、P11 10〜15m 6%（最大 7%）、P11 15〜20m 6%（最大 6%）、P11 20〜25m 5%（最大 5%）、P11 25〜30m 6%（最大 6%）、P11 30〜35m 8%（最大 10%）、P11 35〜40m 13%（最大 14%）、P11 40〜45m 4%（最大 8%）、P11 45〜51m 1%（最大 2%）、P13 0〜5m 4%（最大 7%）、P13 5〜10m 3%（最大 5%）
+山道：小屋の前・駐車場の縁とのつなぎ目に、2.5cm より大きい段がある,0,小屋の台と道の面 1.6cm・舗装と階段の始まり 0.0cm
+山道の上に、木の幹がある,0,近くの幹 43本、いちばん近い幹は縁から 4.33m
 建物の足元が埋まる（地面が 1.2cm 以上高い）,0,建物 44
 建物の足元が浮く（地面が 5cm 以上低い）,0,建物 44
 競技場の1レーンの長さが 400m から 5cm より大きくずれる,0,400.006m

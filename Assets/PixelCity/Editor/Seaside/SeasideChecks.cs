@@ -21,7 +21,7 @@ namespace PixelCity.EditorTools
     {
         public const string CsvPath = "Assets/PixelCity/Settings/SeasideTown_Check.csv";
         /// <summary>2026-12-19（その3c-1）：歩く面（地面と道の形）として高さを測る物の名前の始まり（柵・手すり・門・小物は除く）。</summary>
-        static readonly string[] GroundNames = { "区画", "人の道", "地面・舗装", "校内の道", "玄関の通路", "車道", "芝の縁", "噴水広場", "駐車場", "走路", "前庭" };
+        static readonly string[] GroundNames = { "区画", "人の道", "地面・舗装", "校内の道", "玄関の通路", "車道", "芝の縁", "噴水広場", "駐車場", "走路", "前庭", "山道の" };
 
         [MenuItem("PixelCity/海辺の町（段1b）/点検（SeasideTown。結果は Settings/SeasideTown_Check.csv）")]
         public static void Menu() { SeasideCompact.On = true; Debug.Log("[PixelCity] " + Run()); }
@@ -263,7 +263,7 @@ namespace PixelCity.EditorTools
                 rows.Add(("住宅のまわりの物（車・物置・花壇・生け垣・柵）が道の帯の上", ofr, ""));
                 if (SeasideCompact.On) Dan2Remains.Rows(scene, rows, names.Where(k => k.Value.StartsWith("車道・縁石・歩道") || k.Value.StartsWith("車道の橋")).Select(k => k.Key).ToList()); // 2026-12-22：空き地の柵・板・郵便受けと道、灯台と人の道
                 if (SeasideCompact.On) SeasideKitBlock.Rows(scene, rows); // 2026-12-23：街へ広げる その1（広場の区画）
-                if (SeasideCompact.On) { DetailTrial.Rows(scene, rows); StadiumSet.Rows(scene, rows); } // 2026-12-23：描き込み その2（人の橋・東口の門の版）
+                if (SeasideCompact.On) { DetailTrial.Rows(scene, rows); StadiumSet.Rows(scene, rows); SeasideTrail.Rows(scene, rows); } // 2026-12-23：描き込み その2（人の橋・東口の門の版）
                 rows.Add(("建物の足元が埋まる（地面が 1.2cm 以上高い）", bb, $"建物 {SeasidePlan.Buildings.Count}")); rows.Add(("建物の足元が浮く（地面が 5cm 以上低い）", bf, $"建物 {SeasidePlan.Buildings.Count}"));
                 // 2026-12-11 段2 塊B：競技場の走路（1レーンは、内側の線から 0.30m 外で 400m ±5cm。走路の舗装の面が水平）
                 if (Dan2Place.Ready)

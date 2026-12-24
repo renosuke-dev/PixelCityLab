@@ -54,6 +54,14 @@ namespace PixelCity.EditorTools
             var log = PlaceInChain(scene); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets(); return log;
         }
 
+        /// <summary>2026-12-24（森の入口を作り直す）：玄関の通路（まっすぐな敷石）を持たない建物。森の小屋は、山道（SeasideTrail）が玄関の前へ着く。</summary>
+        static bool HasPath(string label) => label != "森の小屋";
+        /// <summary>玄関の通路 2つ（今の建物・決まった作り）だけを、作り直す。</summary>
+        public static string RebuildPaths(UnityEngine.SceneManagement.Scene scene)
+        {
+            var root = Root(scene).transform; var bs = Block.Where(k => HasPath(k.label)).Select(k => SeasidePlan.Buildings.First(x => x.label == k.label)).ToList(); using var srcs = new Sources(l => root.Cast<Transform>().First(t => t.name == l));
+            return Dan2NorthLink.Swap(root, "玄関の通路（今の建物）", t => SeasidePlace.EntryPaths(t, SeasideBuilder.Folder, bs.Select(SeasidePlan.FrontPath).ToList(), "玄関の通路（今の建物）", "EntryPaths_Block_Old_Mesh")) + "、" + Dan2NorthLink.Swap(root, "玄関の通路（決まった作り）", t => SeasidePlace.EntryPaths(t, SeasideBuilder.Folder, bs.Select(b => NewPath(b, srcs[b.label])).ToList(), "玄関の通路（決まった作り）", "EntryPaths_Block_Kit_Mesh"));
+        }
         public static bool Has(string label) => Block.Any(b => b.label == label);
 
         /// <summary>扉の面の中心（表の面の、1階の扉。同じ面に2つあるとき〔集会所の2枚扉・トイレ〕は、その真ん中）。扉は、材質の名前に Door が付く。</summary>
@@ -106,7 +114,7 @@ namespace PixelCity.EditorTools
             }
             // 玄関の通路：6棟の分を、版ごとに持つ（ほかの建物の通路は、今のまま）
             var town = scene.GetRootGameObjects().First(g => g.name.StartsWith("海辺の町")).transform; log.Add("ほかの建物の" + Dan2Remains.Entry(town));
-            var bs = Block.Select(k => SeasidePlan.Buildings.First(x => x.label == k.label)).ToList(); var lines = bs.Select(b => NewPath(b, srcs[b.label])).ToList();
+            var bs = Block.Where(k => HasPath(k.label)).Select(k => SeasidePlan.Buildings.First(x => x.label == k.label)).ToList(); var lines = bs.Select(b => NewPath(b, srcs[b.label])).ToList();
             log.Add("今の建物の" + SeasidePlace.EntryPaths(root.transform, SeasideBuilder.Folder, bs.Select(SeasidePlan.FrontPath).ToList(), "玄関の通路（今の建物）", "EntryPaths_Block_Old_Mesh")); old.Add(root.transform.Find("玄関の通路（今の建物）").gameObject);
             log.Add("決まった作りの" + SeasidePlace.EntryPaths(root.transform, SeasideBuilder.Folder, lines, "玄関の通路（決まった作り）", "EntryPaths_Block_Kit_Mesh")); neu.Add(root.transform.Find("玄関の通路（決まった作り）").gameObject);
             log.Add($"通路の上の草 {Dan2Remains.CutGrass(scene, q => lines.Any(l => Near(q, l) < 0.2f))}");
@@ -114,7 +122,7 @@ namespace PixelCity.EditorTools
             var kv = root.AddComponent<KeyVersions>(); kv.title = "町の建物"; kv.key = Key.T; kv.keyLabel = "T";
             kv.versions = new[] { new KeyVersions.Version { label = "決まった作り", show = neu.ToArray() }, new KeyVersions.Version { label = "今の建物", show = old.ToArray() } }; kv.Set(0);
             EditorUtility.SetDirty(kv); EditorUtility.SetDirty(glows);
-            log.Add(DetailTrial.BridgeInChain(scene)); log.Add(DetailTrial.GateInChain(scene)); if (scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).All(t => t.name != Dan2Stand.DetailRoot) || scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Any(t => t.name.StartsWith("スタンドの版（"))) log.Add(Dan2Stand.ImportKit() + "\n" + Dan2Stand.PlaceDetail(scene)); log.Add(StadiumSet.InChain(scene)); // 2026-12-24（描き込み その3）：門 5つ・競技場の柵・照明塔の版（StadiumSet）と、：人の橋の PB、東口の門 G2、スタンドの描き込みの版（決まった物）
+            log.Add(DetailTrial.BridgeInChain(scene)); log.Add(DetailTrial.GateInChain(scene)); if (scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).All(t => t.name != Dan2Stand.DetailRoot) || scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Any(t => t.name.StartsWith("スタンドの版（"))) log.Add(Dan2Stand.ImportKit() + "\n" + Dan2Stand.PlaceDetail(scene)); log.Add(SeasideTrail.InChain(scene)); log.Add(StadiumSet.InChain(scene)); // 2026-12-24（描き込み その3）：門 5つ・競技場の柵・照明塔の版（StadiumSet）と、：人の橋の PB、東口の門 G2、スタンドの描き込みの版（決まった物）
             return string.Join("\n", log);
         }
 
@@ -210,7 +218,7 @@ namespace PixelCity.EditorTools
                 }
                 var a0 = Min(o); var a1 = Min(srcs[label]); if (a1.road < 0f && a1.road < a0.road - 0.02f) road++; if (a1.path < 0f && a1.path < a0.path - 0.02f) path++; if (a1.near < 0.05f) near++;
                 note.Add($"{kit} 道 {a0.road * 4:F2}→{a1.road * 4:F2}m・人の道 {a0.path * 4:F2}→{a1.path * 4:F2}m"); nn.Add($"{kit} {a1.near * 4:F2}m");
-                { var l = NewPath(b, srcs[label]); lines.Add(l); var c = DoorCenter(srcs[label], b.front); var side = new Vector2(-b.front.y, b.front.x); float off = l == null ? 9f : Mathf.Abs(Vector2.Dot(new Vector2(c.x, c.z) - l[0], side)); if (off > 0.02f || l.Count < 2) door++; var c0 = DoorCenter(o, b.front); dn.Add($"{kit} {Mathf.Abs(Vector2.Dot(new Vector2(c0.x, c0.z) - b.door, side)) * 4:F2}→{off * 4:F2}m"); }
+                if (HasPath(label)) { var l = NewPath(b, srcs[label]); lines.Add(l); var c = DoorCenter(srcs[label], b.front); var side = new Vector2(-b.front.y, b.front.x); float off = l == null ? 9f : Mathf.Abs(Vector2.Dot(new Vector2(c.x, c.z) - l[0], side)); if (off > 0.02f || l.Count < 2) door++; var c0 = DoorCenter(o, b.front); dn.Add($"{kit} {Mathf.Abs(Vector2.Dot(new Vector2(c0.x, c0.z) - b.door, side)) * 4:F2}→{off * 4:F2}m"); }
             }
             rows.Add(("決まった作り：決まった作りの建物の位置・向きが、今の建物と違う", pos, $"{Block.Length}棟"));
             rows.Add(("決まった作り：決まった作りの建物が、道（車道・歩道）に新しくかかる", road, string.Join("、", note)));
