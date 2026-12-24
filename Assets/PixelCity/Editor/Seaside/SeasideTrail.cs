@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using PixelCity.Behavior;
+using PixelCity.LookTest;
 using Cls = PixelCity.EditorTools.SeaTownBuilder.Cls;
 using Object = UnityEngine.Object;
 
@@ -322,6 +323,33 @@ namespace PixelCity.EditorTools
             AssetDatabase.SaveAssets(); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); return string.Join("\n", log);
         }
 
+        // ================= 駐車場の物（浮きを直す） =================
+        static Rect LotRect { get { var s = SeasidePlan.L.SiteOf("S11"); var c = SeasidePlan.V(s.pos); return new Rect(c.x - (float)s.sx / 2, c.y - (float)s.sz / 2, (float)s.sx, (float)s.sz); } }
+        static readonly string[] LotNames = { "車（駐車場）", MapSignName, "街灯（駐車場）", "自動販売機（駐車場）", "ごみ箱（駐車場）", "車止め" };
+        static List<Transform> LotThings(UnityEngine.SceneManagement.Scene scene) { var r = LotRect; return scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Where(t => LotNames.Contains(t.name) && r.Contains(new Vector2(t.position.x, t.position.z))).ToList(); }
+        [MenuItem("PixelCity/海辺の町（段2）/森の入口：駐車場を直す（12-24。今の SeasideTown に）")] static void ML() => Debug.Log("[PixelCity] " + ApplyLot());
+        /// <summary>今の SeasideTown に：駐車場の物を舗装の面へ下ろし、車止めを区画の頭へ 10、歩く人の帯を足す（置く処理は Dan2Place・SeasidePlace・SeasideRoads。ここは同じ数字を使う）。</summary>
+        public static string ApplyLot()
+        {
+            SeasideCompact.On = true; SeasidePlan.Prepare(); SeasideGround.BuildField(); Reset(); var scene = EditorSceneManager.GetActiveScene(); if (scene.path != SeasideBuilder.ScenePath) throw new InvalidOperationException("SeasideTown を開いてから: " + scene.path);
+            var log = new List<string> { Dan2NorthLink.Swap(Root(scene), "駐車場（舗装と白線）", t => SeasideRoads.BuildParking(t, SeasideBuilder.Folder)) }; float y = LotY; var things = LotThings(scene); var stops = things.Where(t => t.name == "車止め").OrderBy(t => t.position.x).ToList(); var top = stops.Count > 0 ? stops[0].parent : things.First(t => t.name == MapSignName).parent;
+            var pf = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/Sea2_WheelStop.prefab"); int n0 = stops.Count; for (int i = n0; i < Dan2Remains.WheelStops; i++) { var g = (GameObject)PrefabUtility.InstantiatePrefab(pf, top); g.name = "車止め"; stops.Add(g.transform); things.Add(g.transform); }
+            for (int i = 0; i < stops.Count; i++) { var q = Dan2Remains.WheelStop(i); stops[i].SetPositionAndRotation(new Vector3(q.x, y, q.y), Quaternion.identity); }
+            int down = 0; float mx = 0; foreach (var t in things) { float d = t.position.y - y; if (Mathf.Abs(d) < 1e-5f) continue; mx = Mathf.Max(mx, Mathf.Abs(d)); t.position = new Vector3(t.position.x, y, t.position.z); down++; } log.Add($"舗装の面へ下ろした物 {down}（{mx * 400:F1}cm）、車止め {n0}→{stops.Count}（区画の頭へ）");
+            // 夜の光の板で、下ろした物の子でない物（同じ所にある物）も、同じだけ下ろす
+            var glows = Object.FindFirstObjectByType<PropGlows>(FindObjectsInactive.Include); int gl = 0; if (glows != null && mx > 0) foreach (var it in glows.items) { if (it.halo == null) continue; var h = it.halo.transform; if (!LotRect.Contains(new Vector2(h.position.x, h.position.z)) || h.IsChildOf(gateRoot(scene)) || things.Any(t => h.IsChildOf(t))) continue; if (!things.Any(t => (new Vector2(t.position.x, t.position.z) - new Vector2(h.position.x, h.position.z)).magnitude < 0.6f)) continue; h.position += Vector3.down * mx; gl++; } log.Add($"夜の光の板 {gl}");
+            AssetDatabase.SaveAssets(); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); return string.Join("、", log);
+        }
+        static Transform gateRoot(UnityEngine.SceneManagement.Scene scene) => scene.GetRootGameObjects().First(g => g.name == StadiumSet.ForestRoot).transform;
+        /// <summary>点検：駐車場の物の、いちばん低い点と舗装の面の差。車止めの数と位置。</summary>
+        static void LotRows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows)
+        {
+            var th = LotThings(scene); int bad = 0; float mx = 0; var bl = new List<string>(); var lotMesh = Root(scene).GetComponentsInChildren<Transform>(true).First(t => t.name == "駐車場（舗装と白線）").GetComponent<MeshFilter>(); float face = lotMesh.sharedMesh.vertices.Where(v => LotRect.Contains(new Vector2(v.x, v.z))).Select(v => v.y).DefaultIfEmpty(-9).Min(); if (Mathf.Abs(face - LotY) > 1e-4f) { bad++; bl.Add("舗装の面の高さが違う"); }
+            foreach (var t in th) { float lo = t.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null && f.name != "縁の線" && !f.name.Contains("光")).Min(f => { var m = f.transform.localToWorldMatrix; return f.sharedMesh.vertices.Min(v => m.MultiplyPoint3x4(v).y); }); float d = (lo - face) / U; mx = Mathf.Max(mx, Mathf.Abs(d)); if (Mathf.Abs(d) > 0.005f) { bad++; bl.Add($"{t.name} {d * 100:F1}cm"); } }
+            var st = th.Where(t => t.name == "車止め").OrderBy(t => t.position.x).ToList(); if (st.Count != Dan2Remains.WheelStops) { bad++; bl.Add($"車止め {st.Count}"); } else for (int i = 0; i < st.Count; i++) if ((new Vector2(st[i].position.x, st[i].position.z) - Dan2Remains.WheelStop(i)).magnitude > 1e-3f) { bad++; bl.Add("車止めの位置"); }
+            rows.Add(("駐車場の物が、舗装の面から浮いている・埋まっている", bad, $"{th.Count}（車 {th.Count(t => t.name.StartsWith("車（"))}・車止め {st.Count}・看板・街灯・自販機・ごみ箱）、差は {mx * 100:F1}cm まで" + string.Concat(bl.Select(q => "、" + q))));
+        }
+
         // ================= 点検 =================
         /// <summary>道の区間の表（報告にも使う）：道・始め・終わり（m）・平均と最大の傾き（%）・作り。</summary>
         public static List<(string id, float a, float b, float mean, float max, string kind)> Slopes()
@@ -334,7 +362,7 @@ namespace PixelCity.EditorTools
         }
         public static void Rows(UnityEngine.SceneManagement.Scene scene, List<(string name, int n, string note)> rows)
         {
-            Prepare(); var town = Root(scene); var ground = town.Find("地面"); var names = new[] { GroundName, DirtName, StairName, SeasideGround.ChunkName(2, 4, 0.5f), SeasideGround.ChunkName(3, 4, 0.5f) }; var tmp = new List<GameObject>(); Transform G(string n) => ground.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == n); int miss = names.Count(n => G(n) == null) + (town.Find(RootName) == null ? 1 : 0); rows.Add(("山道：地面・土・階段・部品がない", miss, "")); if (miss > 0) return;
+            EnsureCells(); var town = Root(scene); var ground = town.Find("地面"); var names = new[] { GroundName, DirtName, StairName, SeasideGround.ChunkName(2, 4, 0.5f), SeasideGround.ChunkName(3, 4, 0.5f) }; var tmp = new List<GameObject>(); Transform G(string n) => ground.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == n); int miss = names.Count(n => G(n) == null) + (town.Find(RootName) == null ? 1 : 0); rows.Add(("山道：地面・土・階段・部品がない", miss, "")); if (miss > 0) return;
             try
             {
                 var cs = names.Select(n => { var o = G(n); var g = new GameObject("tmp 山道の点検") { hideFlags = HideFlags.HideAndDontSave }; g.transform.SetPositionAndRotation(o.position, o.rotation); var c = g.AddComponent<MeshCollider>(); c.sharedMesh = o.GetComponent<MeshFilter>().sharedMesh; tmp.Add(g); return c; }).ToArray(); Physics.SyncTransforms();
@@ -358,7 +386,7 @@ namespace PixelCity.EditorTools
                 var ye = Top(1, YardC); float cab = SeasidePlan.Buildings.First(b => b.label == "森の小屋").y; float e1 = ye == null ? 9 : Mathf.Abs(ye.Value - cab) / U, e2 = Mathf.Abs((Top(2, new Vector2(StairX, EdgeZ + 0.02f)) ?? 9) - LotY) / U; rows.Add(("山道：小屋の前・駐車場の縁とのつなぎ目に、2.5cm より大きい段がある", (e1 > 0.025f ? 1 : 0) + (e2 > 0.025f ? 1 : 0) + (Mathf.Abs(YardC.x - Door.x) > 0.02f ? 1 : 0), $"小屋の台と道の面 {e1 * 100:F1}cm・舗装と階段の始まり {e2 * 100:F1}cm"));
             }
             finally { foreach (var g in tmp) Object.DestroyImmediate(g); }
-            var tk = Trunks(scene); var on = tk.Where(q => EdgeDist(q) < 0.15f).ToList(); rows.Add(("山道の上に、木の幹がある", on.Count, $"近くの幹 {tk.Count}本、いちばん近い幹は縁から {tk.Select(EdgeDist).DefaultIfEmpty(99).Min():F2}m" + string.Concat(on.Select(q => $"、({q.x:F1}, {q.y:F1})"))));
+            LotRows(scene, rows); var tk = Trunks(scene); var on = tk.Where(q => EdgeDist(q) < 0.15f).ToList(); rows.Add(("山道の上に、木の幹がある", on.Count, $"近くの幹 {tk.Count}本、いちばん近い幹は縁から {tk.Select(EdgeDist).DefaultIfEmpty(99).Min():F2}m" + string.Concat(on.Select(q => $"、({q.x:F1}, {q.y:F1})"))));
         }
     }
 }

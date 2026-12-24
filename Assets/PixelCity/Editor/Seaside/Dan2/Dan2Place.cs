@@ -79,10 +79,12 @@ namespace PixelCity.EditorTools
             {
                 var s = SeasidePlan.L.SiteOf("S11"); var pc = SeasidePlan.V(s.pos); float hx = (float)s.sx * 0.5f, hz = (float)s.sz * 0.5f;
                 { var mp = SeasideTrail.MapSignPos; Put("Sea2_MapSign", SeasideTrail.MapSignName, new Vector2(mp.x, mp.z), SeasideTrail.MapSignYaw).position = mp; } // 2026-12-24：道のわき（森の入口の広場）。裏の板は SeasideTrail
-                Put("Vending01_C3", "自動販売機（駐車場）", pc + new Vector2(hx - 1.9f, hz - 0.45f), 180f);
-                foreach (var dx in new[] { -2.4f, -2.1f }) Put("TrashBin01_C3", "ごみ箱（駐車場）", pc + new Vector2(hx + dx, hz - 0.35f), 180f);
-                for (int i = 0; i < 6; i++) Put("Sea2_WheelStop", "車止め", Dan2Remains.WheelStop(i), 0f, 0.002f); // 2026-12-22：道の縁石にかからない所へ
-                Put("StreetLamp01_C3", "街灯（駐車場）", pc + new Vector2(0f, hz - 0.3f), 180f);
+                // 2026-12-24：駐車場の物は、台の高さ（SeasidePlan.Hg）ではなく、舗装の面（SeasideTrail.LotY。台より 12.5cm 低い）に置く
+                void Lot(string pf, string label, Vector2 p, float yaw) { var g = Put(pf, label, p, yaw); if (g != null) g.position = new Vector3(p.x, SeasideTrail.LotY, p.y); }
+                Lot("Vending01_C3", "自動販売機（駐車場）", pc + new Vector2(hx - 1.9f, hz - 0.45f), 180f);
+                foreach (var dx in new[] { -2.4f, -2.1f }) Lot("TrashBin01_C3", "ごみ箱（駐車場）", pc + new Vector2(hx + dx, hz - 0.35f), 180f);
+                for (int i = 0; i < Dan2Remains.WheelStops; i++) Lot("Sea2_WheelStop", "車止め", Dan2Remains.WheelStop(i), 0f); // 2026-12-24：区画の頭（北の縁の側）に、区画 1つに 1つ
+                Lot("StreetLamp01_C3", "街灯（駐車場）", pc + new Vector2(0f, hz - 0.3f), 180f);
                 { var sp = SeasideTrail.SignPos; Put("Sea2_Signpost", SeasideTrail.SignName, new Vector2(sp.x, sp.z), 0f).position = sp; } // 2026-12-24：山道の分かれ道へ。森の門は、StadiumSet（N1〜N3）が置く
                 n += 12;
             }

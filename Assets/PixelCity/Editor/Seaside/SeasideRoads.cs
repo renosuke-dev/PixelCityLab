@@ -325,6 +325,14 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>駐車場（登山口 10台・海辺 8台）：舗装（道の高さ）と白線。</summary>
+        /// <summary>2026-12-24（森の入口を作り直す）：登山口の駐車場の、歩く人の帯。区画の前（南側）に沿って西へ、入口前の広場で北へ折れて、山道の階段の上り口まで。幅 1.5m の敷石の面と、両わきの白線（5cm×2）。</summary>
+        public const float LotWalkW = 0.375f;
+        static void LotWalk(SeasideGround.MB mb, Material paint)
+        {
+            var s = SeasidePlan.L.SiteOf("S11"); var c = SeasidePlan.V(s.pos); float y = SeasideTrail.LotY + 0.003f, yl = y + 0.001f, zs = c.y + (float)s.sz / 2 - 0.1f - 1.25f - 0.03f, z1 = zs - 0.05f, z0 = z1 - LotWalkW, xe = c.x + 5 * 0.625f, xw = SeasideTrail.StairX - LotWalkW / 2, xi = xw + LotWalkW, zn = SeasideTrail.EdgeZ; const float h = 0.0125f; var pav = M("M_C3_Paving");
+            Rect(xw, z0, xe, z1, (a, b) => y, pav, mb); Rect(xw, z1, xi, zn, (a, b) => y, pav, mb);
+            foreach (var (ax, az, bx, bz) in new[] { (xw - h, z0 - h, xe, z0 + h), (xi - h, z1 - h, xe, z1 + h), (xw - h, z0 + h, xw + h, zn), (xi - h, z1 + h, xi + h, zn) }) mb.Quad(paint, new Vector3(ax, yl, az), new Vector3(ax, yl, bz), new Vector3(bx, yl, bz), new Vector3(bx, yl, az));
+        }
         public static string BuildParking(Transform parent, string folder)
         {
             var road = M("M_C3_Road"); var paint = PixelAssetUtil.EnsureLitMaterial("M_RoadPaint", "road_paint_01.png");
@@ -345,6 +353,7 @@ namespace PixelCity.EditorTools
                 // 区画の手前の線
                 float zf = entryNorth ? zr + dep : zr; mb.Quad(paint, new Vector3(cx - n * sw * 0.5f, y0 + 0.004f, zf - lw), new Vector3(cx - n * sw * 0.5f, y0 + 0.004f, zf + lw), new Vector3(cx + n * sw * 0.5f, y0 + 0.004f, zf + lw), new Vector3(cx + n * sw * 0.5f, y0 + 0.004f, zf - lw));
             }
+            if (SeasideCompact.On) LotWalk(mb, paint); // 2026-12-24：登山口の駐車場の、歩く人の帯
             mb.Save(parent, "駐車場（舗装と白線）", $"{folder}/Parking_Mesh.asset", true);
             return $"駐車場 2（区画 {stalls}）";
         }

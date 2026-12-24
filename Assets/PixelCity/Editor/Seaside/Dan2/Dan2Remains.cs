@@ -198,7 +198,10 @@ namespace PixelCity.EditorTools
         }
         static Vector2 FeeP => TP(FeeAlong, FeeSide);
         /// <summary>★駐車場の南の車止め 6つ（0.75マスおき）。いちばん西が道の縁石にかかっていたので、列ごと東へ 0.45マス（1.8m）。</summary>
-        public static Vector2 WheelStop(int i) { var s = SeasidePlan.L.SiteOf("S11"); return SeasidePlan.V(s.pos) + new Vector2(-(float)s.sx * 0.5f + 3.05f + i * 0.75f, -(float)s.sz * 0.5f + 0.45f); }
+        /// <summary>車止めの数（登山口の駐車場の区画 1つに 1つ）。</summary>
+        public const int WheelStops = 10;
+        /// <summary>車止め：2026-12-24 に、南の縁から、区画の頭（北の縁の側）へ。前の車輪のすぐ前（車・バンの車輪の前の端 +0.425 と、低い前の下の面 0.039 の間に、高さ 0.035 で入る）。</summary>
+        public static Vector2 WheelStop(int i) { var s = SeasidePlan.L.SiteOf("S11"); const float sw = 0.625f; return SeasidePlan.V(s.pos) + new Vector2((i + 0.5f - WheelStops * 0.5f) * sw, (float)s.sz * 0.5f - 0.265f); }
 
         // ================= ⑦ 見る位置 =================
         /// <summary>★斜め上のそろった組：俯角 30°、画角 30°、距離 30マス（120m）。向きは 45°の倍数。</summary>
@@ -323,7 +326,7 @@ namespace PixelCity.EditorTools
             foreach (var t in all.Where(t => t.parent != null && t.parent.name.StartsWith("足元の小物") && (oldM.inverse.MultiplyPoint3x4(t.position)).magnitude < 1.0f)) { var lp = oldM.inverse.MultiplyPoint3x4(t.position); if (lp.z > 0.3f) lp.z = 0.85f; t.SetPositionAndRotation(g.localToWorldMatrix.MultiplyPoint3x4(lp), map.rotation * t.rotation); var q = t.position; var q2 = new Vector2(q.x, q.z); q.y = OnPlate(q2) ? IslY(q2) : SeasideGround.TerrainY(q.x, q.z); t.position = q; if (!OnPlate(q2)) SettleProp(t); props++; }
             foreach (var n in new[] { PlateName, StopName, PostName, ArmName, FeeName }) foreach (var t in top.Cast<Transform>().Where(t => t.name == n).ToList()) Object.DestroyImmediate(t.gameObject);
             log.Add(TollProps(top, Dan2Buildings.Mats()) + $"、小物 {props}"); int i2 = 0;
-            foreach (var t in top.Cast<Transform>().Where(t => t.name == "車止め").OrderBy(t => t.position.x)) { var p = WheelStop(i2++); t.position = new Vector3(p.x, SeasidePlan.Hg(p.x, p.y) + 0.002f, p.y); }
+            foreach (var t in top.Cast<Transform>().Where(t => t.name == "車止め").OrderBy(t => t.position.x)) { var p = WheelStop(i2++); t.position = new Vector3(p.x, SeasideTrail.LotY, p.y); }
             log.Add(Entry(root)); var fee = FeeP;
             log.Add($"車止め {i2}、草 {CutGrass(scene, q => OnPlate(q, 0.06f) || (q - fee).magnitude < 0.2f)}"); SaveAll(scene); return string.Join("、", log);
         }

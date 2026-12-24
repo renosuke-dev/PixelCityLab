@@ -335,7 +335,7 @@ namespace PixelCity.EditorTools
                     Put(cars, Pf(which[i]), $"車（駐車場）", new Vector3(x, padY, zr), entryNorth ? 180f : 0f); nc++;
                 }
             }
-            var park = SeasidePlan.L.SiteOf("S11"); ParkLot(SeasidePlan.V(park.pos), (float)park.sx, (float)park.sz, false, 10, new[] { "Car01_C3_Silver", "Car01_C3_Blue", "Van01_C3" }, SeasidePlan.UY(SeasidePlan.E.PadAt(park.pos.X, park.pos.Z).level));
+            var park = SeasidePlan.L.SiteOf("S11"); ParkLot(SeasidePlan.V(park.pos), (float)park.sx, (float)park.sz, false, 10, new[] { "Car01_C3_Silver", "Car01_C3_Blue", "Van01_C3" }, SeasideTrail.LotY); // 2026-12-24：車は、台の高さではなく、舗装の面（台より 12.5cm 低い）に置く
             var sp = SeasideLayout.SeaParkingM; ParkLot(SeasidePlan.V(sp.c * 0.25), (float)sp.sx / 4, (float)sp.sz / 4, true, 8, new[] { "Car01_C3_Red", "Car01_C3_White" }, SeasidePlan.UY(SeasidePlan.E.PadAt(sp.c.X / 4, sp.c.Z / 4).level));
             // 道ばた（左側通行の車線の、縁石の側）：西岸の輪 2、東岸の輪 1、工場の前の海岸通りにトラック、バス停にバス
             void Curb(string srcId, float frac, string pf, string label, bool forward = true)
