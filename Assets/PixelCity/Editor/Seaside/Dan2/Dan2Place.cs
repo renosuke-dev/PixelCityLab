@@ -78,13 +78,12 @@ namespace PixelCity.EditorTools
             // ---- 駐車場の設備：案内の地図・自動販売機・ごみ箱・車止め・街灯・森の入口の門と道しるべ ----
             {
                 var s = SeasidePlan.L.SiteOf("S11"); var pc = SeasidePlan.V(s.pos); float hx = (float)s.sx * 0.5f, hz = (float)s.sz * 0.5f;
-                Put("Sea2_MapSign", "案内の地図の看板（森の入口）", pc + new Vector2(-hx + 1.6f, hz - 0.35f), 180f);
+                { var mp = SeasideTrail.MapSignPos; Put("Sea2_MapSign", SeasideTrail.MapSignName, new Vector2(mp.x, mp.z), SeasideTrail.MapSignYaw).position = mp; } // 2026-12-24：道のわき（森の入口の広場）。裏の板は SeasideTrail
                 Put("Vending01_C3", "自動販売機（駐車場）", pc + new Vector2(hx - 1.9f, hz - 0.45f), 180f);
                 foreach (var dx in new[] { -2.4f, -2.1f }) Put("TrashBin01_C3", "ごみ箱（駐車場）", pc + new Vector2(hx + dx, hz - 0.35f), 180f);
                 for (int i = 0; i < 6; i++) Put("Sea2_WheelStop", "車止め", Dan2Remains.WheelStop(i), 0f, 0.002f); // 2026-12-22：道の縁石にかからない所へ
                 Put("StreetLamp01_C3", "街灯（駐車場）", pc + new Vector2(0f, hz - 0.3f), 180f);
-                Put("Sea2_ForestGate", "森の入口の木の門", pc + new Vector2(-hx + 3.4f, hz + 0.6f), 0f);
-                Put("Sea2_Signpost", "道しるべ（森の入口）", pc + new Vector2(-hx + 4.4f, hz + 0.9f), 0f);
+                { var sp = SeasideTrail.SignPos; Put("Sea2_Signpost", SeasideTrail.SignName, new Vector2(sp.x, sp.z), 0f).position = sp; } // 2026-12-24：山道の分かれ道へ。森の門は、StadiumSet（N1〜N3）が置く
                 n += 12;
             }
             // ---- 森の小屋の前：机とベンチ、焚き火の石の輪（火は段3）。まわりの木は、小屋の敷地だけ空ける（下の ClearTrees） ----

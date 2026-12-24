@@ -147,6 +147,8 @@ namespace PixelCity.EditorTools
         static Material Dirt => PixelAssetUtil.EnsureLitMaterial("M_sea_trail_dirt", "SeaTown/sea_trail_dirt.png");
         static Vector3 Nrm(float x, float z) { const float e = 0.03f; return new Vector3(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalized; }
 
+        /// <summary>混ぜる網点の濃さ（SeasideGround.TerrainChunk と同じ決まり）。</summary>
+        static int Dens(float share, float mx, float mz) { share = Mathf.Clamp01(share + 0.16f * (SeasideGround.Noise(mx * 0.7f, mz * 0.7f) - 0.5f)); return share < 0.1f ? 0 : share < 0.2f ? 12 : share < 0.29f ? 25 : share < 0.39f ? 37 : 50; }
         /// <summary>切り込んだ地面と、土の絵。</summary>
         public static string BuildGround(Transform parent, string folder)
         {
@@ -157,7 +159,7 @@ namespace PixelCity.EditorTools
             {
                 float x0 = ci * Cell, z0 = cj * Cell, mx = x0 + Cell / 2, mz = z0 + Cell / 2; var a0 = new Vector3(x0, TV(ci, cj), z0); var b0 = new Vector3(x0, TV(ci, cj + 1), z0 + Cell); var c0 = new Vector3(x0 + Cell, TV(ci + 1, cj + 1), z0 + Cell); var flat = Vector3.Cross(b0 - a0, c0 - a0).normalized; if (flat.y < 0) flat = -flat;
                 for (int i = 0; i <= G; i++) for (int j = 0; j <= G; j++) { float x = x0 + i * Grid, z = z0 + j * Grid; int k = i * 9 + j; y[k] = H(x, z); ch[k] = Mathf.Abs(y[k] - T(x, z)) > 1e-4f; nv[k] = ch[k] ? Nrm(x, z) : flat; }
-                var (ca, cb, share) = SeaTownBuilder.TopTwo(SeasideGround.Weights(mx, mz)); share = Mathf.Clamp01(share + 0.16f * (SeasideGround.Noise(mx * 0.7f, mz * 0.7f) - 0.5f)); int dens = share < 0.1f ? 0 : share < 0.2f ? 12 : share < 0.29f ? 25 : share < 0.39f ? 37 : 50; var ma = SeaTownBuilder.Mat(ca);
+                var (ca, cb, share) = SeaTownBuilder.TopTwo(SeasideGround.Weights(mx, mz)); int dens = Dens(share, mx, mz); var ma = SeaTownBuilder.Mat(ca);
                 for (int i = 0; i < G; i++) for (int j = 0; j < G; j++)
                     {
                         Vector3 P(int a, int b, float up) => new Vector3(x0 + a * Grid, y[a * 9 + b] + up, z0 + b * Grid); int k0 = i * 9 + j, k1 = k0 + 1, k2 = k0 + 10, k3 = k0 + 9; var up4 = new[] { nv[k0], nv[k1], nv[k2], nv[k3] };
@@ -215,12 +217,54 @@ namespace PixelCity.EditorTools
                     }
             }
             var m = new Mesh { indexFormat = IndexFormat.UInt32 }; m.CombineMeshes(ci.ToArray(), true, true); int tris = m.triangles.Length / 3; Put(root, KitName, DetailTrial.Save(m, "TrailKit_Mesh"), Kit); string fern = Ferns(root, trees, rng);
-            // 道しるべ：分かれ道の踊り場の、北の縁へ
+            fern += "、" + MapSign(scene); // 道しるべ：分かれ道の踊り場の、北の縁へ
             var sign = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).FirstOrDefault(t => t.name == SignName); if (sign != null) { var sp = SignPos; sign.SetPositionAndRotation(sp, Quaternion.identity); }
             return $"山道の部品：段の丸太 {Steps}・手すり 1・水切りの丸太 {bars.Count}・縁の石 {stones}・木の根 {roots}、三角形 {tris}、{fern}、道しるべ {(sign == null ? "なし" : "分かれ道へ")}";
         }
         public static Vector3 SignPos { get { Prepare(); var q = Fork + new Vector2(0.03f, 0.37f); return new Vector3(q.x, H(q.x, q.y), q.y); } }
         static MeshRenderer Put(Transform parent, string name, Mesh mesh, params Material[] mats) { var g = DetailTrial.Child(parent, name); g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = mats; return r; }
+        // ---- 森の門・案内の地図の看板 ----
+        /// <summary>門（N1〜N3）の原点：階段の中心の線が、舗装を出る所。</summary>
+        public static Vector3 GatePos => new Vector3(StairX, LotY, EdgeZ);
+        public const string MapSignName = "案内の地図の看板（森の入口）", MapBackName = "看板の裏の板"; public const float MapSignYaw = -45f; // 表（-Z の面）が、南東（区画の側から歩いて来る人）を向く
+        /// <summary>案内の地図の看板：山道を南へのばした線の、西のわき（道の縁から看板の端まで 1〜2m）。</summary>
+        public static Vector3 MapSignPos => new Vector3(StairX - 3.5f * U, LotY, EdgeZ - 1.6f * U);
+        /// <summary>看板の端（左右）から、道（門の手前へのばした線）の縁までの、近いほうの離れ（m）。</summary>
+        static float SignGap(Transform t) { float g = 99; foreach (float x in new[] { -0.375f, 0.375f }) g = Mathf.Min(g, Mathf.Abs(t.TransformPoint(new Vector3(x, 0, 0)).x - StairX) / U - Half); return g; }
+        static string MapSign(UnityEngine.SceneManagement.Scene scene)
+        {
+            var t = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).FirstOrDefault(x => x.name == MapSignName); if (t == null) return "案内の地図の看板がない"; t.SetPositionAndRotation(MapSignPos, Quaternion.Euler(0, MapSignYaw, 0));
+            var old = t.Find(MapBackName); if (old != null) Object.DestroyImmediate(old.gameObject); var line = t.Find("縁の線"); if (line != null) line.gameObject.SetActive(false); /* ★切り抜きの絵のまわりに出る、四角い線を消す */ var back = PixelAssetUtil.EnsureCutoutMaterial("M_Sea2_MapSignBack", "Seaside2/sea2_mapsign_back.png", 0.1f); const float z = 0.0125f;
+            // 裏の板：表の絵から 5cm 後ろ。裏から見て、木の板の絵が左右正しく写る向き。左右の柱の間は、丸太の絵の側面でふさぐ（厚み）
+            var m = new Mesh(); var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tr = new List<int>(); void Q(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 nn, float u0, float u1) { int i = v.Count; v.AddRange(new[] { a, b, c, d }); for (int k = 0; k < 4; k++) n.Add(nn); uv.AddRange(new[] { new Vector2(u0, 0), new Vector2(u0, 1), new Vector2(u1, 1), new Vector2(u1, 0) }); tr.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 }); }
+            Q(new Vector3(0.375f, 0, z), new Vector3(0.375f, 0.62f, z), new Vector3(-0.375f, 0.62f, z), new Vector3(-0.375f, 0, z), Vector3.forward, 0, 1); // 裏から見て左が +x
+            foreach (float sg in new[] { -1f, 1f }) { float x = sg * 0.345f; Q(new Vector3(x, 0, 0), new Vector3(x, 0.62f, 0), new Vector3(x, 0.62f, z), new Vector3(x, 0, z), Vector3.right * sg, 5f / 96f, 12f / 96f); }
+            m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(tr, 0); Put(t, MapBackName, DetailTrial.Save(m, "MapSignBack_Mesh"), back); return $"案内の地図の看板：道の縁から {SignGap(t):F2}m、裏の板";
+        }
+        /// <summary>袖の壁の裏の土（斜面の土留め）：壁の裏から、斜面に当たる所まで、ほぼ平らに埋める。まわりと同じ地面の材質。</summary>
+        public static string BuildFill(Transform parent, string folder, string asset, (float a, float b, float s0, float y0, float y1, float split) f)
+        {
+            Prepare(); var mb = new SeasideGround.MB(); const float st = 0.2f; float g0 = LotY; int n = 0;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float F(float s, float y) { float top = y < f.split - 0.1f ? f.a : y > f.split + 0.1f ? f.b : Mathf.Lerp(f.a, f.b, (y - f.split + 0.1f) / 0.2f); return g0 + (Mathf.Min(top, Mathf.Min(top - (f.y0 - y) * 1.1f, top - (y - f.y1) * 0.9f)) + 0.04f * (s - f.s0)) * U; }
+                Vector3 P(float s, float y) => new Vector3(StairX + side * y * U, F(s, y), EdgeZ + s * U); Vector3 Nm(float s, float y) { var a = P(s, y - 0.05f); var b = P(s, y + 0.05f); var c = P(s - 0.05f, y); var d = P(s + 0.05f, y); var k = Vector3.Cross(d - c, b - a).normalized; return k.y < 0 ? -k : k; }
+                bool Up(float s, float y) { var p = P(s, y); return p.y > H(p.x, p.z) + 0.001f; }
+                for (float y = Half + 0.05f; y < f.y1 + 0.8f; y += st) for (float s = f.s0; s < 3f; s += st)
+                    {
+                        if (!Up(s, y) && !Up(s + st, y) && !Up(s, y + st) && !Up(s + st, y + st)) continue; var c = P(s + st / 2, y + st / 2); float mx = Mathf.Floor(c.x / Cell) * Cell + Cell / 2, mz = Mathf.Floor(c.z / Cell) * Cell + Cell / 2; var (ca, cb, share) = SeaTownBuilder.TopTwo(SeasideGround.Weights(mx, mz)); int dens = Dens(share, mx, mz);
+                        for (int q = 0; q < (dens > 0 ? 2 : 1); q++) { var up = Vector3.up * (q * LiftDots); mb.Quad(q == 0 ? SeaTownBuilder.Mat(ca) : SeaTownBuilder.Mat(cb, dens), P(s, y) + up, P(s + st, y) + up, P(s + st, y + st) + up, P(s, y + st) + up, Vector3.up); int k = mb.n.Count - 4; mb.n[k] = Nm(s, y); mb.n[k + 1] = Nm(s + st, y); mb.n[k + 2] = Nm(s + st, y + st); mb.n[k + 3] = Nm(s, y + st); } n++;
+                    }
+            }
+            var go = mb.Save(parent, "袖の壁の裏の土", $"{folder}/{asset}_Mesh.asset"); go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); return $"三角形 {mb.Tris}";
+        }
+        /// <summary>点検：門・看板・道しるべが、道の線から決めた距離にあるか。</summary>
+        public static void PlaceRows(Transform gate, List<(string name, int n, string note)> rows)
+        {
+            Prepare(); var scene = gate.gameObject.scene; Transform Find(string n) => scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).FirstOrDefault(t => t.name == n); var ms = Find(MapSignName); var sp = Find(SignName); int bad = 0;
+            var (gs, gd) = Project(routes[0], new Vector2(gate.position.x, gate.position.z)); if (Mathf.Abs(gd) > 0.02f || Mathf.Abs(gs) > 0.02f || Mathf.Abs(gate.position.y - LotY) > 1e-3f) bad++; float sg = ms == null ? 99 : SignGap(ms), front = ms == null ? 0 : (EdgeZ - ms.position.z) / U; if (sg < 1f || sg > 2f || front < 0.5f || front > 4f || ms.Find(MapBackName) == null) bad++;
+            float sd = sp == null ? 99 : (new Vector2(sp.position.x, sp.position.z) - Fork).magnitude / U; if (sd > PlatR || sd < 1f || Mathf.Abs(sp.position.y - H(sp.position.x, sp.position.z)) > 0.003f) bad++; rows.Add(("森の門・看板・道しるべが、道の線から決めた距離にない", bad, $"門の中心は道の線から {Mathf.Abs(gd) * 100:F1}cm、看板の端は道の縁から {sg:F2}m（決め 1〜2m）・門の線の {front:F1}m 手前、道しるべは分かれ道の中心から {sd:F2}m（決め 1〜1.75m）"));
+        }
         /// <summary>木の幹の位置（近くの森の木・街の木・低木）。</summary>
         public static List<Vector2> Trunks(UnityEngine.SceneManagement.Scene scene)
         {

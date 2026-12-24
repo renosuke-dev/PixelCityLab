@@ -91,23 +91,24 @@ for s in (-1, 1):
     log(g, 'newel', (XP, s * YP, -.45), (XP, s * YP, .90), .130, .124, 10, rot=.3 + s * .2); ringband(g, 'band', (XP, s * YP, .80), (0, 0, 1), .138, .026, 10, .3 + s * .2)
     wall(g, 'wall', s * 1.60, s * 3.30, -.56, -.18, .36, 'n3%d' % s, 31 + s, 5); boulder(g, 'rocks', -.24, s * 3.52, ground(-.24) - .02, .19, .17, 50 + s); boulder(g, 'rocks', -.40, s * 3.80, ground(-.4) - .02, .14, .11, 54 + s)
 bxx = .62                                                                                                    # 丸太のベンチ（半割りの丸太と、短い丸太の脚 2つ）
-for y in (2.35, 3.35): log(g, 'bench_leg', (bxx, y, -.02), (bxx, y, .30), .135, .130, 9, rot=.4)
-N = 8; ring = [(bxx + .19 * math.cos(math.pi + math.pi * j / (N - 1)), 2.0, .42 + .15 * math.sin(math.pi + math.pi * j / (N - 1)) * 1.0) for j in range(N)]
+BY = 1.25                                                                                                    # ベンチの始まり（道の縁のすぐ外。区画の白線〔2.98m〕の手前まで）
+for y in (BY + .35, BY + 1.35): log(g, 'bench_leg', (bxx, y, -.02), (bxx, y, .30), .135, .130, 9, rot=.4)
+N = 8; ring = [(bxx + .19 * math.cos(math.pi + math.pi * j / (N - 1)), BY, .42 + .15 * math.sin(math.pi + math.pi * j / (N - 1)) * 1.0) for j in range(N)]
 def bench_uv(pts, ids, n):
     top = n[2] > .9; w, h = round(1.7 * 64), 24
     if abs(n[1]) > .9: t = pack(('bend',), 26, 14, rings(W2, 26, 14, 5)); return [(t[0] + (pts[i][0] - bxx + .19) / .38 * 26, t[1] + (pts[i][2] - .27) / .15 * 14) for i in ids]
-    if top: z = pack(('btop',), w, h, grain(W2, w, h, False, 4)); return [(z[0] + (pts[i][1] - 2.0) * 64, z[1] + (pts[i][0] - bxx + .19) / .38 * h) for i in ids]
-    z = pack(('bbark',), w, 40, lambda x, y: BP[int(BARK[x % 56, y % 56])]); a = [math.atan2(.42 - pts[i][2], pts[i][0] - bxx) / math.pi * 40 for i in ids]; return [(z[0] + (pts[i][1] - 2.0) * 64, z[1] + max(0, min(40, q))) for i, q in zip(ids, a)]
+    if top: z = pack(('btop',), w, h, grain(W2, w, h, False, 4)); return [(z[0] + (pts[i][1] - BY) * 64, z[1] + (pts[i][0] - bxx + .19) / .38 * h) for i in ids]
+    z = pack(('bbark',), w, 40, lambda x, y: BP[int(BARK[x % 56, y % 56])]); a = [math.atan2(.42 - pts[i][2], pts[i][0] - bxx) / math.pi * 40 for i in ids]; return [(z[0] + (pts[i][1] - BY) * 64, z[1] + max(0, min(40, q))) for i, q in zip(ids, a)]
 k.prism(g, 'bench', ring, (0, 1.7, 0), bench_uv)
-sx, sy = .10, -2.02                                                                                          # 小さい道しるべ：角材 1本と、先のとがった無地の板 2枚
+sx, sy = .10, -2.35                                                                                          # 小さい道しるべ：角材 1本と、先のとがった無地の板 2枚
 chamfer_post(g, 'signpost', sx, sy, .055, -.02, 1.36, W1, .016, .04, 2)
 for z0, d, L in ((1.06, 1, .62), (.80, -1, .54)):
     y0 = sy - d * .12; pr = [(sx + .055, y0, z0), (sx + .055, y0 + d * L, z0), (sx + .055, y0 + d * (L + .10), z0 + .085), (sx + .055, y0 + d * L, z0 + .17), (sx + .055, y0, z0 + .17)]
     def arrow_uv(pts, ids, n, y0=y0, z0=z0, d=d, L=L): w, h = round((L + .1) * 64), 11; z = pack(('arrow', w), w, h, grain(W2, w, h, False, 2)); return [(z[0] + max(0, min(w, abs(pts[i][1] - y0) * 64)), z[1] + max(0, min(h, (pts[i][2] - z0) * 64))) for i in ids]
     k.prism(g, 'arrow', pr, (.032, 0, 0), arrow_uv)
-r = [(.42, 1.32), (.78, 1.30), (.84, 1.62), (.80, 1.98), (.44, 2.00), (.38, 1.66)]; stones(g, 'boot_stone', r, [(-.02, 1.0), (.07, 1.0), (.095, .94)], 'boot', 2)   # 泥落としの石：平たい石と、黒い鉄の低い棒
-for y in (1.44, 1.86): bx(g, 'scraper', (.60, y - .014, .08), (.63, y + .014, .25), Z)
-bx(g, 'scraper', (.608, 1.42, .235), (.622, 1.88, .262), Z)
+r = [(.42, -2.00), (.78, -2.02), (.84, -1.70), (.80, -1.34), (.44, -1.32), (.38, -1.66)]; stones(g, 'boot_stone', r, [(-.02, 1.0), (.07, 1.0), (.095, .94)], 'boot', 2)   # 泥落としの石：平たい石と、黒い鉄の低い棒
+for y in (-1.88, -1.46): bx(g, 'scraper', (.60, y - .014, .08), (.63, y + .014, .25), Z)
+bx(g, 'scraper', (.608, -1.90, .235), (.622, -1.44, .262), Z)
 fk.info['N3'] = dict(clear=2 * (YP - .138), newel_h=.90, newel_d=.26, wall=[1.70, .36], bench=[1.7, .42], signpost_h=1.40)
 
 meta, atlas = k.export(fk.OUT, fk.objs, 'forest_entry.mtl', 'ForestEntry_Atlas.png', ('EntryN1_Glass',))
