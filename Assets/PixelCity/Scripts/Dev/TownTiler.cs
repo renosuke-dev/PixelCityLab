@@ -8,6 +8,7 @@ namespace PixelCity.Dev
     /// シーンのファイルには元の1つ分だけを保存する（写しまで保存すると、シーンが大きくなりすぎるため）。
     /// 地面と、街の外にはみ出す物は、エディタの TownTiler9x が、1つ分の升の範囲に切り取ってある。
     /// </summary>
+    [DefaultExecutionOrder(-10000)] // 2026-12-24：板の計算（GPU）などが動きだす前に写す（動きだした後だと、描くための子まで写して、2重に描く）
     public class TownTiler : MonoBehaviour
     {
         [Tooltip("並べる物（シーンの一番上の物）")] public GameObject[] roots = new GameObject[0];

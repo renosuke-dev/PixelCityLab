@@ -8,6 +8,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using Unity.Profiling;
 using Debug = UnityEngine.Debug;
 
 namespace PixelCity.Dev
@@ -21,6 +22,7 @@ namespace PixelCity.Dev
     /// 結果は -benchOut のフォルダ（省略時は persistentDataPath）に bench_results.csv と bench_env.txt を書き、終了する。
     /// 引数：-benchReps 回数、-benchPrep 秒、-benchMeasure 秒（試しに短く動かすとき用）。
     /// 2026-12-08 重さの対策 塊B で追加：-benchActions 動作（カンマ区切り。名前か番号。例 L2静止,L1静止 または 0,3）、-benchDof on／off／both（省略時は both）。省略時は前と同じ。
+    /// 2026-12-24 Phase 3 で追加：-benchSet phase3（動作を Phase3Cam の 10か所・回転 2通り・ズームに替える。ボケは標準の「なし」だけ。-benchActions で選べる）、-benchRenderScale 倍率（ビルドのメモリの上だけで Render Scale を変える。GPU と CPU のどちらが限界かを見るとき用）。結果に Batches・SetPass・三角形の平均を足した。
     /// </summary>
     public class GraphicsBench : MonoBehaviour
     {
@@ -55,6 +57,8 @@ namespace PixelCity.Dev
 
         static readonly string[] Actions = { "L2静止", "L2回転", "L2からL1へズーム", "L1静止" };
 
+        Phase3Cam _cam3; // -benchSet phase3 のときだけ
+        ProfilerRecorder _batches, _setpass, _tris; double _bSum, _sSum, _tSum; int _cN;
         CameraRig _rig;
         DepthOfField _dof;
         string _action;
@@ -86,16 +90,20 @@ namespace PixelCity.Dev
             _rig = FindFirstObjectByType<CameraRig>();
             var follow = FindFirstObjectByType<DepthOfFieldFocusFollow>();
             if (follow != null) follow.GetComponent<Volume>().profile.TryGet(out _dof);
+            bool phase3 = ArgString("-benchSet", "") == "phase3"; if (phase3) _cam3 = new Phase3Cam();
+            var names = phase3 ? Phase3Cam.Names : Actions;
+            float scale = ArgFloat("-benchRenderScale", 0f); if (scale > 0f && !Application.isEditor && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset ua) ua.renderScale = scale;
+            _batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count"); _setpass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count"); _tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
             WriteEnv(Path.Combine(outDir, "bench_env.txt"));
 
             var actions = ArgString("-benchActions", null)?.Split(',')
-                .Select(a => int.TryParse(a, out int i) && i >= 0 && i < Actions.Length ? Actions[i] : a).Where(a => Array.IndexOf(Actions, a) >= 0).ToArray();
-            if (actions == null || actions.Length == 0) actions = Actions;
+                .Select(a => int.TryParse(a, out int i) && i >= 0 && i < names.Length ? names[i] : a).Where(a => Array.IndexOf(names, a) >= 0).ToArray();
+            if (actions == null || actions.Length == 0) actions = names;
             string dofArg = ArgString("-benchDof", "both");
-            var dofs = dofArg == "on" ? new[] { true } : dofArg == "off" ? new[] { false } : new[] { true, false };
+            var dofs = phase3 ? new[] { false } : dofArg == "on" ? new[] { true } : dofArg == "off" ? new[] { false } : new[] { true, false };
 
             var csv = new StringBuilder();
-            csv.AppendLine("rep,dof,action,frames,seconds,avg_fps,p95_ms,p99_ms,max_ms,working_set_mb,private_mb,unity_allocated_mb,unity_reserved_mb,foreground_pct,screen,main_ms,render_ms,gpu_ms,timing_frames");
+            csv.AppendLine("rep,dof,action,frames,seconds,avg_fps,p95_ms,p99_ms,max_ms,working_set_mb,private_mb,unity_allocated_mb,unity_reserved_mb,foreground_pct,screen,main_ms,render_ms,gpu_ms,timing_frames,batches,setpass,triangles");
             for (int rep = 1; rep <= reps; rep++)
                 foreach (bool dofOn in dofs)
                     foreach (var action in actions)
@@ -107,7 +115,7 @@ namespace PixelCity.Dev
                         Pose(0f);
                         yield return new WaitForSecondsRealtime(prep);
 
-                        _frames.Clear(); _mainSum = _renderSum = _gpuSum = 0; _timingN = _gpuN = 0;
+                        _bSum = _sSum = _tSum = 0; _cN = 0; _frames.Clear(); _mainSum = _renderSum = _gpuSum = 0; _timingN = _gpuN = 0;
                         _fgFrames = _checkedFrames = 0;
                         _maxWorkingSet = _maxPrivate = _maxAllocated = _maxReserved = 0;
                         _nextMemSample = 0;
@@ -126,7 +134,7 @@ namespace PixelCity.Dev
                             avgFps.ToString("0.0"), P(0.95).ToString("0.00"), P(0.99).ToString("0.00"), P(1.0).ToString("0.00"),
                             Mb(_maxWorkingSet), Mb(_maxPrivate), Mb(_maxAllocated), Mb(_maxReserved),
                             (_checkedFrames > 0 ? 100.0 * _fgFrames / _checkedFrames : -1).ToString("0"), Screen.width + "x" + Screen.height,
-                            (_timingN > 0 ? _mainSum / _timingN : 0).ToString("0.00"), (_timingN > 0 ? _renderSum / _timingN : 0).ToString("0.00"), (_gpuN > 0 ? _gpuSum / _gpuN : 0).ToString("0.00"), _timingN));
+                            (_timingN > 0 ? _mainSum / _timingN : 0).ToString("0.00"), (_timingN > 0 ? _renderSum / _timingN : 0).ToString("0.00"), (_gpuN > 0 ? _gpuSum / _gpuN : 0).ToString("0.00"), _timingN, (_bSum / Math.Max(1, _cN)).ToString("0"), (_sSum / Math.Max(1, _cN)).ToString("0"), (_tSum / Math.Max(1, _cN)).ToString("0")));
                         File.WriteAllText(Path.Combine(outDir, "bench_results.csv"), csv.ToString(), new UTF8Encoding(true));
                     }
             File.WriteAllText(Path.Combine(outDir, "bench_done.txt"), DateTime.Now.ToString("s"));
@@ -139,7 +147,7 @@ namespace PixelCity.Dev
             float dt = Time.unscaledDeltaTime;
             if (_measuring)
             {
-                _frames.Add(dt);
+                _frames.Add(dt); _bSum += _batches.LastValue; _sSum += _setpass.LastValue; _tSum += _tris.LastValue; _cN++;
                 FrameTimingManager.CaptureFrameTimings();
                 if (FrameTimingManager.GetLatestTimings(1, _timing) > 0)
                 {
@@ -165,6 +173,7 @@ namespace PixelCity.Dev
         /// <summary>動作ごとのカメラの位置。u は計測の進み具合（0〜1）。</summary>
         void Pose(float u)
         {
+            if (_cam3 != null) { _cam3.Pose(_action, u); return; }
             _rig.ResetToHome();
             float zoom = _action == "L1静止" ? 0f : _action == "L2からL1へズーム" ? 1f - u : 1f;
             if (_action == "L2回転") _rig.yaw = _rig.homeYaw + 360f * u;

@@ -22,6 +22,7 @@ namespace PixelCity.Dev
     /// 2. 動く物（move_*_0/1.png）：同じ時計のまま、走る人を動かして、0.5秒あけて 2枚。
     /// 3. 重さ（fps.csv）：時計を戻し（実時間）、見る位置ごとに 2.5秒待って、3秒×2回。Batches・SetPass・三角形は ProfilerRecorder（取れないときは −1）。前面の割合。スプリントの人の、いちばん速い所のコマ送り（sprint_frames.txt）。
     /// 4. キー（ビルドで -seasideKeys のときだけ）：外からキーを押してもらい、キーで変わる物の状態の変化を keys.log に書く（変わるたびに画像も）。keys_done.txt が置かれたら終わる。
+    /// 5. 2026-12-24 Phase 3：引数 -seasideSet phase3（エディタでは、印のファイルの 2行目に phase3）のときは、上の 1〜4 の代わりに、判定で見る 10か所・回転 12コマ×2・ズーム 8コマの止めた絵だけを撮る（p3_*.png。画面の文字は消す）。
     /// </summary>
     [DefaultExecutionOrder(1000)]
     public class SeasideBuildCheck : MonoBehaviour
@@ -29,27 +30,27 @@ namespace PixelCity.Dev
         public const string EditorFlag = "Temp/SeasideBuildCheck.txt";
         const float Dt = 1f / 30f;
 
-        string _out; bool _keys;
+        string _out, _set; bool _keys;
         bool _fixWater;
         StringBuilder _progress = new StringBuilder();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
-            string outDir = null; bool keys = false;
+            string outDir = null, set = null; bool keys = false;
 #if UNITY_EDITOR
             var f = Path.Combine(Application.dataPath, "..", EditorFlag);
-            if (File.Exists(f)) outDir = File.ReadAllText(f).Trim();
+            if (File.Exists(f)) { var l = File.ReadAllLines(f); if (l.Length > 0) outDir = l[0].Trim(); if (l.Length > 1) set = l[1].Trim(); }
 #else
             var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-seasideCheck");
             if (i >= 0 && i + 1 < a.Length) outDir = a[i + 1];
-            keys = Array.IndexOf(a, "-seasideKeys") >= 0;
+            keys = Array.IndexOf(a, "-seasideKeys") >= 0; int j = Array.IndexOf(a, "-seasideSet"); if (j >= 0 && j + 1 < a.Length) set = a[j + 1];
 #endif
             if (string.IsNullOrEmpty(outDir)) return;
             Time.captureDeltaTime = Dt;
             UnityEngine.Random.InitState(20261221);
             var go = new GameObject("SeasideBuildCheck"); DontDestroyOnLoad(go);
-            var c = go.AddComponent<SeasideBuildCheck>(); c._out = outDir; c._keys = keys;
+            var c = go.AddComponent<SeasideBuildCheck>(); c._out = outDir; c._keys = keys; c._set = set;
         }
 
         // ================= 見る位置 =================
@@ -128,8 +129,9 @@ namespace PixelCity.Dev
             _main = _runners.FirstOrDefault(p => p.name.StartsWith("走る人（仮"));
             WriteEnv(); WriteShaders();
 
-            // ===== 1. 止めた絵（1/30秒の時計） =====
             _fixWater = true;
+            if (_set == "phase3") { yield return Phase3(); yield break; }
+            // ===== 1. 止めた絵（1/30秒の時計） =====
             float T = 3f;
             yield return UntilT(T);
             for (int k = 0; k < Views.Length; k++)
@@ -179,6 +181,20 @@ namespace PixelCity.Dev
 
             Log("done");
             File.WriteAllText(Path.Combine(_out, "done.txt"), DateTime.Now.ToString("s"));
+#if !UNITY_EDITOR
+            Application.Quit();
+#endif
+        }
+
+        /// <summary>Phase 3：10か所（1か所 4秒の、3秒め）と、回転・ズームの各コマ（1コマ 1.5秒の、終わり。草や木の、遠近の切り替わりが落ち着いてから）。</summary>
+        IEnumerator Phase3()
+        {
+            foreach (var mb in FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { var f = mb != null ? mb.GetType().GetField("showLabel") : null; if (f != null && f.FieldType == typeof(bool)) f.SetValue(mb, false); } // 画面の文字を消す（メモリの上だけ）
+            var cam = new Phase3Cam(); Hold(true, 6.5f); float t = 3f; yield return UntilT(t);
+            foreach (var n in Phase3Cam.Stills) { cam.Pose(n, 0f); yield return UntilT(t + 3f); Log(n); yield return Capture($"p3_{n}.png"); t += 4f; yield return UntilT(t); }
+            foreach (var (name, key, count, last) in new[] { (Phase3Cam.RotOblique, "rot", 12, 12f), (Phase3Cam.RotEye, "eye", 12, 12f), (Phase3Cam.Zoom, "zoom", 8, 7f) })
+                for (int i = 0; i < count; i++) { cam.Pose(name, i / last); yield return UntilT(t + 1.4f); Log($"{name} {i}"); yield return Capture($"p3_{key}_{i:D2}.png"); t += 1.5f; yield return UntilT(t); }
+            Log("done"); File.WriteAllText(Path.Combine(_out, "done.txt"), DateTime.Now.ToString("s"));
 #if !UNITY_EDITOR
             Application.Quit();
 #endif

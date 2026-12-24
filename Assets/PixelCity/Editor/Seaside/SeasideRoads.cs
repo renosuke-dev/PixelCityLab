@@ -274,8 +274,8 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 人の道・駐車場・広場 =================
-        /// <summary>噴水広場の敷石を出すか。★今の町では、2026-12-20（競技場その3c-2）から出ていない（道だけを作り直したときに、形のファイルが替わり、広場の物が、形をなくした）。今の町に合わせて「出さない」。形のファイルは、作る（2026-12-24）。</summary>
-        public static readonly bool PlazaPaving = false;
+        /// <summary>噴水広場の敷石を出すか。2026-12-20（競技場その3c-2）から 12-24 まで、出ていなかった（道だけを作り直したときに、形のファイルが替わり、広場の物が、形をなくした）。2026-12-24 本人の決定で、戻した。</summary>
+        public static readonly bool PlazaPaving = true;
         public static string BuildPaths(Transform parent, string folder)
         {
             var mb = new SeasideGround.MB(); var paving = M("M_C3_Paving"); var gravel = SeaTownBuilder.Mat(Cls.Gravel); var dirt = M("M_C3_Soil_Town") ?? M("M_C3_Soil");
