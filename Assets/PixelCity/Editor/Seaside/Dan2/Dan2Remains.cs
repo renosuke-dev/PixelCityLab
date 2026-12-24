@@ -199,9 +199,9 @@ namespace PixelCity.EditorTools
         static Vector2 FeeP => TP(FeeAlong, FeeSide);
         /// <summary>★駐車場の南の車止め 6つ（0.75マスおき）。いちばん西が道の縁石にかかっていたので、列ごと東へ 0.45マス（1.8m）。</summary>
         /// <summary>車止めの数（登山口の駐車場の区画 1つに 1つ）。</summary>
-        public const int WheelStops = 10;
-        /// <summary>車止め：2026-12-24 に、南の縁から、区画の頭（北の縁の側）へ。前の車輪のすぐ前（車・バンの車輪の前の端 +0.425 と、低い前の下の面 0.039 の間に、高さ 0.035 で入る）。</summary>
-        public static Vector2 WheelStop(int i) { var s = SeasidePlan.L.SiteOf("S11"); const float sw = 0.625f; return SeasidePlan.V(s.pos) + new Vector2((i + 0.5f - WheelStops * 0.5f) * sw, (float)s.sz * 0.5f - 0.265f); }
+        public const int WheelStops = SeasideLotWalk.Stalls;
+        /// <summary>車止め：2026-12-24 に、南の縁から、区画の頭（北の歩道の側）へ。前の車輪のすぐ前（車・バンの車輪の前の端 +0.425 と、低い前の下の面 0.039 の間に、高さ 0.035 で入る）。数字は SeasideLotWalk。</summary>
+        public static Vector2 WheelStop(int i) => SeasideLotWalk.Stop(i);
 
         // ================= ⑦ 見る位置 =================
         /// <summary>★斜め上のそろった組：俯角 30°、画角 30°、距離 30マス（120m）。向きは 45°の倍数。</summary>

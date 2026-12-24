@@ -2,6 +2,7 @@
 # 文字・数字・ロゴ・さび・塗りのはがれ・しみは、描かない。金具は、黒い鉄。1m＝64ドット。絵の元は、Codex の原案（樹皮・自然石。描き込み その4 と同じ）。
 #   山道：TrailStepA〜C（丸太の段鼻と杭）、TrailBar（水切りの丸太）、TrailRail（階段の片側の手すり）、TrailStone1〜4、TrailRoot1〜3
 #   入口：EntryN1（丸太の親柱・自然石の袖の壁・ランタン形の灯り。EntryN1_Glass は光る板）、EntryN2（人の大きさの木の門と、丸太の低い柵）、EntryN3（短い親柱・低い石積み・道しるべ・ベンチ・泥落としの石）
+#   2026-12-24（森の入口 その2）：門は N1 に決まった。EntryN2・EntryN3 の obj は、町で使わないので Unity から消した（絵の並びが変わらないように、作る行は残す。書き出したら、この2つは取り込まない）
 # 軸：（外〔南〕の向き, 東, 上。m）。入口と手すりの原点は、階段の中心の線が、駐車場の舗装を出る所（舗装の面）。階段の数字は、Unity の SeasideTrail と同じ。
 #   blender --background --factory-startup --python-exit-code 1 --python forest_entry.py -- --fields <make_textures4.py が作る npz> --out <新しいフォルダ>
 import sys

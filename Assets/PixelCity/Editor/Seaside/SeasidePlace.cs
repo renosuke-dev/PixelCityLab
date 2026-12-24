@@ -328,7 +328,7 @@ namespace PixelCity.EditorTools
             var S = SeasidePlan.Shape; var B = SeasidePlan.B; var cars = RootOf(scene, "車"); int nc = 0;
             void ParkLot(Vector2 c0, float sx, float sz, bool entryNorth, int nStalls, string[] which, float padY)
             {
-                float sw = 0.625f, dep = 1.25f; float zr = entryNorth ? c0.y - sz / 2 + 0.1f + dep * 0.5f : c0.y + sz / 2 - dep - 0.1f + dep * 0.5f;
+                float sw = 0.625f, dep = 1.25f; float zr = entryNorth ? c0.y - sz / 2 + 0.1f + dep * 0.5f : SeasideCompact.On ? SeasideLotWalk.StallC : c0.y + sz / 2 - dep - 0.1f + dep * 0.5f; // 登山口（12-24）：北の縁の歩道の手前
                 for (int i = 0; i < which.Length; i++)
                 {
                     int stall = new[] { 1, 4, 7, 2, 8 }[i] % nStalls; float x = c0.x - nStalls * sw * 0.5f + (stall + 0.5f) * sw;
