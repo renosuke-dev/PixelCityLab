@@ -59,10 +59,11 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 置く =================
+        public const string TopName = "段2の設備（2026-12-11）";
         public static string Build(UnityEngine.SceneManagement.Scene scene, Transform root)
         {
             var m = Dan2Buildings.Mats(); var log = new List<string>();
-            var top = new GameObject("段2の設備（2026-12-11）"); top.transform.SetParent(root, false);
+            var top = new GameObject(TopName); top.transform.SetParent(root, false);
             log.Add(Dan2Stadium.Build(top.transform, m));
             Transform Put(string pf, string label, Vector2 p, float yaw, float dy = 0f, Transform parent = null)
             {
@@ -113,28 +114,14 @@ namespace PixelCity.EditorTools
             log.Add($"設備 {n}（料金所・駐車場・森の小屋・農具小屋・集会所・灯台）");
             log.Add(Fields(top.transform, m));
             log.Add(Lots(top.transform, m, Put));
-            log.Add(Views(scene));
-            log.Add(People(top.transform));
-            log.Add(Dan2Finish.Place(top.transform)); // 2026-12-18 陸上競技場その1：フィニッシュ一式（周回板と鐘・ポスト・本部席。キー 0 で出す・消す）
-            log.Add(Dan2HighJump.Place(top.transform)); // 2026-12-19 陸上競技場その2：高跳びの一式（マット・支柱・バー）。その2b から、助走面とキー ^ の切り替えは外した（半円がぜんぶ舗装。段2のマットは出ない状態で残す）
-            log.Add(Dan2Stadium.AddViews2c()); // 2026-12-19 陸上競技場その2c：位置の切り替え N に、走幅跳（北の直線の外）と 1500m のスタートの近景を足す（高跳びの次）
-            log.Add(Dan2WaitArea.Place(top.transform)); // 2026-12-19 陸上競技場その3：競技場の中の道（門から待機所と走路へ・南口から本部テントの横へ）と、待機所（テント・机・椅子・荷物・水筒）。位置の切り替え N に待機所を足す
-            log.Add(Dan2EastSide.Place(top.transform)); // 2026-12-20 陸上競技場その3c-2：東側（穴の地面・学校の柵の東・北・西の辺・正門）。北側のつなぎより先に（南の辺の柵の東の端が、穴の地面に立つ）
-            log.Add(Dan2NorthLink.Place(top.transform)); // 2026-12-19 陸上競技場その3c-1：北側のつなぎ（地面・階段・坂・壁・手すり・門・学校の柵・校内の道）。地形の穴・敷地の印・草・木は、それぞれを作る所で外す
-            log.Add(Dan2NorthLink.AddViews());
-            log.Add(Dan2EastSide.AddViews());
-            log.Add(Dan2Stand.PlaceInChain(scene)); // 2026-12-20 陸上競技場その4b：スタンドの全体（区画 9）・裏の道・用具庫への道。見る位置 32〜36 と、3つを足す
-            log.Add(Dan2Ground5.PlaceInChain(scene)); // 2026-12-20 陸上競技場その5：芝・走路の新しい絵、内側の縁石と排水のふた、第1レーンの擦れ、芝の試しのシェーダー（その5b：地面は 後＋シェーダーだけ・キー ^ はなし）。見る位置 40
-            log.Add(Dan2TurfBlades.PlaceInChain(scene)); // 2026-12-20 陸上競技場その5b：芝の上の、風で揺れる低い草の板（その6 A：低い板とやや高い板を混ぜた 1つの版）。見る位置 41（芝の上の目線）
-            log.Add(Dan2Practice.PlaceInChain(scene)); // 2026-12-20 陸上競技場その6：放課後の練習の風景（走る仮の人物 6・立つ人 8・練習の小物。キー ^）。見る位置 42〜44
-            log.Add(SeasideAoSetup.Attach(scene)); // 2026-12-19：画面の陰影の効果 S1（海辺の町だけ。標準の設定の写しを、再生の始めに当てる）
-            log.Add(ClearS2(scene, top.transform));
+            // 2026-12-24（作り直しの直し）：ここから先（見る位置・人物・競技場の各段）の順番は、SeasideBuilder の表に移した
             return string.Join("\n", log);
         }
 
         /// <summary>足元の小物（S2。先に置かれる）のうち、段2の設備（郵便受け・薪の山・机 など）と重なる物を外す。</summary>
-        static string ClearS2(UnityEngine.SceneManagement.Scene scene, Transform top)
+        public static string ClearS2(UnityEngine.SceneManagement.Scene scene, Transform top)
         {
+            if (SeasidePlaced.HasProps) return "足元の小物：決まった位置（もう外してある物を、読んでいる）"; // 2026-12-24
             var air = scene.GetRootGameObjects().FirstOrDefault(g => g.name.StartsWith("空気感")); var s2 = air != null ? air.transform.Find("足元の小物 S2") : null; if (s2 == null) return "足元の小物：なし";
             var boxes = new List<Bounds>(); foreach (Transform t in top) foreach (var r in t.GetComponentsInChildren<Renderer>()) { var b = r.bounds; if (b.size.x > 8 || b.size.z > 8) continue; b.Expand(new Vector3(0.3f, 10f, 0.3f)); boxes.Add(b); }
             var lhs = SeasidePlan.Buildings.Where(b => b.kind == "灯台").Select(b => b.c).ToList(); // ★灯台のまわり（岬の上）には、物干しなどの生活の小物を置かない
@@ -209,6 +196,7 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 位置の切り替え（競技場）と、人物の目線 =================
+        /// <summary>位置の切り替え N に、競技場の 4つを足す。★前に足した「（N）競技場：」の物を、すべて外すので、作る流れの中では、ほかの位置を足す前に、1回だけ呼ぶ（2026-12-24。前は 2回呼んでいて、あとの段で足した位置が消えていた）。</summary>
         public static string Views(UnityEngine.SceneManagement.Scene scene)
         {
             var v = Object.FindFirstObjectByType<NewTownViews>(); if (v == null) return "NewTownViews がない";
@@ -222,6 +210,12 @@ namespace PixelCity.EditorTools
             };
             v.views = v.views.Where(x => !x.name.StartsWith("（N）競技場：") && !x.name.StartsWith(Dan2Remains.ObPrefix)).Concat(extra).ToArray(); // 前に足した物だけ外す（「F5 学校と競技場の前」は残す）
             v.targets = new Transform[v.views.Length]; v.defaultDof = Enumerable.Repeat(PersonDof.なし, v.views.Length).ToArray(); v.dof = PersonDof.なし; v.view = -1; EditorUtility.SetDirty(v); NewTownC3.NoDofAtStart(); // 2026-12-11：ボケは、なしが標準（本人の決定。再生の始めも、なし）
+            return $"位置の切り替え {v.views.Length}（競技場 4 を足した）";
+        }
+        /// <summary>人物の目線 I に、競技場の 1つを足す（人物の目線を作った後で）。</summary>
+        public static string EyeView()
+        {
+            var c = Dan2Stadium.C; float y = Dan2Stadium.Y0, h = Dan2Stadium.HalfS;
             var pe = Object.FindFirstObjectByType<PersonEyeViews>();
             if (pe != null)
             {
@@ -230,12 +224,11 @@ namespace PixelCity.EditorTools
                 pts.Add(new PersonEyeViews.Point { name = "競技場（走路の外から、直線を見る）", eye = e, yaw = 315f, pitch = -2f });
                 pe.points = pts.ToArray(); EditorUtility.SetDirty(pe);
             }
-            Dan2Remains.AddViews(); // 2026-12-22：斜め上のそろった組と、人の目線 4か所
-            return $"位置の切り替え {v.views.Length}（競技場 4 を足した）、人物の目線 {(pe != null ? pe.points.Length : 0)}";
+            return $"人物の目線 {(pe != null ? pe.points.Length : 0)}（競技場 1 を足した）";
         }
 
         /// <summary>確かめ用の人物（走路に 3人、スタンドに 1人。今ある人物。立っている姿）。</summary>
-        static string People(Transform parent)
+        public static string People(Transform parent)
         {
             string[] who = { "Person_Man_A", "Person_Woman_A", "Person_Child_A", "Person_Man_B" };
             var c = Dan2Stadium.C; float y = Dan2Stadium.Y0, h = Dan2Stadium.HalfS; int n = 0;

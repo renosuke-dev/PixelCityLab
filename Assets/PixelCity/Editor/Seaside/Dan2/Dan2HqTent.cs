@@ -156,7 +156,7 @@ namespace PixelCity.EditorTools
             if (!Ready) BuildPrefabs();
             var old = finRoot.Find(HolderName);
             if (old != null) { hq.SetParent(finRoot, true); Object.DestroyImmediate(old.gameObject); }
-            var holder = new GameObject(HolderName); holder.transform.SetParent(finRoot, false);
+            var holder = new GameObject(HolderName); holder.transform.SetParent(finRoot, false); holder.transform.localPosition = new Vector3(3.2250023f, 0f, 0f); // 2026-12-20 に本部テントを東へ 12.9m 動かしたときの、親の位置（中の物の位置は、変わらない）
             hq.SetParent(holder.transform, true);
             GameObject Put(string pf, string label)
             {

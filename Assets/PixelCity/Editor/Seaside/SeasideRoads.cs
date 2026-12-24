@@ -274,6 +274,8 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 人の道・駐車場・広場 =================
+        /// <summary>噴水広場の敷石を出すか。★今の町では、2026-12-20（競技場その3c-2）から出ていない（道だけを作り直したときに、形のファイルが替わり、広場の物が、形をなくした）。今の町に合わせて「出さない」。形のファイルは、作る（2026-12-24）。</summary>
+        public static readonly bool PlazaPaving = false;
         public static string BuildPaths(Transform parent, string folder)
         {
             var mb = new SeasideGround.MB(); var paving = M("M_C3_Paving"); var gravel = SeaTownBuilder.Mat(Cls.Gravel); var dirt = M("M_C3_Soil_Town") ?? M("M_C3_Soil");
@@ -306,7 +308,7 @@ namespace PixelCity.EditorTools
             // 噴水広場（敷石の地面だけ）
             var pl = SeasidePlan.L.SiteOf("S07"); var pm = new SeasideGround.MB(); float plY = SeasidePlan.UY(SeasidePlan.E.PadAt(pl.pos.X, pl.pos.Z).level) + 0.005f;
             Rect((float)(pl.pos.X - pl.sx / 2), (float)(pl.pos.Z - pl.sz / 2), (float)(pl.pos.X + pl.sx / 2), (float)(pl.pos.Z + pl.sz / 2), (x, z) => plY, paving, pm);
-            pm.Save(parent, "噴水広場（敷石の地面だけ。噴水は段3）", $"{folder}/Plaza_Mesh.asset", true);
+            var pz = pm.Save(parent, "噴水広場（敷石の地面だけ。噴水は段3）", $"{folder}/Plaza_Mesh.asset", true); if (SeasideCompact.On && !PlazaPaving) pz.GetComponent<MeshFilter>().sharedMesh = null;
             return $"人の道 {len * 4:F0}m（四角 {quads}）、噴水広場の敷石";
         }
         public static bool OnBridgePublic(Vector2 q) => OnBridge(q);

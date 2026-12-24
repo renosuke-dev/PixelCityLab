@@ -892,13 +892,8 @@ namespace PixelCity.EditorTools
             int gi = oldGate != null ? oldGate.GetSiblingIndex() : parent.childCount;
             if (oldGate != null) Object.DestroyImmediate(oldGate.gameObject); if (oldBoard != null) Object.DestroyImmediate(oldBoard.gameObject);
             var g4 = SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03")).First(g => g.label == "東口（G4）"); var gp = SeasidePlan.V(g4.p); float gy = (float)g4.yaw;
-            Transform PutP(string pf, string label, Vector2 p, float yaw)
-            {
-                var src = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{pf}.prefab"); var go = (GameObject)PrefabUtility.InstantiatePrefab(src, parent); go.name = label;
-                go.transform.SetPositionAndRotation(new Vector3(p.x, Dan2Stadium.Y0, p.y), Quaternion.Euler(0, yaw, 0)); return go.transform;
-            }
             // 2026-12-20（その4a）：東口の門は C2 だけ（丸太の門 Sea2_ForestGate は、東口に置かない。C2 は ⑤ の Place → PlaceEastGates が置く）
-            var off = Quaternion.Euler(0, gy, 0) * new Vector3(1.25f, 0, -0.3f); var tb = PutP("Sea2_FeeBoard", "案内の板（" + g4.label + "）", gp + new Vector2(off.x, off.z), gy + 180f); tb.SetSiblingIndex(Mathf.Min(gi, parent.childCount - 1));
+            PlaceG4Board(parent).SetSiblingIndex(Mathf.Min(gi, parent.childCount - 1));
             log.Add($"競技場の門：学校との共用の入口（z 24）をなくし、東口（G4）を ({Dan2NorthLink.Mm(gp).x:F1},{Dan2NorthLink.Mm(gp).z:F1}) に");
             // ---- ② 校門（S05） ----
             var s05 = all.FirstOrDefault(t => t != null && t.name == "校門（学校と競技場の共用入口）"); if (s05 != null) { Object.DestroyImmediate(s05.gameObject); log.Add("校門（S05）：なくした"); }
@@ -934,6 +929,14 @@ namespace PixelCity.EditorTools
             return string.Join("\n", log);
         }
 
+        /// <summary>東口（G4）の案内の板。門 C2 は、この板の親に置くので、東側（Place）より先に置く（2026-12-24：前は、このメニューだけが置いていて、作り直した町に、板も門もなかった）。もうあれば、そのまま使う。</summary>
+        public static Transform PlaceG4Board(Transform stadium)
+        {
+            var g4 = SeasideCompact.FenceGates(SeasidePlan.L.SiteOf("S03")).First(g => g.label == "東口（G4）"); var gp = SeasidePlan.V(g4.p); float gy = (float)g4.yaw;
+            var old = stadium.Find("案内の板（" + g4.label + "）"); if (old != null) return old; var off = Quaternion.Euler(0, gy, 0) * new Vector3(1.25f, 0, -0.3f);
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/Sea2_FeeBoard.prefab"), stadium); go.name = "案内の板（" + g4.label + "）";
+            go.transform.SetPositionAndRotation(new Vector3(gp.x + off.x, Dan2Stadium.Y0, gp.y + off.z), Quaternion.Euler(0, gy + 180f, 0)); return go.transform;
+        }
         public const string ViewG1 = "（N）東側：正門の斜め上（その3c-2）", ViewG1Eye = "（N）東側：歩道から正門を見る（目線。その3c-2）", ViewG4 = "（N）東側：東口の斜め上（その3c-2）", ViewG4Eye = "（N）東側：広場の側から東口を見る（目線。その3c-2）";
         public static LookView G1View => new LookView { name = ViewG1, focus = Dan2NorthLink.W(97, 1.5, 66), yaw = -55f, pitch = 30f, distance = 5.5f, fov = 30f };
         public static LookView G4View => new LookView { name = ViewG4, focus = Dan2NorthLink.W(97, 0.2, 0), yaw = -55f, pitch = 30f, distance = 5.5f, fov = 30f };

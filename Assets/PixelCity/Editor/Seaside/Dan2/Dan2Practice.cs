@@ -322,6 +322,9 @@ namespace PixelCity.EditorTools
             var pr = PersonsRoot(all); var exist = new Dictionary<string, Transform>();
             if (pr != null) foreach (Transform t in pr) { var src = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject); if (src != null) exist[src.name] = t; }
             var tg = Object.FindFirstObjectByType<StadiumFinishToggle>();
+            // 今ある、3レーンのスターティングブロック（段2の C# の物）：高さを測る前に隠す（2026-12-24：出たままだと、新しいブロックが、その上〔4cm〕に乗る）
+            var zl3 = W(0f, -Lc(3)).y;
+            var oldBlock = all.Where(t => t != null && t.name == "スターティングブロック" && Mathf.Abs(t.position.z - zl3) < 0.05f).Select(t => t.gameObject).FirstOrDefault(); if (oldBlock != null) oldBlock.SetActive(false);
             foreach (var p in People)
             {
                 var q = W(p.x, p.z); Transform t;
@@ -356,9 +359,7 @@ namespace PixelCity.EditorTools
                 var q = W(b.x, b.z); g.transform.SetPositionAndRotation(new Vector3(q.x, SurfaceAt(scene, q.x, q.y, root), q.y), Quaternion.Euler(0f, b.yaw, 0f)); n++;
             }
             log.Add($"小物 {n}（コーン {spots.Count(s => s.prefab == 0)}・ハードル {spots.Count(s => s.prefab == 1)}・ブロック {spots.Count(s => s.prefab == 2)}・かご {spots.Count(s => s.prefab == 3)}・ミニハードル {spots.Count(s => s.prefab == 4)}・上着 {spots.Count(s => s.prefab == 5)}・バッグ {Bags.Length}）");
-            // 今ある、3レーンのスターティングブロック（段2の C# の物）：練習の風景を出す間は消す（同じ場所に新しい物を置くため）
-            var zl3 = W(0f, -Lc(3)).y;
-            var oldBlock = all.Where(t => t != null && t.name == "スターティングブロック" && Mathf.Abs(t.position.z - zl3) < 0.05f).Select(t => t.gameObject).FirstOrDefault();
+            // 今ある 3レーンのブロックは、練習の風景を出す間は消す（同じ場所に新しい物を置くため）
             log.Add(oldBlock != null ? "今ある 3レーンのスターティングブロック：練習の風景を出す間は消す（キー ^ で消すと、戻る）" : "今ある 3レーンのスターティングブロック：見つからない");
             if (pr != null) foreach (Transform t in pr) if (!moved.Contains(t.gameObject)) log.Add($"確かめ用の人物のうち、使わなかった人：{t.name}");
             return (moved, oldBlock, string.Join("\n", log));

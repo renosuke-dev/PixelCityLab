@@ -23,7 +23,7 @@ namespace PixelCity.EditorTools
     public static class SeasideKitBlock
     {
         public const string RootName = "街へ広げる 決まった作りの建物";
-        const string GlowName = "夜の光（決まった作り）", PropMark = "（決まった作りの版）";
+        internal const string GlowName = "夜の光（決まった作り）", PropMark = "（決まった作りの版）";
         const float Dot = BuildingRules.Dot;
 
         /// <summary>建物の名前（SeasidePlan の label）、決まった作りの Prefab、玄関の灯りを付けるか。</summary>
@@ -51,7 +51,7 @@ namespace PixelCity.EditorTools
         {
             SeasideCompact.On = true; SeasidePlan.Prepare(); SeasideGround.BuildField();
             var scene = EditorSceneManager.GetActiveScene(); if (scene.path != SeasideBuilder.ScenePath) throw new InvalidOperationException("SeasideTown を開いてから: " + scene.path);
-            var log = PlaceInChain(scene); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets(); return log;
+            var log = PlaceInChain(scene) + "\n" + SeasideBuilder.RunGroups(scene, SeasideBuilder.Detail, SeasideBuilder.Gates); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets(); return log;
         }
 
         /// <summary>2026-12-24（森の入口を作り直す）：玄関の通路（まっすぐな敷石）を持たない建物。森の小屋は、山道（SeasideTrail）が玄関の前へ着く。</summary>
@@ -122,7 +122,7 @@ namespace PixelCity.EditorTools
             var kv = root.AddComponent<KeyVersions>(); kv.title = "町の建物"; kv.key = Key.T; kv.keyLabel = "T";
             kv.versions = new[] { new KeyVersions.Version { label = "決まった作り", show = neu.ToArray() }, new KeyVersions.Version { label = "今の建物", show = old.ToArray() } }; kv.Set(0);
             EditorUtility.SetDirty(kv); EditorUtility.SetDirty(glows);
-            log.Add(DetailTrial.BridgeInChain(scene)); log.Add(DetailTrial.GateInChain(scene)); if (scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).All(t => t.name != Dan2Stand.DetailRoot) || scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Any(t => t.name.StartsWith("スタンドの版（"))) log.Add(Dan2Stand.ImportKit() + "\n" + Dan2Stand.PlaceDetail(scene)); log.Add(SeasideTrail.InChain(scene)); log.Add(StadiumSet.InChain(scene)); // 2026-12-24（描き込み その3）：門 5つ・競技場の柵・照明塔の版（StadiumSet）と、：人の橋の PB、東口の門 G2、スタンドの描き込みの版（決まった物）
+            // 2026-12-24（作り直しの直し）：このあとの段（人の橋 PB・東口の門 G2・山道・門・柵・照明塔・車道の橋）の順番は、SeasideBuilder の表（組「描き込み」「門と橋」）
             return string.Join("\n", log);
         }
 

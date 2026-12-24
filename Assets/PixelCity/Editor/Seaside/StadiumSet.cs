@@ -19,7 +19,7 @@ namespace PixelCity.EditorTools
     /// - 車道の橋は、B2 桁橋（2026-12-24 に本人が決定〔描き込み その5〕。その3の版と B1 下路式アーチは、シーンから外した）。
     /// - 森の門：入口の位置・通れる幅は、前の門と同じ。
     /// - 柵は、区間ごとに同じ形を並べ、長さの倍率で合わせる。遠くでは、細い桟を、透ける絵 1枚に替える（ちらつきと重さのため）。夜の光（光る材質・光の輪）は、前と同じ仕組み。本物の光源は足さない。
-    /// 形と絵は Pipeline/blender/stadium_set/stadium_set.py（Blender）。町を作る流れ（SeasideKitBlock.PlaceInChain）が InChain を呼ぶ。
+    /// 形と絵は Pipeline/blender/stadium_set/stadium_set.py（Blender）。町を作る流れでは、SeasideBuilder の表（組「門と橋」）が呼ぶ。
     /// </summary>
     public static class StadiumSet
     {
@@ -258,12 +258,12 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 置く =================
-        public static string InChain(UnityEngine.SceneManagement.Scene scene) => string.Join("\n", GatesInChain(scene), ForestInChain(scene), FenceInChain(scene), LightsInChain(scene), BridgeInChain(scene), BridgeB2InChain(scene), RemoveOldSchoolGate(scene));
+        // 順番は SeasideBuilder の表（組「門と橋」。2026-12-24）
         [MenuItem("PixelCity/海辺の町（段2）/描き込み：門・競技場の柵・照明塔・森の門・車道の橋を置く（12-24。今の SeasideTown に）")] static void M() => Debug.Log("[PixelCity] " + Apply());
         public static string Apply()
         {
             SeasideCompact.On = true; SeasidePlan.Prepare(); var scene = EditorSceneManager.GetActiveScene(); if (scene.path != SeasideBuilder.ScenePath) throw new InvalidOperationException("SeasideTown を開いてから: " + scene.path);
-            string log = InChain(scene); AssetDatabase.SaveAssets(); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); return log;
+            string log = SeasideBuilder.RunGroups(scene, SeasideBuilder.Gates); AssetDatabase.SaveAssets(); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); return log;
         }
 
         // ---- 車道の橋 B2 桁橋（2026-12-24 描き込み その4 で作り、その5 で決まった）----

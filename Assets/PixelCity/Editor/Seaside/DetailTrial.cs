@@ -15,7 +15,7 @@ namespace PixelCity.EditorTools
     /// <summary>
     /// 2026-12-23（指示：Phase 2 人の目線での描き込みの試し → 描き込み その2）：人の目線で見る面の描き込み。本人の決定で、住宅 W08（House03_Kit）と人の橋は PB（絵の描き込み ＋ 形の細部）。
     /// - 住宅：House03_Kit の面ごとに UV と材質を替え、細部（窓と扉の上の水切り・窓台の受け・帯の上の水切り・角の板の足・軒の裏の垂木）を足した Prefab（House03_Kit_PB）を作る。置くのは、ほかの決まった作りの建物と同じ（SeasideKitBlock.Block）。
-    /// - 橋：橋の処理が作った形（FootBridge_Mesh）から PB の形を作り、シーンの橋に入れる（BridgeInChain。SeasideKitBlock.PlaceInChain が呼ぶ）。
+    /// - 橋：橋の処理が作った形（FootBridge_Mesh）から PB の形を作り、シーンの橋に入れる（BridgeInChain。SeasideBuilder の表が呼ぶ）。
     /// - 東口の門：G2（レンガの門柱と、鉄のアーチ。2026-12-24 に本人が決定。GateInChain。同じく PlaceInChain が呼ぶ。門 C2 がないときは、何もしない）。前の門の形（C2 の P0）は、点検の物差しに残し、描かない。
     /// - 金物・鉄の絵に、さび・塗りのはがれ・茶色のしみは、描かない。
     /// 絵は Pipeline/detail_trial/make_textures.py・make_textures2.py（原案は Codex）、門の形は Pipeline/blender/east_gate/east_gate_g.py（--ver G2）。
@@ -39,9 +39,22 @@ namespace PixelCity.EditorTools
         internal static Material Mat(string name, Material like, Texture2D tex, Color? color = null)
         {
             Folder(MatFolder); string p = $"{MatFolder}/{name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(p); bool isNew = m == null;
+            var was = isNew ? null : Raw(m, null, default); // 2026-12-24（作り直しの直し）：ファイルに書いてある色
             if (isNew) m = new Material(like); else m.CopyPropertiesFromMaterial(like); m.name = name; var c = color ?? Color.white; c = new Color(Mathf.Round(c.r * 1000f) / 1000f, Mathf.Round(c.g * 1000f) / 1000f, Mathf.Round(c.b * 1000f) / 1000f, 1f); /* 2026-12-24：端数の丸めの差で、保存のたびに変わらないように */
-            m.SetTexture("_BaseMap", tex); m.SetTexture("_MainTex", tex); m.SetColor("_BaseColor", c); m.SetColor("_Color", c); UnityEditor.BaseShaderGUI.SetupMaterialBlendMode(m);
+            m.SetTexture("_BaseMap", tex); m.SetTexture("_MainTex", tex); m.SetColor("_BaseColor", c); m.SetColor("_Color", c); UnityEditor.BaseShaderGUI.SetupMaterialBlendMode(m); if (was != null) Raw(m, was, c);
             if (isNew) AssetDatabase.CreateAsset(m, p); else EditorUtility.SetDirty(m); return m;
+        }
+        /// <summary>材質のファイルに書いてある色 2つ（_BaseColor・_Color）を、そのまま読む（set が null）か、書き戻す（色 c との差が、丸めの差〔0.0006〕より小さい物だけ）。
+        /// SetColor と GetColor は、色の計算を通るたびに、いちばん下の桁が変わるので、作り直すだけで、材質のファイルが変わっていた（2026-12-24）。</summary>
+        static Dictionary<string, Color> Raw(Material m, Dictionary<string, Color> set, Color c)
+        {
+            var so = new SerializedObject(m); var cs = so.FindProperty("m_SavedProperties.m_Colors"); var res = new Dictionary<string, Color>();
+            for (int i = 0; i < cs.arraySize; i++)
+            {
+                var e = cs.GetArrayElementAtIndex(i); string n = e.FindPropertyRelative("first").stringValue; if (n != "_BaseColor" && n != "_Color") continue; var v = e.FindPropertyRelative("second"); res[n] = v.colorValue;
+                if (set != null && set.TryGetValue(n, out var w) && Mathf.Abs(w.r - c.r) < 6e-4f && Mathf.Abs(w.g - c.g) < 6e-4f && Mathf.Abs(w.b - c.b) < 6e-4f && w.a == c.a) v.colorValue = w;
+            }
+            if (set != null) so.ApplyModifiedPropertiesWithoutUndo(); return res;
         }
         /// <summary>灰色の帯の絵の、いちばん多い段（0.90）が、元の 1色になるように掛ける色。</summary>
         internal static Color Tint(Color c) { float k = Mathf.GammaToLinearSpace(0.90f); var l = c.linear; return new Color(Mathf.Min(1, l.r / k), Mathf.Min(1, l.g / k), Mathf.Min(1, l.b / k), 1f).gamma; }

@@ -131,6 +131,12 @@ namespace PixelCity.EditorTools
             EnsureMaterials(); Prepare(scene); ZoneCards.Clear(); Shrubs = 0;
             foreach (var old in scene.GetRootGameObjects().Where(g => g.name == RootName).ToList()) Object.DestroyImmediate(old);
             var root = new GameObject(RootName); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
+            // 2026-12-24（作り直しの直し）：決まった位置のファイルがあれば、それを読んで置く（下の乱数の置き方は、使わない）
+            if (SeasidePlaced.HasGrass)
+            {
+                var (pc, pn, ps) = SeasidePlaced.Grass(root.transform, n => mats.First(m => m.name == n), Chunk); Total = pc; Chunks = pn; Shrubs = ps;
+                return $"草の板 {pc}枚、区画 {pn}、低木 {ps}（決まった位置。Placed のファイルから）";
+            }
             var rng = new System.Random(20261211); var bundles = new List<Bundle>();
             float R() => (float)rng.NextDouble();
 
@@ -269,16 +275,22 @@ namespace PixelCity.EditorTools
                     cards.Add(new PixelBillboards.Card { position = local, size = new Vector2(sz, sz), uvRect = new Vector4(u0, 0f, u1, 1f), normal = Vector3.up, material = used.IndexOf(t.k), phase = Mathf.Repeat(t.p.x * 0.37f + t.p.z * 0.61f, 1f) });
                     min = Vector3.Min(min, local - new Vector3(sz, 0f, sz)); max = Vector3.Max(max, local + new Vector3(sz, sz, sz));
                 }
-                var bb = go.AddComponent<PixelBillboards>();
-                bb.facing = PixelBillboards.FacingMode.VerticalAxis; bb.pivot = PixelBillboards.PivotMode.Bottom; bb.cards = cards;
-                bb.materials = used.Select(k => mats[(int)k]).ToArray(); bb.drawWithRenderer = false; bb.castShadows = ShadowCastingMode.On; bb.receiveShadows = true;
-                bb.depthBulge = 0.6f; bb.grid = 4; bb.hideBelowPixelsPerUnit = HidePpu;
-                bb.windSwayDots = 0f; bb.windGroupDots = 0f; bb.windAmplitudeDots = 0f; // 揺れはシェーダー（Phase 1 と同じ）
-                bb.localBounds = new Bounds((min + max) * 0.5f, max - min + Vector3.one * 0.1f);
+                Chunk(go, cards, used.Select(k => mats[(int)k]).ToArray(), new Bounds((min + max) * 0.5f, max - min + Vector3.one * 0.1f));
                 Total += cards.Count; Chunks++;
             }
             var zones = string.Join("、", ZoneCards.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value}"));
             return $"草の板 {Total}枚（上限 {Cap}。減らした束 {dropped}）、区画 {Chunks}（{ChunkSize}マス角）、低木 {Shrubs}。場所ごと：{zones}";
+        }
+
+        /// <summary>草の区画 1つ（板の物）。乱数で置くときも、決まった位置を読むときも、同じ設定。</summary>
+        static void Chunk(GameObject go, List<PixelBillboards.Card> cards, Material[] ms, Bounds bounds)
+        {
+            var bb = go.AddComponent<PixelBillboards>();
+            bb.facing = PixelBillboards.FacingMode.VerticalAxis; bb.pivot = PixelBillboards.PivotMode.Bottom; bb.cards = cards;
+            bb.materials = ms; bb.drawWithRenderer = false; bb.castShadows = ShadowCastingMode.On; bb.receiveShadows = true;
+            bb.depthBulge = 0.6f; bb.grid = 4; bb.hideBelowPixelsPerUnit = HidePpu;
+            bb.windSwayDots = 0f; bb.windGroupDots = 0f; bb.windAmplitudeDots = 0f; // 揺れはシェーダー（Phase 1 と同じ）
+            bb.localBounds = bounds;
         }
 
         static GameObject shrubPf;

@@ -187,6 +187,7 @@ namespace PixelCity.EditorTools
                 }
             }
             log.Add($"果樹（仮）{fruit}、庭木 {garden}、地図の端の木立 {grove}、草地の木 {meadow}（競技場のまわりで置かなかった木 {stadiumSkipped}。数は置かなかった木を含む）");
+            log.Add(SeasidePlaced.Trees(nRoot)); // 2026-12-24（作り直しの直し）：3種類の木は、決まった位置へ
             // 増設の候補 4区画：柵（道の側は入口を空ける）。2026-12-22：つめた地図では、道の帯の外までに縮めた区画の縁に（Dan2Remains）
             var eRoot = scene.GetRootGameObjects().First(g => g.name == SeasideProps.Root).transform; log.Add(Dan2Remains.LotFences(eRoot));
             log.Add(Props(scene, buildingGos));
@@ -287,7 +288,8 @@ namespace PixelCity.EditorTools
                 _ => (new[] { "Prop_Planter_Air", "Pot01_C3", "Prop_Bicycle_Air", "Prop_WateringCan_Air" }, new[] { "Prop_AirCon_Air", "Prop_Laundry_Air", "Prop_Bicycle_Air", "Prop_WateringCan_Air" }),
             };
             bool Overlap(Vector2 c, Vector2 ax, Vector2 h) => placed.Any(p => AirPropsPlace.ObbOverlap(p.c, p.ax, p.half, c, ax, h, 0.03f));
-            foreach (var b in SeasidePlan.Buildings)
+            bool fixedSpots = SeasidePlaced.HasProps; int fixedN = 0; // 2026-12-24（作り直しの直し）：決まった位置のファイルがあれば、乱数では置かない
+            if (!fixedSpots) foreach (var b in SeasidePlan.Buildings)
             {
                 if (b.kind == "学校") continue; bcount++;
                 var fp = SeasidePlan.FrontPath(b); var (fr, bk) = Set(b.kind); int here = 0;
@@ -314,10 +316,11 @@ namespace PixelCity.EditorTools
             var levels = new GameObject[2];
             for (int lv = 1; lv <= 2; lv++)
             {
-                var par = new GameObject($"足元の小物 S{lv}"); par.transform.SetParent(air.transform, false); levels[lv - 1] = par;
+                var par = new GameObject($"足元の小物 S{lv}"); par.transform.SetParent(air.transform, false); levels[lv - 1] = par; if (fixedSpots) fixedN += SeasidePlaced.Props(par.transform);
                 foreach (var p in list.Where(x => x.level <= lv)) { var pf = Pf(p.prefab); if (pf == null) continue; var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, par.transform); go.transform.SetPositionAndRotation(p.pos, Quaternion.Euler(0, p.yaw, 0)); }
             }
             sw.props = levels; sw.propLevel = 0; var st = AirStandard.Start; sw.SetAll(st[0], st[1], st[2], st[3], st[4]); EditorUtility.SetDirty(sw);
+            if (fixedSpots) return $"足元の小物 {fixedN}（S1・S2。決まった位置。Placed のファイルから）";
             return $"足元の小物（★この街の建物に合わせて置き直した）：建物 {bcount}、S1 {list.Count(p => p.level == 1)}、S2 {list.Count}（台の上だけ。入口・玄関の通路・道の帯を避ける）";
         }
         static float SegDist(Vector2 q, List<Vector2> l) { float best = 99; for (int i = 1; i < l.Count; i++) { var a = l[i - 1]; var ab = l[i] - a; float l2 = ab.sqrMagnitude; if (l2 < 1e-6f) continue; float t = Mathf.Clamp01(Vector2.Dot(q - a, ab) / l2); best = Mathf.Min(best, (q - (a + ab * t)).magnitude); } return best; }

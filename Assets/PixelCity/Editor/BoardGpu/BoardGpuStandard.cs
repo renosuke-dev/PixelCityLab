@@ -51,7 +51,7 @@ namespace PixelCity.EditorTools
             return EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
         }
 
-        public static string Apply(string scenePath, bool startOn, float lowBelowPixelsPerUnit = 0f) // 2026-12-11 軽くする：遠く用の形を使う画素の境（0 なら使わない。標準ほかは 0）
+        public static string Apply(string scenePath, bool startOn, float lowBelowPixelsPerUnit = 0f, System.Func<PixelBillboards, bool> skip = null) // 2026-12-11 軽くする：遠く用の形を使う画素の境（0 なら使わない。標準ほかは 0）
         {
             var scene = Open(scenePath);
             var shader = AssetDatabase.LoadAssetAtPath<Shader>(BoardGpuBuilder.ShaderPath);
@@ -60,7 +60,7 @@ namespace PixelCity.EditorTools
             var cache = new Dictionary<Material, Material>(); int boards = 0, cards = 0, lows = 0;
             foreach (var pb in Object.FindObjectsByType<PixelBillboards>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
             {
-                if (pb.gameObject.scene != scene) continue;
+                if (pb.gameObject.scene != scene || (skip != null && skip(pb))) continue;
                 var g = pb.GetComponent<PixelBillboardsGpu>(); if (g == null) g = pb.gameObject.AddComponent<PixelBillboardsGpu>();
                 int n = pb.materials.Length;
                 g.gpuMaterials = new Material[n]; g.sgWind = new bool[n]; g.sgWindParams = new Vector3[n];

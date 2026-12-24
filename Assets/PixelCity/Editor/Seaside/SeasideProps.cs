@@ -31,6 +31,12 @@ namespace PixelCity.EditorTools
             go.transform.SetPositionAndRotation(new Vector3(p.x, y, p.y), Quaternion.Euler(0, yaw, 0)); go.name = label; return go;
         }
 
+        // 2026-12-24（作り直しの直し）：今の町に合わせる物。
+        /// <summary>街灯を立てない所（マス）。前は人の道が車道を渡る所だったので、置かれなかった。道を動かして（P17。12-19）、なくして（P15。12-20）、渡る所ではなくなったが、街灯は足していない。</summary>
+        static readonly Vector2[] NoLamp = { new Vector2(32.2845f, 52.0664f), new Vector2(54.6966f, 73.8994f) };
+        /// <summary>河口の浜を作ったとき（12-22。SeasideMouth.Apply）に、地面といっしょに 3.7mm 下げた、遊歩道の街灯 1本の位置と高さ（マス）。</summary>
+        static readonly Vector2 MouthLamp = new Vector2(66.3181f, 4.5765f); const float MouthLampY = -0.4969297f;
+
         public static string Build(UnityEngine.SceneManagement.Scene scene, string folder)
         {
             var S = SeasidePlan.Shape; var B = SeasidePlan.B; var log = new List<string>(); Lamps.Clear();
@@ -50,6 +56,7 @@ namespace PixelCity.EditorTools
                     var c = poly.At(s); var n = ShapePoly.Left(poly.Dir(s)) * (left ? 1 : -1); var p = c + n * (r.HalfLane + 0.12f);
                     if (p.x < 0.3f || p.y < 0.3f || p.x > SeasideLayout.W - 0.3f || p.y > SeasideLayout.H - 0.3f) continue;
                     if (SeasideRoads.PathCrossings().Any(x => x.k == k && Mathf.Abs(x.s - s) < 1.0f)) continue;
+                    if (SeasideCompact.On && NoLamp.Any(q => Vector2.Distance(q, p) < 0.1f)) continue;
                     Lamps.Add(Put(root.transform, lamp, $"街灯（{r.name}）", p, 0f, SeasidePlan.Hr(p.x, p.y) + walkY)); nl++;
                 }
             }
@@ -132,6 +139,7 @@ namespace PixelCity.EditorTools
             }
             log.Add($"信号機 {sig}、止まれ {signs}、カーブミラー {mirrors}");
             log.Add(LampLightsFor(scene));
+            if (SeasideCompact.On) foreach (var l in Lamps) if (l != null && Vector2.Distance(new Vector2(l.transform.position.x, l.transform.position.z), MouthLamp) < 0.1f) l.transform.position = new Vector3(l.transform.position.x, MouthLampY, l.transform.position.z); // 光と光の輪は、下げる前の高さのまま（今の町と同じ）
             return string.Join("、", log);
         }
 
