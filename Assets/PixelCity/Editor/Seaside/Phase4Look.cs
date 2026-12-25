@@ -123,7 +123,7 @@ namespace PixelCity.EditorTools
             {
                 float i0 = l.lightIntensity, h0 = l.haloSize, n0 = l.nearRange; var c0 = l.haloColor; var old = new List<(Light, float, Color)>(); foreach (var x in l.lights) if (x != null) old.Add((x, x.range, x.color));
                 Undo.Push(() => { l.lightIntensity = i0; l.haloSize = h0; l.nearRange = n0; l.haloColor = c0; foreach (var (x, r, c) in old) if (x != null) { x.range = r; x.color = c; } });
-                l.lightIntensity = V.lampIntensity; l.haloSize = V.haloSize; l.nearRange = V.lampNear; l.haloColor = V.haloColor; foreach (var (x, _, _) in old) { x.range = V.lampRange; x.color = V.lampColor; }
+                float k = l.transform.lossyScale.x; /* 2026-12-25 試し2（ScaleSample）：縮めた街灯の光は、親の比で縮める。海辺の町の親は 1 なので、値は変わらない */ l.lightIntensity = V.lampIntensity * k * k; l.haloSize = V.haloSize; l.nearRange = V.lampNear; l.haloColor = V.haloColor; foreach (var (x, _, _) in old) { x.range = V.lampRange * k; x.color = V.lampColor; }
             }
         }
 
