@@ -28,8 +28,9 @@ namespace PixelCity.EditorTools
 
         // ================= 家 =================
         /// <summary>家1軒：間口・奥行き（ドット）、扉の中心（表の左の端から）、表の窓の中心、小道のどちら側（+1＝奥〔画面の左上〕、−1＝手前）、小道に沿った位置、小道の端から壁まで、向きのずれ（度）。</summary>
-        sealed class House
+        internal sealed class House
         {
+            /* 2026-12-26 試し4（DensitySample2）：大きい建物も同じ作りで作れるように、軒・屋根の上・屋根の高さ・扉の大きさを、家ごとに変えられるようにした（書かなければ、試し3 のまま） */ public float eave = Eave, ridge = Ridge, rise = Rise, doorW = 32 * ScaleSample.KDoor, doorHigh = DoorH;
             public string name, wall, roof, door; public float W, Dep, doorAt; public float[] win, back; public bool log, chimney; public int side; public float x, set, yaw;
             public Vector3 pos; public Quaternion rot;
             /// <summary>壁に沿って s、壁から外へ off、高さ y（ドット）の点。</summary>
@@ -40,7 +41,7 @@ namespace PixelCity.EditorTools
             }
             public float Yaw(WallSide w) => rot.eulerAngles.y + (w == WallSide.Front ? 0f : w == WallSide.Left ? 90f : w == WallSide.Back ? 180f : 270f);
         }
-        static readonly House[] Houses =
+        internal static readonly House[] Houses =
         {
             new House { name = "DensitySample_H1", wall = "Brick", roof = "RoofGreenGray", door = "", W = 104, Dep = 76, doorAt = 30, win = new[] { 72f }, back = new[] { 52f }, chimney = true, side = 1, x = -2.42f, set = 0.50f, yaw = 5f },
             new House { name = "DensitySample_H2", log = true, W = 96, Dep = 72, doorAt = 66, win = new[] { 28f }, back = new[] { 48f }, side = 1, x = -1.32f, set = 0.46f, yaw = -4f },
@@ -52,18 +53,19 @@ namespace PixelCity.EditorTools
 
         static void Size(HouseSpec s, House h)
         {
-            float slope = Rise / (h.Dep * 0.5f); // 屋根のいちばん上は、どの家も 1.6倍。勾配は、奥行きで決まる（0.66〜0.72）
-            s.width = h.W * D; s.depth = h.Dep * D; s.floors = 1; s.foundationHeight = Foot * D; s.floorHeight = (Eave - Foot) * D; s.roofRise = Rise * D;
-            s.roofThickness = 3 * D; s.ridgeTileLift = 1 * D; s.ridgeTileWidth = 12 * D; s.ridgeTileHeight = (Ridge - Eave - Rise - 3 * Mathf.Sqrt(1f + slope * slope) - 1f) * D;
+            float slope = h.rise / (h.Dep * 0.5f); // 屋根のいちばん上は、どの家も 1.6倍。勾配は、奥行きで決まる（0.66〜0.72）
+            s.width = h.W * D; s.depth = h.Dep * D; s.floors = 1; s.foundationHeight = Foot * D; s.floorHeight = (h.eave - Foot) * D; s.roofRise = h.rise * D;
+            s.roofThickness = 3 * D; s.ridgeTileLift = 1 * D; s.ridgeTileWidth = 12 * D; s.ridgeTileHeight = (h.ridge - h.eave - h.rise - 3 * Mathf.Sqrt(1f + slope * slope) - 1f) * D;
             s.wing = false; s.chimney = h.chimney; s.chimneySize = 32 * Part * D; s.chimneyAboveRidge = 32 * Part * D; s.flueSize = 20 * Part * D; s.flueDepth = 32 * Part * D; s.chimneyPosition = Chimney(h) * D;
-            s.doorSize = new Vector2(32 * ScaleSample.KDoor, DoorH) * D; s.windowSize = new Vector2(32 * KWindow, WindowH) * D; s.windowSillHeight = (DoorH - WindowH) * D;
+            s.doorSize = new Vector2(h.doorW, h.doorHigh) * D; s.windowSize = new Vector2(32 * KWindow, WindowH) * D; s.windowSillHeight = (DoorH - WindowH) * D;
             s.doorStepDepth = 16 * Part * D; s.sillProjection = 3 * D; s.sillThickness = 2 * D; s.sillExtension = 2 * D;
             s.openings = new List<OpeningSpec> { new OpeningSpec(OpeningKind.Door, WallSide.Front, 0, h.doorAt * D), new OpeningSpec(OpeningKind.Window, WallSide.Left, 0, h.Dep * 0.5f * D), new OpeningSpec(OpeningKind.Window, WallSide.Right, 0, h.Dep * 0.5f * D) };
             foreach (var w in h.win) s.openings.Add(new OpeningSpec(OpeningKind.Window, WallSide.Front, 0, w * D)); foreach (var w in h.back) s.openings.Add(new OpeningSpec(OpeningKind.Window, WallSide.Back, 0, w * D));
         }
-        static Vector2 Chimney(House h) => new Vector2(0.25f * h.W * (h.doorAt < h.W * 0.5f ? 1f : -1f), h.Dep * 0.19f);
+        internal static Vector2 Chimney(House h) => new Vector2(0.25f * h.W * (h.doorAt < h.W * 0.5f ? 1f : -1f), h.Dep * 0.19f);
 
-        static string BuildHouse(House h)
+        /// <summary>tweak：2026-12-26 試し4 から、絵・瓦の段の間隔・屋根の作り方だけを差し替えるための口（試し3 では使わない）。</summary>
+        internal static string BuildHouse(House h, Action<HouseSpec, BuildingDef> tweak = null)
         {
             BuildingRules r; BuildingDef d; HouseSpec s; BuildingShell b; var c3 = CornerC3.Materials(); Material frame = WindowKit.SmallFrame;
             if (!h.log)
@@ -81,7 +83,7 @@ namespace PixelCity.EditorTools
                 Material LH(string k) => KitTownBuildings.S4("M_LH_" + k); var m = d.mats; m[WallKit.Wall] = LH("Logs"); m[WallKit.Corner] = LH("LogEnd"); m[WallKit.Roof] = LH("ShinglesR2"); m[WallKit.Door] = LH("Door"); m[WallKit.Trim] = pm.Flat(r.trimRgb); m[WallKit.Stone] = s.stoneMaterial;
                 m[WallKit.Chimney] = s.stoneMaterial; m[WallKit.ChimneyCap] = pm.Flat(0x8C8984); m[WallKit.Flue] = s.flueMaterial; m[WallKit.FlueDeep] = s.flueDeepMaterial; m[WallKit.Window] = WindowKit.SmallGlass; d.doorFrame = pm.Flat(r.frameRgb); frame = KitTownBuildings.Mat("LogFrame");
             }
-            d.frames.Clear(); d.places = new List<BuildingParts.Place>(); d.small = () => Small(h, b, frame); float gutter = b.gutterY, rain = b.eaveBottom; string log = BuildingKit.Build(d); Parts(h, b, gutter, rain); return log.Split('\n')[0];
+            tweak?.Invoke(s, d); d.frames.Clear(); d.places = new List<BuildingParts.Place>(); d.small = () => Small(h, b, frame); float gutter = b.gutterY, rain = b.eaveBottom; string log = BuildingKit.Build(d); Parts(h, b, gutter, rain); return log.Split('\n')[0];
         }
 
         /// <summary>窓の枠・雨だれ・花台（ScaleSample.Small と同じ作り）。花台は、小道の側と、手前の家の裏（画面に写る面）。</summary>
@@ -125,13 +127,13 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 太さだけを足した写し =================
-        static readonly Dictionary<string, GameObject> Made = new Dictionary<string, GameObject>(); public static readonly List<string> ThickLog = new List<string>();
+        internal static readonly Dictionary<string, GameObject> Made = new Dictionary<string, GameObject>(); public static readonly List<string> ThickLog = new List<string>();
 
         /// <summary>
         /// 今ある Prefab の写し：大きさを k 倍にし、部品（つながった面のかたまり）ごとに、太さが min ドットより細い向きだけを、中心をそのままに min まで太らせる。長さが 8ドットより短い部品（ボルトなど）と、厚みのない板は、変えない。
         /// cut が 0 より大きいとき（柵だけ）：長さを cut ドット（もとの大きさで）に切る。横木は縮め、端の柱は端へ寄せ、はみ出す縦の板は外す。pole：立った柱だけを太らせる（街灯。笠の縁の板は、変えない）。
         /// </summary>
-        static GameObject Thick(string src, Vector3 k, float min, float cut = 0f, bool pole = false)
+        internal static GameObject Thick(string src, Vector3 k, float min, float cut = 0f, bool pole = false)
         {
             string key = $"{src}_{k.x:F2}_{k.y:F2}_{k.z:F2}_T{min:F1}" + (cut > 0f ? $"_L{cut:F0}" : ""); if (Made.TryGetValue(key, out var made)) return made;
             var pf = AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{src}.prefab"); var root = new GameObject(src); Made[key] = root; var comps = new List<(Bounds b, Vector3 e, float x0, float xs, bool drop)>(); int thick = 0; float maxE = 1f;
@@ -177,7 +179,7 @@ namespace PixelCity.EditorTools
         static Vector3 Screen(Vector3 p) { var q = Quaternion.Inverse(Rot) * (p - (Focus - Rot * Vector3.forward * dist)); float f = 360f / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad); return new Vector3(q.x / q.z * f, q.y / q.z * f, q.z); }
         static bool Seen(Vector3 p, float mx, float below) { var s = Screen(p); return s.z > 1f && Mathf.Abs(s.x) < 640f + mx && s.y > -360f - below && s.y < 372f; }
 
-        enum K { Tuft, Tall, White, Flower, Fern, Flower2 }
+        internal enum K { Tuft, Tall, White, Flower, Fern, Flower2 }
         static readonly string[] CardMat = { "M_GrassTuft", "M_GrassTall", "M_Seaside1b_GrassTallWhite", "M_FlowerBed", "M_Seaside1b_Fern", "M_FlowerBed02" };
         static readonly float[] CardSize = { 56f, 64f, 64f, 24f, 64f, 28f };
 
@@ -186,7 +188,7 @@ namespace PixelCity.EditorTools
         public static string Build()
         {
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder(PixelAssetUtil.ModelFolder, "DensitySample"); Made.Clear(); ThickLog.Clear();
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var log = Houses.Select(BuildHouse).ToList(); AssetDatabase.SaveAssets();
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); var log = Houses.Select(h => BuildHouse(h)).ToList(); AssetDatabase.SaveAssets();
             TownLabBuilder.CopySceneKeepGuid(Town, ScenePath); var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             Transform Root(string n) => scene.GetRootGameObjects().First(g => g.name.StartsWith(n)).transform; void Clear(Transform t) { foreach (Transform c in t.Cast<Transform>().ToList()) Object.DestroyImmediate(c.gameObject); }
             var keep = new[] { "Directional Light", "CameraRig", "Volume", "PixelWind", "街灯の光", "新しい街の候補の位置", "人物の光の受け方", "空気感", "設備の光", "板の計算", "画面の陰影の効果" };
@@ -320,7 +322,7 @@ namespace PixelCity.EditorTools
         public static float CardRate = 0.40f, YardRate = 0.13f;
 
         /// <summary>草と花の板（SeasideGrass と同じ設定。4マスの区画ごとに 1つ）。</summary>
-        static void Cards(Transform root, List<(Vector3 p, K k, int v, float s, bool m)> all)
+        internal static void Cards(Transform root, List<(Vector3 p, K k, int v, float s, bool m)> all)
         {
             foreach (var g in all.GroupBy(c => (Mathf.FloorToInt(c.p.x / 4f), Mathf.FloorToInt(c.p.z / 4f))).OrderBy(g => g.Key))
             {
