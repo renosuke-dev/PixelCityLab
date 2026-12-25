@@ -233,7 +233,7 @@ namespace PixelCity.EditorTools
             return $"煙：煙突 {n} 本（風の向き {(wind != null ? wind.directionDegrees : 20f)}°）";
         }
 
-        static void Setup(ParticleSystem ps, Material mat, Vector3 windDir, int seed)
+        internal static void Setup(ParticleSystem ps, Material mat, Vector3 windDir, int seed) // 2026-12-25 試し3（DensitySample）からも呼ぶ
         {
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             ps.useAutoRandomSeed = false; ps.randomSeed = (uint)seed;
