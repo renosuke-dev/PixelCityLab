@@ -72,11 +72,23 @@ namespace PixelCity.EditorTools
         }
 
         // ================= シーン =================
-        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/土台のシーンを作る")] static void M() => Debug.Log("[PixelCity] " + Build(true));
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/1 灯台と付属の建物を作る")] static void M1() => Debug.Log("[PixelCity] " + BuildParts());
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2 土台のシーンを作る")] static void M2() => Debug.Log("[PixelCity] " + Build());
 
-        public static string Build(bool buildings)
+        /// <summary>どこまで進んだかを、すぐにディスクへ書く（途中で PC が落ちても、どの段で落ちたかが残る）。</summary>
+        static void Step(string s) { using var f = new System.IO.FileStream("Logs/cape_build.txt", System.IO.FileMode.Append); var b = System.Text.Encoding.UTF8.GetBytes($"{DateTime.Now:MM-dd HH:mm:ss.f} {s}（メモリ {GC.GetTotalMemory(false) / 1048576}MB）\n"); f.Write(b, 0, b.Length); f.Flush(true); }
+
+        public static string BuildParts()
         {
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); DetailHouse.Folders(); var m = Make(); string log = buildings ? BuildAnnex(m) + "\n" + BuildTower(m) : ""; AssetDatabase.SaveAssets(); DensitySample.Made.Clear(); DensitySample.ThickLog.Clear();
+            string log; using (new CapeSaveGuard()) { Step("== 建物：始め"); EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); DetailHouse.Folders(); var m = Make(); Step("材質"); log = BuildAnnex(m); Step("付属の建物"); log += "\n" + BuildTower(m); Step("灯台"); AssetDatabase.SaveAssets(); Step("保存"); }
+            return log + "\n" + CapeSaveGuard.Last;
+        }
+
+        public static string Build() { string log; using (new CapeSaveGuard()) log = Scene(); return log + "\n" + CapeSaveGuard.Last; }
+
+        static string Scene()
+        {
+            Step("== シーン：始め"); EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); DetailHouse.Folders(); var m = Make(); string log = ""; DensitySample.Made.Clear(); DensitySample.ThickLog.Clear();
             var st = DetailHouse.Open(ScenePath); var count = new SortedDictionary<string, int>(); void Count(string k, int n = 1) => count[k] = (count.TryGetValue(k, out int c) ? c : 0) + n; var rng = new System.Random(20261226); float Rn(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             var top = new Dictionary<string, Transform>(); Transform Top(string n) { if (!top.TryGetValue(n, out var t)) top[n] = t = new GameObject(n).transform; return t; }
             GameObject Put(string group, string name, PixelMeshBuilder b, Material[] mats, bool shadow = true) { var g = new GameObject(name); g.transform.SetParent(Top(group), false); var used = b.KeepUsed(mats); g.AddComponent<MeshFilter>().sharedMesh = PixelAssetUtil.SaveMesh(b, $"{Folder}/{name}_Mesh.asset"); var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = used; r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off; return g; }
@@ -90,16 +102,18 @@ namespace PixelCity.EditorTools
                 b = New(m.water, m.section, m.stone); float u = 0; for (int i = 0; i < P.Base.Length; i++) { Vector2 a = P.Base[i], c = P.Base[(i + 1) % P.Base.Length]; float l = (c - a).magnitude * P.S; var o = P.Dir(new Vector2((c - a).y, -(c - a).x)); void Q(int s, float y0, float y1, float v0) => b.AddQuadFacing(s, P.W(a, y0), P.W(a, y1), P.W(c, y1), P.W(c, y0), new Vector2(u, v0), new Vector2(u, v0 + (y1 - y0) * D), new Vector2(u + l, v0 + (y1 - y0) * D), new Vector2(u + l, v0), o); Q(0, -P.Cut, 0, 0); Q(1, P.Bottom, -P.Cut, 0); u += l; }
                 Flat(b, 2, P.Base, P.Bottom, XZ, true); Put("海と台", "台の断面", b, new[] { m.water, m.section, m.stone });
                 // 岸の近くの明るい海：岸からの距離で 3段（8ドットの四角。今の材質のまま）
-                var land = new[] { P.UpP, P.MidP, P.QuayP, P.Beach }; b = New(m.shore); const float C = 8f / P.Person; for (float f = -6.75f; f < 6.2f; f += C) { int k0 = -1; float r0 = 0; for (float r = -10.9f; ; r += C) { var q = new Vector2(r + C * 0.5f, f + C * 0.5f); int k = -1; if (r < 10.9f && P.Inside(P.Base, q) && P.EdgeDist(P.Base, q) > C * 0.7f) { float d = land.Min(l => P.Inside(l, q) ? 0f : P.EdgeDist(l, q)); k = d < 0.75f ? 0 : d < 1.15f ? 1 : d < 1.6f ? 2 : -1; if (land.Any(l => P.Inside(l, q) && P.EdgeDist(l, q) > 0.5f)) k = -1; } if (k != k0) { if (k0 >= 0) { Vector3 A = P.W(r0, f, 0.4f), B = P.W(r0, f + C, 0.4f), G = P.W(r, f + C, 0.4f), H = P.W(r, f, 0.4f); b.AddQuad(k0, A, B, G, H, XZ(A), XZ(B), XZ(G), XZ(H), Vector3.up); } k0 = k; r0 = r; } if (r >= 10.9f) break; } }
+                var land = new[] { P.UpP, P.MidP, P.QuayP, P.Beach }; b = New(m.shore); const float C = 8f / P.Person; for (float f = -6.4f; f < 6.2f; f += C) { int k0 = -1; float r0 = 0; for (float r = -11.9f; ; r += C) { var q = new Vector2(r + C * 0.5f, f + C * 0.5f); int k = -1; if (r < 11.9f && P.Inside(P.Base, q) && P.EdgeDist(P.Base, q) > C * 0.7f) { float d = land.Min(l => P.Inside(l, q) ? 0f : P.EdgeDist(l, q)); k = d < 0.75f ? 0 : d < 1.15f ? 1 : d < 1.6f ? 2 : -1; if (land.Any(l => P.Inside(l, q) && P.EdgeDist(l, q) > 0.5f)) k = -1; } if (k != k0) { if (k0 >= 0) { Vector3 A = P.W(r0, f, 0.4f), B = P.W(r0, f + C, 0.4f), G = P.W(r, f + C, 0.4f), H = P.W(r, f, 0.4f); b.AddQuad(k0, A, B, G, H, XZ(A), XZ(B), XZ(G), XZ(H), Vector3.up); } k0 = k; r0 = r; } if (r >= 11.9f) break; } }
                 Put("海と台", "岸の近くの海", b, m.shore, false);
                 b = New(m.wet, m.sand); var cen = new Vector2(P.Beach.Average(q => q.x), P.Beach.Average(q => q.y)); var ks = new[] { (1f, -2f), (0.87f, 3f), (0.6f, 9f), (0f, 11f) }; for (int j = 0; j < 3; j++) for (int i = 0; i < P.Beach.Length; i++) { Vector3 V(int n, int q) => P.W(Vector2.Lerp(cen, P.Beach[n % P.Beach.Length], ks[q].Item1), ks[q].Item2); Vector3 A = V(i, j), B = V(i, j + 1), G = V(i + 1, j + 1), H = V(i + 1, j); if (j < 2) b.AddQuadFacing(j == 0 ? 0 : 1, A, B, G, H, XZ(A), XZ(B), XZ(G), XZ(H), Vector3.up); else b.AddTriangle(1, A, B, H, XZ(A), XZ(B), XZ(H), Vector3.up); }
                 Put("海と台", "小さな砂浜", b, new[] { m.wet, m.sand });
             }
 
             // ---- 崖 ----
-            var cliff = new CapeCliff(20261226, gs); cliff.Around(P.UpP, P.Up, q => P.Inside(P.MidP, q) ? P.Mid - 6f : -6f, new HashSet<int> { P.UpOpenEdge }, 20f, 0.055f);
-            var cliff2 = new CapeCliff(41, gs); cliff2.Around(P.MidP, P.Mid, q => P.Inside(P.UpP, q) ? (float?)null : -6f, new HashSet<int>(), 14f, 0.05f); var cm = new[] { m.rock, m.grass, m.fringe }; Put("崖", "上の段の崖", cliff.b, cm); Put("崖", "中の段の崖", cliff2.b, cm); Count("岩の柱", cliff.columns + cliff2.columns); Count("岩のかたまり", cliff.blocks + cliff2.blocks);
+            Step("海と台");
+            var cliff = new CapeCliff(20261226, gs); cliff.Around(P.UpP, P.Up, q => P.Inside(P.MidP, q) ? P.Mid - 6f : -6f, new HashSet<int> { P.UpOpenEdge }, 20f, 0.055f, P.UpLimit);
+            var cliff2 = new CapeCliff(41, gs); cliff2.Around(P.MidP, P.Mid, q => P.Inside(P.UpP, q) ? (float?)null : -6f, new HashSet<int>(), 14f, 0.05f, P.MidLimit); var cm = new[] { m.rock, m.grass, m.fringe }; Put("崖", "上の段の崖", cliff.b, cm); Put("崖", "中の段の崖", cliff2.b, cm); Count("岩の柱", cliff.columns + cliff2.columns); Count("岩のかたまり", cliff.blocks + cliff2.blocks);
 
+            Step($"崖（かたまり {cliff.blocks + cliff2.blocks}）");
             // ---- 段の上の地面と、踏み分け道 ----
             void Ground(string name, Vector2[] poly, float y, Vector2[][] paths)
             {
@@ -137,8 +151,9 @@ namespace PixelCity.EditorTools
                 }
                 Put(WalkRoot, name, b, new[] { m.stone, m.pave }); stairs += $"{name}：{n}段、1段 {P.Riser}ドット、踏み面 {P.Tread}、幅 {P.StairW}（{P.StairW / P.Person:F2}）、高さ {y0}→{y1}\n";
             }
-            float runLow = ((P.Mid - P.Quay) / P.Riser - 1) * P.Tread + 4f, runHigh = ((P.Up - P.Mid) / P.Riser - 1) * P.Tread + 4f; Stair("階段（岸壁→中の段）と踊り場", P.LowStair, 1, P.Quay, P.Mid, (P.LandL * P.Person), 20f); Stair("階段（中の段→上の段）", P.HighStair, -1, P.Mid, P.Up, 0f, 20f);
+            float runLow = ((P.Mid - P.Quay) / P.Riser - 1) * P.Tread + 4f, runHigh = ((P.Up - P.Mid) / P.Riser - 1) * P.Tread + 4f; Stair("階段（岸壁→中の段）と踊り場", P.LowStair, 1, P.Quay, P.Mid, (P.LandL * P.Person), 20f); Stair("階段（中の段→上の段）", P.HighStair, -1, P.Mid, P.Up, 0f, 24f);
 
+            Step("地面・岸壁・階段");
             // ---- 柵：太い杭と、横木2本（人の背丈の 0.31。いちばん奥でも 3画素より太い） ----
             var fences = new Dan2Kit(m.wood); int posts = 0; void Fence(params Vector3[] line) // x・y＝割り付け、z＝高さ（ドット）
             {
@@ -150,7 +165,7 @@ namespace PixelCity.EditorTools
                 }
             }
             Vector3 V3(float r, float f, float y) => new Vector3(r, f, y); float U = P.Up, Md = P.Mid;
-            Fence(V3(-9.75f, -0.2f, U), V3(-9.7f, -1.3f, U), V3(-9.1f, -1.95f, U), V3(-7.4f, -2.5f, U), V3(-6.35f, -2.62f, U)); Fence(V3(-4.75f, -2.2f, U), V3(-4.25f, -1.75f, U), V3(-3.95f, -1.2f, U), V3(-2.75f, -1.15f, U)); Fence(V3(-2.35f, 0.62f, U), V3(1.45f, 0.62f, U), V3(3.25f, 1.6f, U), V3(4.7f, 3.15f, U), V3(5.4f, 4.9f, U));
+            Fence(V3(-10.52f, -0.2f, U), V3(-10.45f, -1.25f, U), V3(-9.8f, -2.05f, U), V3(-7.9f, -2.62f, U), V3(-6.35f, -2.7f, U)); Fence(V3(-4.72f, -1.95f, U), V3(-4.25f, 0.08f, U), V3(-2.75f, 0.08f, U)); Fence(V3(-2.35f, 1.8f, U), V3(1.45f, 1.8f, U), V3(3.25f, 2.32f, U), V3(4.68f, 3.55f, U), V3(5.42f, 5.1f, U));
             Fence(V3(-4.7f, -1.7f, Md), V3(-4.15f, -2.2f, Md), V3(-3.6f, -2.12f, Md), V3(-0.15f, -2.12f, Md)); Fence(V3(1.62f, -2.0f, Md), V3(1.95f, -1.3f, Md), V3(4.3f, -0.55f, Md), V3(5.8f, 0.9f, Md), V3(6.08f, 2.55f, Md), V3(5.5f, 3.6f, Md));
             { float f0 = P.LowStair.y - 0.07f, r0 = P.LowStair.x, r1 = r0 + runLow / P.Person, rl = r1 + P.LandL + 0.06f; Fence(V3(r0 + 0.1f, f0, P.Quay + 12f), V3(r1, f0, Md + 3f), V3(rl, f0, Md + 3f), V3(rl, -2.45f, Md + 3f)); float f1 = P.HighStair.y - 0.07f, q0 = P.HighStair.x; Fence(V3(q0 - 0.1f, f1, Md + 12f), V3(q0 - runHigh / P.Person, f1, U + 3f)); }
             Put("柵", "木の柵", fences.b, new[] { m.wood }); Count("柵の杭", posts);
@@ -161,16 +176,17 @@ namespace PixelCity.EditorTools
                 var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{n}.prefab")); if (g == null) throw new InvalidOperationException("Prefab がない：" + n); g.name = kind + " " + n; g.transform.SetParent(Top(group), false); g.transform.SetPositionAndRotation(P.W(at, y), Quaternion.Euler(0, yaw, 0)); g.transform.localScale = Vector3.one * k; if (r > 0) used.Add((at, r)); Count(kind); return g;
             }
             Pf(TowerName, "建物", "灯台", P.Lighthouse, U, P.YawTo(0.94f, -0.34f), 1f, 0.85f); var annex = Pf(AnnexName, "建物", "付属の建物", P.Annex, U, 0f, 1f); Pf("Person_Man_A", "人物", "人", P.PersonQuay, P.Quay, P.Yaw + 180f, 1f, 0.3f); Pf("Person_Woman_A", "人物", "人", P.PersonUp, U, P.Yaw + 180f, 1f, 0.3f);
-            bool InAnnex(Vector2 q, float mg) { var d = Quaternion.Inverse(annex.transform.rotation) * (P.W(q) - P.W(P.Annex)) / D; return Mathf.Abs(d.x) < 56 + mg && Mathf.Abs(d.z) < 38 + mg; } bool Door(Vector2 q) => P.SegDist(new Vector2(-3.42f, 0.7f), new Vector2(-3.05f, 0.1f), q) < 0.42f || P.SegDist(P.Lighthouse, P.Lighthouse + new Vector2(1.5f, -0.5f), q) < 0.4f;
+            bool InAnnex(Vector2 q, float mg) { var d = Quaternion.Inverse(annex.transform.rotation) * (P.W(q) - P.W(P.Annex)) / D; return Mathf.Abs(d.x) < 56 + mg && Mathf.Abs(d.z) < 38 + mg; } bool Door(Vector2 q) => P.SegDist(P.AnnexDoor, P.AnnexDoor + new Vector2(0.4f, -0.6f), q) < 0.42f || P.SegDist(P.Lighthouse, P.Lighthouse + new Vector2(1.0f, -0.3f), q) < 0.4f;
 
+            Step("柵・建物・人");
             // ---- 草木 ----
             var cards = new List<(Vector3 p, K k, int v, float s, bool m)>(); void Card(Vector3 p, K k, float s) => cards.Add((p, k, rng.Next(4), s, rng.Next(2) == 0));
             var trees = new[] { ("Tree01", 229.4f, "広葉樹"), ("BlossomTree01", 165.9f, "花の咲く木"), ("Conifer01", 274.9f, "針葉樹") }; void Tree(int k, float r, float f, float y, float ratio) { var (n, now, label) = trees[k]; Pf(n, "木", label, new Vector2(r, f), y, Rn(0, 360), ratio * P.Person / now, 0.42f); }
             void Shrub(float r, float f, float y, float h) => Pf("Shrub01", "低木", "低木", new Vector2(r, f), y, Rn(0, 360), h * P.Person / 43f, 0.3f);
-            foreach (var (k, r, f, h) in new[] { (2, -9.35f, -0.9f, 1.8f), (2, -8.75f, 0.2f, 2.0f), (1, -7.75f, -1.55f, 1.6f), (2, -7.9f, 1.0f, 1.9f), (2, -6.95f, 0.35f, 2.0f), (2, -6.35f, 1.35f, 1.8f), (1, -8.6f, 1.6f, 1.5f), (0, -5.35f, 0.75f, 1.5f), (2, -5.3f, 2.2f, 1.9f), (2, -2.0f, 2.35f, 1.6f), (2, -1.0f, 1.55f, 1.8f), (1, 0.05f, 1.6f, 1.45f), (0, 1.35f, 2.1f, 1.8f), (2, 2.45f, 1.95f, 1.6f), (2, 3.1f, 3.0f, 1.7f), (1, 3.95f, 3.55f, 1.4f), (2, 4.55f, 4.4f, 1.6f), (2, 0.6f, 3.3f, 1.7f), (0, -3.2f, 3.5f, 1.6f) }) Tree(k, r, f, U, h);
-            foreach (var (k, r, f, h) in new[] { (1, -4.25f, -0.95f, 1.3f), (0, 2.55f, 0.45f, 1.35f), (1, 4.85f, 1.35f, 1.4f), (2, 5.55f, 2.6f, 1.6f), (2, 5.1f, 2.2f, 1.4f) }) Tree(k, r, f, Md, h);
-            foreach (var (r, f, h) in new[] { (-9.55f, -1.55f, .45f), (-8.35f, -2.05f, .5f), (-6.9f, -2.4f, .5f), (-6.65f, -1.2f, .45f), (-2.25f, 1.0f, .5f), (-4.75f, 1.25f, .5f), (-2.2f, 1.65f, .45f), (0.7f, .95f, .45f), (2.2f, 1.25f, .5f), (3.9f, 2.55f, .5f), (-1.35f, .95f, .4f), (-5.9f, .1f, .45f) }) Shrub(r, f, U, h);
-            foreach (var (r, f, h) in new[] { (-4.55f, -1.55f, .45f), (-3.75f, -.75f, .5f), (-2.9f, -1.25f + .45f, .4f), (-0.4f, -1.22f, .42f), (0.35f, -1.25f, .4f), (1.95f, -.05f, .5f), (3.1f, 1.0f, .5f), (3.9f, 1.55f, .45f), (4.4f, -.35f, .4f), (5.75f, 1.3f, .45f), (2.35f, -1.05f, .4f), (5.75f, 3.1f, .5f) }) Shrub(r, f, Md, h);
+            foreach (var (k, r, f, h) in new[] { (2, -10.05f, -0.75f, 1.8f), (2, -9.35f, 0.3f, 2.0f), (1, -8.1f, -1.6f, 1.6f), (2, -8.4f, 1.0f, 1.9f), (2, -7.35f, 0.4f, 2.0f), (2, -6.6f, 1.4f, 1.8f), (1, -9.3f, 1.7f, 1.5f), (0, -5.5f, 0.85f, 1.5f), (2, -5.75f, 2.7f, 1.9f), (2, -1.8f, 3.0f, 1.6f), (2, -1.0f, 2.35f, 1.8f), (1, 0.1f, 2.4f, 1.45f), (0, 1.4f, 2.7f, 1.8f), (2, 2.5f, 2.55f, 1.6f), (2, 3.3f, 3.4f, 1.7f), (1, 4.15f, 3.95f, 1.4f), (2, 4.75f, 4.75f, 1.6f), (2, 0.6f, 3.9f, 1.7f), (0, -2.6f, 4.2f, 1.6f) }) Tree(k, r, f, U, h);
+            foreach (var (k, r, f, h) in new[] { (1, -1.8f, -0.5f, 1.3f), (0, 2.5f, 1.25f, 1.35f), (1, 5.4f, 2.0f, 1.4f), (2, 5.75f, 3.1f, 1.6f), (2, 5.0f, 2.8f, 1.4f) }) Tree(k, r, f, Md, h);
+            foreach (var (r, f, h) in new[] { (-10.2f, -1.5f, .45f), (-8.9f, -2.15f, .5f), (-6.95f, -2.4f, .5f), (-6.65f, -1.25f, .45f), (-2.2f, 2.1f, .5f), (-4.75f, 1.3f, .5f), (-2.3f, 2.75f, .45f), (0.75f, 2.1f, .45f), (2.0f, 2.1f, .5f), (3.85f, 2.95f, .5f), (-1.4f, 2.1f, .4f), (-6.1f, .15f, .45f) }) Shrub(r, f, U, h);
+            foreach (var (r, f, h) in new[] { (-4.1f, -1.85f, .4f), (-3.75f, -.72f, .45f), (-0.8f, -.42f, .42f), (0.35f, -.42f, .4f), (2.45f, .45f, .5f), (3.0f, 1.85f, .5f), (4.4f, 2.45f, .45f), (4.4f, -.35f, .4f), (5.75f, 1.2f, .45f), (2.35f, -1.05f, .4f), (6.0f, 2.35f, .45f) }) Shrub(r, f, Md, h);
             foreach (var (r, f, h) in new[] { (-4.45f, -2.95f, .5f), (-4.0f, -2.75f, .55f), (1.9f, -2.4f, .5f), (2.7f, -1.9f, .5f), (3.5f, -1.55f, .45f), (4.4f, -1.25f, .5f), (5.2f, -.65f, .45f) }) Shrub(r, f, P.Quay, h);
             float Noise(Vector2 p, float s, float o) => Mathf.PerlinNoise(p.x * s + o, p.y * s + o * 1.7f); bool Hit(Vector2 q, float k) => used.Any(u => (u.p - q).sqrMagnitude < u.r * u.r * k * k);
             void Scatter(Vector2[] poly, float y, Vector2[][] paths, int tries, Func<Vector2, float> rate)
@@ -183,16 +199,17 @@ namespace PixelCity.EditorTools
                     if (n > 0.52f && e < 0.7) Card(P.W(q, y), fl, Rn(1f, 1.35f)); else if (e < 0.04) Card(P.W(q, y), K.White, 1f); else if (e < 0.13) Card(P.W(q, y), K.Fern, 1f); else if (e < 0.5) Card(P.W(q, y), fl, Rn(1f, 1.2f)); else Card(P.W(q, y), K.Tuft, Rn(1f, 1.2f));
                 }
             }
-            Scatter(P.UpP, U, P.UpPaths, 5200, q => q.y > 3.4f ? 0.12f : 0.30f); Scatter(P.MidP, Md, P.MidPaths, 3600, q => { if (P.Inside(P.UpP, q) || q.y > -1.05f && q.y < 0.35f && q.x > -2.7f && q.x < 1.5f) return 0f; float e = P.EdgeDist(P.MidP, q); return P.KeepMid.Any(k => (new Vector2(k.x, k.y) - q).magnitude < k.z) ? 0.05f : e < 0.45f || P.EdgeDist(P.UpP, q) < 0.6f ? 0.6f : 0.25f; });
+            Scatter(P.UpP, U, P.UpPaths, 5200, q => q.y > 3.4f ? 0.12f : 0.30f); Scatter(P.MidP, Md, P.MidPaths, 3600, q => { if (P.Inside(P.UpP, q) || q.y > -0.2f && q.y < 1.6f && q.x > -2.75f && q.x < 1.5f) return 0f; float e = P.EdgeDist(P.MidP, q); return P.KeepMid.Any(k => (new Vector2(k.x, k.y) - q).magnitude < k.z) ? 0.05f : e < 0.45f || P.EdgeDist(P.UpP, q) < 0.6f ? 0.6f : 0.25f; });
             // 崖の岩の段：しだ・草・花
             int onLedge = 0; foreach (var l in cliff.ledges.Concat(cliff2.ledges)) { if (Rn(0, 1) > 0.42f) continue; onLedge++; Card(l.p, rng.NextDouble() < 0.4 ? K.Fern : rng.NextDouble() < 0.6 ? K.Flower2 : K.Tuft, Rn(0.6f, 0.95f)); } Count("板（岩の段の上）", onLedge);
             // 岸壁の、崖のきわ
             for (int i = 0; i < 260; i++) { var q = new Vector2(Rn(1.5f, 6.0f), Rn(-2.8f, 0.6f)); if (P.Inside(P.QuayP, q) && !P.Inside(P.MidP, q) && P.EdgeDist(P.MidP, q) < 0.75f && P.EdgeDist(P.MidP, q) > 0.4f && !Hit(q, 0.5f)) Card(P.W(q, P.Quay), rng.Next(3) == 0 ? K.Flower2 : K.Tuft, Rn(0.8f, 1.1f)); }
             DensitySample.Cards(Top("草と花"), cards); Count("草と花の板", cards.Count);
 
+            Step($"草木（板 {cards.Count}）");
             // ---- 光、カメラ、保存 ----
             DetailHouse.Lights(st, new GameObject[0], new[] { annex.transform }); float dist = Distance(); var views = new List<LookView> { new LookView { name = "固定アングル", focus = Focus, yaw = P.Yaw, pitch = P.Pitch, distance = dist, fov = P.Fov } }; for (int i = 1; i < 4; i++) views.Add(new LookView { name = $"全周の確かめ {i * 90}°", focus = Focus, yaw = P.Yaw + i * 90, pitch = P.Pitch, distance = dist * 1.12f, fov = P.Fov });
-            DetailHouse.Finish(st, views.ToArray()); string gpu = BoardGpuStandard.Apply(ScenePath, true); DetailHouse.Finish(st, views.ToArray());
+            DetailHouse.Finish(st, views.ToArray()); Step("1回目の保存"); string gpu = BoardGpuStandard.Apply(ScenePath, true); DetailHouse.Finish(st, views.ToArray()); Step("2回目の保存");
             var bw = cliff.blockW.Concat(cliff2.blockW).Select(v => v / P.Person).ToList(); var bh = cliff.blockH.Concat(cliff2.blockH).Select(v => v / P.Person).ToList();
             return $"{log}\n{stairs}岩のかたまり：幅 {bw.Min():F2}〜{bw.Max():F2}（平均 {bw.Average():F2}）、高さ {bh.Min():F2}〜{bh.Max():F2}\nカメラの距離 {dist:F3}\n{gpu}\n" + string.Join("、", count.Select(c => $"{c.Key} {c.Value}"));
         }

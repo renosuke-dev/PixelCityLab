@@ -26,16 +26,16 @@ namespace PixelCity.EditorTools
         static Vector2 Cell(int k) => new Vector2(k % 20 * 50 + 1, k / 20 * 66 + 1);
 
         /// <summary>多角形の辺に、岩の柱を並べる。bottom：柱の前の点から、下の端の高さ（ドット）。null なら、そこには置かない。</summary>
-        public void Around(Vector2[] poly, float top, Func<Vector2, float?> bottom, HashSet<int> skip, float bigness, float batter)
+        public void Around(Vector2[] poly, float top, Func<Vector2, float?> bottom, HashSet<int> skip, float bigness, float batter, Dictionary<int, float> limit)
         {
             int n = poly.Length; float sign = CapePlan.Area(poly) > 0 ? 1f : -1f; const float Unit = CapePlan.Person; float seed = Rnd(0, 50), uGrass = 0f, run = 0f; int row = 0; float rowLeft = 0f;
-            void Column(Vector2 at, Vector2 t, Vector2 outN, int wi, float extra)
+            void Column(Vector2 at, Vector2 t, Vector2 outN, int wi, float extra, float max)
             {
                 float? yb = bottom(at + outN * 0.2f); if (yb == null) return; columns++; float tilt = Rnd(-11f, 11f) * Mathf.Deg2Rad; (outN, t) = (outN * Mathf.Cos(tilt) + t * Mathf.Sin(tilt), t * Mathf.Cos(tilt) - outN * Mathf.Sin(tilt));
                 float big = Mathf.PerlinNoise(run / 4.2f + seed, 3.3f) * bigness, own = Rnd(0f, 9f) + extra, y = top - 0.25f, last = -99f; bool first = true; int chunk = rng.Next(12);
                 while (y > yb.Value)
                 {
-                    int hi = rng.Next(3); float h = HS[hi], want = 6f + big + own + batter * (top - y) + Rnd(-3f, 3f) + (Rnd(0, 1) < 0.28f ? Rnd(4f, 9f) : 0f), d = Mathf.Max(want, last); if (first) d = 6f + big + own;
+                    int hi = rng.Next(3); float h = HS[hi], want = 6f + big + own + batter * (top - y) + Rnd(-3f, 3f) + (Rnd(0, 1) < 0.28f ? Rnd(4f, 9f) : 0f), d = Mathf.Max(want, last); if (first) d = 6f + big + own; d = Mathf.Min(d, max);
                     Block(CapePlan.W(at), CapePlan.Dir(t), CapePlan.Dir(outN), y, h, wi, hi, d, chunk, first, first ? row : -1, ref uGrass); if (!first && d - last > 6f) ledges.Add((CapePlan.W(at, y) + CapePlan.Dir(outN) * ((last + d) * 0.5f * D), CapePlan.Dir(outN), d - last));
                     last = d; y -= h; first = false; chunk = (chunk + 1 + rng.Next(11)) % 12; blocks++;
                 }
@@ -44,9 +44,9 @@ namespace PixelCity.EditorTools
             {
                 Vector2 a = poly[i], c = poly[(i + 1) % n], t = (c - a).normalized, o = new Vector2(t.y, -t.x) * sign; float len = (c - a).magnitude * Unit; if (skip.Contains(i)) { run += len / Unit; continue; }
                 Wall(a, c, top - 0.5f, -6f, o); float s = 0f; bool crack = false;
-                while (s < len) { crack = !crack && Rnd(0, 1) < 0.17f; int wi = crack ? 0 : rng.Next(1, 5); float w = WS[wi] - 4f; if (rowLeft <= 0f) { row = new[] { 0, 2, 1, 0, 2, 3 }[rng.Next(6)]; rowLeft = Rnd(70f, 160f); } rowLeft -= w; float mid = Mathf.Min(s + w * 0.5f, len - 8f); run += w / Unit; Column(a + t * (mid / Unit), t, o, wi, crack ? -10f : 0f); s += w; }
+                while (s < len) { crack = !crack && Rnd(0, 1) < 0.17f; int wi = crack ? 0 : rng.Next(1, 5); float w = WS[wi] - 4f; if (rowLeft <= 0f) { row = new[] { 0, 2, 1, 0, 2, 3 }[rng.Next(6)]; rowLeft = Rnd(70f, 160f); } rowLeft -= w; float mid = Mathf.Min(s + w * 0.5f, len - 8f); run += w / Unit; Column(a + t * (mid / Unit), t, o, wi, crack ? -10f : 0f, limit.TryGetValue(i, out float mx) ? mx : 99f); s += w; }
                 // 出っぱった角：2つの辺の間の向きに、もう1本
-                int j = (i + 1) % n; if (skip.Contains(j)) continue; Vector2 t2 = (poly[(j + 1) % n] - c).normalized, o2 = new Vector2(t2.y, -t2.x) * sign; float turn = (t.x * t2.y - t.y * t2.x) * sign; if (turn > 0.25f) { var on = (o + o2).normalized; Column(c, new Vector2(-on.y, on.x) * sign, on, 3, 3f); }
+                int j = (i + 1) % n; if (skip.Contains(j)) continue; Vector2 t2 = (poly[(j + 1) % n] - c).normalized, o2 = new Vector2(t2.y, -t2.x) * sign; float turn = (t.x * t2.y - t.y * t2.x) * sign; if (turn > 0.25f) { var on = (o + o2).normalized; Column(c, new Vector2(-on.y, on.x) * sign, on, 3, 3f, Mathf.Min(limit.TryGetValue(i, out float ma) ? ma : 99f, limit.TryGetValue(j, out float mb) ? mb : 99f)); }
             }
         }
 

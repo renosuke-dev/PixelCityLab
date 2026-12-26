@@ -26,30 +26,32 @@ namespace PixelCity.EditorTools
         public static float YawTo(float r, float f) { var d = Dir(new Vector2(r, f)).normalized; return Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg; }
 
         static Vector2[] P(params float[] v) { var o = new Vector2[v.Length / 2]; for (int i = 0; i < o.Length; i++) o[i] = new Vector2(v[2 * i], v[2 * i + 1]); return o; }
-        public static readonly Vector2[] Base = P(-10.9f, -2.9f, -3.2f, -6.75f, 5.4f, -6.75f, 10.9f, -3.2f, 10.9f, 6.2f, -10.9f, 6.2f);
+        public static readonly Vector2[] Base = P(-11.9f, -2.6f, -3.6f, -6.4f, 5.6f, -6.4f, 11.9f, -3.0f, 11.9f, 6.2f, -11.9f, 6.2f);
         public static readonly Vector2[] Beach = P(-7.0f, -2.5f, -6.4f, -3.8f, -4.9f, -4.9f, -2.7f, -5.45f, -1.8f, -4.6f, -4.0f, -2.2f);
         public static readonly Vector2[] QuayP = P(-4.9f, -2.5f, -4.75f, -3.95f, -2.6f, -4.5f, 1.7f, -5.9f, 6.4f, -1.3f, 5.5f, 0.5f, 0f, -1f, -4.0f, -1.6f);
-        public static readonly Vector2[] MidP = P(-4.9f, -1.8f, -4.2f, -2.4f, -3.6f, -2.3f, 1.5f, -2.3f, 1.9f, -1.5f, 4.4f, -0.7f, 6.0f, 0.8f, 6.3f, 2.6f, 5.6f, 3.9f, 3.6f, 3.0f, 0f, 2f, -4.8f, 0f);
-        public static readonly Vector2[] UpP = P(-10.0f, -1.4f, -9.2f, -2.2f, -7.4f, -2.8f, -5.4f, -2.9f, -4.4f, -2.2f, -4.0f, -1.15f, -2.55f, -1.15f, -2.55f, 0.35f, 1.5f, 0.35f, 3.4f, 1.4f, 4.9f, 3.0f, 5.7f, 5.1f, -10.0f, 5.1f);
+        public static readonly Vector2[] MidP = P(-4.9f, -1.8f, -4.2f, -2.4f, -3.6f, -2.3f, 1.5f, -2.3f, 1.9f, -1.5f, 4.4f, -0.7f, 6.0f, 0.8f, 6.3f, 2.6f, 5.6f, 4.3f, 3.6f, 3.6f, 0f, 3f, -4.8f, 1.2f);
+        public static readonly Vector2[] UpP = P(-10.8f, -1.4f, -10.0f, -2.3f, -8.0f, -2.9f, -5.5f, -3.0f, -4.5f, -2.3f, -4.0f, -0.15f, -2.55f, -0.15f, -2.55f, 1.55f, 1.5f, 1.55f, 3.4f, 2.1f, 4.9f, 3.4f, 5.7f, 5.3f, -10.8f, 5.3f);
         /// <summary>上の段の、岩を並べない辺（階段の上り口）。</summary>
         public const int UpOpenEdge = 6;
+        /// <summary>岩の出っぱりの上限（ドット。辺の番号ごと）：階段のうしろと、家を置く所のうしろ。岩が、階段と空き地に食いこまないように。</summary>
+        public static readonly Dictionary<int, float> UpLimit = new Dictionary<int, float> { { 4, 24f }, { 5, 22f }, { 7, 21f } }, MidLimit = new Dictionary<int, float> { { 2, 11f } };
 
         /// <summary>下の階段（岸壁 → 中の段。画面の右へ上る）：上り始めの角（r、f の手前の端）。踊り場。</summary>
-        public static readonly Vector2 LowStair = new Vector2(-3.55f, -3.65f), HighStair = new Vector2(1.34f, -1.0f);
+        public static readonly Vector2 LowStair = new Vector2(-3.55f, -3.65f), HighStair = new Vector2(1.34f, 0f);
         public const float LandL = 1.48f, LandBack = -2.2f;
 
-        public static readonly Vector2 Lighthouse = new Vector2(-5.5f, -1.9f), Annex = new Vector2(-3.55f, 1.55f);
+        public static readonly Vector2 Lighthouse = new Vector2(-5.5f, -1.9f), Annex = new Vector2(-3.7f, 2.3f), AnnexDoor = new Vector2(-3.57f, 1.45f);
         /// <summary>人：岸壁に1人、灯台の横に1人。人の大きさを合わせる所（中の段の、踊り場の手前の端）。</summary>
-        public static readonly Vector2 PersonQuay = new Vector2(-0.55f, -4.75f), PersonUp = new Vector2(-4.35f, -1.35f), PersonRef = new Vector2(0.6f, -2.9f);
+        public static readonly Vector2 PersonQuay = new Vector2(-0.55f, -4.75f), PersonUp = new Vector2(-4.65f, -0.65f), PersonRef = new Vector2(0.6f, -2.9f);
         /// <summary>固定アングル：見る点（海面からの高さ。人の背丈＝1）と、合わせる所の人の画面での背丈（画素）。</summary>
-        public static readonly Vector3 Look = new Vector3(0f, 3.05f, 0f); public const float RefPx = 45f;
+        public static readonly Vector3 Look = new Vector3(0f, 2.75f, 0f); public const float RefPx = 44f;
 
         /// <summary>あとで物を置く所（空けておく）：中の段の家 3軒分、岸壁。中心と半径。</summary>
-        public static readonly Vector3[] KeepMid = { new Vector3(-3.2f, -1.2f, 1.0f), new Vector3(-0.8f, -1.55f, 0.7f), new Vector3(3.6f, 0.45f, 1.15f) };
+        public static readonly Vector3[] KeepMid = { new Vector3(-3.0f, -1.05f, 0.95f), new Vector3(-0.6f, -1.1f, 0.85f), new Vector3(3.95f, 1.0f, 1.1f) };
 
         /// <summary>踏み分け道（中の段、上の段）。</summary>
-        public static readonly Vector2[][] MidPaths = { P(0.75f, -2.35f, 1.0f, -1.6f, 1.75f, -0.75f, 1.55f, -0.45f, 1.2f, -0.45f), P(0.85f, -2.0f, -0.6f, -1.75f, -2.2f, -1.85f, -3.9f, -1.7f), P(1.7f, -0.8f, 2.6f, -0.35f, 4.2f, 0.1f, 5.4f, 1.3f) };
-        public static readonly Vector2[][] UpPaths = { P(-2.5f, -0.45f, -3.2f, -0.45f, -3.9f, -0.75f, -4.6f, -1.65f, -4.95f, -2.05f), P(-3.05f, -0.45f, -3.2f, 0.1f, -3.4f, 0.62f), P(-3.9f, -0.75f, -5.6f, -0.4f, -7.4f, -0.9f, -8.6f, -0.9f) };
+        public static readonly Vector2[][] MidPaths = { P(0.75f, -2.35f, 1.0f, -1.5f, 1.95f, -0.5f, 1.9f, 0.55f, 1.2f, 0.55f), P(0.85f, -1.85f, -0.6f, -1.8f, -2.2f, -1.85f, -3.7f, -1.7f), P(1.7f, -0.7f, 2.6f, -0.3f, 4.2f, 0f, 5.4f, 1.3f) };
+        public static readonly Vector2[][] UpPaths = { P(-2.5f, 0.55f, -3.2f, 0.55f, -4.0f, 0.4f, -4.6f, -1.1f, -4.8f, -1.9f), P(-3.0f, 0.55f, -3.2f, 0.95f, -3.5f, 1.4f), P(-4.5f, -0.4f, -5.8f, -0.3f, -7.6f, -0.8f, -9.2f, -0.9f) };
 
         // ================= 形の計算 =================
         public static float Area(IList<Vector2> p) { float a = 0; for (int i = 0; i < p.Count; i++) { var q = p[(i + 1) % p.Count]; a += p[i].x * q.y - q.x * p[i].y; } return a * 0.5f; }
