@@ -36,14 +36,14 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>点いた窓：今のガラスの材質の写しに、発光の絵を付ける（今の「窓の明かり」〔TownEffectsBuilder〕と同じ色と強さ）。</summary>
-        static Material LitGlass()
+        internal static Material LitGlass()
         {
             var src = WindowKit.SmallGlass; string path = MatFolder + "/M_DS2_Lit_Window.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(path); if (m == null) { m = new Material(src); AssetDatabase.CreateAsset(m, path); } else m.CopyPropertiesFromMaterial(src);
             if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", m.GetTexture("_BaseMap")); m.SetTexture("_EmissionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(TexFolder + "/ds2_window_glow.png")); m.SetColor("_EmissionColor", TownEffectsBuilder.GlowIntensity); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; EditorUtility.SetDirty(m); return m;
         }
 
         /// <summary>屋根まわりを別のメッシュに作らせ、材質の番号ごとに写す。棟瓦の絵は、16ドットの瓦に合わせた割り付けなので、半分にして、8ドットの瓦に合わせる。</summary>
-        static void Roof(HouseSpec s, BuildingRules r, PixelMeshBuilder b)
+        internal static void Roof(HouseSpec s, BuildingRules r, PixelMeshBuilder b)
         {
             var tmp = new PixelMeshBuilder(WallKit.Subs); RoofKit.Gable(s, r, tmp); var m = new Mesh();
             try
@@ -73,7 +73,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>縁の線のうち、瓦の段の境目の線（明るい色）だけを外す：絵の、継ぎ目の暗い線を隠すため。棟・軒・けらばの線は、そのまま。</summary>
-        static int DropCourseLines(DensitySample.House h)
+        internal static int DropCourseLines(DensitySample.House h)
         {
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{Sample4Shop.Folder}/{h.name}_Edges.asset"); var v = mesh.vertices; float pitch = h.rise / (h.Dep * 0.5f), zo = h.Dep * 0.5f + 6f; int n = 0;
             // 屋根の面（下地の上）からの高さが 0〜8ドット、軒と棟から離れていて、間口いっぱいに横へ通る線
