@@ -63,14 +63,14 @@ namespace PixelCity.EditorTools
         /// <summary>空けておく所（家 3軒分、岸壁の真ん中）が、平らか。円の中を 0.15 ごと。</summary>
         public static string Keep()
         {
-            var all = Collect(out var names, Solid); var sb = new StringBuilder(); foreach (var (c, y, s) in P.KeepMid.Select((k, i) => (k, P.Mid, $"中の段 {i + 1}")).Append((new Vector3(3.0f, -2.75f, 1.0f), P.Quay, "岸壁"))) { int n = 0, bad = 0; var who = new Dictionary<string, int>(); for (float r = -c.z; r <= c.z; r += 0.15f) for (float f = -c.z; f <= c.z; f += 0.15f) { if (r * r + f * f > c.z * c.z) continue; n++; var h = Down(all, P.W(c.x + r, c.y + f), y + P.Person * 1.6f); if (Mathf.Abs(h.y - y) > 2f) { bad++; string k = h.obj >= 0 ? names[h.obj] : "なし"; who[k] = (who.TryGetValue(k, out int q) ? q : 0) + 1; } } sb.AppendLine($"{s}（中心 {c.x},{c.y}、半径 {c.z}）：点 {n}、平らでない {bad} {string.Join("、", who.Select(w => w.Key + " " + w.Value))}"); }
+            var all = Collect(out var names, Solid); var sb = new StringBuilder(); foreach (var (c, y, s) in P.KeepMid.Select((k, i) => (k, P.Mid, $"中の段 {i + 1}")).Append((P.KeepQuay, P.Quay, "岸壁"))) { int n = 0, bad = 0; var who = new Dictionary<string, int>(); for (float r = -c.z; r <= c.z; r += 0.15f) for (float f = -c.z; f <= c.z; f += 0.15f) { if (r * r + f * f > c.z * c.z) continue; n++; var h = Down(all, P.W(c.x + r, c.y + f), y + P.Person * 1.6f); if (Mathf.Abs(h.y - y) > 2f) { bad++; string k = h.obj >= 0 ? names[h.obj] : "なし"; who[k] = (who.TryGetValue(k, out int q) ? q : 0) + 1; } } sb.AppendLine($"{s}（中心 {c.x},{c.y}、半径 {c.z}）：点 {n}、平らでない {bad} {string.Join("、", who.Select(w => w.Key + " " + w.Value))}"); }
             return sb.ToString();
         }
 
         public static string Untextured()
         {
-            int faces = 0; var o = new List<string>(); foreach (var r in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) { var m = r.GetComponent<MeshFilter>()?.sharedMesh; if (m == null || !r.enabled) continue; for (int s = 0; s < m.subMeshCount; s++) { var mat = r.sharedMaterials[Mathf.Min(s, r.sharedMaterials.Length - 1)]; if (mat != null && (!mat.HasProperty("_BaseMap") || mat.GetTexture("_BaseMap") != null)) continue; faces += (int)m.GetIndexCount(s) / 3; o.Add($"{(r.transform.parent ? r.transform.parent.name + "/" : "")}{r.name}:{(mat ? mat.name : "材質なし")}"); } }
-            return $"絵のない面 {faces}（{string.Join("、", o.Distinct().Take(12))}）";
+            int faces = 0, line = 0; var o = new List<string>(); foreach (var r in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) { var m = r.GetComponent<MeshFilter>()?.sharedMesh; if (m == null || !r.enabled) continue; for (int s = 0; s < m.subMeshCount; s++) { var mat = r.sharedMaterials[Mathf.Min(s, r.sharedMaterials.Length - 1)]; if (mat != null && (!mat.HasProperty("_BaseMap") || mat.GetTexture("_BaseMap") != null)) continue; if (mat != null && mat.name.StartsWith("M_Line_")) { line += (int)m.GetIndexCount(s) / 3; continue; } faces += (int)m.GetIndexCount(s) / 3; o.Add($"{(r.transform.parent ? r.transform.parent.name + "/" : "")}{r.name}:{(mat ? mat.name : "材質なし")}"); } }
+            return $"絵のない面 {faces}（{string.Join("、", o.Distinct().Take(12))}）。ほかに、今ある部品の縁の線（1色の材質。標準の作り）{line}";
         }
     }
 }

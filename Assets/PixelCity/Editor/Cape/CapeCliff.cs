@@ -44,7 +44,7 @@ namespace PixelCity.EditorTools
             {
                 Vector2 a = poly[i], c = poly[(i + 1) % n], t = (c - a).normalized, o = new Vector2(t.y, -t.x) * sign; float len = (c - a).magnitude * Unit; if (skip.Contains(i)) { run += len / Unit; continue; }
                 Wall(a, c, top - 0.5f, -6f, o); float s = 0f; bool crack = false;
-                while (s < len) { crack = !crack && Rnd(0, 1) < 0.17f; int wi = crack ? 0 : rng.Next(1, 5); float w = WS[wi] - 4f; if (rowLeft <= 0f) { row = new[] { 0, 2, 1, 0, 2, 3 }[rng.Next(6)]; rowLeft = Rnd(70f, 160f); } rowLeft -= w; float mid = Mathf.Min(s + w * 0.5f, len - 8f); run += w / Unit; Column(a + t * (mid / Unit), t, o, wi, crack ? -10f : 0f, limit.TryGetValue(i, out float mx) ? mx : 99f); s += w; }
+                while (s < len) { crack = !crack && Rnd(0, 1) < 0.17f; int wi = crack ? 0 : rng.Next(1, 5); float w = WS[wi] - 4f; if (rowLeft <= 0f) { row = new[] { 0, 2, 1, 0, 2, 3 }[rng.Next(6)]; rowLeft = Rnd(70f, 160f); } rowLeft -= w; float mid = Mathf.Min(s + w * 0.5f, skip.Contains((i + 1) % n) ? len - WS[wi] * 0.5f - 1f : len - 8f); /* 階段の上り口のとなりでは、辺の端から出さない */ run += w / Unit; Column(a + t * (mid / Unit), t, o, wi, crack ? -10f : 0f, limit.TryGetValue(i, out float mx) ? mx : 99f); s += w; }
                 // 出っぱった角：2つの辺の間の向きに、もう1本
                 int j = (i + 1) % n; if (skip.Contains(j)) continue; Vector2 t2 = (poly[(j + 1) % n] - c).normalized, o2 = new Vector2(t2.y, -t2.x) * sign; float turn = (t.x * t2.y - t.y * t2.x) * sign; if (turn > 0.25f) { var on = (o + o2).normalized; Column(c, new Vector2(-on.y, on.x) * sign, on, 3, 3f, Mathf.Min(limit.TryGetValue(i, out float ma) ? ma : 99f, limit.TryGetValue(j, out float mb) ? mb : 99f)); }
             }

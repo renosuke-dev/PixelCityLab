@@ -21,7 +21,7 @@ namespace PixelCity.EditorTools
         public CapeSaveGuard() { if (_now != null) throw new InvalidOperationException("CapeSaveGuard が、二重に使われた"); _now = this; }
 
         /// <summary>岬の物か、この作業の間に新しくできたファイルか。</summary>
-        bool Mine(string p) => p.Contains("/Cape1/") || p.Contains("/Cape_") || !File.Exists(p) || File.GetCreationTimeUtc(p) > _start;
+        bool Mine(string p) => p.Contains("/Cape1/") || p.Contains("/Cape_") || p.Contains("M_Line_9DA0A8") || !File.Exists(p) || File.GetCreationTimeUtc(p) > _start;
 
         public void Dispose()
         {
