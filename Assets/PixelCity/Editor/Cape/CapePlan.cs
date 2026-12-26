@@ -32,7 +32,7 @@ namespace PixelCity.EditorTools
         static Vector2[] P(params float[] v) { var o = new Vector2[v.Length / 2]; for (int i = 0; i < o.Length; i++) o[i] = new Vector2(v[2 * i], v[2 * i + 1]); return o; }
         public static readonly Vector2[] Base = P(-13.7f, -4.6f, -13.0f, -7.0f, -9.6f, -8.75f, -4.6f, -9.3f, 8.1f, -9.3f, 12.9f, -5.4f, 12.9f, 7.7f, -13.7f, 7.7f);
         /// <summary>砂浜：波打ちぎわの線（岸壁の左の壁の中から、手前の壁の中まで）と、岸壁の下に隠れる線。高さは、波打ちぎわからの距離で、BeachRun までに BeachTop（ドット）へ上がり、そこから平ら。</summary>
-        static readonly Vector2[] Shore = P(-2.4f, -2.95f, -3.7f, -3.45f, -4.9f, -4.2f, -5.75f, -5.1f, -5.75f, -6.3f, -4.7f, -7.4f, -3.5f, -7.3f, -2.6f, -7.6f, -1.6f, -8.5f, -0.3f, -8.75f, 0.6f, -8.1f, 0.85f, -7.1f, 0.6f, -5.6f);
+        static readonly Vector2[] Shore = P(-2.4f, -2.95f, -3.7f, -3.45f, -4.9f, -4.2f, -5.75f, -5.1f, -5.75f, -6.3f, -4.8f, -7.6f, -3.6f, -7.5f, -2.7f, -7.9f, -1.7f, -8.65f, -0.3f, -8.75f, 0.6f, -8.1f, 0.85f, -7.1f, 0.6f, -5.6f);
         public static readonly Vector2[] BeachBack = P(-0.6f, -5.3f, -2.0f, -4.8f, -2.2f, -4.0f);
         public const float BeachTop = 14f, BeachRun = 1.7f;
         /// <summary>岸壁。辺 0〜QuayEdges−1 に、石の縁と壁を作る（残りの辺は、崖の中）。辺 1 に、砂浜へ下りる階段。辺 2 が手前の縁。辺 4 が、右の端のまっすぐな縁（段2で、桟橋をつなぐ所）。</summary>
@@ -56,7 +56,7 @@ namespace PixelCity.EditorTools
         public static Vector2 High(float x, float z) => Turn(HighStair, -1f, HighAng, x, z);
         public const float LandL = 66f, LandDepth = 82f;
 
-        public static readonly Vector2 Lighthouse = new Vector2(-9.98f, -1.35f), Annex = new Vector2(-8.47f, 2.51f), AnnexDoor = new Vector2(-8.34f, 1.66f);
+        public static readonly Vector2 Lighthouse = new Vector2(-10.01f, -1.35f), Annex = new Vector2(-8.47f, 2.51f), AnnexDoor = new Vector2(-8.34f, 1.66f);
         /// <summary>人：岸壁の広場に1人、灯台のそばに1人。人の大きさを合わせる所（踊り場の手前の端）。</summary>
         public static readonly Vector2 PersonQuay = new Vector2(2.5f, -4.2f), PersonUp = new Vector2(-8.35f, -1.85f), PersonRef = new Vector2(4.43f, -1.61f);
         /// <summary>固定アングル：見る点（海面からの高さ。人の背丈＝1）と、合わせる所の人の画面での背丈（画素）。</summary>
