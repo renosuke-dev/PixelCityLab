@@ -45,8 +45,8 @@ out['cape_rock'] = atlas
 g = read('cliffgrass', 128, 128, .4); key = (g[..., 0] > 150) & (g[..., 2] > 150) & (g[..., 1] < 110); gq = quant(np.where(key[..., None], [0x33, 0x52, 0x2A], g), 28); out['grass_tuft_cape_fringe'] = np.dstack([gq, np.where(key, 0, 255)])
 # ---- 敷石・石垣・断面・灯台 ----
 out['cape_paving'] = quant(read('paving', 130, 130), 28); out['cape_quaywall'] = quant(read('quaywall', 96, 96), 28)
-s = read('section', 96, 96); s = np.concatenate([s[23:34], s[47:58], s[71:83]], 0); out['cape_section'] = quant(s, 24)
-w = quant(read('lhwall', 96, 96), 24); out['cape_lhwall'] = w; l = lum(w) / lum(w).max(); red = np.clip(np.array([0xC2, 0x3A, 0x35]) * (l[..., None] ** 1.15) * 1.02, 0, 255); joint = l < .62; red[joint] = [0x5E, 0x22, 0x22]; out['cape_lhred'] = quant(red, 16)
+s = read('section', 96, 96); s = np.concatenate([s[23:34], s[47:58], s[71:83]], 0); s[:11] = sat(s[:11], .55) * .72; s[11:22] = sat(s[11:22], .7) * .82; out['cape_section'] = quant(s, 24)
+w = quant(read('lhwall', 96, 96), 24); out['cape_lhwall'] = w; l = lum(w) / lum(w).max(); red = np.clip(np.array([0xA2, 0x30, 0x30]) * (l[..., None] ** 1.15) * 1.02, 0, 255); joint = l < .62; red[joint] = [0x5E, 0x22, 0x22]; out['cape_lhred'] = quant(red, 16)
 t = np.asarray(Image.open(TEX / 'DensitySample2/ds2_roof_tile.png').convert('RGB')).astype(float); l = lum(t); out['cape_slate'] = np.clip(np.array([0x5C, 0x66, 0x7C]) * (l / l.mean())[..., None], 0, 255)
 for k, v in out.items(): Image.fromarray(np.round(v).clip(0, 255).astype('uint8')).save(OUT / f'{k}.png'); print(k, v.shape[1], 'x', v.shape[0], '色', len(np.unique(v[..., :3].reshape(-1, 3), axis=0)), '平均', v[..., :3].reshape(-1, 3).mean(0).round())
 if len(sys.argv) > 2:

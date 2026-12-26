@@ -32,7 +32,7 @@ namespace PixelCity.EditorTools
             void Column(Vector2 at, Vector2 t, Vector2 outN, int wi, float extra, float max)
             {
                 float? yb = bottom(at + outN * 0.2f); if (yb == null) return; columns++; float tilt = Rnd(-11f, 11f) * Mathf.Deg2Rad; (outN, t) = (outN * Mathf.Cos(tilt) + t * Mathf.Sin(tilt), t * Mathf.Cos(tilt) - outN * Mathf.Sin(tilt));
-                float big = Mathf.PerlinNoise(run / 4.2f + seed, 3.3f) * bigness, own = Rnd(0f, 9f) + extra, y = top - 0.25f, last = -99f; bool first = true; int chunk = rng.Next(12);
+                float big = Mathf.PerlinNoise(run / 4.2f + seed, 3.3f) * bigness, own = Rnd(0f, 13f) + extra, y = top - 0.25f, last = -99f; bool first = true; int chunk = rng.Next(12);
                 while (y > yb.Value)
                 {
                     int hi = rng.Next(3); float h = HS[hi], want = 6f + big + own + batter * (top - y) + Rnd(-3f, 3f) + (Rnd(0, 1) < 0.28f ? Rnd(4f, 9f) : 0f), d = Mathf.Max(want, last); if (first) d = 6f + big + own; d = Mathf.Min(d, max);
@@ -47,6 +47,16 @@ namespace PixelCity.EditorTools
                 while (s < len) { crack = !crack && Rnd(0, 1) < 0.17f; int wi = crack ? 0 : rng.Next(1, 5); float w = WS[wi] - 4f; if (rowLeft <= 0f) { row = new[] { 0, 2, 1, 0, 2, 3 }[rng.Next(6)]; rowLeft = Rnd(70f, 160f); } rowLeft -= w; float mid = Mathf.Min(s + w * 0.5f, skip.Contains((i + 1) % n) ? len - WS[wi] * 0.5f - 1f : len - 8f); /* 階段の上り口のとなりでは、辺の端から出さない */ run += w / Unit; Column(a + t * (mid / Unit), t, o, wi, crack ? -10f : 0f, limit.TryGetValue(i, out float mx) ? mx : 99f); s += w; }
                 // 出っぱった角：2つの辺の間の向きに、もう1本
                 int j = (i + 1) % n; if (skip.Contains(j)) continue; Vector2 t2 = (poly[(j + 1) % n] - c).normalized, o2 = new Vector2(t2.y, -t2.x) * sign; float turn = (t.x * t2.y - t.y * t2.x) * sign; if (turn > 0.25f) { var on = (o + o2).normalized; Column(c, new Vector2(-on.y, on.x) * sign, on, 3, 3f, Mathf.Min(limit.TryGetValue(i, out float ma) ? ma : 99f, limit.TryGetValue(j, out float mb) ? mb : 99f)); }
+            }
+        }
+
+        /// <summary>階段と踊り場の下の、平らな石垣の前に並べる岩。at：線の上の点（ドット）→ 割り付けの場所、top：そこの上の端の高さ。上の端は、段の面より 3ドット低い。</summary>
+        public void Under(Func<float, Vector2> at, float len, Vector2 t, Vector2 outN, Func<float, float> top, float bottom, float max)
+        {
+            float s = 0f, none = 0f; while (s < len - 6f)
+            {
+                int wi = rng.Next(5); float w = Mathf.Min(WS[wi] - 4f, len - s), y = Mathf.Min(top(s + 1f), top(s + w - 1f)) - 3f, last = -99f; int chunk = rng.Next(12); if (y - bottom >= 12f) { columns++; float own = Rnd(1f, 6f); while (y > bottom) { int hi = rng.Next(3); float d = Mathf.Min(max, Mathf.Max(last, own + 0.05f * (top(s + 1f) - y) + Rnd(0f, 4f))); Block(CapePlan.W(at(s + w * 0.5f)), CapePlan.Dir(t), CapePlan.Dir(outN), y, HS[hi], wi, hi, d, chunk, false, -1, ref none); if (d - last > 5f && last > 0f) ledges.Add((CapePlan.W(at(s + w * 0.5f), y) + CapePlan.Dir(outN) * ((last + d) * 0.5f * D), CapePlan.Dir(outN), d - last)); last = d; y -= HS[hi]; chunk = (chunk + 1 + rng.Next(11)) % 12; blocks++; } }
+                s += w;
             }
         }
 
@@ -65,6 +75,8 @@ namespace PixelCity.EditorTools
             // 上の面
             var top = new List<Vector2> { up[1], up[2], up[3], up[4] }; float bo = Mathf.Max(back, d - 31f); top.Add(new Vector2(x1, bo)); top.Add(new Vector2(x0, bo)); int lp = rng.Next(16); float lx = lp * 50 + 1;
             for (int i = 1; i + 1 < top.Count; i++) { var q = new[] { top[0], top[i], top[i + 1] }; var w3 = q.Select(v => P(v.x, v.y, yTop)).ToArray(); if (grass) b.AddTriangle(1, w3[0], w3[1], w3[2], new Vector2(w3[0].x, w3[0].z), new Vector2(w3[1].x, w3[1].z), new Vector2(w3[2].x, w3[2].z), Vector3.up); else b.AddTriangle(0, w3[0], w3[1], w3[2], Uv(lx + q[0].x - x0, 665 + d + 3 - q[0].y), Uv(lx + q[1].x - x0, 665 + d + 3 - q[1].y), Uv(lx + q[2].x - x0, 665 + d + 3 - q[2].y), Vector3.up); }
+            // 出っぱりが大きいとき、上の面のうしろから、段の縁のうしろの壁まで（すき間をふさぐ）
+            if (bo > -2f) { float ux = lp % 8 * 50 + 1, dep = Mathf.Min(56f, bo + 4f); var q = new[] { P(x0, bo, yTop), P(x0, -4f, yTop), P(x1, -4f, yTop), P(x1, bo, yTop) }; if (grass) b.AddQuadFacing(1, q[0], q[1], q[2], q[3], new Vector2(q[0].x, q[0].z), new Vector2(q[1].x, q[1].z), new Vector2(q[2].x, q[2].z), new Vector2(q[3].x, q[3].z), Vector3.up); else b.AddQuadFacing(0, q[0], q[1], q[2], q[3], Uv(ux, 601 + dep), Uv(ux, 601), Uv(ux + Mathf.Min(47f, w), 601), Uv(ux + Mathf.Min(47f, w), 601 + dep), Vector3.up); }
             // 上の縁から垂れる草。岩の段にも、ときどき
             int fw = fringe >= 0 ? fringe : Rnd(0, 1) < 0.17f ? rng.Next(4) : -1; if (fw < 0) return; float drop = fringe >= 0 ? 32f : 26f, ft = drop / h;
             for (int i = 1; i < 4; i++)
