@@ -19,12 +19,12 @@ namespace PixelCity.EditorTools
     /// </summary>
     public static class PlantTrial6
     {
-        const float D = P.D, Top = P.Mid, Low = 106f; public const string ScenePath = "Assets/PixelCity/Scenes/Candidates/Cape_T6_Plants.unity", Folder = PixelAssetUtil.ModelFolder + "/Cape_T6", Sheet = PixelAssetUtil.TextureFolder + "/Cape_T6/tree_clump_cape_t6.png"; public const int Seed = 6; /* 木の種：種を変えた例と同じ番号（0〜2＝例の 1〜3本目） */ static readonly int[] Pick = { 0, 2, 0, 2, 0, 1, 2 }; public static readonly string[] Names = { "今の草木", "計算の草木", "種を変えた例" };
+        const float D = P.D, Top = P.Mid, Low = 106f; public const string ScenePath = "Assets/PixelCity/Scenes/Candidates/Cape_T6_Plants.unity", Folder = PixelAssetUtil.ModelFolder + "/Cape_T6", Sheet = PixelAssetUtil.TextureFolder + "/Cape_T6/tree_clump_cape_t6.png"; public const int Seed = 6; /* 木の種：種を変えた例と同じ番号（0〜2＝例の 1〜3本目） */ internal static readonly int[] Pick = { 0, 2, 0, 2, 0, 1, 2 }; public static readonly string[] Names = { "今の草木", "計算の草木", "種を変えた例" };
         /// <summary>上の草地（辺 0〜2 が、手前の崖）と、縁の少し下の棚（上の面の高さ Low）。</summary>
-        static readonly Vector2[] Foot = { new Vector2(-4.0f, 0.55f), new Vector2(-1.3f, -0.25f), new Vector2(1.9f, 0.0f), new Vector2(4.0f, 0.95f), new Vector2(4.0f, 5.0f), new Vector2(-4.0f, 5.0f) }, Shelf = { new Vector2(-0.35f, -0.75f), new Vector2(1.75f, -0.62f), new Vector2(2.25f, 0.35f), new Vector2(-0.6f, 0.15f) };
+        internal static readonly Vector2[] Foot = { new Vector2(-4.0f, 0.55f), new Vector2(-1.3f, -0.25f), new Vector2(1.9f, 0.0f), new Vector2(4.0f, 0.95f), new Vector2(4.0f, 5.0f), new Vector2(-4.0f, 5.0f) }, Shelf = { new Vector2(-0.35f, -0.75f), new Vector2(1.75f, -0.62f), new Vector2(2.25f, 0.35f), new Vector2(-0.6f, 0.15f) };
         /// <summary>木（種類 0 広葉樹・1 花の咲く木・2 針葉樹、場所、背丈〔人の何倍〕）と、低木。左右で同じ。</summary>
-        static readonly (int k, float r, float f, float h)[] Trees = { (2, -2.75f, 3.95f, 2.5f), (0, -0.95f, 3.05f, 1.9f), (1, 1.35f, 2.75f, 1.65f), (2, 3.05f, 3.95f, 2.1f) }; static readonly Vector3[] Shrubs = { new Vector3(-3.25f, 2.15f, .48f), new Vector3(2.75f, 1.75f, .45f), new Vector3(0.35f, 3.75f, .5f) };
-        static readonly Vector2 Man = new Vector2(0.2f, 1.35f), FenceA = new Vector2(-3.75f, 0.82f), FenceB = new Vector2(-1.25f, 0.02f); public static Vector3 Off(int i) => P.R * (i * 40f);
+        internal static readonly (int k, float r, float f, float h)[] Trees = { (2, -2.75f, 3.95f, 2.5f), (0, -0.95f, 3.05f, 1.9f), (1, 1.35f, 2.75f, 1.65f), (2, 3.05f, 3.95f, 2.1f) }; internal static readonly Vector3[] Shrubs = { new Vector3(-3.25f, 2.15f, .48f), new Vector3(2.75f, 1.75f, .45f), new Vector3(0.35f, 3.75f, .5f) };
+        internal static readonly Vector2 Man = new Vector2(0.2f, 1.35f), FenceA = new Vector2(-3.75f, 0.82f), FenceB = new Vector2(-1.25f, 0.02f); public static Vector3 Off(int i) => P.R * (i * 40f);
 
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/試し6 計算の草木の見本のシーンを作る")] static void M() => Debug.Log("[PixelCity] " + Build());
         public static string Build() { string s; using (new CapeSaveGuard()) s = Scene(); return s + "\n" + CapeSaveGuard.Last; }
@@ -35,7 +35,7 @@ namespace PixelCity.EditorTools
         public static readonly string[] Kind = { "広葉樹", "花の咲く木", "針葉樹", "低木" };
 
         /// <summary>土台の形を、線で調べる（一時の当たり判定。シーンには残さない）。場所は、ドット。</summary>
-        sealed class Probe : IDisposable
+        internal sealed class Probe : IDisposable
         {
             readonly GameObject g; readonly MeshCollider c; public Probe(Mesh m) { g = new GameObject("一時") { hideFlags = HideFlags.HideAndDontSave }; c = g.AddComponent<MeshCollider>(); c.sharedMesh = m; }
             public float Y(Vector3 q) => c.Raycast(new Ray(new Vector3(q.x * D, 6f, q.z * D), Vector3.down), out var h, 12f) ? h.point.y / D : -99f;
@@ -48,7 +48,7 @@ namespace PixelCity.EditorTools
         /// <summary>草の色のむら（場所ごと。青い緑 → 緑 → 乾いた黄緑）。草と、草の下地に、同じ物を使う。</summary>
         static Color Tone(Vector2 q) { float N(float k, float d) => Mathf.PerlinNoise(q.x * k + d, q.y * k + d * 1.7f); Color wet = new Color(0.30f, 0.51f, 0.45f), mid = new Color(0.49f, 0.69f, 0.49f), dry = new Color(0.82f, 0.90f, 0.54f); float t = Mathf.Clamp01((N(0.55f, 13f) * 0.68f + N(1.9f, 5f) * 0.32f - 0.5f) * 1.9f + 0.5f); return t < 0.5f ? Color.Lerp(wet, mid, t * 2f) : Color.Lerp(mid, dry, t * 2f - 1f); }
         /// <summary>木と低木の根元の、空の見える割合（近いほど、ほの暗い）。</summary>
-        static float Under(IEnumerable<Vector2> trunks, Vector2 q) => trunks.Select(t => Mathf.Lerp(0.50f, 1f, Mathf.SmoothStep(0f, 1f, (t - q).magnitude / 0.62f))).DefaultIfEmpty(1f).Min();
+        internal static float Under(IEnumerable<Vector2> trunks, Vector2 q) => trunks.Select(t => Mathf.Lerp(0.50f, 1f, Mathf.SmoothStep(0f, 1f, (t - q).magnitude / 0.62f))).DefaultIfEmpty(1f).Min();
         /// <summary>草の下地：地面の草の面を、升目（20ドット）で切り分けて、草と同じ色のむらを付けた、うすい面（地面の 0.5ドット上）。絵は、今の地面の絵。</summary>
         static Mesh Turf(List<Vector2> trunks, params (Mesh m, int sub)[] from)
         {
