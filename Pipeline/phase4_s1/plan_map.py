@@ -3,6 +3,7 @@
   python plan_map.py map 出力.png [CapePlan.cs]     上から見た図（ます＝人の背丈1つ分）
   python plan_map.py box 出力.png [CapePlan.cs]     固定アングルから見た箱の絵
   python plan_map.py relief 出力.png 線の表.txt     上から見た図に、彫った崖の線（削れた縁、岩のいちばん外、草花）を重ねる
+  python plan_map.py plants 出力.png 線の表.txt [Cape_Plants.txt]  上の図に、組み合わせ A の草木（場所の表。段1 その2b）を重ねる
     線の表は、Unity のメニュー「灯台の岬（Phase 4 段1）/4 上から見た図の線を書き出す」が、Logs/cape_relief_lines.txt に書く
 CapePlan.cs の代わりに「git:コミット」と書くと、そのコミットの版を読む。数字は、このファイルには書かない。
 """
@@ -222,7 +223,7 @@ def draw(p, scale=44, view=(-14.4, 12.6, -10.0, 8.4)):
 RELIEF = {'lawn': (250, 250, 250), 'rock': (232, 84, 46), 'flat': (255, 64, 200), 'green': (40, 200, 70), 'vine': (150, 255, 60)}
 
 
-def relief(p, path, scale=88, view=(-14.4, 12.6, -10.0, 8.4)):  # 上から見た図に、彫った崖の線を重ねる
+def relief(p, path, scale=88, view=(-14.4, 12.6, -10.0, 8.4), cards=True):  # 上から見た図に、彫った崖の線を重ねる。cards：前の草木（板）の場所も
     im = draw(p, scale, view); d = ImageDraw.Draw(im); T = lambda q: ((q[0] - view[0]) * scale, (view[3] - q[1]) * scale); w = scale / 88
     rows = [ln.rstrip('\n').split('\t') for ln in open(path, encoding='utf-8-sig') if '\t' in ln]; rows = [(n, [tuple(float(v) for v in q.split(',')) for q in s.split()]) for n, s in rows]
     deep = lambda q, o, m: inside(q, o) and edge(q, o) > m
@@ -245,9 +246,33 @@ def relief(p, path, scale=88, view=(-14.4, 12.6, -10.0, 8.4)):  # 上から見�
     for n, q in rows:
         if n.startswith('flat_'): path_(q, RELIEF['flat'], 13)
     for n, q in rows:
-        if n in ('green', 'vine'):
+        if cards and n in ('green', 'vine'):
             r = (6 if n == 'green' else 8) * w
             for a in q: x, y = T(a); d.ellipse((x - r, y - r, x + r, y + r), fill=RELIEF[n], outline=(0, 0, 0))
+    return im
+
+
+TABLE = 'Assets/PixelCity/Art/Models/Cape1/Cape_Plants.txt'
+BLOOM = {'violet': (160, 110, 220), 'cream': (250, 215, 180), 'white': (250, 250, 240), 'gold': (245, 170, 40), 'yellow': (250, 230, 70), 'red': (225, 60, 50), 'fern': (40, 130, 60)}
+
+
+def plants(p, path, table=None, scale=88, view=(-14.4, 12.6, -10.0, 8.4)):  # 彫った崖の図に、草木の表を重ねる
+    rows = [ln.rstrip('\n').split('\t') for ln in open(table or os.path.join(ROOT, TABLE), encoding='utf-8-sig') if ln[0] != '#' and '\t' in ln][1:]
+    rows = [(r[0], r[1], *[float(v) for v in r[2:9]]) for r in rows]; lv = lambda y: 'Up' if abs(y - p['Up']) < 4 else 'Mid' if abs(y - p['Mid']) < 4 else 'Quay' if abs(y - p['Quay']) < 4 else None
+    p['Trees'], p['Shrubs'] = [], []; im = relief(p, path, scale, view, cards=False); d = ImageDraw.Draw(im); T = lambda x, y: ((x - view[0]) * scale, (view[3] - y) * scale); f = ImageFont.truetype('C:/Windows/Fonts/meiryo.ttc', round(scale * .2))
+    def oval(x, y, rx, ry, turn=0., **k): c, s = math.cos(turn), math.sin(turn); d.polygon([T(x + rx * math.cos(a) * c - ry * math.sin(a) * s, y + rx * math.cos(a) * s + ry * math.sin(a) * c) for a in [i * math.pi / 14 for i in range(28)]], **k)
+    for k, n, r, q, y, a, b, c, e in rows:
+        if k == '草の群れ': oval(r, q, a / 54, b / 54, c, fill=(150, 200, 60), outline=(70, 110, 20))
+    for k, n, r, q, y, a, b, c, e in rows:
+        if k == '縁の束': oval(r, q, a / 108, .11, fill=(60, 190, 70), outline=(0, 60, 0))
+        elif k == '棚の株': oval(r, q, .06, .06, fill=(90, 220, 90), outline=(0, 60, 0))
+        elif k == 'つる': g = math.radians(a); d.line([T(r, q), T(r + math.cos(g) * b / 160, q + math.sin(g) * b / 160)], fill=(150, 255, 60), width=max(2, round(scale * .035)))
+        elif k == '草花の群れ':
+            for i in range(round(a)): g, w = b + i * 2.39996, (11.5 / 54) * math.sqrt(i + .25); oval(r + math.cos(g) * w * 1.15, q + math.sin(g) * w * 1.05, .1, .1, fill=BLOOM[n], outline=(60, 40, 40))
+    for k, n, r, q, y, a, b, c, e in rows:
+        if k == '低木': w = a * .8; oval(r, q, w, w, fill=(110, 170, 40) if lv(y) else (150, 210, 70), outline=(20, 50, 10))
+    for k, n, r, q, y, a, b, c, e in rows:
+        if k == '木': w = a * (.3 if n == '針葉樹' else .6); oval(r, q, w, w, outline=(20, 70, 30) if n != '花の咲く木' else (220, 60, 130), width=max(2, round(scale * .04))); oval(r, q, .1, .1, fill=(80, 40, 20)); d.text(T(r + .12, q + .12), f'{a:.2f}', font=f, fill=(255, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0))
     return im
 
 
@@ -299,4 +324,5 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if a[0] == 'check': check(load(a[1] if len(a) > 1 else None))
     elif a[0] == 'relief': relief(load(), a[2]).save(a[1])
+    elif a[0] == 'plants': plants(load(), a[2], a[3] if len(a) > 3 else None).save(a[1])
     else: (draw if a[0] == 'map' else box)(load(a[2] if len(a) > 2 else None)).save(a[1])
