@@ -52,12 +52,12 @@ namespace PixelCity.EditorTools
             s = corner0 ? R(36f, 44f) : R(0f, 6f); float end = corner1 ? len - R(36f, 44f) : len - 2f, last = -99f;
             while (end - s > 30f)
             {
-                float w = Mathf.Min(33f + 70f * Mathf.Pow(R(0, 1), 1.4f), end - s); if (end - s - w < 34f) w = end - s; if (w > 108f) w *= 0.5f; float p; do p = R(16f, 52f); while (Mathf.Abs(p - last) < 10f); p = Mathf.Min(p, 14f + 0.70f * w); last = p;
-                float u = R(0, 1), drop = u < 0.48f - 0.20f * wd ? 0.25f : u < 0.80f ? R(8f, 13f) + 7f * wd : R(20f, 60f) + 14f * wd;
+                float w = Mathf.Min(33f + 70f * Mathf.Pow(R(0, 1), 1.4f), end - s); if (end - s - w < 34f) w = end - s; if (w > 108f) w *= 0.5f; float p; do p = R(15f, 49f); while (Mathf.Abs(p - last) < 10f); p = Mathf.Min(p, 14f + 0.70f * w); last = p;
+                float u = R(0, 1), drop = u < 0.50f - 0.28f * wd ? 0.25f : u < 0.80f ? R(8f, 13f) + 7f * wd : R(20f, 60f) + 14f * wd;
                 Pillar(a + t * (s + w * 0.5f), t, o, w, p, top - drop, 1, Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(12f, 40f, p)) * Mathf.Lerp(0.85f, 1f, wd)); s += w + (R(0, 1) < 0.34f ? R(13f, 21f) : R(4f, 9f));
             }
-            s = corner0 ? 46f : 10f; while (s < end - 30f) { float w = R(46f, 80f); s += R(0f, 70f); if (s + w > end + 4f) break; Pillar(a + t * (s + w * 0.5f), t, o, w, R(50f, 66f), top * R(0.18f, 0.60f), 2, Mathf.Lerp(0.9f, 1f, wd)); s += w + R(20f, 60f); }
-            for (int i = 0; i < 3; i++) { float r = R(13f, 23f), g = Rad(R(-60f, 240f)); var q = a + t * R(10f, len - 10f) + o * R(56f, 92f); Boulder(q, t, o, r); if (i < 2) { float r2 = r * R(0.4f, 0.7f); Boulder(q + (t * Mathf.Cos(g) + o * Mathf.Sin(g)) * (r + r2) * 0.95f, t, o, r2); } }
+            s = corner0 ? 46f : 10f; while (s < end - 30f) { float w = R(46f, 80f); s += R(0f, 70f); if (s + w > end + 4f) break; Pillar(a + t * (s + w * 0.5f), t, o, w, R(46f, 62f), top * R(0.18f, 0.60f), 2, Mathf.Lerp(0.9f, 1f, wd)); s += w + R(20f, 60f); }
+            for (int i = 0; i < 3; i++) { float r = R(11f, 19f), g = Rad(R(-60f, 240f)); var q = a + t * R(10f, len - 10f) + o * R(56f, 92f); Boulder(q, t, o, r); if (i < 2) { float r2 = r * R(0.4f, 0.7f); Boulder(q + (t * Mathf.Cos(g) + o * Mathf.Sin(g)) * (r + r2) * 0.95f, t, o, r2); } }
         }
 
         /// <summary>張り出し1本。layer：0 奥の壁、1 張り出し、2 手前の低い張り出し。open：開けている度合い（侵食の強さに掛ける）。</summary>
@@ -71,7 +71,7 @@ namespace PixelCity.EditorTools
             while (y > bot + 1f)
             {
                 float h = R(44f, 100f); if (y - h < bot + 58f) h = y - bot; float yb = y - h, dep = top - (y + yb) * 0.5f, up01 = Mathf.InverseLerp(50f, top, (y + yb) * 0.5f); bool lastTier = yb <= bot + 1f;
-                float half = W * 0.5f * (layer == 0 ? 1f : R(0.92f, 1.06f) * (1f + 0.0005f * dep)), xl = -half + cutL * up01, xr = half - cutR * up01, wide = (xr - xl) * 0.5f, x0 = (xl + xr) * 0.5f + (layer == 0 ? 0f : lean * (y1 - y) + R(-5f, 5f));
+                float half = W * 0.5f * (layer == 0 ? 1f : R(0.90f, 1.08f) * (1f + 0.0005f * dep)), xl = -half + cutL * up01, xr = half - cutR * up01, wide = (xr - xl) * 0.5f, x0 = (xl + xr) * 0.5f + (layer == 0 ? 0f : lean * (y1 - y) + R(-7f, 7f));
                 float p = P0 + (layer == 0 ? R(-1f, 2f) : 0.018f * dep + R(-4f, 4f)); p = Mathf.Max(p, prev - 3f); prev = p;
                 Vector3 dn = lastTier ? Vector3.up : new Vector3(R(-0.22f, 0.22f), 1f, R(-0.02f, 0.18f)).normalized; float dD = Vector3.Dot(dn, new Vector3(x0, yb, p));
                 // 前の面：だ円に近い、角ばった形
@@ -80,7 +80,7 @@ namespace PixelCity.EditorTools
                 // 前の面の、奥行き（x の所）と、その面の向き
                 (float z, Vector3 h) Front(float x) { float z = 1e9f; var hn = Vector3.forward; foreach (var q in fr) if (q.h.z > 0.05f) { float v = (q.d - q.h.x * x) / q.h.z; if (v < z) { z = v; hn = q.h; } } return (z, hn); }
                 // 縦の割れ目：段ごとに、数・場所・傾きを変える（だから、上から下まで通らない）。上の、風で砕ける所ほど、細かい
-                float fine = Mathf.Lerp(1f, 0.80f, Wind((y + yb) * 0.5f, World(Vector3.forward), open)) * (layer == 0 ? 1.1f : 1f); int nc = Mathf.Clamp(Mathf.RoundToInt(2f * wide / (R(19.5f, 28f) * fine)), 1, 6); float cw = 2f * wide / nc;
+                float fine = Mathf.Lerp(1f, 0.80f, Wind((y + yb) * 0.5f, World(Vector3.forward), open)) * (layer == 0 ? 1.1f : 1f); int nc = Mathf.Clamp(Mathf.RoundToInt(2f * wide / (R(19f, 27f) * fine)), 1, 6); float cw = 2f * wide / nc;
                 var side = new List<(Vector3 n, float d)>(); for (int i = 1; i < nc; i++) { float x = x0 - wide + cw * (i + R(-0.24f, 0.24f)); var n = new Vector3(1f, R(-0.17f, 0.17f), R(-0.2f, 0.2f)).normalized; side.Add((n, Vector3.Dot(n, new Vector3(x, (y + yb) * 0.5f, p)))); }
                 int gi = -1; if (gully && nc > 1) { gi = Mathf.Clamp(Mathf.RoundToInt((gx - x0 + wide) / cw), 1, nc - 1) - 1; gx = Mathf.Clamp(gx + gs * R(8f, 15f), -W * 0.3f, W * 0.3f); if (R(0, 1) < 0.5f) gs = -gs; }
                 for (int c = 0; c < nc; c++)
@@ -137,7 +137,7 @@ namespace PixelCity.EditorTools
         {
             group++; var ax = new Vector3(R(1f, 1.3f), R(0.80f, 1.05f), R(0.85f, 1.1f)); var turn = Quaternion.Euler(0, R(0, 360f), 0); var s = RockSolid.Box(Vector3.one * -r * 1.5f, Vector3.one * r * 1.5f); foreach (var a in s.f) a.kind = RockSolid.Kind.Front;
             const int N = 20; for (int i = 0; i < N; i++) { float y = 1f - (i + 0.5f) * 1.45f / N, q = Mathf.Sqrt(Mathf.Max(0f, 1f - y * y)), g = i * 2.39996f; var n = (new Vector3(Mathf.Cos(g) * q, y, Mathf.Sin(g) * q) + new Vector3(R(-0.3f, 0.3f), R(-0.2f, 0.2f), R(-0.3f, 0.3f))).normalized; s.Clip(turn * n, Vector3.Scale(n, ax).magnitude * r * R(0.86f, 1.04f), RockSolid.Kind.Front); }
-            s.group = group; s.foot = true; s.soft = 0.85f; s.Move(at + Vector3.up * R(-r * 0.25f, r * 0.15f), t, o); rocks.Add(s);
+            s.group = group; s.foot = true; s.soft = 0.85f; s.Move(at + Vector3.up * R(-r * 0.3f, 0f), t, o); rocks.Add(s);
         }
     }
 
@@ -145,7 +145,7 @@ namespace PixelCity.EditorTools
     public static class CliffTrial5b
     {
         const float D = P.D, Up = P.Up; public const string ScenePath = "Assets/PixelCity/Scenes/Candidates/Cape_T5b_Cliff.unity", Folder = PixelAssetUtil.ModelFolder + "/Cape_T5b"; const string Tex = "Cape_T5b/cape_t5b_rock";
-        public const int Seed = 61; static readonly int[] Seeds = { Seed, 62, 63, 64 }; public static readonly string[] Names = { "試し5 の崖", "直した崖", "種を変えた例 1", "種を変えた例 2", "種を変えた例 3" };
+        public const int Seed = 71; static readonly int[] Seeds = { Seed, 65, 68, 70 }; public static readonly string[] Names = { "試し5 の崖", "直した崖", "種を変えた例 1", "種を変えた例 2", "種を変えた例 3" };
 
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/試し5b 直した崖の見本のシーンを作る")] static void M() => Debug.Log("[PixelCity] " + Build());
         public static string Build(int samples = 5) { string s; using (new CapeSaveGuard()) s = Scene(samples); return s + "\n" + CapeSaveGuard.Last; }
@@ -158,7 +158,7 @@ namespace PixelCity.EditorTools
             bool Covered(Vector3 q) { if (q.y < -1.5f) return true; if (q.y > Up - 1f) return false; var v = new Vector2(Vector3.Dot(q, P.R), Vector3.Dot(q, P.F)) / P.Person; return P.Inside(Foot, v) && P.EdgeDist(Foot, v) > 2f / P.Person; }
             // 濡れた帯：海面から 約0.2。上の端は、ゆるく上下させる
             float Wet(Vector3 q) { float a = Vector3.Dot(q, P.R), l = CliffErosion.WetTop + 5f * (Mathf.PerlinNoise(a * 0.045f + 11.3f, q.z * 0.03f + 4.7f) - 0.5f) + 3f * (Mathf.PerlinNoise(a * 0.21f + 3.1f, 8.2f) - 0.5f); return q.y < l ? 1f : q.y < l + 2f ? 0.55f : 0f; }
-            var b = new PixelMeshBuilder(3); b.SetUvScale(1, grassUv); var skin = new RockSkin(seed * 7 + 1, 0.40f) { wet = Wet, crack = 0.86f, side = 0.80f, sliver = CliffErosion.Sliver }; skin.Build(c.rocks, b, Covered, png); for (int i = 0; i < 2; i++) skin.Backing(b, W(i), W(i + 1), -6f, Up - 0.6f, Out(i)); CliffTrial5.Fringe(b, skin, seed); return (b, skin, c);
+            var b = new PixelMeshBuilder(3); b.SetUvScale(1, grassUv); var skin = new RockSkin(seed * 7 + 1, 0.40f) { wet = Wet, crack = 0.86f, side = 0.80f, sliver = CliffErosion.Sliver }; skin.Build(c.rocks, b, Covered, png); for (int i = 0; i < 2; i++) skin.Backing(b, W(i), W(i + 1), -6f, Up - 0.6f, Out(i)); CliffTrial5.Fringe(b, skin, seed, 8f); return (b, skin, c);
         }
 
         static string Scene(int samples)

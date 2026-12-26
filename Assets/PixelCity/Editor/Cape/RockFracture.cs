@@ -134,14 +134,14 @@ namespace PixelCity.EditorTools
         /// <summary>covered：土台の中に入っている点か。b の材質の番号 0＝岩、1＝草、2＝垂れる草。png：絵を書く所。</summary>
         public void Build(List<RockSolid> rocks, PixelMeshBuilder b, Func<Vector3, bool> covered, string png)
         {
-            for (int pass = 0; pass < 4 && sliver > 0f; pass++) { var bad = Slivers(rocks, covered); if (bad.Count == 0) break; merged += bad.Count; rocks.RemoveAll(bad.Contains); }
+            for (int pass = 0; pass < 6 && sliver > 0f; pass++) { var bad = Slivers(rocks, covered); if (bad.Count == 0) break; merged += bad.Count; rocks.RemoveAll(bad.Contains); }
             var near = rocks.Select((r, i) => Enumerable.Range(0, rocks.Count).Where(j => j != i && rocks[j].box.Intersects(new Bounds(r.box.center, r.box.size + Vector3.one * 3f))).ToArray()).ToArray();
             bool Hid(int i, Vector3 q) { if (covered(q)) return true; foreach (int j in near[i]) if (rocks[j].Inside(q, 0.05f)) return true; return false; }
             high = rocks.Max(r => r.f.Where(q => q.kind == RockSolid.Kind.Top).Select(q => q.Mid.y).DefaultIfEmpty(-99f).Max()); var see = new List<int>[rocks.Count]; for (int i = 0; i < rocks.Count; i++)
             {
                 see[i] = new List<int>(); for (int k = 0; k < rocks[i].f.Count; k++)
                 {
-                    var f = rocks[i].f[k]; if (f.kind != RockSolid.Kind.Front && f.kind != RockSolid.Kind.Chip && f.n.y < -0.85f && sliver <= 0f) { under++; continue; } /* 真下を向いた面は、見下ろすカメラからは見えないので、作らない */ var m = f.Mid; bool hid = Hid(i, m + f.n * 0.6f); for (int e = 0; e < f.p.Count && hid; e++) { Vector3 p = f.p[e], q = f.p[(e + 1) % f.p.Count]; for (int g = 0; g < 4 && hid; g++) hid = Hid(i, Vector3.MoveTowards(Vector3.Lerp(p, q, g * 0.25f), m, 0.45f) + f.n * 0.5f); }
+                    var f = rocks[i].f[k]; if (f.kind != RockSolid.Kind.Front && f.kind != RockSolid.Kind.Chip && f.n.y < -0.85f) { under++; continue; } /* 真下を向いた面は、見下ろすカメラからは見えないので、作らない */ var m = f.Mid; bool hid = Hid(i, m + f.n * 0.6f); for (int e = 0; e < f.p.Count && hid; e++) { Vector3 p = f.p[e], q = f.p[(e + 1) % f.p.Count]; for (int g = 0; g < 4 && hid; g++) hid = Hid(i, Vector3.MoveTowards(Vector3.Lerp(p, q, g * 0.25f), m, 0.45f) + f.n * 0.5f); /* 試し5b：面の途中も調べる（はぶいた破片のうしろの、大きい面を、捨てないように） */ for (int g = 0; g < 2 && hid && sliver > 0f; g++) for (int j = 1; j < 3 && hid; j++) hid = Hid(i, Vector3.Lerp(m, Vector3.Lerp(p, q, g * 0.5f), j / 3f) + f.n * 0.5f); }
                     if (hid) dropped++; else { see[i].Add(k); kept++; }
                 }
             }
@@ -201,7 +201,7 @@ namespace PixelCity.EditorTools
             var bad = new HashSet<RockSolid>(); foreach (var r in rocks)
             {
                 if (r.foot) continue; var near = rocks.Where(q => q != r && q.box.Intersects(new Bounds(r.box.center, r.box.size + Vector3.one * 3f))).ToArray(); bool Hid(Vector3 q) => covered(q) || near.Any(j => j.Inside(q, 0.05f)); var al = Vector3.Cross(Vector3.up, r.outN); float a0 = 1e9f, a1 = -1e9f, y0 = 1e9f, y1 = -1e9f;
-                foreach (var f in r.f) { if (f.kind != RockSolid.Kind.Front && f.kind != RockSolid.Kind.Chip) continue; var m = f.Mid; bool hid = Hid(m + f.n * 0.6f); for (int e = 0; e < f.p.Count && hid; e++) for (int g = 0; g < 4 && hid; g++) hid = Hid(Vector3.MoveTowards(Vector3.Lerp(f.p[e], f.p[(e + 1) % f.p.Count], g * 0.25f), m, 0.45f) + f.n * 0.5f); if (hid) continue; foreach (var p in f.p) { float a = Vector3.Dot(p, al); a0 = Mathf.Min(a0, a); a1 = Mathf.Max(a1, a); y0 = Mathf.Min(y0, p.y); y1 = Mathf.Max(y1, p.y); } }
+                foreach (var f in r.f) { if (f.kind != RockSolid.Kind.Front && f.kind != RockSolid.Kind.Chip) continue; var m = f.Mid; bool hid = Hid(m + f.n * 0.6f); for (int e = 0; e < f.p.Count && hid; e++) for (int g = 0; g < 4 && hid; g++) hid = Hid(Vector3.MoveTowards(Vector3.Lerp(f.p[e], f.p[(e + 1) % f.p.Count], g * 0.25f), m, 0.45f) + f.n * 0.5f); for (int e = 0; e < f.p.Count && hid; e++) for (int g = 0; g < 2 && hid; g++) for (int j = 1; j < 3 && hid; j++) hid = Hid(Vector3.Lerp(m, Vector3.Lerp(f.p[e], f.p[(e + 1) % f.p.Count], g * 0.5f), j / 3f) + f.n * 0.5f); if (hid) continue; foreach (var p in f.p) { float a = Vector3.Dot(p, al); a0 = Mathf.Min(a0, a); a1 = Mathf.Max(a1, a); y0 = Mathf.Min(y0, p.y); y1 = Mathf.Max(y1, p.y); } }
                 if (a1 > a0 && Mathf.Sqrt((a1 - a0) * Mathf.Max(0f, y1 - Mathf.Max(0f, y0))) < sliver) bad.Add(r);
             }
             return bad;

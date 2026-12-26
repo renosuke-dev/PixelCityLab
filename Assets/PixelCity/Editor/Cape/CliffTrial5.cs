@@ -116,11 +116,11 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>垂れる草：草の絵にした面の、外側の辺から下げる（今の崖と同じ絵）。</summary>
-        internal static void Fringe(PixelMeshBuilder b, RockSkin skin, int seed)
+        internal static void Fringe(PixelMeshBuilder b, RockSkin skin, int seed, float push = 4.5f)
         {
             var rng = new System.Random(seed + 5); float u = 0; int id = -1, row = 0; foreach (var (a, c, e, rim, g) in skin.green)
             {
-                if (g != id) { id = g; row = rng.Next(4); } float drop = rim ? 32f : 24f, l = (c - a).magnitude, v0 = 1f - row * 0.25f, v1 = v0 - drop / 128f; Vector3 lift = Vector3.up * 0.4f + e * 0.3f, dn = Vector3.down * drop + e * 4.5f; var n = (e + Vector3.up).normalized; b.AddQuad(2, (a + lift + dn) * D, (a + lift) * D, (c + lift) * D, (c + lift + dn) * D, new Vector2(u / 128f, v1), new Vector2(u / 128f, v0), new Vector2((u + l) / 128f, v0), new Vector2((u + l) / 128f, v1), n, n, n, n, e); u += l;
+                if (g != id) { id = g; row = rng.Next(4); } float drop = rim ? 32f : 24f, l = (c - a).magnitude, v0 = 1f - row * 0.25f, v1 = v0 - drop / 128f; Vector3 lift = Vector3.up * 0.4f + e * 0.3f, dn = Vector3.down * drop + e * push; var n = (e + Vector3.up).normalized; b.AddQuad(2, (a + lift + dn) * D, (a + lift) * D, (c + lift) * D, (c + lift + dn) * D, new Vector2(u / 128f, v1), new Vector2(u / 128f, v0), new Vector2((u + l) / 128f, v0), new Vector2((u + l) / 128f, v1), n, n, n, n, e); u += l;
             }
         }
 
@@ -142,9 +142,14 @@ namespace PixelCity.EditorTools
         /// <summary>数える（第6節）。どちらの崖も、同じ数え方：崖の面を前から見た出方の表（1ドットごと）を作り、溝・張り出しを読む。</summary>
         public static string Check(string[] names = null)
         {
-            names = names ?? Names; string log = ""; for (int k = 0; k < 2; k++)
+            names = names ?? Names; string log = ""; for (int k = 0; k < 2; k++) log += Measure(names[k], GameObject.Find(names[k]).transform.Find("崖").GetComponent<MeshFilter>().sharedMesh); return log;
+        }
+        /// <summary>崖1つの形を計る（面の番号 0 が岩）。</summary>
+        public static string Measure(string name, Mesh mesh)
+        {
+            string log = "";
             {
-                var hollow = new List<float>(); var notch = new List<float>(); /* 試し5b で足した：へこみの深さ、波の帯のえぐれ */ var g = GameObject.Find(names[k]).transform; var mesh = g.Find("崖").GetComponent<MeshFilter>().sharedMesh; var vs = mesh.vertices; int tri = 0; for (int s = 0; s < mesh.subMeshCount; s++) tri += (int)mesh.GetIndexCount(s) / 3; int grooves = 0, traces = 0; var wide = new List<float>(); var fwd = new List<float>(); float span = 0;
+                var hollow = new List<float>(); var notch = new List<float>(); /* 試し5b で足した：へこみの深さ、波の帯のえぐれ */ var rim = new float[2]; var vs = mesh.vertices; int tri = 0; for (int s = 0; s < mesh.subMeshCount; s++) tri += (int)mesh.GetIndexCount(s) / 3; int grooves = 0, traces = 0; var wide = new List<float>(); var fwd = new List<float>(); float span = 0;
                 for (int e = 0; e < 2; e++)
                 {
                     Vector3 a = P.W(Foot[e]) / D, c = P.W(Foot[e + 1]) / D, t = (c - a).normalized; var tt = Foot[e + 1] - Foot[e]; var o = P.Dir(new Vector2(tt.y, -tt.x).normalized); int L = (int)(c - a).magnitude, H = (int)Up - 8; var z = new float[L * H]; for (int i = 0; i < z.Length; i++) z[i] = 0f; var tr = mesh.GetTriangles(0);
@@ -155,10 +160,12 @@ namespace PixelCity.EditorTools
                     // へこみの深さ：溝の、低い方の側から見た深さ（左右 40ドットまで）。えぐれ：高さ 0.85〜1.1 の出方と、高さ 0.1〜0.4 の出方の差（どちらも真ん中の値）（海に落ちた岩が前にある列は、数えない）
                     for (int y = 20; y < H; y += 10) for (int x = 0; x < L; x++) if (hit[y * L + x]) { float l = 0, r = 0, me = z[y * L + x]; for (int q = 1; q <= 40; q++) { if (x - q >= 0) l = Mathf.Max(l, z[y * L + x - q]); if (x + q < L) r = Mathf.Max(r, z[y * L + x + q]); } hollow.Add((Mathf.Min(l, r) - me) / P.Person); }
                     for (int x = 4; x < L - 4; x++) { float up = Enumerable.Range(46, 14).Select(y => z[y * L + x]).OrderBy(v => v).ElementAt(7), lo = Enumerable.Range(5, 17).Select(y => z[y * L + x]).OrderBy(v => v).ElementAt(8); if (Enumerable.Range(5, 17).Max(y => z[y * L + x]) < up + 12f && up > 8f) notch.Add((up - lo) / P.Person); }
+                    // 上の縁：前へ 8ドット以上出ている所の、いちばん高い所が、上の草地よりどれだけ低いか（列ごとの平均）
+                    for (int x = 0; x < L; x++) { int y = H - 1; while (y > 0 && z[y * L + x] < 8f) y--; rim[e] += (H - 1 - y) / P.Person / L; }
                     // 張り出し：1ドットごとの高さの、溝と溝の間（幅と、いちばん前の出方）
                     for (int y = 20; y < H; y += 40) { int s0 = 0; for (int x = 1; x <= L; x++) if (x == L || hit[y * L + x]) { if (s0 > 0 && x < L && x - s0 >= 10) { wide.Add((x - s0) / P.Person); fwd.Add(Enumerable.Range(s0, x - s0).Max(q => z[y * L + q]) / P.Person); grooves++; } s0 = x; } }
                 }
-                wide.Sort(); fwd.Sort(); float M(List<float> l, float q) => l[(int)((l.Count - 1) * q)]; hollow.Sort(); notch.Sort(); log += $"{names[k]}：三角形 {tri}、上から下まで（9割以上の高さで）まっすぐ通る溝 {traces}、溝と溝の間の幅 {M(wide, 0):F2}／{M(wide, .5f):F2}／{M(wide, 1):F2}、前への出方 {M(fwd, 0):F2}／{M(fwd, .5f):F2}／{M(fwd, 1):F2}（{wide.Count}か所）、へこみの深さ 10%・真ん中・90% {M(hollow, .1f):F2}／{M(hollow, .5f):F2}／{M(hollow, .9f):F2}、波の帯のえぐれ 10%・真ん中・90% {M(notch, .1f):F2}／{M(notch, .5f):F2}／{M(notch, .9f):F2}\n";
+                wide.Sort(); fwd.Sort(); float M(List<float> l, float q) => l[(int)((l.Count - 1) * q)]; hollow.Sort(); notch.Sort(); log += $"{name}：三角形 {tri}、上から下まで（9割以上の高さで）まっすぐ通る溝 {traces}、溝と溝の間の幅 {M(wide, 0):F2}／{M(wide, .5f):F2}／{M(wide, 1):F2}、前への出方 {M(fwd, 0):F2}／{M(fwd, .5f):F2}／{M(fwd, 1):F2}（{wide.Count}か所）、へこみの深さ 10%・真ん中・90% {M(hollow, .1f):F2}／{M(hollow, .5f):F2}／{M(hollow, .9f):F2}、波の帯のえぐれ 10%・真ん中・90% {M(notch, .1f):F2}／{M(notch, .5f):F2}／{M(notch, .9f):F2}、上の縁の低さ 左の面 {rim[0]:F2}・右の面 {rim[1]:F2}\n";
             }
             return log;
         }
