@@ -46,7 +46,7 @@ namespace PixelCity.EditorTools
         public sealed class Ground { public PlantMesh grass = new PlantMesh(), vine = new PlantMesh(); public int tufts, flowers, vines, ledge, hang; public readonly List<float> tall = new List<float>(); }
 
         /// <summary>草の色のむら（場所ごと。青い緑 → 緑 → 乾いた黄緑）。草と、草の下地に、同じ物を使う。</summary>
-        static Color Tone(Vector2 q) { float N(float k, float d) => Mathf.PerlinNoise(q.x * k + d, q.y * k + d * 1.7f); Color wet = new Color(0.40f, 0.60f, 0.52f), mid = new Color(0.58f, 0.76f, 0.54f), dry = new Color(0.86f, 0.92f, 0.56f); float t = Mathf.Clamp01((N(0.55f, 13f) * 0.68f + N(1.9f, 5f) * 0.32f - 0.5f) * 1.5f + 0.5f); return t < 0.5f ? Color.Lerp(wet, mid, t * 2f) : Color.Lerp(mid, dry, t * 2f - 1f); }
+        static Color Tone(Vector2 q) { float N(float k, float d) => Mathf.PerlinNoise(q.x * k + d, q.y * k + d * 1.7f); Color wet = new Color(0.34f, 0.55f, 0.48f), mid = new Color(0.58f, 0.77f, 0.54f), dry = new Color(0.88f, 0.94f, 0.56f); float t = Mathf.Clamp01((N(0.55f, 13f) * 0.68f + N(1.9f, 5f) * 0.32f - 0.5f) * 1.9f + 0.5f); return t < 0.5f ? Color.Lerp(wet, mid, t * 2f) : Color.Lerp(mid, dry, t * 2f - 1f); }
         /// <summary>草の下地：地面の草の面を、升目（20ドット）で切り分けて、草と同じ色のむらを付けた、うすい面（地面の 0.5ドット上）。絵は、今の地面の絵。</summary>
         static Mesh Turf(params (Mesh m, int sub)[] from)
         {
@@ -66,14 +66,14 @@ namespace PixelCity.EditorTools
         static Ground Grow(PlantSheet s, Mesh rock, List<(Vector3 p, Vector3 n, float depth)> ledges, List<Vector2> feet, int seed)
         {
             var o = new Ground(); var g = new System.Random(seed); float R(float a, float b) => a + (float)g.NextDouble() * (b - a); float N(Vector2 q, float k, float d) => Mathf.PerlinNoise(q.x * k + d, q.y * k + d * 1.7f); using var pr = new Probe(rock);
-            void Tuft(PlantSheet.Pic pic, Vector3 at, Vector2 q, float bend, float light = 1f) { var c = Tone(q) * R(0.92f, 1.08f) * light; o.grass.Tuft(pic, at, c * new Color(0.74f, 0.82f, 0.80f), c * 1.08f, 1f, bend, R(0, 1), g.Next(2) == 0); o.tall.Add(pic.h); }
+            void Tuft(PlantSheet.Pic pic, Vector3 at, Vector2 q, float bend, float light = 1f) { var c = Tone(q) * R(0.86f, 1.13f) * light; o.grass.Tuft(pic, at, c * new Color(0.74f, 0.82f, 0.80f), c * 1.08f, 1f, bend, R(0, 1), g.Next(2) == 0); o.tall.Add(pic.h); }
             // ---- 草 ----（まき方：5ドットほどの升目に、ずらして1株ずつ。背丈は、ゆるやかなむら＋縁と物の足もと）
             const float Cell = 5.0f; for (float x = -4.9f * P.Person; x < 4.9f * P.Person; x += Cell) for (float z = -1.9f * P.Person; z < 5.0f * P.Person; z += Cell)
             {
                 var q = new Vector2(x + R(0, Cell), z + R(0, Cell)) / P.Person; var at = P.W(q) / D; float y = pr.Y(at); bool up = y > Top - 1.5f, low = !up && y > Low - 1.5f && y < Low + 1.5f; if (!up && !low) continue; at.y = y; if (!P.Inside(Foot, q) && q.y > 1.2f) continue;
                 float edge = 99f; for (int i = 0; i < 6; i++) { float a = i * Mathf.PI / 3f; foreach (float d in new[] { 5f, 10f }) if (pr.Y(at + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * d) < y - 6f) edge = Mathf.Min(edge, d); }
                 float foot = feet.Count == 0 || low ? 9f : feet.Min(e => (e - q).magnitude), rail = low ? 9f : P.SegDist(FenceA, FenceB, q), man = (q - Man).magnitude, thick = Mathf.InverseLerp(0.30f, 0.62f, 0.6f * N(q, 1.0f, 57f) + 0.4f * N(q, 3.1f, 3f)), tall = 0.55f * N(q, 0.8f, 21f) + 0.45f * N(q, 2.6f, 9f) + R(-0.16f, 0.16f); tall += edge < 6f ? 0.24f : edge < 11f ? 0.12f : 0f; if (rail < 0.42f) tall = Mathf.Min(tall, rail < 0.12f ? 0.62f : 0.45f); tall += 0.24f * Mathf.Clamp01(1f - (foot - 0.10f) / 0.26f); tall -= 0.35f * Mathf.Clamp01(1f - (man - 0.15f) / 0.6f); if (low) tall += 0.08f;
-                if (foot < 0.05f || R(0, 1) > Mathf.Lerp(0.34f, 0.95f, thick) + (edge < 11f ? 0.4f : 0f)) continue; float fl = N(q, 1.15f, 41f); bool flower = fl > 0.62f && R(0, 1) < 0.30f || R(0, 1) < 0.018f; if (flower && man > 0.3f && rail > 0.12f) { float hue = N(q, 0.6f, 71f); int v = R(0, 1) < 0.85f ? (hue < 0.53f ? g.Next(3) : hue < 0.66f ? 3 + g.Next(2) : 5 + g.Next(2)) : g.Next(8); var c = Color.Lerp(Color.white, Tone(q), 0.45f); o.grass.Tuft(s.flower[v], at, c * new Color(0.66f, 0.72f, 0.68f), c * 1.08f, 1f, 1.9f, R(0, 1), g.Next(2) == 0); o.flowers++; o.tall.Add(s.flower[v].h); continue; }
+                if (foot < 0.05f || R(0, 1) > Mathf.Lerp(0.30f, 0.90f, thick) + (edge < 11f ? 0.4f : 0f)) continue; float fl = N(q, 1.15f, 41f); bool flower = fl > 0.62f && R(0, 1) < 0.30f || R(0, 1) < 0.018f; if (flower && man > 0.3f && rail > 0.12f) { float hue = N(q, 0.6f, 71f); int v = R(0, 1) < 0.85f ? (hue < 0.53f ? g.Next(3) : hue < 0.66f ? 3 + g.Next(2) : 5 + g.Next(2)) : g.Next(8); var c = Color.Lerp(Color.white, Tone(q), 0.45f); o.grass.Tuft(s.flower[v], at, c * new Color(0.66f, 0.72f, 0.68f), c * 1.08f, 1f, 1.9f, R(0, 1), g.Next(2) == 0); o.flowers++; o.tall.Add(s.flower[v].h); continue; }
                 if (tall < 0.48f) Tuft(s.grassS[g.Next(8)], at, q, 1.2f); else if (tall < 0.77f) Tuft(s.grassM[g.Next(8)], at, q, 2.3f); else Tuft(s.grassL[g.Next(8)], at, q, 3.8f, 0.96f); o.tufts++;
             }
             // ---- 縁から垂れる草と、つる ----
@@ -147,7 +147,7 @@ namespace PixelCity.EditorTools
             string p = PixelAssetUtil.MaterialFolder + "/Cape_T6/M_Cape_T6_Turf.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(p); var sh = Shader.Find("PixelCity/PlantGrow"); if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); } m.shader = sh; m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PixelAssetUtil.TextureFolder + "/ground_grass_02_fine.png")); m.SetFloat("_WrapSolid", 0.5f); m.SetColor("_BaseColor", new Color(TurfTint.x, TurfTint.y, TurfTint.z, 1f)); EditorUtility.SetDirty(m); return m;
         }
         /// <summary>下地の色の倍率（短い草の絵の平均の色 ÷ 地面の絵の平均の色。make_textures.py が出す数字）。</summary>
-        static readonly Vector3 TurfTint = new Vector3(1.60f, 1.14f, 1.74f);
+        static readonly Vector3 TurfTint = new Vector3(1.52f, 1.10f, 1.68f);
         static Mesh Flat(Mesh m) { var o = new Mesh { indexFormat = IndexFormat.UInt32 }; o.vertices = m.vertices; o.triangles = m.triangles; return o; }
 
         /// <summary>視点：0 今・1 計算（固定アングル。人 40画素）、2 今・3 計算（3人称視点の近さ。人 105画素）、4 種を変えた例、5〜7 計算の草木を 90°ずつ回した所、8 つるのある縁（計算、近く）、9 同じ所（今）。</summary>
