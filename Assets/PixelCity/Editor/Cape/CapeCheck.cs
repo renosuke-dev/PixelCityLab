@@ -12,6 +12,7 @@ namespace PixelCity.EditorTools
     /// - Holes：4つの向きから、画面の1画素ごとに、いちばん手前の面を求める。それが裏向き（描かれない面）なら、中が見えている＝穴。両面の材質（草・葉）は除く。
     /// - Keep・Flat・Overflow・Screen：空けておく所、歩ける平らな面、台からはみ出す岩、画面の中の大きさ（段1 その1c で足した）。
     /// - Stairs：階段の1段ごとに、上に人の背丈の高さまで物がないか、段の高さが決めた数字と同じかを調べる。
+    /// - Carved：彫った崖の岩と、崖の草が、空けておく所に入りこんでいないか（段1 その2a で足した）。
     /// - Untextured：絵のない材質の面。
     /// </summary>
     public static class CapeCheck
@@ -104,6 +105,19 @@ namespace PixelCity.EditorTools
                 sb.AppendLine($"{name}：幅 {len:F2}、高さ {top:F2}、固定アングルで手前の物に隠れない割合 {100f * seen / all:F1}%（隠す物：{string.Join("、", who.OrderByDescending(w => w.Value).Take(5).Select(w => $"{w.Key} {100f * w.Value / all:F1}%"))}）、岩の出っぱり 最大 {most:F1}ドット");
             }
             return sb.ToString();
+        }
+
+        /// <summary>段1 その2a：彫った崖の岩と、崖の草・花・つる・低木が、空けておく所に入りこんでいないか。平らな所は、床から人の背丈の 1.5倍の高さまで。滝の崖と洞窟の口は、面の前 0.8 まで（草だけを数える。岩の出っぱりは Inlet で見る）。</summary>
+        public static string Carved()
+        {
+            var rock = Collect(out _, (r, m) => r.transform.root.name == "崖"); var pts = new List<(Vector2 q, float y, string k)>(); Vector2 Q(Vector3 v) => new Vector2(Vector3.Dot(v, P.R), Vector3.Dot(v, P.F)) / P.S; var hang = GameObject.Find("草と花/崖の縁の草とつる"); if (hang != null) foreach (var v in hang.GetComponent<MeshFilter>().sharedMesh.vertices) { var w = hang.transform.TransformPoint(v); pts.Add((Q(w), w.y / P.D, "垂れる草・つる")); }
+            foreach (var b in UnityEngine.Object.FindObjectsByType<PixelBillboards>(FindObjectsSortMode.None).Where(b => b.name.StartsWith("崖の草の区画"))) foreach (var c in b.cards) { var w = b.transform.position + c.position; pts.Add((Q(w), w.y / P.D, "草・花の板")); } foreach (var s in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(s => s.name.StartsWith("崖の低木"))) pts.Add((Q(s.position), s.position.y / P.D, "低木"));
+            var sb = new StringBuilder(); int allRock = 0, allGreen = 0; void Row(string n, float y, Func<Vector2, bool> use, float up = 1.5f) { var (h, o) = Map(rock, y + P.Person * up); int bad = 0; float most = 0; for (int i = 0; i < h.Length; i++) { if (o[i] < 0 || h[i] <= y + 2f) continue; var q = new Vector2(X0 + (i % NX + 0.5f) * Cell, Y0 + (i / NX + 0.5f) * Cell); if (use(q)) { bad++; most = Mathf.Max(most, h[i] - y); } } var g = pts.Where(p => p.y > y + 2f && p.y < y + P.Person * up && use(p.q) || Mathf.Abs(p.y - y) <= 2f && !p.k.StartsWith("垂れる") && use(p.q)).ToList(); allRock += bad; allGreen += g.Count; sb.AppendLine($"{n}：岩のかかる点 {bad}{(bad > 0 ? $"（高さ 最大 {most:F0}ドット）" : "")}、草のかかる点 {g.Count} {string.Join("、", g.GroupBy(p => p.k).Select(z => z.Key + " " + z.Count()))}"); }
+            foreach (var k in P.Keeps) Row(k.name, k.y, q => k.In(q, 0f)); foreach (var k in P.SeaKeeps) Row(k.name, 0f, q => k.In(q, 0f)); int nl = Mathf.RoundToInt((P.Mid - P.Quay) / P.Riser), nh = Mathf.RoundToInt((P.Up - P.Mid) / P.Riser); float xl = (nl - 1) * P.Tread + 4f, xh = (nh - 1) * P.Tread + 20f; bool Box(Vector2 q, Func<float, float, Vector2> f, float x0, float x1, float z0, float z1) { Vector2 o = f(0, 0), a = f(1, 0) - o, b = f(0, 1) - o; float x = Vector2.Dot(q - o, a) / a.sqrMagnitude, z = Vector2.Dot(q - o, b) / b.sqrMagnitude; return x > x0 && x < x1 && z > z0 && z < z1; }
+            Row("踊り場", P.Mid, q => Box(q, P.Low, xl, xl + P.LandL, 1f, P.LandDepth)); Row("上の階段の下り口の前", P.Up, q => Box(q, P.High, xh - 10f, xh + 34f, 1f, P.StairW - 1f)); Row("上の階段の上り口の前", P.Mid, q => Box(q, P.High, -40f, -1f, 1f, P.StairW - 1f)); Row("下の階段の上り口の前", P.Quay, q => Box(q, P.Low, -40f, -1f, 1f, P.StairW - 1f));
+            for (int i = 0; i < nl; i += 3) { int j = i; Row($"下の階段 {i + 1}段目", P.Quay + (i + 1) * P.Riser + 6f, q => Box(q, P.Low, j * P.Tread, (j + 1) * P.Tread, 1f, P.StairW - 1f)); } for (int i = 0; i < nh; i += 3) { int j = i; Row($"上の階段 {i + 1}段目", P.Mid + (i + 1) * P.Riser + 6f, q => Box(q, P.High, j * P.Tread, (j + 1) * P.Tread, 1f, P.StairW - 1f)); }
+            foreach (var (name, f, top) in new[] { ("滝の崖の面の前", P.FallFace, P.Mid - 2f), ("洞窟の口の前", P.CaveFace, P.CaveH * P.Person) }) { Vector2 t = (f[1] - f[0]).normalized, n = new Vector2(t.y, -t.x); float len = (f[1] - f[0]).magnitude; int g = pts.Count(p => { float a = Vector2.Dot(p.q - f[0], t), e = Vector2.Dot(p.q - f[0], n); return a > 0f && a < len && e > -0.3f && e < 0.8f && p.y > 0f && p.y < top; }); allGreen += g; sb.AppendLine($"{name}：草のかかる点 {g}"); }
+            return $"空けておく所に入りこんだ岩の点 {allRock}、草の点 {allGreen}\n" + sb;
         }
 
         static readonly (string name, float y)[] Levels = { ("岸壁", P.Quay), ("中の段", P.Mid), ("上の段", P.Up) };
