@@ -34,7 +34,7 @@ namespace PixelCity.EditorTools
             m.SetFloat("_AoKeep", AoKeep); m.SetFloat("_Ground", v == 2 ? 1f : 0f); if (v == 2) { m.EnableKeyword("_GROUND"); m.SetFloat("_WaveLight", GroundWave); m.SetColor("_BaseColor", GroundTint); } else m.DisableKeyword("_GROUND"); EditorUtility.SetDirty(m); return m;
         }
         /// <summary>画面の陰影の効果（SSAO）を受ける割合、風の波が通る地面の明るさ（倍 − 1）、地面の色の倍率。</summary>
-        public const float AoKeep = 0.30f, GroundWave = 0.26f; public static readonly Color GroundTint = new Color(1.07f, 1.03f, 1f, 1f);
+        public const float AoKeep = 0.30f, GroundWave = 0.34f; public static readonly Color GroundTint = new Color(1.07f, 1.03f, 1f, 1f);
 
         static MixMesh Plant(MixSheet s, MixSheet size, int k, float h, int seed) { float H = h * P.Person; return k == 2 ? PlantMix.Conifer(s, H, seed) : PlantMix.Tree(s, k == 1 ? TreeRule.Blossom(H) : k == 0 ? TreeRule.Broad(H) : TreeRule.Shrub(H), seed, PlantMix.For(k)); }
 
@@ -48,7 +48,7 @@ namespace PixelCity.EditorTools
             Mesh bare = Of("崖"), land = Of("上の草地"), all; { var ci = new[] { bare, land }.Select(m => { var o = new Mesh { indexFormat = IndexFormat.UInt32 }; o.vertices = m.vertices; o.triangles = m.triangles; return new CombineInstance { mesh = o, transform = Matrix4x4.identity }; }).ToArray(); all = new Mesh { indexFormat = IndexFormat.UInt32 }; all.CombineMeshes(ci, true); foreach (var x in ci) UnityEngine.Object.DestroyImmediate(x.mesh); }
             var trunks = T6.Trees.Select(e => new Vector2(e.r, e.f)).ToArray(); var shrubs = T6.Shrubs.Select(e => new Vector2(e.x, e.y)).ToArray(); int np = Mathf.RoundToInt((T6.FenceB - T6.FenceA).magnitude * P.Person / 27f);
             var site = new PlantMix.Site { foot = T6.Foot, shelf = T6.Shelf, trunks = trunks.Concat(shrubs).ToArray(), shrubs = shrubs, posts = Enumerable.Range(0, np + 1).Select(j => Vector2.Lerp(T6.FenceA, T6.FenceB, j / (float)np)).ToArray(), path = Path, man = T6.Man, fenceA = T6.FenceA, fenceB = T6.FenceB, top = Top, low = Low };
-            var size = new MixSheet(Tex + "/sheet_b.txt"); var ground = Keep(PlantMix.Ground(site.trunks, (land, 0), (bare, 1)), "草地の地面"); var gm = Mat(2); string log = $"草地の地面：三角形 {ground.triangles.Length / 3}\n";
+            var size = new MixSheet(Tex + "/sheet_b.txt"); var ground = Keep(PlantMix.Ground(site, all, (land, 0), (bare, 1)), "草地の地面"); var gm = Mat(2); string log = $"草地の地面：三角形 {ground.triangles.Length / 3}\n";
             for (int v = 0; v < 2; v++)
             {
                 double t0 = sw.Elapsed.TotalSeconds; string L = v == 0 ? "A" : "B"; var s = new MixSheet($"{Tex}/sheet_{(v == 0 ? "a" : "b")}.txt"); var mat = new[] { Mat(v) }; var root = new GameObject(Names[v]).transform; root.position = Off(v); foreach (var n in new[] { "上の草地", "うしろの壁", "木の柵", "崖" }) Put(root, n, Of(n), Mats(n));

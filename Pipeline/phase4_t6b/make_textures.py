@@ -20,11 +20,14 @@ def cells(name, nx, ny):
     return out
 def palette(cs, n):
     px = np.concatenate([c[m] for c, m in cs]); px = px[::max(1, len(px) // 40000)]; q = Image.fromarray(px.reshape(1, -1, 3).astype('uint8')).quantize(n, method=Image.Quantize.MAXCOVERAGE, kmeans=10, dither=Image.Dither.NONE); return np.array(q.getpalette()[:n * 3]).reshape(-1, 3).astype(float)
-def match(cs, pal, now, k):
-    """色の数をまとめた表 pal を、今の絵の、明るさの順位が同じ所の色へ、k の割合だけ寄せる。"""
+is_pink = lambda c: (c[..., 0] > c[..., 1] + 18) & (c[..., 2] > 90)
+def match(cs, pal, now, k, pink=False):
+    """色の数をまとめた表 pal を、今の絵の、明るさの順位が同じ所の色へ、k の割合だけ寄せる。pink：桃色の所だけ（葉の緑と、花の真ん中の黄色は、そのまま）。"""
     if now is None: return pal
-    b = np.asarray(Image.open(TEX / f'{now}.png').convert('RGBA')); t = b[b[..., 3] > 127][:, :3].astype(float); t = t[np.argsort(t @ W)]; px = np.concatenate([c[m] for c, m in cs]); px = px[::max(1, len(px) // 40000)].astype(float); lab = ((px[:, None] - pal[None]) ** 2).sum(2).argmin(1); n = np.bincount(lab, minlength=len(pal)); o = np.argsort(pal @ W); cum = 0; out = pal.copy()
-    for i in o: a0, a1 = cum / len(px), (cum + n[i]) / len(px); cum += n[i]; s = t[int(a0 * len(t)):max(int(a1 * len(t)), int(a0 * len(t)) + 1)]; out[i] = pal[i] * (1 - k) + s.mean(0) * k
+    b = np.asarray(Image.open(TEX / f'{now}.png').convert('RGBA')); t = b[b[..., 3] > 127][:, :3].astype(float); t = t[is_pink(t)] if pink else t; t = t[np.argsort(t @ W)]; px = np.concatenate([c[m] for c, m in cs]); px = px[::max(1, len(px) // 40000)].astype(float); px = px[is_pink(px)] if pink else px; lab = ((px[:, None] - pal[None]) ** 2).sum(2).argmin(1); n = np.bincount(lab, minlength=len(pal)); o = np.argsort(pal @ W); cum = 0; out = pal.copy()
+    for i in o:
+        if pink and not is_pink(pal[i]): continue
+        a0, a1 = cum / len(px), (cum + n[i]) / len(px); cum += n[i]; s = t[int(a0 * len(t)):max(int(a1 * len(t)), int(a0 * len(t)) + 1)]; out[i] = pal[i] * (1 - k) + s.mean(0) * k
     return out
 def tables(c, m, pal):
     H, WW = m.shape; lab = np.where(m, np.stack([((c - p) ** 2).sum(2) for p in pal.astype(np.float32)]).argmin(0), -1); return np.stack([np.pad((lab == k).astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0))) for k in range(len(pal))])
@@ -48,7 +51,7 @@ def fit(I, w, h, pal, clean, need=.5):
         o = q
     out = np.zeros((h, w, 4)); out[o >= 0, :3] = pal[o[o >= 0]]; out[o >= 0, 3] = 255; return out
 class Set:
-    def __init__(s, name, nx, ny, colors, now=None, k=1.0, only=None): s.cs = cells(name, nx, ny); s.cs = s.cs if only is None else [s.cs[i] for i in only]; s.src = palette(s.cs, colors); s.pal = match(s.cs, s.src, now, k); s.tab = {}
+    def __init__(s, name, nx, ny, colors, now=None, k=1.0, only=None, pink=False): s.cs = cells(name, nx, ny); s.cs = s.cs if only is None else [s.cs[i] for i in only]; s.src = palette(s.cs, colors); s.pal = match(s.cs, s.src, now, k, pink); s.tab = {}
     def __call__(s, i, wide, dot, clean, tone=None):
         """i 番の絵を、この縮尺で幅 wide ドットになるように、1ドット＝dot（この縮尺のドットの何倍か）で組み直す。"""
         c, m = s.cs[i]; w = max(4, round(wide / dot)); h = max(3, round(w * m.shape[0] / m.shape[1]))
@@ -67,8 +70,9 @@ now = lambda n: np.asarray(Image.open(TEX / f'{n}.png').convert('RGBA')).astype(
 def png(a, i, n): w = a.shape[1] // n; return trim(a[:, i * w:(i + 1) * w])
 
 leafB, leafD = Set('leafclump-bright-gen-20261206', 2, 2, 9, 'tree_clump_bright_01'), Set('leafclump-dark-gen-20261206', 2, 2, 7, 'tree_clump_dark_01', .6)
-bloomA, bloomB = Set('blossom-clump-codex-20261207', 2, 2, 12), Set('p4t6b-blossom-codex-20261226', 3, 3, 12)
+bloomA, bloomB = Set('blossom-clump-codex-20261207', 2, 2, 12), Set('p4t6b-blossom-codex-20261226', 3, 3, 12, 'tree_clump_blossom_01', .45, pink=True)
 needleA, needleD, needleB = Set('conifer-clump-bright-codex-20261207', 2, 2, 8, 'tree_clump_conifer_bright_01'), Set('conifer-clump-dark-codex-20261207', 2, 2, 7, 'tree_clump_conifer_dark_01'), Set('p4t6b-conifer-codex-20261226', 4, 4, 8, 'tree_clump_conifer_bright_01', .55)
+for q in (needleA, needleD, needleB): q.pal = q.pal.mean(0) + (q.pal - q.pal.mean(0)) * .82
 tuftB = Set('p4t6b-tuft-codex-20261226', 4, 4, 18)
 def bough(long, tall, dot, seed):
     """A の、横から見た枝：今の針葉樹の房（細かいドット）を、付け根から先へ、3つ重ねる。"""

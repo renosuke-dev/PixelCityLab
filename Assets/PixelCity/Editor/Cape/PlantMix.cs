@@ -126,7 +126,7 @@ namespace PixelCity.EditorTools
             }
             var sky = PlantGrow.Sky(tip.Select(e => Vector3.Lerp(e.a, e.b, 0.72f)).ToList(), 7f); for (int j = 0; j < tip.Count; j++)
             {
-                var (a, b, d, len, t) = tip[j]; float v = Mathf.Clamp01(sky[j] * 1.0f + 0.22f * t - 0.06f + R(-0.08f, 0.08f)); var col = Color.Lerp(new Color(0.66f, 0.76f, 0.80f), new Color(1.06f, 1.06f, 0.90f), v); var flat = new Vector3(d.x, 0, d.z).normalized; var n = (flat + Vector3.up * 0.55f).normalized; float ao = Mathf.Lerp(0.5f, 1f, sky[j]), ph = R(0, 1);
+                var (a, b, d, len, t) = tip[j]; float v = Mathf.Clamp01((sky[j] * 1.0f + 0.22f * t - 0.06f - 0.5f) * 1.35f + 0.5f + R(-0.06f, 0.06f)); var col = Color.Lerp(new Color(0.56f, 0.68f, 0.76f), new Color(1.16f, 1.13f, 0.92f), v); var flat = new Vector3(d.x, 0, d.z).normalized; var n = (flat + Vector3.up * 0.55f).normalized; float ao = Mathf.Lerp(0.5f, 1f, sky[j]), ph = R(0, 1);
                 MixMesh.Wind W(float at) => new MixMesh.Wind { tree = Lean(Mathf.Lerp(a.y, b.y, at)), limb = 2.8f * (0.35f + 0.65f * len / (0.3f * H)) * Mathf.Pow(at, 1.3f), leaf = 0.25f * at, phase = ph, at = a, delay = 0.1f + 0.35f * ph };
                 var pic = len > 17f ? bough[g.Next(bough.Length)] : twig[g.Next(twig.Length)]; float use = Mathf.Min(len, pic.w), f0 = 1f - use / len; var q0 = Vector3.Lerp(a, b, f0); var q1 = Vector3.Lerp(q0, b, 0.55f) + Vector3.up * (len * 0.03f); m.Strip(pic, new[] { q0, q1, b }, pic.w - use, 0, i => (n, col, ao, W(i == 0 ? f0 : i == 1 ? Mathf.Lerp(f0, 1f, 0.55f) : 1f)));
                 if (len > 13f) m.Card(fan[g.Next(fan.Length)], Vector3.Lerp(a, b, len > 19f ? 0.70f : 0.45f) - Vector3.up * 2f, n, col, ao, W(len > 19f ? 0.7f : 0.45f), 5, g.Next(2) == 0, 0f, false, d); m.thin++; m.clumps++;
@@ -142,8 +142,9 @@ namespace PixelCity.EditorTools
         public sealed class Site { public Vector2[] foot, shelf, trunks, shrubs, posts, path; public Vector2 man, fenceA, fenceB; public float top, low; }
 
         /// <summary>地面の色のむら（大きく、ゆるいまだら。しめった緑 → 乾いた黄緑）。</summary>
-        public static Color Tone(Vector2 q) { float N(float k, float d) => Mathf.PerlinNoise(q.x * k + d, q.y * k + d * 1.7f); float t = Mathf.Clamp01((N(0.36f, 13f) * 0.75f + N(0.9f, 5f) * 0.25f - 0.5f) * 1.9f + 0.5f); Color wet = new Color(0.80f, 0.93f, 0.96f), dry = new Color(1.17f, 1.07f, 0.90f); return Color.Lerp(wet, dry, t); }
-        public static readonly string[] Bloom = { "white", "cream", "violet", "gold", "yellow", "red" };
+        public static Color Tone(Vector2 q) { float N(float k, float d) => Mathf.PerlinNoise(q.x * k + d, q.y * k + d * 1.7f); float t = Mathf.Clamp01((N(0.36f, 13f) * 0.75f + N(0.9f, 5f) * 0.25f - 0.5f) * 1.9f + 0.5f); Color wet = new Color(0.72f, 0.87f, 0.94f), dry = new Color(1.22f, 1.11f, 0.90f); return Color.Lerp(wet, dry, t); }
+        /// <summary>草花の群れの置き方：0 群れと群れの間（人の背丈＝1。群れの半径の和に足す）、1 草の群れとの間（群れの半径の何倍）、2・3 むらの地図の、置く境（くじの下と上）、4 歩く所からの間。</summary>
+        public static float[] Bed = { 0.02f, 0.45f, 0.22f, 0.52f, 0.42f };
 
         public static Lawn Grow(MixSheet s, MixSheet size, Mesh rock, Site e, List<(Vector3 p, Vector3 n, float depth)> ledges, int seed)
         {
@@ -192,10 +193,10 @@ namespace PixelCity.EditorTools
             // ---- むらの濃い所 ---- 離して置く
             for (int i = 0, made = 0; i < 900 && made < 9; i++) { var q = new Vector2(R(-3.7f, 3.7f), R(0.3f, 4.8f)); float rx = R(20f, 40f), ry = R(12f, 21f), tn = R(-0.5f, 0.5f); if (!P.Inside(e.foot, q) || N(q, 0.55f, 57f) < 0.50f || !Clear(q, 0.42f) || Near(e.trunks, q) < 0.62f || P.SegDist(e.fenceA, e.fenceB, q) < 0.35f || used.Count > 0 && Near(used.ToArray(), q) < 1.15f) continue; used.Add(q); made++; Patch(q, rx, ry, tn, 0.55f, 0.28f); }
             // ---- 草花の株 ---- 3〜7株の群れ。群れの中は、同じ種類
-            var at0 = new List<Vector2>(); for (int i = 0; i < 1600 && o.groups < 27; i++)
+            var at0 = new List<(Vector2 q, float r)>(); for (int i = 0; i < 9000 && o.groups < 27; i++)
             {
-                var q = new Vector2(R(-3.85f, 3.85f), R(-0.1f, 4.85f)); float want = N(q, 0.9f, 41f), hue = N(q, 0.42f, 71f) + R(-0.13f, 0.13f); int n = 3 + g.Next(5); if (!P.Inside(e.foot, q) || want < R(0.30f, 0.62f) || !Clear(q, 0.46f) || !Free(q, 0.24f) || Near(e.shrubs, q) < 0.42f || Near(e.trunks, q) < 0.30f || at0.Count > 0 && Near(at0.ToArray(), q) < 0.72f || pr.Y(P.W(q) / P.D) < e.top - 1.5f) continue;
-                string kind = R(0, 1) < 0.12f ? "fern" : hue < 0.36f ? "violet" : hue < 0.47f ? "cream" : hue < 0.58f ? "white" : hue < 0.68f ? "gold" : hue < 0.80f ? "yellow" : "red"; if (kind == "fern") n = 3; at0.Add(q); o.groups++; float ph = R(0, 1), turn = R(0, 6.28f); var tint = Color.Lerp(Tone(q), Color.white, 0.7f) * R(0.97f, 1.04f); bool bush = kind != "fern" && kind != "white" && kind != "yellow"; float gapd = bush ? 13.5f : 11f;
+                var q = new Vector2(R(-3.85f, 3.85f), R(-0.1f, 4.85f)); float want = N(q, 0.9f, 41f), hue = N(q, 0.42f, 71f) + R(-0.13f, 0.13f); int n = 3 + Mathf.Max(g.Next(5), g.Next(5)); float gr = 12.5f * Mathf.Sqrt(n - 0.5f) / Per; if (!P.Inside(e.foot, q) || want < R(Bed[2], Bed[3]) || !Clear(q, Bed[4]) || !Free(q, gr * Bed[1]) || Near(e.shrubs, q) < 0.42f || Near(e.trunks, q) < 0.30f || at0.Any(u => (u.q - q).magnitude < u.r + gr + Bed[0]) || pr.Y(P.W(q) / P.D) < e.top - 1.5f) continue;
+                string kind = R(0, 1) < 0.12f ? "fern" : hue < 0.36f ? "violet" : hue < 0.47f ? "cream" : hue < 0.58f ? "white" : hue < 0.68f ? "gold" : hue < 0.80f ? "yellow" : "red"; if (kind == "fern") n = 3; at0.Add((q, gr)); o.groups++; float ph = R(0, 1), turn = R(0, 6.28f); var tint = Color.Lerp(Tone(q), Color.white, 0.7f) * R(0.97f, 1.04f); bool bush = kind != "fern" && kind != "white" && kind != "yellow"; float gapd = bush ? 11.5f : 10f;
                 for (int j = 0; j < n; j++) { float r = gapd * Mathf.Sqrt(j + 0.25f), an = turn + j * 2.39996f; var v = q + new Vector2(Mathf.Cos(an) * r * 1.15f, Mathf.Sin(an) * r * 1.05f) / Per + new Vector2(R(-1.5f, 1.5f), R(-1.5f, 1.5f)) / Per; int len = s[kind].Length, pic = bush ? (j < 2 ? 0 : g.Next(len)) : g.Next(len); bool flip = g.Next(2) == 0; if (!P.Inside(e.foot, v) || !Clear(v, 0.34f) || Near(e.trunks, v) < 0.17f) continue; Put(o.bloom, kind, pic, v, q, tint, bush ? 1.9f : 3.6f, ph, flip); o.blooms++; }
             }
             // ---- 崖の岩の段 ---- 3割に、草の小さい群れと、短いつる
@@ -203,17 +204,23 @@ namespace PixelCity.EditorTools
             return o;
         }
 
-        /// <summary>草地の地面：地面の草の面を、升目（16ドット）で切り分けた、1枚の絵の面（地面の 0.5ドット上）。絵の縦を、画面の奥の向きにそろえる。頂点の色は、大きくゆるいむらと、木の根元のほの暗さ。</summary>
-        public static Mesh Ground(Vector2[] trunks, params (Mesh m, int sub)[] from)
+        /// <summary>草地の地面：地面の草の面を、升目（24ドット）で切り分けた、1枚の絵の面（地面の 0.5ドット上）。絵の縦を、画面の奥の向きにそろえる。頂点の色は、大きくゆるいむらと、木の根元のほの暗さ。</summary>
+        public static Mesh Ground(Site e, Mesh rock, params (Mesh m, int sub)[] from)
         {
-            const float C = 16f * P.D; var o = new MixMesh(); foreach (var (m, sub) in from)
+            const float C = 24f * P.D; var o = new MixMesh(); var trunks = e.trunks; int At(Vector3 q, float up) { float r = Vector3.Dot(q, P.R), f = Vector3.Dot(q, P.F); var at = new Vector2(r, f) / P.S; return o.V(q / P.D + Vector3.up * up, Vector3.up, Tone(at), PlantTrial6.Under(trunks, at), r * 0.5f, f * 0.5f, 0, 0, default, default, 7); } foreach (var (m, sub) in from)
             {
                 var p = m.vertices; var t = m.GetTriangles(sub); for (int i = 0; i < t.Length; i += 3)
                 {
                     var a = new List<Vector3> { p[t[i]], p[t[i + 1]], p[t[i + 2]] }; if (Vector3.Cross(a[1] - a[0], a[2] - a[0]).normalized.y < 0.9f) continue; List<Vector3> Cut(List<Vector3> s, Func<Vector3, float> f) { var r = new List<Vector3>(); for (int k = 0; k < s.Count; k++) { Vector3 b = s[k], c = s[(k + 1) % s.Count]; float fb = f(b), fc = f(c); if (fb >= 0) r.Add(b); if (fb >= 0 != fc >= 0) r.Add(Vector3.Lerp(b, c, fb / (fb - fc))); } return r; }
                     int x0 = Mathf.FloorToInt(a.Min(q => q.x) / C), x1 = Mathf.FloorToInt(a.Max(q => q.x) / C), z0 = Mathf.FloorToInt(a.Min(q => q.z) / C), z1 = Mathf.FloorToInt(a.Max(q => q.z) / C);
-                    for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) { var s = Cut(Cut(Cut(Cut(a, q => q.x - x * C), q => (x + 1) * C - q.x), q => q.z - z * C), q => (z + 1) * C - q.z); if (s.Count < 3) continue; int f0 = -1; foreach (var q in s) { float r = Vector3.Dot(q, P.R), f = Vector3.Dot(q, P.F); var at = new Vector2(r, f) / P.S; int id = o.V(q / P.D + Vector3.up * 0.5f, Vector3.up, Tone(at), PlantTrial6.Under(trunks, at), r * 0.5f, f * 0.5f, 0, 0, default, default, 7); if (f0 < 0) f0 = id; } for (int k = 1; k + 1 < s.Count; k++) o.T(f0, f0 + k, f0 + k + 1); }
+                    for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) { var s = Cut(Cut(Cut(Cut(a, q => q.x - x * C), q => (x + 1) * C - q.x), q => q.z - z * C), q => (z + 1) * C - q.z); if (s.Count < 3) continue; int f0 = -1; foreach (var q in s) { int id = At(q, 0.5f); if (f0 < 0) f0 = id; } for (int k = 1; k + 1 < s.Count; k++) o.T(f0, f0 + k, f0 + k + 1); }
                 }
+            }
+            // 上の草地と、崖の縁の草の面の、つなぎ目：細い帯（幅 3ドット、地面の 0.35ドット上）を下に敷く（草がまばらになり、つなぎ目の細かいすき間から、下の岩の色が点々と見えたため）。岩の切れ目には敷かない
+            using (var pr = new PlantTrial6.Probe(rock)) foreach (var (poly, n, top) in new[] { (e.foot, 3, e.top), (e.shelf, 2, e.low) }) for (int i = 0; i < n; i++)
+            {
+                Vector2 a = poly[i], c = poly[(i + 1) % poly.Length], t = (c - a).normalized; Vector3 A = P.W(a) / P.D, T = P.Dir(t), Ou = P.Dir(new Vector2(t.y, -t.x)); float len = (c - a).magnitude * P.Person; bool Ok(float x) => pr.Y(A + T * x + Ou * 1.8f) > top - 1.5f && pr.Y(A + T * x - Ou * 1.8f) > top - 1.5f; float from0 = -1f;
+                for (float x = 0f; x <= len + 2f; x += 2f) { float y = Mathf.Min(x, len); bool ok = x <= len && Ok(y); if (ok && from0 < 0f) from0 = y; if (from0 >= 0f && (!ok || y - from0 >= 24f || y >= len)) { float to = ok ? y : y - 2f; if (to > from0 + 1f) { Vector3 U(float g, float d) { var q = A + T * g + Ou * d; q.y = top; return q * P.D; } int k = At(U(from0, 1.5f), 0.35f); At(U(from0, -1.5f), 0.35f); At(U(to, -1.5f), 0.35f); At(U(to, 1.5f), 0.35f); o.T(k, k + 1, k + 2); o.T(k, k + 2, k + 3); } from0 = ok ? y : -1f; } }
             }
             var mesh = new Mesh(); o.WriteTo(mesh); return mesh;
         }

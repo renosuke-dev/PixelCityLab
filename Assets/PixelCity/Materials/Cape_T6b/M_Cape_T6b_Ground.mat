@@ -37,7 +37,7 @@ Material:
     - _Round: 0.7
     - _ShadeLeft: 0.28
     - _Through: 0.7
-    - _WaveLight: 0.26
+    - _WaveLight: 0.34
     - _WindGrass: 1
     - _WindLeaf: 1
     - _WindLimb: 1
