@@ -57,7 +57,7 @@ namespace PixelCity.EditorTools
                 Pillar(a + t * (s + w * 0.5f), t, o, w, p, top - drop, 1, Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(12f, 40f, p)) * Mathf.Lerp(0.85f, 1f, wd)); s += w + (R(0, 1) < 0.34f ? R(13f, 21f) : R(4f, 9f));
             }
             s = corner0 ? 46f : 10f; while (s < end - 30f) { float w = R(46f, 80f); s += R(0f, 70f); if (s + w > end + 4f) break; Pillar(a + t * (s + w * 0.5f), t, o, w, R(46f, 62f), top * R(0.18f, 0.60f), 2, Mathf.Lerp(0.9f, 1f, wd)); s += w + R(20f, 60f); }
-            for (int i = 0; i < 3; i++) { float r = R(11f, 19f), g = Rad(R(-60f, 240f)); var q = a + t * R(10f, len - 10f) + o * R(56f, 92f); Boulder(q, t, o, r); if (i < 2) { float r2 = r * R(0.4f, 0.7f); Boulder(q + (t * Mathf.Cos(g) + o * Mathf.Sin(g)) * (r + r2) * 0.95f, t, o, r2); } }
+            for (int i = 0; i < 3; i++) { float r = R(11f, 19f), g = Rad(R(-60f, 240f)); var q = a + t * R(10f, len - 10f) + o * R(56f, 92f); Boulder(q, t, o, r); if (i < 2) { float r2 = Mathf.Max(7f, r * R(0.45f, 0.75f)); Boulder(q + (t * Mathf.Cos(g) + o * Mathf.Sin(g)) * (r + r2) * 0.95f, t, o, r2); } }
         }
 
         /// <summary>張り出し1本。layer：0 奥の壁、1 張り出し、2 手前の低い張り出し。open：開けている度合い（侵食の強さに掛ける）。</summary>
@@ -66,7 +66,7 @@ namespace PixelCity.EditorTools
             group++; if (layer > 0) pillars.Add(new Vector2(W, P0)); float lean = layer == 0 ? 0f : R(-0.05f, 0.05f), y = y1, prev = -99f, zc = -8f; Vector3 World(Vector3 h) => t * h.x + o * h.z; var upN = Vector3.up; float upD = y1; bool first = true;
             // 張り出しの間の溝は、雨水で、上ほど広い（両わきを、上ほど削る）。張り出しの中の大きい割れ目にも、上の方だけ、溝を入れる
             float cutL = layer == 1 ? R(2f, 8f) : 0f, cutR = layer == 1 ? R(2f, 8f) : 0f, gx = R(-0.25f, 0.25f) * W, gEnd = top * R(0.30f, 0.62f); int gs = rng.Next(2) * 2 - 1; bool gully = layer > 0 && W > 42f && R(0, 1) < 0.7f;
-            float waveD = R(8f, 12.5f) * Mathf.Lerp(0.6f, 1f, open), windD = layer == 0 ? 0f : R(5f, 9f) * Mathf.Lerp(0.5f, 1f, Windward(o)) * open; if (layer == 0) waveD = Mathf.Max(0f, P0 - 0.5f); else waveD = Mathf.Min(waveD, P0 * 0.6f);
+            float waveD = R(7f, 11f) * Mathf.Lerp(0.6f, 1f, open), windD = layer == 0 ? 0f : R(5f, 9f) * Mathf.Lerp(0.5f, 1f, Windward(o)) * open; if (layer == 0) waveD = Mathf.Max(0f, P0 - 0.5f); else waveD = Mathf.Min(waveD, P0 * 0.6f);
             float Eaten(float h) => waveD * Notch(h) + windD * Mathf.Pow(Smooth(y1 - 64f, y1, h), 1.5f) * (layer == 2 ? 0.4f : 1f);
             while (y > bot + 1f)
             {
@@ -105,7 +105,7 @@ namespace PixelCity.EditorTools
                             }
                             Vector2 Seen(RockSolid r) { var q = r.f.Where(z => z.kind == RockSolid.Kind.Front).SelectMany(z => z.p).ToList(); return new Vector2(q.Max(z => z.x) - q.Min(z => z.x), q.Max(z => z.y) - Mathf.Max(0f, q.Min(z => z.y))); }
                             bool Small(RockSolid r) { var v = Seen(r); return Mathf.Min(v.x, v.y) < 10f; }
-                            float Shift(bool back) { float u = R(0, 1); float v = layer == 0 ? R(-2f, 2f) : back ? R(-4.5f, -0.5f) : u < 0.03f && !f1 && !end ? R(-6f, -4f) : u < 0.17f ? R(1.5f, 3.5f) : u < 0.32f ? R(-3.5f, -1.5f) : R(-1.2f, 1.2f); return f1 ? Mathf.Max(v, -1f) : v; }
+                            float Shift(bool back) { float u = R(0, 1); float v = layer == 0 ? R(-2f, 2f) : back ? R(-3.5f, -0.5f) : u < 0.03f && !f1 && !end ? R(-6f, -4f) : u < 0.17f ? R(1.2f, 3f) : u < 0.32f ? R(-3f, -1.2f) : R(-1.2f, 1.2f); return f1 ? Mathf.Max(v, -1f) : v; }
                             float yaw0 = R(-4f, 4f), tip0 = R(-0.06f, 0.045f), off0 = Shift(false); var parts = new List<RockSolid>();
                             // もう1回割るのは、どちらも細い破片にならないときだけ（なるときは、割らずに、1つのまま残す）
                             bool Split(Vector3 n, float d, bool back) { RockSolid a = cell.Copy(), b = cell.Copy(); if (!a.Clip(n, d, RockSolid.Kind.Cut) || !b.Clip(-n, -d, RockSolid.Kind.Cut)) return false; float o2 = Shift(back), y2 = R(-4f, 4f), t2 = R(-0.06f, 0.045f); a = Cutout(a, back ? o2 : off0, back ? y2 : yaw0, back ? t2 : tip0); b = Cutout(b, back ? off0 : o2, back ? yaw0 : y2, back ? tip0 : t2); if (a == null || b == null) return false; if (Small(a) || Small(b)) { joined++; return false; } parts.Add(a); parts.Add(b); return true; }
@@ -119,9 +119,9 @@ namespace PixelCity.EditorTools
                                 // 上の縁：草の乗る面を、外へ向けて2回傾け、丸くする。風に面した側ほど、大きく
                                 if (f1 && layer > 0) { var hr = Vector3.Slerp(Vector3.forward, hn, 0.45f); float rr = Mathf.Lerp(0.45f, 1f, hn.z) * Mathf.Min((yy - yB) * 0.62f, layer == 2 ? R(4f, 7f) : R(6f, 10f) + 11f * Windward(wn) * open), zt = Front(xc).z - Eaten(yy); foreach (float th in layer == 2 ? new[] { R(28f, 40f) } : new[] { R(18f, 26f), R(44f, 54f) }) { var m = hr * Mathf.Sin(Rad(th)) + Vector3.up * Mathf.Cos(Rad(th)); var keep = r.Copy(); if (!r.Clip(m, Vector3.Dot(m, new Vector3(xc, y1, zt) - (hr + Vector3.up) * rr) + rr, RockSolid.Kind.Top) || !r.f.Any(q => q.kind == RockSolid.Kind.Front)) r.f = keep.f; } }
                                 // 雨の溝：大きい割れ目の両がわを、上ほど広く、深く、そぎ落とす
-                                foreach (int s in new[] { c - 1, c }) if (s == gi && s >= 0 && s < side.Count && ym > gEnd && !f1) { float g = Mathf.InverseLerp(gEnd, top, ym), w = Mathf.Lerp(2f, 8f, g), dp = Mathf.Lerp(3f, 11f, g), sg = s == c ? 1f : -1f; var sn = side[s].n * sg; float xs = (side[s].d - side[s].n.y * ym - side[s].n.z * zf) / side[s].n.x; var m = (sn * dp + hn * w).normalized; var keep = r.Copy(); if (!r.Clip(m, Vector3.Dot(m, new Vector3(xs, ym, Front(xs).z - e0 - sl * ym) - sn * w), RockSolid.Kind.Chip) || !r.f.Any(q => q.kind == RockSolid.Kind.Front)) r.f = keep.f; }
+                                foreach (int s in new[] { c - 1, c }) if (s == gi && s >= 0 && s < side.Count && ym > gEnd && !f1) { float g = Mathf.InverseLerp(gEnd, top, ym), w = Mathf.Lerp(2f, 8f, g), dp = Mathf.Lerp(3f, 9f, g), sg = s == c ? 1f : -1f; var sn = side[s].n * sg; float xs = (side[s].d - side[s].n.y * ym - side[s].n.z * zf) / side[s].n.x; var m = (sn * dp + hn * w).normalized; var keep = r.Copy(); if (!r.Clip(m, Vector3.Dot(m, new Vector3(xs, ym, Front(xs).z - e0 - sl * ym) - sn * w), RockSolid.Kind.Chip) || !r.f.Any(q => q.kind == RockSolid.Kind.Front)) r.f = keep.f; }
                                 // 角の丸み：場所で変える
-                                float rad = R(2f, 3.6f) + 9f * wave + 7f * wind; if (f1) rad = Mathf.Min(rad, 2.6f); /* 草の縁が、列ごとに切れて見えないように */ r.Round(rng, rad, 4.5f, layer == 0 ? 0.5f : 0f); r.soft = Mathf.Clamp01(0.25f + 0.6f * Mathf.Max(wave, wind)); rounds.Add((wave > 0.45f ? "波の帯" : wind > 0.45f ? "上と風の側" : open < 0.3f ? "奥のへこみ" : "そのほか", Mathf.Min(rad, Mathf.Min(v.x, v.y) * 0.42f)));
+                                float rad = R(2f, 3.6f) + 9f * wave + 9.5f * wind; if (f1) rad = Mathf.Min(rad, 2.6f); /* 草の縁が、列ごとに切れて見えないように */ r.Round(rng, rad, 4.5f, layer == 0 ? 0.5f : 0f); r.soft = Mathf.Clamp01(0.25f + 0.6f * Mathf.Max(wave, wind)); rounds.Add((wave > 0.45f ? "波の帯" : wind > 0.45f ? "上と風の側" : open < 0.3f ? "奥のへこみ" : "そのほか", Mathf.Min(rad, Mathf.Min(v.x, v.y) * 0.42f)));
                                 r.deep = layer == 0; r.front = layer == 0 ? 0f : Mathf.Lerp(0.18f, 1f, Mathf.InverseLerp(p * 0.12f, p * 0.92f, r.f.Max(q => q.kind == RockSolid.Kind.Front || q.kind == RockSolid.Kind.Chip ? q.Mid.z + e0 + sl * q.Mid.y : -99f))); r.group = group; r.Move(at, t, o); rocks.Add(r);
                             }
                         }
@@ -145,7 +145,7 @@ namespace PixelCity.EditorTools
     public static class CliffTrial5b
     {
         const float D = P.D, Up = P.Up; public const string ScenePath = "Assets/PixelCity/Scenes/Candidates/Cape_T5b_Cliff.unity", Folder = PixelAssetUtil.ModelFolder + "/Cape_T5b"; const string Tex = "Cape_T5b/cape_t5b_rock";
-        public const int Seed = 71; static readonly int[] Seeds = { Seed, 65, 68, 70 }; public static readonly string[] Names = { "試し5 の崖", "直した崖", "種を変えた例 1", "種を変えた例 2", "種を変えた例 3" };
+        public const int Seed = 71; static readonly int[] Seeds = { Seed, 69, 77, 67 }; public static readonly string[] Names = { "試し5 の崖", "直した崖", "種を変えた例 1", "種を変えた例 2", "種を変えた例 3" };
 
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/試し5b 直した崖の見本のシーンを作る")] static void M() => Debug.Log("[PixelCity] " + Build());
         public static string Build(int samples = 5) { string s; using (new CapeSaveGuard()) s = Scene(samples); return s + "\n" + CapeSaveGuard.Last; }
@@ -158,7 +158,7 @@ namespace PixelCity.EditorTools
             bool Covered(Vector3 q) { if (q.y < -1.5f) return true; if (q.y > Up - 1f) return false; var v = new Vector2(Vector3.Dot(q, P.R), Vector3.Dot(q, P.F)) / P.Person; return P.Inside(Foot, v) && P.EdgeDist(Foot, v) > 2f / P.Person; }
             // 濡れた帯：海面から 約0.2。上の端は、ゆるく上下させる
             float Wet(Vector3 q) { float a = Vector3.Dot(q, P.R), l = CliffErosion.WetTop + 5f * (Mathf.PerlinNoise(a * 0.045f + 11.3f, q.z * 0.03f + 4.7f) - 0.5f) + 3f * (Mathf.PerlinNoise(a * 0.21f + 3.1f, 8.2f) - 0.5f); return q.y < l ? 1f : q.y < l + 2f ? 0.55f : 0f; }
-            var b = new PixelMeshBuilder(3); b.SetUvScale(1, grassUv); var skin = new RockSkin(seed * 7 + 1, 0.40f) { wet = Wet, crack = 0.86f, side = 0.80f, sliver = CliffErosion.Sliver }; skin.Build(c.rocks, b, Covered, png); for (int i = 0; i < 2; i++) skin.Backing(b, W(i), W(i + 1), -6f, Up - 0.6f, Out(i)); CliffTrial5.Fringe(b, skin, seed, 8f); return (b, skin, c);
+            var b = new PixelMeshBuilder(3); b.SetUvScale(1, grassUv); var skin = new RockSkin(seed * 7 + 1, 0.40f) { wet = Wet, crack = 0.86f, side = 0.80f, sliver = CliffErosion.Sliver, underFrom = 215f }; skin.Build(c.rocks, b, Covered, png); for (int i = 0; i < 2; i++) skin.Backing(b, W(i), W(i + 1), -6f, Up - 0.6f, Out(i)); CliffTrial5.Fringe(b, skin, seed, 8f); return (b, skin, c);
         }
 
         static string Scene(int samples)

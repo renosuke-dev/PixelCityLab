@@ -82,13 +82,13 @@ namespace PixelCity.EditorTools
             Face Next(Face a, Vector3 u, Vector3 v) => src.FirstOrDefault(q => q != a && q.kind == Kind.Cut && q.p.Any(k => (k - u).sqrMagnitude < 1e-2f) && q.p.Any(k => (k - v).sqrMagnitude < 1e-2f));
             foreach (var (a, i) in src.Where(q => q.kind == Kind.Front).SelectMany(q => Enumerable.Range(0, q.p.Count).Select(k => (q, k))).OrderByDescending(q => (q.q.p[q.k] - q.q.p[(q.k + 1) % q.q.p.Count]).sqrMagnitude))
             {
-                Vector3 u = a.p[i], v = a.p[(i + 1) % a.p.Count]; if ((u - v).magnitude < 3f) continue; var b = Next(a, u, v); if (b == null || !done.Add(b) && (r < two || (u - v).magnitude < 9f)) continue; bool low = b.n.y < -0.45f; if (skip > 0f && b.n.y < 0.45f && R(0, 1) < skip) continue; if (low && R(0, 1) > 0.12f) continue;
+                Vector3 u = a.p[i], v = a.p[(i + 1) % a.p.Count]; if ((u - v).magnitude < 3f) continue; var b = Next(a, u, v); if (b == null || !done.Add(b) && (r < two || (u - v).magnitude < 9f)) continue; bool low = b.n.y < -0.45f; if (skip > 0f && b.n.y < 0.45f && R(0, 1) < skip) continue; if (low && R(0, 1) > 0.05f) continue;
                 float c = Vector3.Dot(a.n, b.n), q = r * (b.n.y > 0.45f ? R(1.05f, 1.35f) : low ? 0.7f : R(0.8f, 1.15f)); if (c > 0.8f) continue; var mid = (u + v) * 0.5f - (a.n + b.n) * (q / (1f + c));
                 foreach (float k in r >= two && !low ? new[] { R(0.27f, 0.37f), R(0.63f, 0.73f) } : new[] { R(0.38f, 0.62f) }) { var m = (Vector3.Slerp(a.n, b.n, k) + Jig(0.07f)).normalized; cuts.Add((m, Vector3.Dot(m, mid) + q)); }
             }
             foreach (var a in src.Where(q => q.kind == Kind.Front)) foreach (var u in a.p)
             {
-                var at = src.Where(q => q.kind == Kind.Cut && q.p.Any(k => (k - u).sqrMagnitude < 1e-2f)).ToList(); if (at.Count < 2) continue; bool up = at.Any(q => q.n.y > 0.45f); if (R(0, 1) > (up ? r >= two ? 1f : 0.4f : r >= two ? 0.25f : 0.05f)) continue;
+                var at = src.Where(q => q.kind == Kind.Cut && q.p.Any(k => (k - u).sqrMagnitude < 1e-2f)).ToList(); if (at.Count < 2) continue; bool up = at.Any(q => q.n.y > 0.45f); if (R(0, 1) > (up ? r >= two ? 0.9f : 0.3f : r >= two ? 0.2f : 0.04f)) continue;
                 var s = a.n; foreach (var q in at) s += q.n; var m = (s + Jig(0.2f)).normalized; float e = r * R(1f, 1.3f); cuts.Add((m, Vector3.Dot(m, u - s * e) + e));
             }
             foreach (var (n, d) in cuts) { var keep = Copy(); if (!Clip(n, d, Kind.Chip) || f.Count < 5) f = keep.f; }
@@ -111,7 +111,8 @@ namespace PixelCity.EditorTools
         public readonly List<Vector3> shelf = new List<Vector3>(); float high; public readonly List<Vector2> size = new List<Vector2>();
         /// <summary>試し5b で足した物（既定の値は、試し5 と同じ絵になる）：濡れた所か（世界の座標、ドット。0〜1）、割れ目の線の濃さ、割れ目の横の面の明るさ。</summary>
         public Func<Vector3, float> wet; public float crack = 0.74f, side = 0.70f; /// <summary>見える所がこれより小さい岩（ドット）は、はぶいて、となりの岩の横の面を見せる（0＝しない）。</summary>
-        public float sliver; public int merged;
+        public float sliver; public int merged; /// <summary>この高さ（ドット）より上では、真下を向いた面も作る（3人称視点のカメラより上の岩は、下の面が見える）。</summary>
+        public float underFrom = 1e9f;
         float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
         public RockSkin(int seed, float even)
         {
@@ -141,7 +142,7 @@ namespace PixelCity.EditorTools
             {
                 see[i] = new List<int>(); for (int k = 0; k < rocks[i].f.Count; k++)
                 {
-                    var f = rocks[i].f[k]; if (f.kind != RockSolid.Kind.Front && f.kind != RockSolid.Kind.Chip && f.n.y < -0.85f) { under++; continue; } /* 真下を向いた面は、見下ろすカメラからは見えないので、作らない */ var m = f.Mid; bool hid = Hid(i, m + f.n * 0.6f); for (int e = 0; e < f.p.Count && hid; e++) { Vector3 p = f.p[e], q = f.p[(e + 1) % f.p.Count]; for (int g = 0; g < 4 && hid; g++) hid = Hid(i, Vector3.MoveTowards(Vector3.Lerp(p, q, g * 0.25f), m, 0.45f) + f.n * 0.5f); /* 試し5b：面の途中も調べる（はぶいた破片のうしろの、大きい面を、捨てないように） */ for (int g = 0; g < 2 && hid && sliver > 0f; g++) for (int j = 1; j < 3 && hid; j++) hid = Hid(i, Vector3.Lerp(m, Vector3.Lerp(p, q, g * 0.5f), j / 3f) + f.n * 0.5f); }
+                    var f = rocks[i].f[k]; if (f.kind != RockSolid.Kind.Front && f.kind != RockSolid.Kind.Chip && f.n.y < -0.85f && f.Mid.y < underFrom) { under++; continue; } /* 真下を向いた面は、見下ろすカメラからは見えないので、作らない */ var m = f.Mid; bool hid = Hid(i, m + f.n * 0.6f); for (int e = 0; e < f.p.Count && hid; e++) { Vector3 p = f.p[e], q = f.p[(e + 1) % f.p.Count]; for (int g = 0; g < 4 && hid; g++) hid = Hid(i, Vector3.MoveTowards(Vector3.Lerp(p, q, g * 0.25f), m, 0.45f) + f.n * 0.5f); /* 試し5b：面の途中も調べる（はぶいた破片のうしろの、大きい面を、捨てないように） */ for (int g = 0; g < 2 && hid && sliver > 0f; g++) for (int j = 1; j < 3 && hid; j++) hid = Hid(i, Vector3.Lerp(m, Vector3.Lerp(p, q, g * 0.5f), j / 3f) + f.n * 0.5f); }
                     if (hid) dropped++; else { see[i].Add(k); kept++; }
                 }
             }

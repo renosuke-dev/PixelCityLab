@@ -149,7 +149,7 @@ namespace PixelCity.EditorTools
         {
             string log = "";
             {
-                var hollow = new List<float>(); var notch = new List<float>(); /* 試し5b で足した：へこみの深さ、波の帯のえぐれ */ var rim = new float[2]; var vs = mesh.vertices; int tri = 0; for (int s = 0; s < mesh.subMeshCount; s++) tri += (int)mesh.GetIndexCount(s) / 3; int grooves = 0, traces = 0; var wide = new List<float>(); var fwd = new List<float>(); float span = 0;
+                var gapW = new List<float>(); var gapD = new List<float>(); var hollow = new List<float>(); var notch = new List<float>(); /* 試し5b で足した：へこみの深さ、波の帯のえぐれ */ var rim = new float[2]; var vs = mesh.vertices; int tri = 0; for (int s = 0; s < mesh.subMeshCount; s++) tri += (int)mesh.GetIndexCount(s) / 3; int grooves = 0, traces = 0; var wide = new List<float>(); var fwd = new List<float>(); float span = 0;
                 for (int e = 0; e < 2; e++)
                 {
                     Vector3 a = P.W(Foot[e]) / D, c = P.W(Foot[e + 1]) / D, t = (c - a).normalized; var tt = Foot[e + 1] - Foot[e]; var o = P.Dir(new Vector2(tt.y, -tt.x).normalized); int L = (int)(c - a).magnitude, H = (int)Up - 8; var z = new float[L * H]; for (int i = 0; i < z.Length; i++) z[i] = 0f; var tr = mesh.GetTriangles(0);
@@ -157,6 +157,8 @@ namespace PixelCity.EditorTools
                     // 溝：左右 14ドット以内の両側が、5ドット以上前へ出ている所
                     var hit = new bool[L * H]; for (int y = 0; y < H; y++) { int from = -1; for (int x = 0; x <= L; x++) { bool gr = false; if (x < L) { float me = z[y * L + x], l = 0, r = 0; for (int q = 1; q <= 14; q++) { if (x - q >= 0) l = Mathf.Max(l, z[y * L + x - q] - me); if (x + q < L) r = Mathf.Max(r, z[y * L + x + q] - me); } gr = l >= 5f && r >= 5f; } if (gr && from < 0) from = x; if (!gr && from >= 0) { hit[y * L + (from + x - 1) / 2] = true; from = -1; } } }
                     var share = new float[L]; for (int x = 0; x < L; x++) { int n = 0; for (int y = 0; y < H; y++) { bool h = false; for (int q = -4; q <= 4 && !h; q++) if (x + q >= 0 && x + q < L) h = hit[y * L + x + q]; if (h) n++; } share[x] = n / (float)H; } for (int x = 0; x < L; x++) if (share[x] >= 0.9f) { traces++; x += 8; }
+                    // 割れ目：左右 6ドット以内の両側より 1.5ドット以上へこむ、幅 8ドットまでの所の、幅と深さ
+                    for (int y = 8; y < H; y += 4) { int from = -1; float deep = 0; for (int x = 0; x <= L; x++) { float dd = 0; if (x < L) { float me = z[y * L + x], l = 0, r = 0; for (int q = 1; q <= 6; q++) { if (x - q >= 0) l = Mathf.Max(l, z[y * L + x - q] - me); if (x + q < L) r = Mathf.Max(r, z[y * L + x + q] - me); } dd = Mathf.Min(l, r); } if (dd >= 1.5f) { if (from < 0) { from = x; deep = 0; } deep = Mathf.Max(deep, dd); } else if (from >= 0) { if (x - from <= 8) { gapW.Add(x - from); gapD.Add(deep); } from = -1; } } }
                     // へこみの深さ：溝の、低い方の側から見た深さ（左右 40ドットまで）。えぐれ：高さ 0.85〜1.1 の出方と、高さ 0.1〜0.4 の出方の差（どちらも真ん中の値）（海に落ちた岩が前にある列は、数えない）
                     for (int y = 20; y < H; y += 10) for (int x = 0; x < L; x++) if (hit[y * L + x]) { float l = 0, r = 0, me = z[y * L + x]; for (int q = 1; q <= 40; q++) { if (x - q >= 0) l = Mathf.Max(l, z[y * L + x - q]); if (x + q < L) r = Mathf.Max(r, z[y * L + x + q]); } hollow.Add((Mathf.Min(l, r) - me) / P.Person); }
                     for (int x = 4; x < L - 4; x++) { float up = Enumerable.Range(46, 14).Select(y => z[y * L + x]).OrderBy(v => v).ElementAt(7), lo = Enumerable.Range(5, 17).Select(y => z[y * L + x]).OrderBy(v => v).ElementAt(8); if (Enumerable.Range(5, 17).Max(y => z[y * L + x]) < up + 12f && up > 8f) notch.Add((up - lo) / P.Person); }
@@ -165,7 +167,7 @@ namespace PixelCity.EditorTools
                     // 張り出し：1ドットごとの高さの、溝と溝の間（幅と、いちばん前の出方）
                     for (int y = 20; y < H; y += 40) { int s0 = 0; for (int x = 1; x <= L; x++) if (x == L || hit[y * L + x]) { if (s0 > 0 && x < L && x - s0 >= 10) { wide.Add((x - s0) / P.Person); fwd.Add(Enumerable.Range(s0, x - s0).Max(q => z[y * L + q]) / P.Person); grooves++; } s0 = x; } }
                 }
-                wide.Sort(); fwd.Sort(); float M(List<float> l, float q) => l[(int)((l.Count - 1) * q)]; hollow.Sort(); notch.Sort(); log += $"{name}：三角形 {tri}、上から下まで（9割以上の高さで）まっすぐ通る溝 {traces}、溝と溝の間の幅 {M(wide, 0):F2}／{M(wide, .5f):F2}／{M(wide, 1):F2}、前への出方 {M(fwd, 0):F2}／{M(fwd, .5f):F2}／{M(fwd, 1):F2}（{wide.Count}か所）、へこみの深さ 10%・真ん中・90% {M(hollow, .1f):F2}／{M(hollow, .5f):F2}／{M(hollow, .9f):F2}、波の帯のえぐれ 10%・真ん中・90% {M(notch, .1f):F2}／{M(notch, .5f):F2}／{M(notch, .9f):F2}、上の縁の低さ 左の面 {rim[0]:F2}・右の面 {rim[1]:F2}\n";
+                wide.Sort(); fwd.Sort(); float M(List<float> l, float q) => l[(int)((l.Count - 1) * q)]; hollow.Sort(); notch.Sort(); gapW.Sort(); gapD.Sort(); log += $"{name}：三角形 {tri}、上から下まで（9割以上の高さで）まっすぐ通る溝 {traces}、溝と溝の間の幅 {M(wide, 0):F2}／{M(wide, .5f):F2}／{M(wide, 1):F2}、前への出方 {M(fwd, 0):F2}／{M(fwd, .5f):F2}／{M(fwd, 1):F2}（{wide.Count}か所）、へこみの深さ 10%・真ん中・90% {M(hollow, .1f):F2}／{M(hollow, .5f):F2}／{M(hollow, .9f):F2}、波の帯のえぐれ 10%・真ん中・90% {M(notch, .1f):F2}／{M(notch, .5f):F2}／{M(notch, .9f):F2}、上の縁の低さ 左の面 {rim[0]:F2}・右の面 {rim[1]:F2}、割れ目 {gapW.Count}か所 幅（ドット）真ん中・90% {M(gapW, .5f):F0}・{M(gapW, .9f):F0} 深さ {M(gapD, .5f):F1}・{M(gapD, .9f):F1}・{M(gapD, 1f):F1}\n";
             }
             return log;
         }
