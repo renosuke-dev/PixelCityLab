@@ -233,7 +233,7 @@ namespace PixelCity.EditorTools
                 var dir = new Vector2[m]; var outw = new Vector2[m]; var back = new float[m]; var bev = new float[m]; var outer = new List<int>[m]; for (int j = 0; j < m; j++)
                 {
                     var d = (c2[(j + 1) % m] - c2[j]).normalized; dir[j] = d; outw[j] = new Vector2(d.y, -d.x); outer[j] = new List<int>(); for (int q = ci[j]; ; q = (q + 1) % n) { outer[j].Add(q); if (q == ci[(j + 1) % m]) break; } back[j] = outer[j].Average(q => -Vector3.Dot(Pt(c, c.ring[q].id) - c.c, c.n)); bool tread = outer[j].Any(q => step[c.ring[q].id] && Low(c, c.ring[q].id)) && outer[j].All(q => Low(c, c.ring[q].id) || c.ring[q].q.x < 0.01f || c.ring[q].q.x > col[c.i].A - 0.01f); if (tread) back[j] = Mathf.Max(back[j], 11f); bool rimSide = IsTop(c.i, c.ring[ci[j]].q) && IsTop(c.i, c.ring[ci[(j + 1) % m]].q);
-                    int zone = c.wave > 0.5f ? 0 : c.wind > 0.5f ? 1 : 2; float wear = Mathf.Lerp(Mathf.Lerp(k.other, k.high, c.wind), k.wave, c.wave) * R(0.85f, 1.25f); if (rimSide) wear = Mathf.Min(wear, 3.2f); bev[j] = back[j] > 2.4f || rimSide ? Mathf.Min(Mathf.Min(wear, back[j] * 0.8f + (rimSide ? 1.8f : 0f)), ext * Mathf.Lerp(0.27f, 0.36f, c.wave)) : 0f; if (back[j] > 5f && !rimSide && !light) bevel.Add((bev[j], zone));
+                    int zone = c.wave > 0.5f ? 0 : c.wind > 0.5f ? 1 : 2; float wear = Mathf.Lerp(Mathf.Lerp(k.other, k.high, c.wind), k.wave, c.wave) * R(0.85f, 1.25f); if (rimSide) wear = Mathf.Min(wear, 3.2f); bool worn = c.wave > 0.5f && !light && c.flat < 0.3f && back[j] > 0.6f; bev[j] = back[j] > 2.4f || rimSide || worn ? Mathf.Min(Mathf.Min(wear, back[j] * 0.8f + (rimSide ? 1.8f : worn ? 8f * c.wave : 0f)), ext * Mathf.Lerp(0.27f, 0.42f, c.wave)) : 0f; if (back[j] > (zone == 0 ? 2.4f : 5f) && !rimSide && !light) bevel.Add((bev[j], zone));
                 }
                 Vector2[] Inset(Func<int, float> by) { for (float s = 1f; s > 0.2f; s -= 0.25f) { var o = new Vector2[m]; for (int j = 0; j < m; j++) { int h = (j + m - 1) % m; Vector2 p0 = c2[j] - outw[h] * by(h) * s, p1 = c2[j] - outw[j] * by(j) * s; float cr = dir[h].x * dir[j].y - dir[h].y * dir[j].x; o[j] = Mathf.Abs(cr) < 0.12f ? (p0 + p1) * 0.5f : p0 + dir[h] * (((p1 - p0).x * dir[j].y - (p1 - p0).y * dir[j].x) / cr); } bool ok = true; for (int j = 0; j < m && ok; j++) ok = Vector2.Dot(o[(j + 1) % m] - o[j], dir[j]) > 0.4f; if (ok) return o; } var g = c2.Aggregate(Vector2.zero, (a, q) => a + q) / m; return c2.Select(q => Vector2.Lerp(q, g, 0.12f)).ToArray(); }
                 // 角の丸み：前の面の縁（in）→ 丸みの途中（ha）→ 溝の上の縁（mid）。4分の1の丸の、上に点を置く
@@ -473,6 +473,7 @@ namespace PixelCity.EditorTools
         static bool Fall(CapeChain c, float s, float half) { foreach (var f in c.flats) if (f.n == "滝の崖" && s + half > f.s0 && s - half < f.s1) return true; return false; }
         static bool Kept(Vector3 v) { var q = new Vector2(v.x, -v.z) / P.Person; return P.Keeps.Any(k => v.y > k.y - 4f && v.y < k.y + 81f && k.In(q, 0.06f)); }
 
+        static bool Over(Plant p) { var d = p.o * (p.kind == "つる" ? 6.1f + p.len * 0.16f : 5f + p.len * 0.2f); return new[] { p.a, p.b, p.a + d, p.b + d }.Any(v => P.SeaKeeps.Any(k => k.In(new Vector2(v.x, -v.z) / P.Person, 0.04f))); }
         public static List<Plant> Dress(Set set, int seed)
         {
             var rng = new System.Random(seed + 77); float R(float a, float b) => a + (float)rng.NextDouble() * (b - a); var o = new List<Plant>(); string Pick(params (string k, float w)[] l) { float r = R(0f, l.Sum(q => q.w)); foreach (var (k, w) in l) { r -= w; if (r <= 0f) return k; } return l[0].k; } Vector3 Outward(Vector3 a, Vector3 b) { var e = Vector3.Cross(b - a, Vector3.up); e.y = 0; return e.normalized; }
@@ -503,7 +504,7 @@ namespace PixelCity.EditorTools
                     }
                 }
             }
-            o.RemoveAll(p => p.size > 0f && Kept(p.a)); return o;
+            o.RemoveAll(p => p.size > 0f && Kept(p.a) || p.size <= 0f && Over(p)); return o;
         }
         static float Size(string k, float r) => k == "草" ? Mathf.Lerp(0.40f, 0.62f, r) : k == "白い花" ? Mathf.Lerp(0.42f, 0.56f, r) : k == "しだ" ? Mathf.Lerp(0.40f, 0.50f, r) : Mathf.Lerp(0.8f, 1.05f, r);
 
@@ -532,6 +533,22 @@ namespace PixelCity.EditorTools
         public static string Table(List<Plant> l)
         {
             var s = new System.Text.StringBuilder("# 岬の崖の、草・花・つるの場所の表（2026-12-27。Phase 4 段1 その2a）\n# r・f＝割り付けの右と奥（人の背丈＝1）、高さ＝海の面からのドット、向き＝外の向き（度。右が 0、奥が 90）、幅・垂れる長さ＝人の背丈＝1、大きさ＝絵の倍率（低木は、高さ÷人の背丈）\n場所\t種類\tr\tf\t高さ\t向き\t幅\t垂れる長さ\t大きさ\t絵の番号\t裏返し\n"); foreach (var p in l) { var m = p.Mid; s.Append($"{p.place}\t{p.kind}\t{m.x / P.Person:F3}\t{-m.z / P.Person:F3}\t{m.y:F1}\t{Mathf.Atan2(-p.o.z, p.o.x) * Mathf.Rad2Deg:F0}\t{(p.b - p.a).magnitude / P.Person:F2}\t{p.len / P.Person:F2}\t{p.size:F2}\t{p.v}\t{(p.mirror ? 1 : 0)}\n"); } return s.ToString();
+        }
+
+        // ================= 上から見た図 =================
+        /// <summary>上から見た図の線を、文字で書き出す（`Pipeline/phase4_s1/plan_map.py relief` が読む）。1行に1本：名前、タブ、r,f の並び（人の背丈＝1）。</summary>
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/4 上から見た図の線を書き出す（彫った崖）")]
+        static void LinesMenu() { File.WriteAllText("Logs/cape_relief_lines.txt", Lines()); Debug.Log("[PixelCity] Logs/cape_relief_lines.txt に書いた。"); }
+        public static string Lines()
+        {
+            var set = Make(Seed, false); var pl = Dress(set, Seed); var sb = new System.Text.StringBuilder(); void Row(string n, IEnumerable<Vector2> q) => sb.Append(n + "\t" + string.Join(" ", q.Select(v => $"{v.x:F3},{v.y:F3}")) + "\n"); Vector2 Pl(CapeChain c, float s, float z) { var m = c.line.Map(s, 0f, z); return new Vector2(m.x, -m.z) / P.Person; }
+            Row("lawn_up", set.upLawn); Row("lawn_mid", set.midLawn);
+            foreach (var (c, id) in new[] { (set.up, "up"), (set.mid, "mid"), (set.low, "low"), (set.high, "high") })
+            {
+                int n = c.lim.Length; var far = Enumerable.Repeat(-99f, n).ToArray(); foreach (var t in c.parts.SelectMany(s => s.tris)) foreach (var v in new[] { t.a, t.b, t.c }) { var q = c.line.Unmap(new Vector2(v.x, -v.z)); int i = Mathf.Clamp(Mathf.RoundToInt(q.x), 0, n - 1); far[i] = Mathf.Max(far[i], q.y); }
+                var o = new List<Vector2>(); for (int i = 0; i < n; i += 3) { float z = Enumerable.Range(-5, 11).Where(k => i + k >= 0 && i + k < n).Max(k => far[i + k]); if (z > -50f) o.Add(Pl(c, i, z)); } Row("rock_" + id, o); foreach (var f in c.flats) Row("flat_" + f.n, Enumerable.Range(0, 9).Select(i => Pl(c, Mathf.Lerp(f.s0, f.s1, i / 8f), f.z)));
+            }
+            Row("green", pl.Where(p => p.size > 0f).Select(p => new Vector2(p.Mid.x, -p.Mid.z) / P.Person)); Row("vine", pl.Where(p => p.kind == "つる").Select(p => new Vector2(p.Mid.x, -p.Mid.z) / P.Person)); return sb.ToString();
         }
 
         // ================= 柵 =================

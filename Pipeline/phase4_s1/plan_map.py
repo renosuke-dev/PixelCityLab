@@ -2,6 +2,8 @@
   python plan_map.py check [CapePlan.cs]            大きさ、すき間、画面への収まり
   python plan_map.py map 出力.png [CapePlan.cs]     上から見た図（ます＝人の背丈1つ分）
   python plan_map.py box 出力.png [CapePlan.cs]     固定アングルから見た箱の絵
+  python plan_map.py relief 出力.png 線の表.txt     上から見た図に、彫った崖の線（削れた縁、岩のいちばん外、草花）を重ねる
+    線の表は、Unity のメニュー「灯台の岬（Phase 4 段1）/4 上から見た図の線を書き出す」が、Logs/cape_relief_lines.txt に書く
 CapePlan.cs の代わりに「git:コミット」と書くと、そのコミットの版を読む。数字は、このファイルには書かない。
 """
 import math, os, re, subprocess, sys
@@ -217,6 +219,38 @@ def draw(p, scale=44, view=(-14.4, 12.6, -10.0, 8.4)):
     return im.resize((W // ss, H // ss), Image.LANCZOS)
 
 
+RELIEF = {'lawn': (250, 250, 250), 'rock': (232, 84, 46), 'flat': (255, 64, 200), 'green': (40, 200, 70), 'vine': (150, 255, 60)}
+
+
+def relief(p, path, scale=88, view=(-14.4, 12.6, -10.0, 8.4)):  # 上から見た図に、彫った崖の線を重ねる
+    im = draw(p, scale, view); d = ImageDraw.Draw(im); T = lambda q: ((q[0] - view[0]) * scale, (view[3] - q[1]) * scale); w = scale / 88
+    rows = [ln.rstrip('\n').split('\t') for ln in open(path, encoding='utf-8-sig') if '\t' in ln]; rows = [(n, [tuple(float(v) for v in q.split(',')) for q in s.split()]) for n, s in rows]
+    deep = lambda q, o, m: inside(q, o) and edge(q, o) > m
+
+    def path_(q, col, wide, skip=lambda v: False, jump=.8, least=1):  # 飛んだ所と、下にかくれる所で、線を切る
+        run_ = []
+        for v in q + [None]:
+            cut = v is None or skip(v)
+            if run_ and (cut or math.dist(run_[-1], v) > jump):
+                if len(run_) > least: d.line([T(a) for a in run_], fill=col, width=max(1, round(wide * w)), joint='curve')
+                run_ = []
+            if not cut: run_.append(v)
+
+    def dense(q): return [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for a, b in zip(q, q[1:] + q[:1]) for n in [max(1, round(math.dist(a, b) / .05))] for i in range(n)] + q[:1]
+    up, mid = p['UpP'], p['MidP']
+    for n, q in rows:
+        if n == 'lawn_up': path_(dense(q), RELIEF['lawn'], 5)
+        elif n == 'lawn_mid': path_(dense(q), RELIEF['lawn'], 5, lambda v: inside(v, up) or edge(v, up) < .12)
+        elif n.startswith('rock_'): path_(q, RELIEF['rock'], 6, lambda v: deep(v, up, .45) or n == 'rock_mid' and (inside(v, up) or deep(v, mid, .45)), .45, 5)
+    for n, q in rows:
+        if n.startswith('flat_'): path_(q, RELIEF['flat'], 13)
+    for n, q in rows:
+        if n in ('green', 'vine'):
+            r = (6 if n == 'green' else 8) * w
+            for a in q: x, y = T(a); d.ellipse((x - r, y - r, x + r, y + r), fill=RELIEF[n], outline=(0, 0, 0))
+    return im
+
+
 def box(p):
     c = camera(p); Z = np.zeros((720, 1280)); C = np.full((720, 1280, 3), (236, 190, 110), np.uint8)
     def tri(a, b, e, col):
@@ -264,4 +298,5 @@ def box(p):
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[0] == 'check': check(load(a[1] if len(a) > 1 else None))
+    elif a[0] == 'relief': relief(load(), a[2]).save(a[1])
     else: (draw if a[0] == 'map' else box)(load(a[2] if len(a) > 2 else None)).save(a[1])
