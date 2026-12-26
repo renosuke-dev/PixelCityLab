@@ -114,7 +114,7 @@ namespace PixelCity.EditorTools
         static Vector3 Aim(float az, float tilt) { float a = az * Mathf.Deg2Rad, b = tilt * Mathf.Deg2Rad; return new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Cos(b), Mathf.Sin(a) * Mathf.Sin(b)); }
 
         /// <summary>① 骨組み：幹と主な枝を立て、葉が広がる所に「光の点」をまき、枝先が、いちばん近い光へ、少しずつ伸びる。着いた光は消える（先に着いた枝が、その場所を取る）。</summary>
-        public static List<Node> Skeleton(TreeRule k, System.Random g, out Vector3 centre)
+        public static List<Node> Skeleton(TreeRule k, System.Random g, out Vector3 centre, List<Vector3> lights = null /* 作り方の図のために、光の点を受け取るとき */)
         {
             float R(float a, float b) => a + (float)g.NextDouble() * (b - a); var o = new List<Node> { new Node { up = -1, limb = -1 } }; var d = Vector3.up; float a0 = R(0, 360);
             int Add(Vector3 p, int up, int limb) { o.Add(new Node { p = p, up = up, limb = limb, run = limb < 0 ? 0f : (o[up].limb < 0 ? 0f : o[up].run) + (p - o[up].p).magnitude }); o[up].kids++; return o.Count - 1; }
@@ -122,7 +122,7 @@ namespace PixelCity.EditorTools
             for (int l = 0; l < k.limbs; l++) { var v = Aim(a0 + 360f / k.limbs * l + R(-24, 24), k.spread * R(0.72f, 1.18f)); int q = Mathf.Max(0, at - (k.shrub ? 0 : l % 3)); var s = k.shrub ? new Vector3(v.x, 0, v.z) * 2.5f : Vector3.zero; for (int i = 0; i < (k.shrub ? 2 : 4); i++) { v = (v + Vector3.up * k.up * 0.5f + new Vector3(R(-0.14f, 0.14f), 0, R(-0.14f, 0.14f))).normalized; q = Add(o[q].p + s + v * Step, q, l); s = Vector3.zero; } }
             // 光の点：葉が広がる所（丸いかたまりを、いくつか重ねた形）の中
             float mid = (k.low + k.height) * 0.5f, half = (k.height - k.low) * 0.5f; var c = centre = new Vector3(o[at].p.x * 0.6f, mid, o[at].p.z * 0.6f); var balls = new List<Vector3> { c + Vector3.up * (half - k.lobe) }; { int hi = k.shrub ? 1 : k.crown, lo = k.lobes - 1 - hi; for (int i = 0; i < hi + lo; i++) { bool u = i < hi; float an = (a0 + (u ? 360f / hi * i : 40f + 360f / lo * (i - hi)) + R(-16, 16)) * Mathf.Deg2Rad, y = u ? R(0.28f, 0.52f) : R(-0.75f, -0.05f), w = u ? 0.58f : 1f; balls.Add(c + new Vector3(Mathf.Cos(an) * (k.wide - k.lobe) * w, y * (half - k.lobe * 0.6f), Mathf.Sin(an) * (k.deep - k.lobe) * w)); } }
-            var light = new List<Vector3>(); while (light.Count < k.light) { var b = balls[g.Next(balls.Count)]; Vector3 v; do v = new Vector3(R(-1, 1), R(-1, 1), R(-1, 1)); while (v.sqrMagnitude > 1f || v.sqrMagnitude < 0.12f); light.Add(b + v * k.lobe); }
+            var light = new List<Vector3>(); while (light.Count < k.light) { var b = balls[g.Next(balls.Count)]; Vector3 v; do v = new Vector3(R(-1, 1), R(-1, 1), R(-1, 1)); while (v.sqrMagnitude > 1f || v.sqrMagnitude < 0.12f); light.Add(b + v * k.lobe); } lights?.AddRange(light);
             for (int it = 0; it < 70 && light.Count > 0; it++)
             {
                 var pull = new SortedDictionary<int, Vector3>(); foreach (var q in light) { int best = -1; float bd = k.reach * k.reach; for (int i = 1; i < o.Count; i++) { if (o[i].limb < 0) continue; float e = (o[i].p - q).sqrMagnitude; if (e < bd) { bd = e; best = i; } } if (best >= 0) pull[best] = (pull.TryGetValue(best, out var v) ? v : Vector3.zero) + (q - o[best].p).normalized; }
@@ -176,7 +176,7 @@ namespace PixelCity.EditorTools
             }
             var sky = Sky(tip.Select(e => Vector3.Lerp(e.a, e.b, 0.72f)).ToList(), 7f); for (int j = 0; j < tip.Count; j++)
             {
-                var (a, b, d, len, t) = tip[j]; float v = Mathf.Clamp01(sky[j] * 1.05f + 0.22f * t - 0.12f + R(-0.1f, 0.1f)); var col = Color.Lerp(new Color(0.56f, 0.70f, 0.78f), new Color(1.06f, 1.08f, 0.90f), v) * new Color(R(0.95f, 1.05f), 1f, R(0.94f, 1.05f)); var flat = new Vector3(d.x, 0, d.z).normalized; var n = (flat + Vector3.up * 0.55f).normalized; float ao = Mathf.Lerp(0.45f, 1f, sky[j]), ph = R(0, 1);
+                var (a, b, d, len, t) = tip[j]; float v = Mathf.Clamp01(sky[j] * 1.05f + 0.22f * t - 0.12f + R(-0.1f, 0.1f)); var col = Color.Lerp(new Color(0.54f, 0.69f, 0.78f), new Color(0.99f, 1.04f, 0.88f), v) * new Color(R(0.95f, 1.05f), 1f, R(0.94f, 1.05f)); var flat = new Vector3(d.x, 0, d.z).normalized; var n = (flat + Vector3.up * 0.55f).normalized; float ao = Mathf.Lerp(0.45f, 1f, sky[j]), ph = R(0, 1);
                 PlantMesh.Wind W(float at) => new PlantMesh.Wind { tree = Tree(Mathf.Lerp(a.y, b.y, at)), limb = 2.8f * (0.35f + 0.65f * len / (0.3f * H)) * Mathf.Pow(at, 1.3f), leaf = 0.25f * at, phase = ph, at = a, delay = 0.1f + 0.35f * ph };
                 var pic = len > 17f ? s.bough[g.Next(8)] : s.twig[g.Next(2)]; float use = Mathf.Min(len, pic.w), f0 = 1f - use / len; var q0 = Vector3.Lerp(a, b, f0); var q1 = Vector3.Lerp(q0, b, 0.55f) + Vector3.up * (len * 0.03f); m.Strip(pic, new[] { q0, q1, b }, pic.w - use, 0, i => (n, col, ao, W(i == 0 ? f0 : i == 1 ? Mathf.Lerp(f0, 1f, 0.55f) : 1f)));
                 if (len > 13f) { var fp = len > 19f ? s.fan[g.Next(4)] : default; if (len > 19f) m.Card(fp, Vector3.Lerp(a, b, 0.70f) - Vector3.up * 2f, n, col, ao, W(0.7f), 5, g.Next(2) == 0, 0f, false, d); else m.Card(s.leaf.Length > 0 ? s.fan[g.Next(4)] : default, Vector3.Lerp(a, b, 0.45f) - Vector3.up * 1f, n, col, ao, W(0.45f), 5, g.Next(2) == 0, 0f, false, d); }
