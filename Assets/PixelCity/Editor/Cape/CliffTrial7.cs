@@ -19,7 +19,7 @@ namespace PixelCity.EditorTools
     public static class CliffTrial7
     {
         const float D = P.D, Up = P.Up; public const string ScenePath = "Assets/PixelCity/Scenes/Candidates/Cape_T7_Cliff.unity", Folder = PixelAssetUtil.ModelFolder + "/Cape_T7"; const string Tex = "Cape_T7/cape_t7_rock";
-        public const int Seed = 66; static readonly int[] Seeds = { Seed, 78, 74, 62 }; public static readonly string[] Names = { "試し5c の崖", "彫った崖", "種を変えた例 1", "種を変えた例 2", "種を変えた例 3", "同じ部品をもう1回使った例", "絵の持ち方 イ" };
+        public const int Seed = 66; static readonly int[] Seeds = { Seed, 75, 69, 62 }; public static readonly string[] Names = { "試し5c の崖", "彫った崖", "種を変えた例 1", "種を変えた例 2", "種を変えた例 3", "同じ部品をもう1回使った例", "絵の持ち方 イ" };
         /// <summary>見本の置き場所の番号（40 おき。原点から 220 をこえない）。</summary>
         public static readonly int[] Slot = { 0, 1, 2, 3, 4, -1, -2 };
 
@@ -79,7 +79,7 @@ namespace PixelCity.EditorTools
                 if (i == 0)
                 {
                     // 試し5c の崖：試し5c のファイルをそのまま使う。棚の場所だけ、同じ種で計算し直す（絵は、一時の所に書いて、消す）
-                    const string tmp = "Logs/t5c_tmp.png"; var skin = CliffTrial5c.Make(CliffTrial5c.Seed, tmp, gs).skin; log += $"試し5c の崖：計算し直した絵が、試し5c のファイルと同じか {File.ReadAllBytes(tmp).SequenceEqual(File.ReadAllBytes(PixelAssetUtil.TextureFolder + "/Cape_T5c/cape_t5c_rock.png"))}\n"; File.Delete(tmp); Put(root, "崖", Old(CliffTrial5c.Folder, CliffTrial5c.Names[1]), new[] { Load("Cape_T5c/M_Cape_T5c_Rock"), grass, fringe }); led = skin.ledges.Where(l => l.depth >= 6f && l.area >= 50f).Select(l => (l.p * D, l.n, l.depth)).ToList(); shelf = skin.shelf;
+                    const string tmp = "Logs/t5c_tmp.png"; var skin = CliffTrial5c.Make(CliffTrial5c.Seed, tmp, gs).skin; log += $"試し5c の崖：計算し直した絵が、試し5c のファイルと同じか {File.ReadAllBytes(tmp).SequenceEqual(File.ReadAllBytes(PixelAssetUtil.TextureFolder + "/Cape_T5c/cape_t5c_rock.png"))}\n"; File.Delete(tmp); log += $"　棚 {skin.ledges.Count(l => l.depth >= 6f && l.area >= 50f)}\n"; Put(root, "崖", Old(CliffTrial5c.Folder, CliffTrial5c.Names[1]), new[] { Load("Cape_T5c/M_Cape_T5c_Rock"), grass, fringe }); led = skin.ledges.Where(l => l.depth >= 6f && l.area >= 50f).Select(l => (l.p * D, l.n, l.depth)).ToList(); shelf = skin.shelf;
                 }
                 else
                 {
