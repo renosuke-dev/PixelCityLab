@@ -14,7 +14,7 @@ namespace PixelCity.EditorTools
 {
     /// <summary>
     /// 2026-12-26（指示：Phase 4 段1 その1b 歩いて見る仕組み）：岬のシーンに、歩く仕組み（CapeWalker）を足す。土台の形・絵・草木・建物・光は変えない。
-    /// - 歩ける所の表（CapeWalkMap）を、シーンの形から計算する（ます 0.05）。歩ける＝「歩ける面」の上で、崖の岩・柵・建物・木の幹・人に当たらず、となりのますとの高さの差が 9ドットまでの所。階段は、決めた数字から坂の高さにする。
+    /// - 歩ける所の表（CapeWalkMap）を、シーンの形から計算する（ます 0.05）。歩ける＝「歩ける面」の上で、崖の岩・柵・建物・木の幹・低木・人に当たらず、となりのますとの高さの差が 9ドットまでの所。階段は、決めた数字から坂の高さにする。
     /// - 滝の口は、柵を切ってあるので、柵の線の続きを、歩けない線にする。砂浜は、波打ちぎわ（海面から 1ドット）まで。
     /// - カメラの当たり：崖・歩ける面・建物は、今ある形のまま MeshCollider。木は、葉のあたりに球。どれも「歩く仕組み」の下に置き、今ある物には何も付けない。
     /// - 光（Phase4Look＝試し1 の値）は、再生中だけの物。岬のシーンを再生したら、自動で入れる（下の CapeWalkPlay）。
@@ -49,7 +49,7 @@ namespace PixelCity.EditorTools
         static float Ramp(float x) => P.Riser * (x / P.Tread + 0.5f); // 段のまん中を通る線
 
         /// <summary>階段の、足を置ける所か（坂の高さも返す）。</summary>
-        static bool OnStair(Vector2 q, out float y)
+        internal static bool OnStair(Vector2 q, out float y)
         {
             var l = InLow(q); if (l.x > -5f && l.x < NLow * P.Tread - 5f && l.y > 0 && l.y < P.StairW) { y = P.Quay + Ramp(l.x); return true; }
             var h = InHigh(q); if (h.x > -5f && h.x < NHigh * P.Tread - 5f && h.y > 0 && h.y < P.StairW) { y = P.Mid + Ramp(h.x); return true; }
@@ -80,7 +80,7 @@ namespace PixelCity.EditorTools
             foreach (var mf in Under("崖").Concat(Under("柵"))) foreach (var t in Tris(mf)) Points(t.a, t.b, t.c, 0.035f, p => { int i = Index(Q(p)); if (i < 0) return; float h = p.y / P.D - o.surf[i]; if (h > 6f && h < 50f) o.solid[i] = true; });
             // 3. 建物・木の幹・人：かんたんな形（円と長方形）
             var annex = GameObject.Find("付属の建物 " + CapeBuilder.AnnexName).transform; var inv = Quaternion.Inverse(annex.rotation); var round = new List<(Vector2 c, float r)> { (P.Lighthouse, 41f / P.Person) };
-            foreach (Transform t in GameObject.Find("木").transform) round.Add((Q(t.position), 5f / P.Person)); foreach (Transform t in GameObject.Find("人物").transform) round.Add((Q(t.position), 6f / P.Person));
+            foreach (Transform t in GameObject.Find("木").transform) round.Add((Q(t.position), 5f / P.Person)); foreach (Transform t in GameObject.Find("低木").transform) { int at = Index(Q(t.position)); if (at >= 0 && Mathf.Abs(o.surf[at] - t.position.y / P.D) < 6f) round.Add((Q(t.position), 8f / P.Person)); } /* 低木（段1 その2b）。崖の棚の低木は、除く */ foreach (Transform t in GameObject.Find("人物").transform) round.Add((Q(t.position), 6f / P.Person));
             for (int i = 0; i < n; i++) { var q = At(i); if (o.surf[i] < -1e8f) continue; var d = inv * (P.W(q) - P.W(P.Annex)) / P.D; if (o.surf[i] > P.Up - 5f && Mathf.Abs(d.x) < 57f && Mathf.Abs(d.z) < 39f || round.Any(r => (r.c - q).sqrMagnitude < r.r * r.r)) o.solid[i] = true; }
             // 4. 滝の口：柵の線（縁から 0.17）の続き
             var lip = P.Keeps.First(k => k.name.EndsWith("滝の口")); Vector2 l0 = P.Inset(P.MidP, 0, 0.17f), l1 = P.Inset(P.MidP, 1, 0.17f);
@@ -148,7 +148,7 @@ namespace PixelCity.EditorTools
             foreach (Transform t in GameObject.Find("木").transform)
             {
                 var rs = t.GetComponentsInChildren<Renderer>(); var bb = t.GetComponentsInChildren<PixelBillboards>(true); var gb = t.GetComponentsInChildren<BoardGpu.PixelBillboardsGpu>(true); float top = 0, wide = 0; foreach (var r in rs) { top = Mathf.Max(top, r.bounds.max.y); wide = Mathf.Max(wide, r.bounds.size.x); }
-                foreach (var q in bb) { var lb = q.localBounds; top = Mathf.Max(top, q.transform.TransformPoint(lb.max).y); wide = Mathf.Max(wide, lb.size.x * q.transform.lossyScale.x); } if (bb.Length == 0 && gb.Length > 0 && rs.Length == 0) continue;
+                foreach (var q in bb) { var lb = q.localBounds; top = Mathf.Max(top, q.transform.TransformPoint(lb.max).y); wide = Mathf.Max(wide, lb.size.x * q.transform.lossyScale.x); } if (bb.Length == 0 && gb.Length > 0 && rs.Length == 0) continue; if (rs.Length == 1 && rs[0].sharedMaterial.shader.name == "PixelCity/PlantMix") { top -= 16f * P.D; wide -= 36f * P.D; } /* 板の広がりの分だけ、箱が 28ドットずつ大きい（MixMesh.WriteTo） */
                 float tall = top - t.position.y, rad = Mathf.Min(wide * 0.36f, tall * 0.4f); var g = new GameObject("木の葉 " + t.name); g.transform.SetParent(h, false); g.transform.position = new Vector3(t.position.x, top - rad * 1.1f, t.position.z); g.AddComponent<SphereCollider>().radius = rad; balls++;
             }
             return $"カメラの当たり：形 {meshes}（三角形 {tris}）、木の球 {balls}";

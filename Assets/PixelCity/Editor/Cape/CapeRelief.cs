@@ -442,15 +442,15 @@ namespace PixelCity.EditorTools
         /// <summary>段の草地の多角形（人の背丈＝1）：崖の上の縁の点をつなぎ、段の中に隠れる側（back）を足す。</summary>
         static Vector2[] Lawn(CapeChain c, Vector2[] back) { var o = new List<Vector2>(); foreach (var s in c.parts) foreach (var v in s.top) { var q = new Vector2(v.x, -v.z) / P.Person; if (o.Count == 0 || (o[o.Count - 1] - q).magnitude > 0.004f) o.Add(q); } if (back != null) o.AddRange(back); return o.ToArray(); }
 
-        // ---- 形にまとめる（材質の番号：0＝岩、1＝芝、2＝垂れる草、3＝つる） ----
-        public static PixelMeshBuilder Mesh(Set set, CapeChain[] cs, Vector2 grassUv)
+        // ---- 形にまとめる（材質の番号：0＝岩、1＝芝、2＝垂れる草、3＝つる）。turf を渡すと、芝の面は、形に入れず、turf に入れて返す（段1 その2b の草木は、同じ所を、草地の地面の絵で張る） ----
+        public static PixelMeshBuilder Mesh(Set set, CapeChain[] cs, Vector2 grassUv, List<(Vector3 a, Vector3 b, Vector3 c)> turf = null)
         {
             var b = new PixelMeshBuilder(4); b.SetUvScale(1, grassUv); Vector2 G(Vector3 p) => new Vector2(p.x, p.z); foreach (var c in cs)
             {
-                foreach (var s in c.parts) foreach (var t in s.tris) { Vector3 A = CapeLine.World(t.a), B = CapeLine.World(t.b), C = CapeLine.World(t.c), n = CapeLine.WorldDir(t.n); if (t.sub == 1) b.AddTriangle(1, A, B, C, G(A), G(B), G(C), n); else b.AddTriangle(0, A, B, C, c.ink.Uv(t.chart, t.ua), c.ink.Uv(t.chart, t.ub), c.ink.Uv(t.chart, t.uc), CapeLine.WorldDir(t.na), CapeLine.WorldDir(t.nb), CapeLine.WorldDir(t.nc), n); }
+                foreach (var s in c.parts) foreach (var t in s.tris) { Vector3 A = CapeLine.World(t.a), B = CapeLine.World(t.b), C = CapeLine.World(t.c), n = CapeLine.WorldDir(t.n); if (t.sub == 1 && turf != null) turf.Add((A, B, C)); else if (t.sub == 1) b.AddTriangle(1, A, B, C, G(A), G(B), G(C), n); else b.AddTriangle(0, A, B, C, c.ink.Uv(t.chart, t.ua), c.ink.Uv(t.chart, t.ub), c.ink.Uv(t.chart, t.uc), CapeLine.WorldDir(t.na), CapeLine.WorldDir(t.nb), CapeLine.WorldDir(t.nc), n); }
                 if (c.poly != null) continue;
                 // 階段の下：岩の上の面と、左右のはしのふた（うしろの石の壁まで）
-                foreach (var s in c.parts) for (int i = 0; i + 1 < s.top.Count; i++) { Vector3 a = s.top[i], d = s.top[i + 1]; Vector3 K(Vector3 v) { var q = c.line.Unmap(new Vector2(v.x, -v.z)); return c.line.Map(q.x, v.y, -0.5f); } Vector3 A = CapeLine.World(a), B = CapeLine.World(d), E = CapeLine.World(K(d)), H = CapeLine.World(K(a)); b.AddQuadFacing(1, A, B, E, H, G(A), G(B), G(E), G(H), Vector3.up); }
+                foreach (var s in c.parts) for (int i = 0; i + 1 < s.top.Count; i++) { Vector3 a = s.top[i], d = s.top[i + 1]; Vector3 K(Vector3 v) { var q = c.line.Unmap(new Vector2(v.x, -v.z)); return c.line.Map(q.x, v.y, -0.5f); } Vector3 A = CapeLine.World(a), B = CapeLine.World(d), E = CapeLine.World(K(d)), H = CapeLine.World(K(a)); if (turf != null) { turf.Add((A, B, E)); turf.Add((A, E, H)); } else b.AddQuadFacing(1, A, B, E, H, G(A), G(B), G(E), G(H), Vector3.up); }
                 foreach (var (l, sg) in new[] { (c.parts[0].endL, -1f), (c.parts[c.parts.Count - 1].endR, 1f) }) for (int i = 0; i + 1 < l.Count; i++) { Vector3 K(Vector3 v) { var q = c.line.Unmap(new Vector2(v.x, -v.z)); return c.line.Map(q.x, v.y, -0.5f); } var o = c.line.Out(sg < 0 ? 0f : c.line.Length); b.AddQuadFacing(0, CapeLine.World(l[i]), CapeLine.World(K(l[i])), CapeLine.World(K(l[i + 1])), CapeLine.World(l[i + 1]), c.ink.DarkUv(0, 0), c.ink.DarkUv(9, 0), c.ink.DarkUv(9, l[i].y - l[i + 1].y), c.ink.DarkUv(0, l[i].y - l[i + 1].y), CapeLine.WorldDir(new Vector3(o.z, 0, -o.x) * sg)); }
             }
             return b;
@@ -467,10 +467,10 @@ namespace PixelCity.EditorTools
         public sealed class Plant { public string place, kind; public Vector3 a, b, o; public float size, len; public int v; public bool mirror; public Vector3 Mid => (a + b) * 0.5f; }
 
         /// <summary>段の上の縁を、道のりの順の点の列にする（隠れる所は除く）。</summary>
-        static List<(Vector3 p, float s)> Rim(CapeChain c) { var l = new List<(Vector3, float)>(); foreach (var t in c.parts) foreach (var v in t.top) { var q = c.line.Unmap(new Vector2(v.x, -v.z)); if (l.Count == 0 || (l[l.Count - 1].Item1 - v).magnitude > 0.3f) l.Add((v, q.x)); } return l; }
+        internal static List<(Vector3 p, float s)> Rim(CapeChain c) { var l = new List<(Vector3, float)>(); foreach (var t in c.parts) foreach (var v in t.top) { var q = c.line.Unmap(new Vector2(v.x, -v.z)); if (l.Count == 0 || (l[l.Count - 1].Item1 - v).magnitude > 0.3f) l.Add((v, q.x)); } return l; }
         /// <summary>縁に、物を置かない所か（滝の口、踊り場、階段の上り口、段の中）。</summary>
-        static bool Bare(CapeChain c, float s) => c.Any(c.full, s, s);
-        static bool Fall(CapeChain c, float s, float half) { foreach (var f in c.flats) if (f.n == "滝の崖" && s + half > f.s0 && s - half < f.s1) return true; return false; }
+        internal static bool Bare(CapeChain c, float s) => c.Any(c.full, s, s);
+        internal static bool Fall(CapeChain c, float s, float half) { foreach (var f in c.flats) if (f.n == "滝の崖" && s + half > f.s0 && s - half < f.s1) return true; return false; }
         static bool Kept(Vector3 v) { var q = new Vector2(v.x, -v.z) / P.Person; return P.Keeps.Any(k => v.y > k.y - 4f && v.y < k.y + 81f && k.In(q, 0.06f)); }
 
         static bool Over(Plant p) { var d = p.o * (p.kind == "つる" ? 6.1f + p.len * 0.16f : 5f + p.len * 0.2f); return new[] { p.a, p.b, p.a + d, p.b + d }.Any(v => P.SeaKeeps.Any(k => k.In(new Vector2(v.x, -v.z) / P.Person, 0.04f))); }
