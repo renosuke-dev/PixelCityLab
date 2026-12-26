@@ -32,6 +32,7 @@ Material:
     - _Ambient: 1
     - _Cutoff: 0.5
     - _Round: 0.7
+    - _ShadeLeft: 0.28
     - _Through: 0.7
     - _WaveLight: 0.3
     - _WindGrass: 1
@@ -39,6 +40,7 @@ Material:
     - _WindLimb: 1
     - _WindTree: 1
     - _Wrap: 0.5
+    - _WrapSolid: 0.12
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []

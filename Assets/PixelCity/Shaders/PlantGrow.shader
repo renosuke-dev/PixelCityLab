@@ -14,8 +14,10 @@ Shader "PixelCity/PlantGrow"
         [MainColor] _BaseColor("色", Color) = (1,1,1,1)
         _Cutoff("切り抜きの境", Range(0,1)) = 0.5
         _Wrap("葉：光の回りこみ", Range(0,1)) = 0.5
+        _WrapSolid("幹・枝・草の下地：光の回りこみ", Range(0,1)) = 0.12
         _Through("葉を通る光", Range(0,2)) = 0.7
         _Ambient("環境光の強さ", Range(0,3)) = 1
+        _ShadeLeft("葉：影の中に残る太陽の光", Range(0,1)) = 0.28
         _Round("葉のかたまりの丸み（光の付き方）", Range(0,2)) = 0.7
         [Header(Wind)]
         _WindTree("木全体のしなり（倍）", Range(0,4)) = 1
@@ -37,7 +39,7 @@ Shader "PixelCity/PlantGrow"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor;
-            half _Cutoff, _Wrap, _Through, _Ambient, _Round;
+            half _Cutoff, _Wrap, _WrapSolid, _Through, _Ambient, _ShadeLeft, _Round;
             half _WindTree, _WindLimb, _WindLeaf, _WindGrass, _WaveLight;
         CBUFFER_END
         float4 _PixelWind;      // (強さ, 時間, 突風の強さ, 丸めの単位)  PixelWind.cs
@@ -66,6 +68,7 @@ Shader "PixelCity/PlantGrow"
         // 位置と法線。grass：草の倒れ方（0〜1 くらい。明るさに使う）
         void Place(A v, out float3 pos, out float3 nrm, out float3 centre, out half grass)
         {
+            pos = 0; centre = 0;
             float kind = v.axis.w; float3 p = TransformObjectToWorld(v.p); nrm = TransformObjectToWorldDir(v.n); grass = 0;
             float3 R = UNITY_MATRIX_V[0].xyz, U = UNITY_MATRIX_V[1].xyz, F = -UNITY_MATRIX_V[2].xyz, up = float3(0, 1, 0);
             float3 fl = float3(F.x, 0, F.z); if (dot(fl, fl) < 1e-5) fl = float3(U.x, 0, U.z); float3 side = normalize(cross(up, fl));
@@ -125,13 +128,14 @@ Shader "PixelCity/PlantGrow"
             {
                 V o; UNITY_SETUP_INSTANCE_ID(v); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 float3 p, n, c; half g; Place(v, p, n, c, g); o.pos = TransformWorldToHClip(p); o.uv = v.uv.xy;
-                bool leaf = v.axis.w > 0.5; half wrap = leaf ? _Wrap : 0.12, ao = v.c.a;
+                bool leaf = v.axis.w > 0.5; half wrap = leaf ? _Wrap : _WrapSolid, ao = v.c.a;
                 // 太陽：影は、かたまりの中心を、太陽のほうへ少し寄せた所で読む（自分の影を、自分に落とさない）
                 Light sun = GetMainLight(); half sh = 1;
                 #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE) || defined(_MAIN_LIGHT_SHADOWS_SCREEN)
                     float3 sp = lerp(c, p, 0.5) + sun.direction * (leaf ? 0.085 : 0.02) + (leaf ? 0 : n * 0.012); float4 sc = mul(_MainLightWorldToShadow[(int)ComputeCascadeIndex(sp)], float4(sp, 1)); sc.w = 1;
                     sh = lerp(MainLightRealtimeShadow(sc), 1, GetMainLightShadowFade(sp));
                 #endif
+                if (leaf) sh = lerp(_ShadeLeft, 1, sh);
                 half nl = saturate((dot(n, sun.direction) + wrap) / (1 + wrap)); half3 view = normalize(GetWorldSpaceViewDir(p));
                 half back = leaf ? _Through * pow(saturate(dot(view, -sun.direction) * 0.5 + 0.5), 3) * 0.6 : 0;
                 half3 l = sun.color * (sh * (nl * lerp(0.55, 1, ao) + back * ao)) + SampleSH(n) * (_Ambient * ao);
