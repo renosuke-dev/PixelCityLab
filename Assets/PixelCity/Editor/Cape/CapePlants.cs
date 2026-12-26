@@ -14,7 +14,7 @@ namespace PixelCity.EditorTools
     /// <summary>
     /// 2026-12-27（指示：Phase 4 段1 その2b）：岬の草木（組み合わせ A）。骨組み・動き・明るさは計算（PlantMix・PlantGrow）、絵は試し6b の A。
     /// 2段に分けてある。
-    /// 1. Plan：置く場所と種類の表（Art/Models/Cape1/Cape_Plants.txt）を、決まりから作る。木と低木の場所・種類は CapePlan、崖の縁と棚の場所は、段1 その2a の表（CapeRelief.Dress）から。
+    /// 1. Plan：置く場所と種類の表（Art/Models/Cape1/Cape_Plants.txt）を、決まりから作る。表がないときと、メニュー「2d」のときだけ。木と低木の場所・種類は CapePlan、崖の縁と棚の場所は、段1 その2a の表（CapeRelief.Dress）から。
     /// 2. Put：表だけを読んで、形を作り、シーンに置く。1行ごとに種の数字を持つので、1つを動かしても、消しても、ほかは変わらない。
     /// 人が歩く所（踏み分け道、道の長方形、階段と、その上り口・下り口、扉の前）と、空けておく所の決まりは、Land の中の1か所だけに書く。
     /// 前の草木（町の草木を縮めた物）は、CapeBuilder.Build(true, false) で作り直せる。
@@ -24,8 +24,11 @@ namespace PixelCity.EditorTools
         const float D = P.D, Per = P.Person; public const int Seed = 27; public const string TablePath = CapeBuilder.Folder + "/Cape_Plants.txt", GroundName = "（草地の地面）";
         /// <summary>歩く所の縁から、草・草花の株を置かない幅（人の背丈＝1。試し6b と同じ）。踏み分け道は、土の縁から 0.08・0.14。</summary>
         public const float GrassGap = 0.28f, StockGap = 0.34f, PathEase = 0.20f;
-        /// <summary>草花の群れと、むらの草の群れの数（草木を置ける広さ 1 あたり。試し6b の見本：27群・9群 ÷ 36）。</summary>
-        public const float Groups = 0.75f, Patches = 0.25f;
+        /// <summary>草花の群れと、むらの草の群れの数（草木を置ける広さ 1 あたり。試し6b の見本：27群・9群 ÷ 36）。上の段の草花は、同じ数だと、地面の見える割合が 43% になるので、減らす。</summary>
+        public const float Groups = 0.75f, GroupsUp = 0.50f, Patches = 0.25f;
+
+        /// <summary>次の Put で、表を、決まりから作り直す（表を直した分は、消える）。段の形・道・空けておく所を変えたときに使う。</summary>
+        public static bool Replan;
 
         // ================= 表 =================
         /// <summary>表の1行。r・f＝割り付けの右と奥（人の背丈＝1）、y＝高さ（海の面からのドット）、a〜d＝種類ごとの値（表の頭に書く）、seed＝形の種。</summary>
@@ -37,13 +40,15 @@ namespace PixelCity.EditorTools
         public static List<Row> Read(string path = TablePath) { float F(string v) => float.Parse(v, CultureInfo.InvariantCulture); return File.ReadAllLines(path).Where(l => l.Length > 0 && l[0] != '#').Skip(1).Select(l => l.Split('\t')).Select(c => new Row { kind = c[0], name = c[1], r = F(c[2]), f = F(c[3]), y = F(c[4]), a = F(c[5]), b = F(c[6]), c = F(c[7]), d = F(c[8]), seed = int.Parse(c[9]) }).ToList(); }
 
         // ================= 木の背丈 =================
-        /// <summary>木の背丈と、図面の場所からのずらし（横・奥）。CapePlan.UpTrees・MidTrees の順。奥の列（f 5.3 から奥）は、固定アングルの画面の上の端で、背丈が決まる。</summary>
-        static readonly (float h, float dr, float df)[] UpSize =
+        /// <summary>木の背丈と、図面の場所からのずらし（横・奥）、形の種（0 なら、順番から決める）。CapePlan.UpTrees・MidTrees の順。奥の列（f 5.3 から奥）は、固定アングルの画面の上の端で、背丈が決まる（広葉樹は、葉の先が背丈より 1割ほど高い）。</summary>
+        static readonly (float h, float dr, float df, int seed)[] UpSize =
         {
-            (2.75f, 0, 0), (2.50f, 0, 0), (1.90f, 0, 0), (2.02f, 0, 0), (1.74f, 0, 0), (1.52f, 0, 0), (1.52f, 0, 0), (1.56f, 0, 0), (1.42f, 0, 0), (1.55f, 0, 0), (1.58f, 0, 0),
-            (1.46f, 0, 0), (1.46f, 0, 0), (1.50f, 0, 0), (1.62f, 0, 0), (1.66f, 0, 0), (1.36f, 0, 0), (1.44f, 0, 0)
+            (2.75f, 0, 0, 0), (2.50f, -0.05f, 0, 0), (1.90f, -0.12f, 0, 0), (2.02f, 0, 0, 0), (1.74f, 0, 0, 0), (1.52f, 0, 0, 0), (1.52f, 0, 0, 0), (1.56f, 0, 0, 0), (1.42f, 0, 0, 0), (1.46f, 0, 0, 0), (1.58f, -0.08f, 0, 0),
+            (1.46f, 0, 0, 0), (1.46f, 0, 0, 0), (1.50f, 0, 0, 0), (1.56f, 0, 0, 0), (1.66f, 0, 0, 0), (1.36f, 0, 0, 0), (1.44f, 0, 0, 0)
         };
-        static readonly (float h, float dr, float df)[] MidSize = { (1.70f, 0.15f, 0), (2.40f, 0.15f, 0) };
+        static readonly (float h, float dr, float df, int seed)[] MidSize = { (1.70f, 0.23f, 0, 2807), (2.40f, 0.25f, 0, 0) };
+        /// <summary>低木のずらし（上の段・中の段・岸壁の、図面の順の番号 → 横・奥・背丈の差）。2・7＝針葉樹の根元の幹を、手前で隠していた物。10＝滝の口のわき、13＝下の階段の上り口の前のわき（葉がかからないように）。14・15＝図面では、土の道の終わりに乗っていた物（低木は、人がぶつかる物になったので、道の外へ）。</summary>
+        static readonly Dictionary<int, Vector3> ShrubMove = new Dictionary<int, Vector3> { { 2, new Vector3(0.10f, 0, -0.05f) }, { 7, new Vector3(-0.15f, -0.05f, 0) }, { 10, new Vector3(-0.03f, 0.03f, 0) }, { 13, new Vector3(-0.09f, 0.03f, 0) }, { 14, new Vector3(-0.10f, 0.32f, 0) }, { 15, new Vector3(0.11f, 0.55f, 0) } };
 
         // ================= 歩く所・空けておく所 =================
         public sealed class Land
@@ -107,6 +112,8 @@ namespace PixelCity.EditorTools
             public bool Real(float d, out bool back) { Raw(d, out int k); c.line.Read(Mathf.Clamp(rim[k].s, 0f, c.line.Length), out _, out _, out int e); back = c.Any(c.light, rim[k].s, rim[k].s); return e != 99 && (rim[k + 1].p - rim[k].p).magnitude < 60f; }
             public float Near(Vector3 w) { float best = 1e9f, at = 0f; for (int i = 0; i + 1 < rim.Count; i++) { Vector3 a = W(rim[i].p), b = W(rim[i + 1].p), ab = b - a; float t = Mathf.Clamp01(Vector3.Dot(w - a, ab) / Mathf.Max(1e-4f, ab.sqrMagnitude)), m = (w - a - ab * t).sqrMagnitude; if (m < best) { best = m; at = Mathf.Lerp(len[i], len[i + 1], t); } } return at; }
         }
+        /// <summary>針葉樹の、根元の幹の手前か（固定アングルの側）。half＝左右、deep＝手前への長さ。背の高さ 0.45 の草は、0.8 手前までの幹を隠す。</summary>
+        static bool Before(Row[] stand, Vector2 q, bool t, float half, float deep) => stand.Any(e => e.name == "針葉樹" && e.Top == t && Mathf.Abs(q.x - e.r) < half && q.y < e.f && e.f - q.y < deep);
         static Vector2 Q(Vector3 w) => new Vector2(Vector3.Dot(w, P.R), Vector3.Dot(w, P.F)) / Per;
         static Vector3 W(Vector2 q, float y) { var w = P.W(q) / D; w.y = y; return w; }
         static Vector3 Dir(float deg) => P.Dir(new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad)));
@@ -117,9 +124,9 @@ namespace PixelCity.EditorTools
         {
             var o = new List<Row>(); var sb = new StringBuilder(); System.Random g = null; float R(float a, float b) => a + (float)g.NextDouble() * (b - a); int Next() => g.Next(1, 999999); float N(Vector2 q, float k, float d) => Mathf.PerlinNoise(q.x * k + d, q.y * k + d * 1.7f); void Sec(int i) => g = new System.Random(Seed * 1000 + i);
             // ---- 木と低木 ---- 場所と種類は、図面のまま。背丈だけを上げる
-            string[] kinds = PlantTrial6.Kind; void Trees((int k, float r, float f, float h)[] t, (float h, float dr, float df)[] s, float y, int from) { for (int i = 0; i < t.Length; i++) o.Add(new Row { kind = "木", name = kinds[t[i].k], r = t[i].r + s[i].dr, f = t[i].f + s[i].df, y = y, a = s[i].h, seed = 900 + (from + i) * 17 + t[i].k }); }
-            Trees(P.UpTrees, UpSize, P.Up, 0); Trees(P.MidTrees, MidSize, P.Mid, P.UpTrees.Length); int sh = 0; foreach (var (l, y) in new[] { (P.UpShrubs, P.Up), (P.MidShrubs, P.Mid), (P.QuayShrubs, P.Quay) }) foreach (var q in l) o.Add(new Row { kind = "低木", name = kinds[3], r = q.x, f = q.y, y = y, a = q.z, seed = 1400 + sh++ * 17 });
-            var stand = o.ToArray();
+            string[] kinds = PlantTrial6.Kind; void Trees((int k, float r, float f, float h)[] t, (float h, float dr, float df, int seed)[] s, float y, int from) { for (int i = 0; i < t.Length; i++) o.Add(new Row { kind = "木", name = kinds[t[i].k], r = t[i].r + s[i].dr, f = t[i].f + s[i].df, y = y, a = s[i].h, seed = s[i].seed > 0 ? s[i].seed : 900 + (from + i) * 17 + t[i].k }); }
+            Trees(P.UpTrees, UpSize, P.Up, 0); Trees(P.MidTrees, MidSize, P.Mid, P.UpTrees.Length); int sh = 0; foreach (var (l, y) in new[] { (P.UpShrubs, P.Up), (P.MidShrubs, P.Mid), (P.QuayShrubs, P.Quay) }) foreach (var q in l) { ShrubMove.TryGetValue(sh, out var mv); o.Add(new Row { kind = "低木", name = kinds[3], r = q.x + mv.x, f = q.y + mv.y, y = y, a = q.z + mv.z, seed = 1400 + sh++ * 17 }); }
+            var stand = o.ToArray(); bool Front(Vector2 q, float y) => Before(stand, q, y > P.Up - 4f, 0.2f, 0.9f);
             // ---- 崖の縁 ---- 表の「草の縁」のひと続きの中に、束を、間をあけて置く。つるは、表の場所と、束の中
             Sec(1); foreach (var c in new[] { set.up, set.mid })
             {
@@ -131,7 +138,7 @@ namespace PixelCity.EditorTools
                         float w = Mathf.Min(R(26f, 52f), b - at); if (b - at - w < 13f) w = b - at; float m = at + w * 0.5f; lip.Real(m, out bool bk); if (lip.Ok(at, 2f) && lip.Ok(at + w, 2f)) { var v = lip.At(m); var q = Q(v); o.Add(new Row { kind = "縁の束", name = c.name, r = q.x, f = q.y, y = c.top, a = w, seed = Next() }); cov += w; if (!bk) covFront += w; }
                         // 束のつる：短い物を多く、長い物を少し
                         int n = bk ? (R(0, 1) < 0.4f ? 1 : 0) : w > 40f ? 2 : R(0, 1) < 0.75f ? 1 : 0; for (int i = 0; i < n; i++) { float x = at + w * (i + R(0.25f, 0.75f)) / n, u = R(0, 1); if (!lip.Ok(x, 14f)) continue; var q = Q(lip.At(x)); o.Add(new Row { kind = "つる", name = "束", r = q.x, f = q.y, y = c.top, a = Deg(lip.Out(x)), b = u < 0.22f ? R(64f, 118f) : u < 0.5f ? R(34f, 62f) : R(16f, 34f), c = R(0, 1) < 0.6f ? 2 + i % 2 : g.Next(4), d = g.Next(2), seed = Next() }); }
-                        at += w + (R(0, 1) < 0.6f ? R(16f, 30f) : R(30f, 52f));
+                        at += w + (c == set.mid ? R(0, 1) < 0.7f ? R(13f, 24f) : R(24f, 42f) : R(0, 1) < 0.6f ? R(16f, 30f) : R(30f, 52f));
                     }
                 }
                 sb.Append($"{c.name}の縁：長さ {real / Per:F1}（固定アングルから見える側 {front / Per:F1}）、束の長さ {100f * cov / real:F0}%（見える側 {100f * covFront / Mathf.Max(1f, front):F0}%）。");
@@ -141,7 +148,7 @@ namespace PixelCity.EditorTools
             Sec(2); foreach (var p in cliff.Where(p => p.kind != "つる"))
             {
                 var q = Q(CapeLine.World(p.Mid) / D); float an = Deg(CapeLine.WorldDir(p.o)); if (p.kind == "草の縁") { if (!p.place.EndsWith("上の縁")) o.Add(new Row { kind = "棚の垂れる草", name = p.place, r = q.x, f = q.y, y = p.Mid.y, a = an, b = (p.b - p.a).magnitude, seed = Next() }); continue; }
-                bool rim = p.place.EndsWith("上の縁"); if (rim && Land.Kept(q, p.Mid.y, 0.1f)) continue; o.Add(new Row { kind = "棚の株", name = p.place + "・" + p.kind, r = q.x, f = q.y, y = p.Mid.y, a = an, b = p.size, c = p.v, d = p.mirror ? 1 : 0, seed = Next() });
+                bool rim = p.place.EndsWith("上の縁"); if (rim && (Land.Kept(q, p.Mid.y, 0.1f) || Front(q, p.Mid.y))) continue; o.Add(new Row { kind = "棚の株", name = p.place + "・" + p.kind, r = q.x, f = q.y, y = p.Mid.y, a = an, b = p.size, c = p.v, d = p.mirror ? 1 : 0, seed = Next() });
             }
             // ---- 棚の低木 ---- 棚の草のうち、いちばん大きい所から、離して 10か所
             { var big = new List<Row>(); foreach (var e in o.Where(e => e.kind == "棚の株" && e.name.EndsWith("棚・草") || e.kind == "棚の株" && e.name.EndsWith("棚・しだ")).OrderByDescending(e => e.b).ToList()) { if (big.Count >= 10) break; if (big.Any(u => (u.Q - e.Q).magnitude < 0.9f && Mathf.Abs(u.y - e.y) < 60f)) continue; big.Add(e); e.kind = "低木"; e.name = "崖の低木"; e.a = R(0.27f, 0.36f); e.b = e.c = e.d = 0; } }
@@ -152,21 +159,21 @@ namespace PixelCity.EditorTools
                 bool Good(Vector2 q, float way) => land.On(q, t) && land.Way(q, t) > way && !Land.Kept(q, y, 0.05f); var trunk = stand.Where(e => e.y == y && e.kind == "木").Select(e => e.Q).ToArray(); var bush = stand.Where(e => e.y == y && e.kind == "低木").Select(e => e.Q).ToArray(); float Close(Vector2[] a, Vector2 q) => a.Length == 0 ? 9f : a.Min(u => (u - q).magnitude);
                 float area = 0, keep = 0; for (float x = x0; x < x1; x += 0.2f) for (float f = y0; f < y1; f += 0.2f) { var q = new Vector2(x, f); if (Good(q, GrassGap)) area += 0.04f; else if (land.On(q, t) && Land.Kept(q, y, 0f)) keep += 0.04f; }
                 // 木と低木の足もと：幹の手前をあけて、左右と奥に
-                foreach (var u in trunk) { float a0 = R(-0.5f, 0.5f); for (int i = 0; i < 2; i++) { float an = (i == 0 ? 0.35f : 2.80f) + a0 * 0.5f; Patch("木の足もと", u + new Vector2(Mathf.Cos(an), Mathf.Sin(an)) * R(15f, 19f) / Per, R(13f, 19f), R(9f, 13f), 0f, 0.35f); } }
+                foreach (var u in trunk) { float a0 = R(-0.5f, 0.5f); int two = !t || u.y < 4.5f ? 2 : 1, side = g.Next(2); for (int i = 0; i < two; i++) { float an = ((i + side) % 2 == 0 ? 0.35f : 2.80f) + a0 * 0.5f; Patch("木の足もと", u + new Vector2(Mathf.Cos(an), Mathf.Sin(an)) * R(15f, 19f) / Per, R(13f, 19f), R(9f, 13f), 0f, 0.35f); } }
                 foreach (var u in bush) { float an = 0.35f + R(-0.25f, 0.25f); Patch("低木の足もと", u + new Vector2(Mathf.Cos(an), Mathf.Sin(an)) * 13f / Per, R(13f, 19f), R(9f, 13f), 0f, 0.35f); }
                 // 縁の束の、すぐ内側（2つに1つ）
-                int nth = 0; foreach (var e in o.Where(e => e.kind == "縁の束" && e.y == y).ToList()) { if (nth++ % 2 == 1) continue; var lip = new Lip(t ? set.up : set.mid); float d = lip.Near(W(e.Q, y)); var ou = Q(lip.Out(d) * Per); var q = e.Q - ou * (13f / Per); if (land.Way(q, t) > 0.2f && !Land.Kept(q, y, 0f)) Patch("縁の内側", q, e.a * 0.5f + 3f, R(10f, 16f), Mathf.Atan2(ou.x, -ou.y), 0.35f); }
+                int nth = 0; foreach (var e in o.Where(e => e.kind == "縁の束" && e.y == y).ToList()) { if (nth++ % (t ? 3 : 2) != 0) continue; var lip = new Lip(t ? set.up : set.mid); float d = lip.Near(W(e.Q, y)); var ou = Q(lip.Out(d) * Per); var q = e.Q - ou * (13f / Per); if (land.Way(q, t) > 0.2f && !Land.Kept(q, y, 0f)) Patch("縁の内側", q, e.a * 0.5f + 3f, R(10f, 16f), Mathf.Atan2(ou.x, -ou.y), 0.35f); }
                 // 崖の足もと（中の段の奥）：岩との、つなぎ目
                 if (!t) for (int i = 2; i < 16; i++) { Vector2 a = P.UpP[i], b = P.UpP[i + 1], e = (b - a).normalized, n = new Vector2(e.y, -e.x); float l = (b - a).magnitude; for (float s = R(0.2f, 0.7f); s < l; s += R(0.8f, 1.5f)) for (float d = 0.05f; d < 1f; d += 0.05f) { var q = a + e * s + n * d; if (!land.On(q, false)) continue; q += n * 0.10f; if (Good(q, 0.2f)) Patch("崖の足もと", q, R(14f, 24f), R(8f, 12f), Mathf.Atan2(e.y, e.x), 0.4f); break; } }
                 // むらの濃い所：離して置く
                 var used = new List<Vector2>(); int want = Mathf.RoundToInt(area * Patches); for (int i = 0; i < 30000 && used.Count < want; i++) { var q = new Vector2(R(x0, x1), R(y0, y1)); float rx = R(20f, 40f), ry = R(12f, 21f), tn = R(-0.5f, 0.5f); if (N(q, 0.55f, 57f) < 0.44f || !Good(q, 0.42f) || Close(trunk, q) < 0.62f || used.Count > 0 && Close(used.ToArray(), q) < 1.15f) continue; used.Add(q); Patch("むら", q, rx, ry, tn, 0.55f); }
                 // 空けておく所：まばらな草だけ
-                foreach (var k in P.Keeps.Where(k => k.y == y && !Land.Walked(k) && k.size.x > 2f)) for (int i = 0; i < 5; i++) { var q = k.At(R(-0.42f, 0.42f), R(-0.42f, 0.42f)); if (land.On(q, t)) Patch("まばら", q, R(11f, 17f), R(7f, 10f), R(-0.5f, 0.5f), 0.15f); }
+                foreach (var k in P.Keeps.Where(k => k.y == y && !Land.Walked(k) && k.size.x > 2f)) for (int i = 0; i < 7; i++) { var q = k.At(R(-0.42f, 0.42f), R(-0.42f, 0.42f)); if (land.On(q, t)) Patch("まばら", q, R(11f, 17f), R(7f, 10f), R(-0.5f, 0.5f), 0.15f); }
                 var spots = o.Skip(first).Select(e => (q: e.Q, r: Mathf.Sqrt(e.a * e.b) / Per)).ToList();
                 // ---- 草花の群れ ---- 3〜7株。群れの中は、同じ種類
-                var at0 = new List<(Vector2 q, float r)>(); int groups = Mathf.RoundToInt(area * Groups); var con = stand.Where(e => e.y == y && e.name == kinds[2]).Select(e => e.Q).ToArray(); for (int i = 0; i < 60000 && at0.Count < groups; i++)
+                var at0 = new List<(Vector2 q, float r)>(); int groups = Mathf.RoundToInt(area * (t ? GroupsUp : Groups)); var con = stand.Where(e => e.y == y && e.name == kinds[2]).Select(e => e.Q).ToArray(); for (int i = 0; i < 60000 && at0.Count < groups; i++)
                 {
-                    var q = new Vector2(R(x0, x1), R(y0, y1)); float dense = N(q, 0.9f, 41f), hue = N(q, 0.42f, 71f) + R(-0.13f, 0.13f); int n = 3 + Mathf.Max(g.Next(5), g.Next(5)); float gr = 12.5f * Mathf.Sqrt(n - 0.5f) / Per; if (dense < R(PlantMix.Bed[2], PlantMix.Bed[3]) || !Good(q, PlantMix.Bed[4]) || Land.Kept(q, y, gr) || spots.Any(e => (e.q - q).magnitude < e.r + gr * PlantMix.Bed[1]) || Close(bush, q) < 0.42f || Close(trunk, q) < 0.30f || at0.Any(u => (u.q - q).magnitude < u.r + gr + PlantMix.Bed[0]) || con.Any(u => Mathf.Abs(q.x - u.x) < gr && q.y < u.y && u.y - q.y < gr + 0.35f)) continue;
+                    var q = new Vector2(R(x0, x1), R(y0, y1)); float dense = N(q, 0.9f, 41f), hue = N(q, 0.42f, 71f) + R(-0.13f, 0.13f); int n = 3 + Mathf.Max(g.Next(5), g.Next(5)); float gr = 12.5f * Mathf.Sqrt(n - 0.5f) / Per; if (dense < R(PlantMix.Bed[2], PlantMix.Bed[3]) || !Good(q, PlantMix.Bed[4]) || Land.Kept(q, y, gr) || spots.Any(e => (e.q - q).magnitude < e.r + gr * PlantMix.Bed[1]) || Close(bush, q) < 0.42f || Close(trunk, q) < 0.30f || at0.Any(u => (u.q - q).magnitude < u.r + gr + PlantMix.Bed[0]) || con.Any(u => Mathf.Abs(q.x - u.x) < gr * 0.7f + 0.1f && q.y < u.y && u.y - q.y < gr * 0.5f + 0.8f)) continue;
                     string kind = R(0, 1) < 0.12f ? "fern" : hue < 0.36f ? "violet" : hue < 0.47f ? "cream" : hue < 0.58f ? "white" : hue < 0.68f ? "gold" : hue < 0.80f ? "yellow" : "red"; if (kind == "fern") n = 3; at0.Add((q, gr)); o.Add(new Row { kind = "草花の群れ", name = kind, r = q.x, f = q.y, y = y, a = n, b = R(0, 6.28f), seed = Next() });
                 }
                 sb.Append($"\n{(t ? "上の段" : "中の段")}：草木を置ける広さ {area:F1}（人の背丈＝1 の四角）、空けておく所（家・滝の口） {keep:F1}、草の群れ {o.Skip(first).Count(e => e.kind == "草の群れ")}（{string.Join("・", o.Skip(first).Where(e => e.kind == "草の群れ").GroupBy(e => e.name).Select(z => z.Key + " " + z.Count()))}）、草花の群れ {at0.Count}／{groups}");
@@ -175,12 +182,14 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 2. 形を作る =================
+        /// <summary>背の低い針葉樹（1.9 未満）：葉の段を、上から Cap ドットの所まで続け、上ほど細くする（もとの値 25・0.9 だと、てっぺんの三角だけが離れて見える）。</summary>
+        public static float Cap = 12f, Taper = 1.5f;
         sealed class Maker
         {
             public readonly MixSheet s = new MixSheet(PlantMixScene.Tex + "/sheet_a.txt"), size = new MixSheet(PlantMixScene.Tex + "/sheet_b.txt"); public Land land; public Probe pr; public Row[] stand; System.Random g; public int tufts, stocks, hang, vines, ledge; public readonly List<float> vineLen = new List<float>(); static readonly Vector3 Up = Vector3.up;
             float R(float a, float b) => a + (float)g.NextDouble() * (b - a);
-            /// <summary>草・株を立ててよい所か。木の幹の手前（針葉樹は 28ドット、ほかは 14ドット）は、あける。</summary>
-            bool Ok(Vector2 q, bool t, float way, bool sparse) { if (!land.On(q, t) || land.Way(q, t) <= way || Land.Kept(q, t ? P.Up : P.Mid, sparse ? 0f : 0.02f) != sparse) return false; foreach (var e in stand) { if (e.Top != t || e.kind != "木") continue; var d = q - e.Q; if (d.magnitude < 5f / Per || Mathf.Abs(d.x) < 8f / Per && d.y < 0f && -d.y < (e.name == "針葉樹" ? 28f : 14f) / Per) return false; } return true; }
+            /// <summary>草・株を立ててよい所か。木の幹の手前（針葉樹は 0.8、ほかは 14ドット）は、あける。</summary>
+            bool Ok(Vector2 q, bool t, float way, bool sparse) { if (!land.On(q, t) || land.Way(q, t) <= way || Land.Kept(q, t ? P.Up : P.Mid, sparse ? 0f : 0.02f) != sparse) return false; foreach (var e in stand) { if (e.Top != t || e.kind != "木") continue; var d = q - e.Q; if (d.magnitude < 5f / Per || Mathf.Abs(d.x) < 8f / Per && d.y < 0f && -d.y < 14f / Per) return false; } return !Before(stand, q, t, 0.2f, 0.8f); }
             Vector2[] feetUp, feetMid; Vector2[] Feet(bool t) => t ? feetUp ??= stand.Where(e => e.y == P.Up).Select(e => e.Q).ToArray() : feetMid ??= stand.Where(e => e.y == P.Mid).Select(e => e.Q).ToArray();
             void Stock(MixMesh m, string kind, int pic, Vector2 q, Vector2 mid, bool t, Color tint, float bend, float ph, bool mirror) => m.Tuft(s[kind][pic], W(q, t ? P.Up : P.Mid), tint * new Color(0.90f, 0.94f, 0.94f), tint * 1.04f, Mathf.Lerp(PlantTrial6.Under(Feet(t), q), 1f, 0.45f), bend, ph + R(-0.05f, 0.05f), (P.W(mid) - P.W(q)) / D, mirror);
             /// <summary>草の群れ。まん中が中くらいの草、まわりが短い草（試し6b と同じ、間 8.6ドット・倒れ方）。</summary>
@@ -207,7 +216,7 @@ namespace PixelCity.EditorTools
             /// <summary>縁の束：縁の線に沿って、幅 a の中に。</summary>
             public void Bunch(MixMesh m, Row e, Lip lip)
             {
-                g = new System.Random(e.seed); float mid = lip.Near(W(e.Q, e.y)), w = e.a; var tint = Color.Lerp(PlantMix.Tone(e.Q), Color.white, 0.35f) * R(0.96f, 1.03f); float ph = R(0, 1); var anchor = lip.At(mid); for (float x = 2f; x < w; x += R(5.5f, 9f)) { float q = Mathf.Abs(x / w - 0.5f) * 2f, d = mid - w * 0.5f + x; bool big = R(0, 1) < 0.72f - 0.4f * q; if (!lip.Ok(d, 2f)) continue; Hang(m, lip.At(d), lip.Out(d), big, tint, ph, anchor, 1f); }
+                g = new System.Random(e.seed); float mid = lip.Near(W(e.Q, e.y)), w = e.a; var tint = Color.Lerp(PlantMix.Tone(e.Q), Color.white, 0.35f) * R(0.96f, 1.03f); float ph = R(0, 1); var anchor = lip.At(mid); for (float x = 2f; x < w; x += R(5.5f, 9f)) { float q = Mathf.Abs(x / w - 0.5f) * 2f, d = mid - w * 0.5f + x; bool big = R(0, 1) < 0.72f - 0.4f * q; if (!lip.Ok(d, 2f) || Before(stand, Q(lip.At(d)), e.Top, 0.2f, 0.9f)) continue; Hang(m, lip.At(d), lip.Out(d), big, tint, ph, anchor, 1f); }
             }
             public void LedgeHang(MixMesh m, Row e) { g = new System.Random(e.seed); var ou = Dir(e.a); var c = W(e.Q, e.y); var al = Vector3.Cross(Up, ou); float ph = R(0, 1), w = e.b; int n = Mathf.Max(1, Mathf.RoundToInt(w / 8f)); var tint = new Color(1.00f, 1.02f, 0.95f) * R(0.96f, 1.04f); for (int i = 0; i < n; i++) Hang(m, c + al * (w * ((i + 0.5f) / n - 0.5f) + R(-1f, 1f)), ou, R(0, 1) < 0.5f, tint, ph, c, 0.97f); }
             /// <summary>棚の株：草は 3株、花は 2株、しだは 1株。</summary>
@@ -231,7 +240,7 @@ namespace PixelCity.EditorTools
                 if (all <= p.h) m.Strip(p, q, p.h - all, 1, At, g.Next(2) == 0); else { int cut = 0; float run = 0; while (run < all - p.h + 10f) { cut++; run += (q[cut] - q[cut - 1]).magnitude; } bool mi = g.Next(2) == 0; m.Strip(s["vine"][g.Next(2)], q.Take(cut + 2).ToList(), 0f, 1, At, !mi); int c0 = cut; m.Strip(p, q.Skip(c0).ToList(), Mathf.Max(0f, p.h - (all - run)), 1, i => At(i + c0), mi); }
                 var fl = s[col == 0 ? "vinePink" : "vineWhite"]; var lf = s["vineLeaf"]; if (lip) m.Card(R(0, 1) < 0.5f ? fl[g.Next(3)] : lf[g.Next(2)], q[1] + ou * 1.5f + Up * R(-1f, 3f), (ou + Up).normalized, hue * 1.04f, 1f, Wd(0.05f), 1, g.Next(2) == 0, 2.5f); for (int i = 3; i < n; i++) if (R(0, 1) < 0.10f) m.Card(fl[g.Next(3)], q[i] + ou * 2f + t * R(-4f, 4f), nn, hue, 0.95f, Wd(i / (n - 1f)), 1, g.Next(2) == 0, 2f);
             }
-            public MixMesh Tree(Row e) { float H = e.a * Per; return e.name == "針葉樹" ? PlantMix.Conifer(s, H, e.seed) : e.name == "花の咲く木" ? PlantMix.Tree(s, TreeRule.Blossom(H), e.seed, PlantMix.For(1)) : e.name == "広葉樹" ? PlantMix.Tree(s, TreeRule.Broad(H), e.seed, PlantMix.For(0)) : PlantMix.Tree(s, TreeRule.Shrub(H), e.seed, PlantMix.For(3)); }
+            public MixMesh Tree(Row e) { float H = e.a * Per; return e.name == "針葉樹" ? (e.a < 1.9f ? PlantMix.Conifer(s, H, e.seed, cap: Cap, taper: Taper) : PlantMix.Conifer(s, H, e.seed)) : e.name == "花の咲く木" ? PlantMix.Tree(s, TreeRule.Blossom(H), e.seed, PlantMix.For(1)) : e.name == "広葉樹" ? PlantMix.Tree(s, TreeRule.Broad(H), e.seed, PlantMix.For(0)) : PlantMix.Tree(s, TreeRule.Shrub(H), e.seed, PlantMix.For(3)); }
         }
 
         /// <summary>草地の地面：草の面を、升目（24ドット）で切り分けた、1枚の絵の面（試し6b と同じ絵・同じ色のむら）。絵の縦を、画面の奥の向きにそろえる。試し6b と違い、前の草の面に重ねず、入れ替える（高さは、もとの面のまま）。</summary>
@@ -240,7 +249,7 @@ namespace PixelCity.EditorTools
             const float C = 24f * D; var o = new MixMesh(); int At(Vector3 q, Vector3 n) { float r = Vector3.Dot(q, P.R), f = Vector3.Dot(q, P.F); var at = new Vector2(r, f) / P.S; return o.V(q / D, n, PlantMix.Tone(at), PlantTrial6.Under(trunks, at), r * 0.5f, f * 0.5f, 0, 0, default, default, 7); }
             foreach (var (p0, p1, p2) in tris)
             {
-                var n = Vector3.Cross(p1 - p0, p2 - p0).normalized; var a = n.y < 0 ? new List<Vector3> { p0, p2, p1 } : new List<Vector3> { p0, p1, p2 }; if (n.y < 0) n = -n; if (n.sqrMagnitude < 0.5f) continue; List<Vector3> Cut(List<Vector3> s, Func<Vector3, float> f) { var r = new List<Vector3>(); for (int k = 0; k < s.Count; k++) { Vector3 b = s[k], c = s[(k + 1) % s.Count]; float fb = f(b), fc = f(c); if (fb >= 0) r.Add(b); if (fb >= 0 != fc >= 0) r.Add(Vector3.Lerp(b, c, fb / (fb - fc))); } return r; }
+                var n = Vector3.Cross(p1 - p0, p2 - p0).normalized; var a = new List<Vector3> { p0, p1, p2 }; if (n.sqrMagnitude < 0.5f) continue; List<Vector3> Cut(List<Vector3> s, Func<Vector3, float> f) { var r = new List<Vector3>(); for (int k = 0; k < s.Count; k++) { Vector3 b = s[k], c = s[(k + 1) % s.Count]; float fb = f(b), fc = f(c); if (fb >= 0) r.Add(b); if (fb >= 0 != fc >= 0) r.Add(Vector3.Lerp(b, c, fb / (fb - fc))); } return r; }
                 int x0 = Mathf.FloorToInt(a.Min(q => q.x) / C), x1 = Mathf.FloorToInt(a.Max(q => q.x) / C), z0 = Mathf.FloorToInt(a.Min(q => q.z) / C), z1 = Mathf.FloorToInt(a.Max(q => q.z) / C); for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) { var s = Cut(Cut(Cut(Cut(a, q => q.x - x * C), q => (x + 1) * C - q.x), q => q.z - z * C), q => (z + 1) * C - q.z); if (s.Count < 3) continue; int f0 = -1; foreach (var q in s) { int id = At(q, n); if (f0 < 0) f0 = id; } for (int k = 1; k + 1 < s.Count; k++) o.T(f0, f0 + k, f0 + k + 1); }
             }
             return o;
@@ -256,9 +265,9 @@ namespace PixelCity.EditorTools
         /// <summary>シーンに置く。turf＝崖の岩の上の、草の面（崖の形から外してある。同じ場所に、草地の地面の絵で張る）。</summary>
         public static string Put(Func<string, Transform> root, CapeRelief.Set set, List<CapeRelief.Plant> cliff, List<(Vector3 a, Vector3 b, Vector3 c)> turf, IEnumerable<Mesh> rock, Action<string, int> count)
         {
-            var sw = System.Diagnostics.Stopwatch.StartNew(); IEnumerable<(Vector3, Vector3, Vector3)> Poly(Vector2[] p, float y) => P.Tris(p).Select(t => (P.W(p[t.a], y), P.W(p[t.b], y), P.W(p[t.c], y))); GameObject New(string group, string name, Mesh m, Material mat, bool shadow) { var g = new GameObject(name); g.transform.SetParent(root(group), false); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off; return g; }
-            var land = new Land(set.upLawn, set.midLawn); var plane = new Mesh { indexFormat = IndexFormat.UInt32 }; { var v = Poly(set.upLawn, P.Up).Concat(Poly(set.midLawn, P.Mid)).Concat(turf).SelectMany(t => Vector3.Cross(t.Item2 - t.Item1, t.Item3 - t.Item1).y >= 0 ? new[] { t.Item1, t.Item2, t.Item3 } : new[] { t.Item1, t.Item3, t.Item2 }).ToArray(); /* 当たり判定は、表の面だけに当たる */ plane.vertices = v; plane.triangles = Enumerable.Range(0, v.Length).ToArray(); }
-            using var pr = new Probe(rock.Append(plane)); UnityEngine.Object.DestroyImmediate(plane); land.Use(pr); string log = ""; var made = Plan(set, cliff, land, out string pl); log += pl; string tb = Text(made); if (!File.Exists(TablePath) || File.ReadAllText(TablePath) != tb) { File.WriteAllText(TablePath, tb); AssetDatabase.ImportAsset(TablePath); }
+            var sw = System.Diagnostics.Stopwatch.StartNew(); IEnumerable<(Vector3, Vector3, Vector3)> Poly(Vector2[] p, float y) => P.Tris(p).Select(t => { Vector3 a = P.W(p[t.a], y), b = P.W(p[t.b], y), c = P.W(p[t.c], y); return Vector3.Cross(b - a, c - a).y >= 0 ? (a, b, c) : (a, c, b); }); GameObject New(string group, string name, Mesh m, Material mat, bool shadow) { var g = new GameObject(name); g.transform.SetParent(root(group), false); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off; return g; }
+            var land = new Land(set.upLawn, set.midLawn); var plane = new Mesh { indexFormat = IndexFormat.UInt32 }; { var v = Poly(set.upLawn, P.Up).Concat(Poly(set.midLawn, P.Mid)).Concat(turf).SelectMany(t => new[] { t.Item1, t.Item2, t.Item3 }).ToArray(); plane.vertices = v; plane.triangles = Enumerable.Range(0, v.Length).ToArray(); }
+            using var pr = new Probe(rock.Append(plane)); UnityEngine.Object.DestroyImmediate(plane); land.Use(pr); string log = ""; if (Replan || !File.Exists(TablePath)) { Replan = false; var made = Plan(set, cliff, land, out string pl); log += pl; string tb = Text(made); if (!File.Exists(TablePath) || File.ReadAllText(TablePath) != tb) { File.WriteAllText(TablePath, tb); AssetDatabase.ImportAsset(TablePath); } }
             var rows = Read(); var k = new Maker { land = land, pr = pr, stand = rows.Where(e => e.kind == "木" || e.kind == "低木" && !e.name.StartsWith("崖")).ToArray() }; var mat = Mat(false); var gm = Mat(true); string F(string n) => $"{CapeBuilder.Folder}/A_{n}_Mesh.asset"; int tri = 0;
             // 木と低木：1本ずつ
             int no = 0; foreach (var e in rows.Where(e => e.kind == "木" || e.kind == "低木")) { var m = k.Tree(e); no++; string n = $"{e.kind}_{no:00}"; New(e.kind, $"{e.name} A {no:00}", m.Save(F(n)), mat, true).transform.position = P.W(e.Q, e.y); tri += m.Triangles; count(e.name.StartsWith("崖") ? "崖の低木" : e.name, 1); }

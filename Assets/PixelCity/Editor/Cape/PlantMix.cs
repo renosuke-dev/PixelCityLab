@@ -115,12 +115,12 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>針葉樹。up いちばん下の段を上げる量（背丈の割合。試し6 は 0）、near 下の2段の、カメラを向く枝の長さ（倍）、apart 段の間（倍）。</summary>
-        public static MixMesh Conifer(MixSheet s, float H, int seed, float up = 0.055f, float near = 0.50f, float apart = 1.16f)
+        public static MixMesh Conifer(MixSheet s, float H, int seed, float up = 0.055f, float near = 0.50f, float apart = 1.16f, float cap = 25f, float taper = 0.90f)
         {
             var g = new System.Random(seed); float R(float a, float b) => a + (float)g.NextDouble() * (b - a); var m = new MixMesh(); float bow = R(-2f, 2f), bowZ = R(-2f, 2f), y0 = H * (R(0.265f, 0.295f) + up), sway = 3.2f; Vector3 At(float y) { float h = y / H; return new Vector3(bow * Mathf.Sin(h * 3f), y, bowZ * Mathf.Sin(h * 3f)) + Lee * (0.035f * H * h * h); } float Lean(float y) => sway * Mathf.Pow(Mathf.Clamp01(y / H), 1.8f);
-            MixSheet.Pic[] bough = s["bough"], twig = s["twig"], fan = s["fan"], spire = s["spire"]; var tip = new List<(Vector3 a, Vector3 b, Vector3 dir, float len, float t)>(); float y = y0, az = R(0, 360); int step = 0; while (y < H - 25f)
+            MixSheet.Pic[] bough = s["bough"], twig = s["twig"], fan = s["fan"], spire = s["spire"]; var tip = new List<(Vector3 a, Vector3 b, Vector3 dir, float len, float t)>(); float y = y0, az = R(0, 360); int step = 0; while (y < H - cap)
             {
-                float t = (y - y0) / (H - y0), L = 0.285f * H * Mathf.Pow(1f - t, 0.90f) + 4.5f; int n = Mathf.RoundToInt(Mathf.Lerp(6.6f, 4.6f, t)); az += 137.5f * R(0.8f, 1.2f);
+                float t = (y - y0) / (H - y0), L = 0.285f * H * Mathf.Pow(1f - t, taper) + 4.5f; int n = Mathf.RoundToInt(Mathf.Lerp(6.6f, 4.6f, t)); az += 137.5f * R(0.8f, 1.2f);
                 for (int i = 0; i < n; i++) { float a = az + 360f / n * i + R(-14, 14), len = L * R(0.84f, 1.10f), dip = Mathf.Lerp(-17f, 12f, Mathf.Pow(t, 0.8f)) + R(-5, 5); var d = Quaternion.AngleAxis(-a, Vector3.up) * Vector3.right; float face = Vector3.Dot(d, -P.F); if (step < 2) len *= Mathf.Lerp(1f, step == 0 ? near : (1f + near) * 0.5f, Mathf.InverseLerp(0.25f, 0.75f, face)); d = (d * Mathf.Cos(dip * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(dip * Mathf.Deg2Rad)).normalized; var p = At(y + R(-2f, 2f)); tip.Add((p, p + d * len, d, len, t)); }
                 y += Mathf.Lerp(0.108f, 0.064f, t) * apart * H * R(0.92f, 1.08f); step++;
             }

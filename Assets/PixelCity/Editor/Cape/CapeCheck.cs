@@ -13,6 +13,7 @@ namespace PixelCity.EditorTools
     /// - Keep・Flat・Overflow・Screen：空けておく所、歩ける平らな面、台からはみ出す岩、画面の中の大きさ（段1 その1c で足した）。
     /// - Stairs：階段の1段ごとに、上に人の背丈の高さまで物がないか、段の高さが決めた数字と同じかを調べる。
     /// - Carved：彫った崖の岩と、崖の草が、空けておく所に入りこんでいないか（段1 その2a で足した）。
+    /// - Plants：組み合わせ A の草木が、空けておく所と、人の歩く所に入りこんでいないか（段1 その2b で足した）。
     /// - Untextured：絵のない材質の面。
     /// </summary>
     public static class CapeCheck
@@ -28,7 +29,31 @@ namespace PixelCity.EditorTools
             }
             return o;
         }
-        static bool Solid(Renderer r, Material m) => (!m.HasProperty("_Cull") || m.GetFloat("_Cull") == 2f) && (!m.HasProperty("_AlphaClip") || m.GetFloat("_AlphaClip") == 0f) && m.renderQueue < 2500;
+        static bool Solid(Renderer r, Material m) => !(Mix(m) && m.GetFloat("_Ground") == 0f) && (!m.HasProperty("_Cull") || m.GetFloat("_Cull") == 2f) && (!m.HasProperty("_AlphaClip") || m.GetFloat("_AlphaClip") == 0f) && m.renderQueue < 2500;
+
+        static bool Mix(Material m) => m != null && m.shader.name == "PixelCity/PlantMix";
+        /// <summary>組み合わせ A の草木の頂点（世界の座標）と、板を広げる量（横・縦。マス）、種類（PlantMix.shader の注）。</summary>
+        static IEnumerable<(Vector3 p, Vector2 o, int kind)> Leaves(MeshFilter mf) { var m = mf.sharedMesh; var v = m.vertices; var uv = new List<Vector4>(); m.GetUVs(0, uv); var ax = new List<Vector4>(); m.GetUVs(3, ax); for (int i = 0; i < v.Length; i++) yield return (mf.transform.TransformPoint(v[i]), new Vector2(uv[i].z, uv[i].w), Mathf.RoundToInt(ax[i].w)); }
+        static Vector2 At(Vector3 v) => new Vector2(Vector3.Dot(v, P.R), Vector3.Dot(v, P.F)) / P.S;
+
+        /// <summary>組み合わせ A の草木（段1 その2b）：木・低木の根元、草花の株、草の株が、空けておく所（家・倉庫・滝の口など）と、人の歩く所（踏み分け道・道・広場・階段と、その前）に入った数。木と低木の枝葉が、空けておく所の上（人の背丈の 3倍まで）に、どれだけかかるか。木の、根元から葉の先までの高さ。</summary>
+        public static string Plants()
+        {
+            var land = new CapePlants.Land(P.UpP, P.MidP); var sb = new StringBuilder(); var all = UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None).Where(f => f.GetComponent<MeshRenderer>() is MeshRenderer r && r.enabled && Mix(r.sharedMaterial)).OrderBy(f => f.name).ToArray(); int Level(float y) => Mathf.Abs(y - P.Up) < 4f ? 2 : Mathf.Abs(y - P.Mid) < 4f ? 1 : Mathf.Abs(y - P.Quay) < 4f ? 0 : -1; float[] ys = { P.Quay, P.Mid, P.Up };
+            bool Kept(Vector2 q, int l) => l >= 0 && P.Keeps.Any(k => k.y == ys[l] && !CapePlants.Land.Walked(k) && k.In(q, 0f)); bool Way(Vector2 q, int l) => l > 0 ? land.OnWay(q, l == 2) : l == 0 && (P.Keeps.Any(k => k.y == P.Quay && CapePlants.Land.Walked(k) && k.In(q, 0f)) || CapeWalk.OnStair(q, out _));
+            foreach (var (root, name) in new[] { ("木", "木"), ("低木", "低木") }) { var t = all.Where(f => f.transform.root.name == root).Select(f => (q: At(f.transform.position), l: Level(f.transform.position.y / P.D))).ToArray(); sb.AppendLine($"{name} {t.Length}（段の上 {t.Count(e => e.l >= 0)}）：根元が、空けておく所に入った数 {t.Count(e => Kept(e.q, e.l))}、歩く所に入った数 {t.Count(e => Way(e.q, e.l))}"); }
+            foreach (var f in all.Where(f => f.name.StartsWith("草（") || f.name.StartsWith("草花の株（"))) { var t = Leaves(f).Where(e => e.kind == 6).Where((e, i) => i % 4 == 0).Select(e => (q: At(e.p), l: Level(e.p.y / P.D))).ToArray(); sb.AppendLine($"{f.name} {t.Length}株：空けておく所に入った数 {t.Count(e => Kept(e.q, e.l))}、歩く所に入った数 {t.Count(e => Way(e.q, e.l))}"); }
+            foreach (var f in all.Where(f => f.transform.root.name == "木" || f.transform.root.name == "低木"))
+            {
+                var p = f.transform.position; float y0 = p.y, top = 0, wide = 0; var deep = new Dictionary<string, float>(); foreach (var e in Leaves(f))
+                {
+                    bool card = e.kind == 1 || e.kind == 2 || e.kind == 5; top = Mathf.Max(top, e.p.y - y0 + (card ? e.o.y : 0f)); var q = At(e.p); float w = card ? Mathf.Abs(e.o.x) / P.S : 0f; wide = Mathf.Max(wide, (q - At(p)).magnitude + w); if (e.p.y - y0 > 3f * P.S || Level(y0 / P.D) < 0) continue;
+                    foreach (var k in P.Keeps) { if (k.y != ys[Level(y0 / P.D)] || !k.In(q, w)) continue; var d = k.Local(q); float into = w + Mathf.Min(k.size.x * 0.5f - Mathf.Abs(d.x), k.size.y * 0.5f - Mathf.Abs(d.y)); deep[k.name] = Mathf.Max(deep.TryGetValue(k.name, out float v) ? v : 0f, into); }
+                }
+                if (f.transform.root.name == "木" || deep.Count > 0) sb.AppendLine($"  {f.name}（{At(p).x:F2},{At(p).y:F2}）：葉の先までの高さ {top / P.S:F2}、横の広がり {wide:F2}{(deep.Count > 0 ? "　枝葉がかかる：" + string.Join("、", deep.Select(d => $"{d.Key} {d.Value:F2}")) : "")}");
+            }
+            return sb.ToString();
+        }
 
         public static string Holes(float dist)
         {
@@ -111,7 +136,7 @@ namespace PixelCity.EditorTools
         public static string Carved()
         {
             var rock = Collect(out _, (r, m) => r.transform.root.name == "崖"); var pts = new List<(Vector2 q, float y, string k)>(); Vector2 Q(Vector3 v) => new Vector2(Vector3.Dot(v, P.R), Vector3.Dot(v, P.F)) / P.S; var hang = GameObject.Find("草と花/崖の縁の草とつる"); if (hang != null) foreach (var v in hang.GetComponent<MeshFilter>().sharedMesh.vertices) { var w = hang.transform.TransformPoint(v); pts.Add((Q(w), w.y / P.D, "垂れる草・つる")); }
-            foreach (var b in UnityEngine.Object.FindObjectsByType<PixelBillboards>(FindObjectsSortMode.None).Where(b => b.name.StartsWith("崖の草の区画"))) foreach (var c in b.cards) { var w = b.transform.position + c.position; pts.Add((Q(w), w.y / P.D, "草・花の板")); } foreach (var s in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(s => s.name.StartsWith("崖の低木"))) pts.Add((Q(s.position), s.position.y / P.D, "低木"));
+            foreach (var b in UnityEngine.Object.FindObjectsByType<PixelBillboards>(FindObjectsSortMode.None).Where(b => b.name.StartsWith("崖の草の区画"))) foreach (var c in b.cards) { var w = b.transform.position + c.position; pts.Add((Q(w), w.y / P.D, "草・花の板")); } foreach (var s in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(s => s.name.StartsWith("崖の低木"))) pts.Add((Q(s.position), s.position.y / P.D, "低木")); foreach (var f in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None).Where(f => f.name.StartsWith("崖の縁と棚の草木"))) foreach (var e in Leaves(f)) pts.Add((Q(e.p), e.p.y / P.D, e.kind == 6 ? "草・花の株" : "垂れる草・つる")); // 組み合わせ A（段1 その2b）
             var sb = new StringBuilder(); int allRock = 0, allGreen = 0; void Row(string n, float y, Func<Vector2, bool> use, float up = 1.5f) { var (h, o) = Map(rock, y + P.Person * up); int bad = 0; float most = 0; for (int i = 0; i < h.Length; i++) { if (o[i] < 0 || h[i] <= y + 2f) continue; var q = new Vector2(X0 + (i % NX + 0.5f) * Cell, Y0 + (i / NX + 0.5f) * Cell); if (use(q)) { bad++; most = Mathf.Max(most, h[i] - y); } } var g = pts.Where(p => p.y > y + 2f && p.y < y + P.Person * up && use(p.q) || Mathf.Abs(p.y - y) <= 2f && !p.k.StartsWith("垂れる") && use(p.q)).ToList(); allRock += bad; allGreen += g.Count; sb.AppendLine($"{n}：岩のかかる点 {bad}{(bad > 0 ? $"（高さ 最大 {most:F0}ドット）" : "")}、草のかかる点 {g.Count} {string.Join("、", g.GroupBy(p => p.k).Select(z => z.Key + " " + z.Count()))}"); }
             foreach (var k in P.Keeps) Row(k.name, k.y, q => k.In(q, 0f)); foreach (var k in P.SeaKeeps) Row(k.name, 0f, q => k.In(q, 0f)); int nl = Mathf.RoundToInt((P.Mid - P.Quay) / P.Riser), nh = Mathf.RoundToInt((P.Up - P.Mid) / P.Riser); float xl = (nl - 1) * P.Tread + 4f, xh = (nh - 1) * P.Tread + 20f; bool Box(Vector2 q, Func<float, float, Vector2> f, float x0, float x1, float z0, float z1) { Vector2 o = f(0, 0), a = f(1, 0) - o, b = f(0, 1) - o; float x = Vector2.Dot(q - o, a) / a.sqrMagnitude, z = Vector2.Dot(q - o, b) / b.sqrMagnitude; return x > x0 && x < x1 && z > z0 && z < z1; }
             Row("踊り場", P.Mid, q => Box(q, P.Low, xl, xl + P.LandL, 1f, P.LandDepth)); Row("上の階段の下り口の前", P.Up, q => Box(q, P.High, xh - 10f, xh + 34f, 1f, P.StairW - 1f)); Row("上の階段の上り口の前", P.Mid, q => Box(q, P.High, -40f, -1f, 1f, P.StairW - 1f)); Row("下の階段の上り口の前", P.Quay, q => Box(q, P.Low, -40f, -1f, 1f, P.StairW - 1f));
@@ -161,7 +186,8 @@ namespace PixelCity.EditorTools
         public static string Screen(Vector3 focus, float dist)
         {
             var inv = Quaternion.Inverse(Quaternion.Euler(P.Pitch, P.Yaw, 0)); float px = 360f / Mathf.Tan(P.Fov * 0.5f * Mathf.Deg2Rad); Vector2 S(Vector3 p) { var q = inv * (p - focus) + Vector3.forward * dist; return new Vector2(640 + q.x / q.z * px, 360 - q.y / q.z * px); } var all = Collect(out _, (r, m) => true); float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; foreach (var t in all) foreach (var p in new[] { t.a, t.b, t.c }) { var s = S(p); x0 = Mathf.Min(x0, s.x); x1 = Mathf.Max(x1, s.x); y0 = Mathf.Min(y0, s.y); y1 = Mathf.Max(y1, s.y); }
-            string Man(string n, Vector2 p, float y) { var a = P.W(p, y); return $"{n} {S(a).y - S(a + Vector3.up * P.S).y:F1}"; } return $"画面 x {x0:F0}〜{x1:F0}（{(x1 - x0) / 12.8f:F1}%）、y {y0:F0}〜{y1:F0}（{(y1 - y0) / 7.2f:F1}%）。人の背丈（画素）：{Man("踊り場（合わせる所）", P.PersonRef, P.Mid)}、{Man("岸壁の人", P.PersonQuay, P.Quay)}、{Man("灯台のそばの人", P.PersonUp, P.Up)}";
+            Vector3 cr = Quaternion.Euler(P.Pitch, P.Yaw, 0) * Vector3.right, cu = Quaternion.Euler(P.Pitch, P.Yaw, 0) * Vector3.up; var near = new List<(string n, float y)>(); foreach (var f in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None)) { var r = f.GetComponent<MeshRenderer>(); if (r == null || !r.enabled || !Mix(r.sharedMaterial) || r.sharedMaterial.GetFloat("_Ground") > 0f) continue; float t = 1e9f; foreach (var e in Leaves(f)) { var s = S(e.p + cr * e.o.x + (e.kind == 2 || e.kind == 6 ? Vector3.up : cu) * e.o.y); x0 = Mathf.Min(x0, s.x); x1 = Mathf.Max(x1, s.x); y0 = Mathf.Min(y0, s.y); y1 = Mathf.Max(y1, s.y); t = Mathf.Min(t, s.y); } near.Add((f.name, t)); } // 草木の板の広がりも入れる（段1 その2b）
+            string Man(string n, Vector2 p, float y) { var a = P.W(p, y); return $"{n} {S(a).y - S(a + Vector3.up * P.S).y:F1}"; } return $"画面 x {x0:F0}〜{x1:F0}（{(x1 - x0) / 12.8f:F1}%）、y {y0:F0}〜{y1:F0}（{(y1 - y0) / 7.2f:F1}%）。人の背丈（画素）：{Man("踊り場（合わせる所）", P.PersonRef, P.Mid)}、{Man("岸壁の人", P.PersonQuay, P.Quay)}、{Man("灯台のそばの人", P.PersonUp, P.Up)}" + (near.Count > 0 ? $"\n画面の上の端に近い草木（画素。板の広がりを入れる。0 より小さいと切れる）：{string.Join("、", near.OrderBy(e => e.y).Take(12).Select(e => $"{e.n} {e.y:F1}"))}" : "");
         }
 
         public static string Untextured()

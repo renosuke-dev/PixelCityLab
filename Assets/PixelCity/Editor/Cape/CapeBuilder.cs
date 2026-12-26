@@ -76,6 +76,7 @@ namespace PixelCity.EditorTools
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2 土台のシーンを作る（彫った崖、組み合わせ A の草木）")] static void M2() => Debug.Log("[PixelCity] " + Build());
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2b 土台のシーンを作る（前の、柱を並べた崖と、前の草木）")] static void M2b() => Debug.Log("[PixelCity] " + Build(false));
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2c 土台のシーンを作る（彫った崖、前の草木）")] static void M2c() => Debug.Log("[PixelCity] " + Build(true, false));
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2d 草木の場所の表を、決まりから作り直して、土台のシーンを作る")] static void M2d() { CapePlants.Replan = true; Debug.Log("[PixelCity] " + Build()); }
 
         /// <summary>どこまで進んだかを、すぐにディスクへ書く（途中で PC が落ちても、どの段で落ちたかが残る）。</summary>
         static void Step(string s) { using var f = new System.IO.FileStream("Logs/cape_build.txt", System.IO.FileMode.Append); var b = System.Text.Encoding.UTF8.GetBytes($"{DateTime.Now:MM-dd HH:mm:ss.f} {s}（メモリ {GC.GetTotalMemory(false) / 1048576}MB）\n"); f.Write(b, 0, b.Length); f.Flush(true); }
