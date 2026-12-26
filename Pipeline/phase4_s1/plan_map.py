@@ -157,6 +157,12 @@ def draw(p, scale=44, view=(-14.4, 12.6, -10.0, 8.4)):
     for t in p['Trees']: d.ellipse([T((t[2] - .3, t[3] + .3)), T((t[2] + .3, t[3] - .3))], fill=(40, 90, 50, 255) if t[1] != 1 else (226, 130, 170, 255))
     lh, R = p['Lighthouse'], 41 / 54; d.ellipse([T((lh[0] - R, lh[1] + R)), T((lh[0] + R, lh[1] - R))], fill=(244, 240, 232, 255), outline=(170, 30, 40, 255), width=4 * ss); poly(annex(p), (222, 160, 118, 255))
     for n in ('PersonQuay', 'PersonUp'): q = p[n]; d.ellipse([T((q[0] - .17, q[1] + .17)), T((q[0] + .17, q[1] - .17))], fill=(235, 40, 40, 255), outline=(255, 255, 255, 255), width=ss)
+    ft = ImageFont.truetype('C:/Windows/Fonts/meiryo.ttc', round(s * .27))
+    def text(q, w, body):  # 長方形の幅 w に入るように、折り返す
+        n = max(2, int(w / .29)); rows = [body[i:i + n] for i in range(0, len(body), n)]; x, y = T(q)
+        for i, row in enumerate(rows): d.text((x, y + (i - (len(rows) - 1) / 2) * s * .33), row, font=ft, fill=(255, 255, 255, 255), stroke_width=2 * ss, stroke_fill=(0, 0, 0, 255), anchor='mm')
+    for k in p['Keeps']: b = k[0].split('：')[1]; text((k[2] + (-3.6 if b == '道' else 0), k[3] - (.45 if b == '道' else 0)), min(k[4], 3) - .2, b)
+    for q, b in ((p['Lighthouse'], '灯台'), (p['Annex'], '付属の建物'), ((sum(a[0] for a in p['Beach']) / len(p['Beach']), min(a[1] for a in p['Beach']) + .6), '砂浜')): text((q[0], q[1] - (1.05 if b == '灯台' else 1.5 if b == '付属の建物' else 0)), 3, b)
     return im.resize((W // ss, H // ss), Image.LANCZOS)
 
 
