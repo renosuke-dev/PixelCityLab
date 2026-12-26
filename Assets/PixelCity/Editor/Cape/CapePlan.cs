@@ -12,6 +12,8 @@ namespace PixelCity.EditorTools
     public static class CapePlan
     {
         public const float D = BuildingRules.Dot, Person = ScaleSample.Person, S = Person * D;
+        /// <summary>全周の確かめのカメラの距離（固定アングルの何倍か）。90° と 270° は、台の奥行きの向きに長く見えるので、引く。</summary>
+        public static float Back(int k) => k == 0 ? 1f : k == 2 ? 1.12f : 1.55f;
         public const float Yaw = ScaleSample.Yaw, Pitch = ScaleSample.Pitch, Fov = ScaleSample.Fov;
         /// <summary>高さ（ドット）：岸壁 0.70、中の段 3.67、上の段 6.93、台の底 −0.74（人の背丈＝1）。</summary>
         public const float Quay = 38f, Mid = 198f, Up = 374f, Bottom = -40f, Cut = 6f;

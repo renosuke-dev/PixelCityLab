@@ -33,7 +33,7 @@ namespace PixelCity.EditorTools
             const int W = 1280, H = 720; var tris = Collect(out var names, Solid); var sb = new StringBuilder($"面 {tris.Count}\n"); float px = H * 0.5f / Mathf.Tan(P.Fov * 0.5f * Mathf.Deg2Rad);
             for (int k = 0; k < 4; k++)
             {
-                var rot = Quaternion.Euler(P.Pitch, P.Yaw + k * 90, 0); var eye = CapeBuilder.Focus - rot * Vector3.forward * (k == 0 ? dist : dist * 1.12f); var inv = Quaternion.Inverse(rot); var z = new float[W * H]; var hit = new int[W * H]; // z は 1/奥行き。hit は、表なら 物の番号+1、裏ならその負
+                var rot = Quaternion.Euler(P.Pitch, P.Yaw + k * 90, 0); var eye = CapeBuilder.Focus - rot * Vector3.forward * (dist * P.Back(k)); var inv = Quaternion.Inverse(rot); var z = new float[W * H]; var hit = new int[W * H]; // z は 1/奥行き。hit は、表なら 物の番号+1、裏ならその負
                 foreach (var t in tris)
                 {
                     Vector3 a = inv * (t.a - eye), b = inv * (t.b - eye), c = inv * (t.c - eye); if (a.z < 0.1f || b.z < 0.1f || c.z < 0.1f) continue; float ax = W * 0.5f + a.x / a.z * px, ay = H * 0.5f + a.y / a.z * px, bx = W * 0.5f + b.x / b.z * px, by = H * 0.5f + b.y / b.z * px, cx = W * 0.5f + c.x / c.z * px, cy = H * 0.5f + c.y / c.z * px;
