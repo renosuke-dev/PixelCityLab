@@ -35,7 +35,7 @@ namespace PixelCity.EditorTools
                 float big = Mathf.PerlinNoise(run / 4.2f + seed, 3.3f) * bigness, own = Rnd(0f, 13f) + extra, y = top - 0.25f, last = -99f; bool first = true; int chunk = rng.Next(12);
                 while (y > yb.Value)
                 {
-                    int hi = rng.Next(3); float h = HS[hi], want = 6f + big + own + batter * (top - y) + Rnd(-3f, 3f) + (Rnd(0, 1) < 0.28f ? Rnd(4f, 9f) : 0f), d = Mathf.Max(want, last); if (first) d = 6f + big + own; d = Mathf.Min(d, max);
+                    int hi = rng.Next(3); float h = Mathf.Min(HS[hi], y - yb.Value) /* 下の端で切る */, want = 6f + big + own + batter * (top - y) + Rnd(-3f, 3f) + (Rnd(0, 1) < 0.28f ? Rnd(4f, 9f) : 0f), d = Mathf.Max(want, last); if (first) d = 6f + big + own; d = Mathf.Min(d, max);
                     Block(CapePlan.W(at), CapePlan.Dir(t), CapePlan.Dir(outN), y, h, wi, hi, d, chunk, first, first ? row : -1, ref uGrass); if (!first && d - last > 6f) ledges.Add((CapePlan.W(at, y) + CapePlan.Dir(outN) * ((last + d) * 0.5f * D), CapePlan.Dir(outN), d - last));
                     last = d; y -= h; first = false; chunk = (chunk + 1 + rng.Next(11)) % 12; blocks++;
                 }
@@ -55,7 +55,7 @@ namespace PixelCity.EditorTools
         {
             float s = 0f, none = 0f; while (s < len - 6f)
             {
-                int wi = rng.Next(5); float w = Mathf.Min(WS[wi] - 4f, len - s), y = Mathf.Min(top(s + 1f), top(s + w - 1f)) - 3f, last = -99f; int chunk = rng.Next(12); if (y - bottom >= 12f) { columns++; float own = Rnd(1f, 6f); while (y > bottom) { int hi = rng.Next(3); float d = Mathf.Min(max, Mathf.Max(last, own + 0.05f * (top(s + 1f) - y) + Rnd(0f, 4f))); Block(CapePlan.W(at(s + w * 0.5f)), CapePlan.Dir(t), CapePlan.Dir(outN), y, HS[hi], wi, hi, d, chunk, false, y - bottom < 45f ? -2 : -1, ref none); if (d - last > 5f && last > 0f) ledges.Add((CapePlan.W(at(s + w * 0.5f), y) + CapePlan.Dir(outN) * ((last + d) * 0.5f * D), CapePlan.Dir(outN), d - last)); last = d; y -= HS[hi]; chunk = (chunk + 1 + rng.Next(11)) % 12; blocks++; } }
+                int wi = rng.Next(5); float w = Mathf.Min(WS[wi] - 4f, len - s), y = Mathf.Min(top(s + 1f), top(s + w - 1f)) - 3f, last = -99f; int chunk = rng.Next(12); if (y - bottom >= 12f) { columns++; float own = Rnd(1f, 6f); while (y > bottom) { int hi = rng.Next(3); float d = Mathf.Min(max, Mathf.Max(last, own + 0.05f * (top(s + 1f) - y) + Rnd(0f, 4f))); Block(CapePlan.W(at(s + w * 0.5f)), CapePlan.Dir(t), CapePlan.Dir(outN), y, Mathf.Min(HS[hi], y - bottom), wi, hi, d, chunk, false, y - bottom < 45f ? -2 : -1, ref none); if (d - last > 5f && last > 0f) ledges.Add((CapePlan.W(at(s + w * 0.5f), y) + CapePlan.Dir(outN) * ((last + d) * 0.5f * D), CapePlan.Dir(outN), d - last)); last = d; y -= HS[hi]; chunk = (chunk + 1 + rng.Next(11)) % 12; blocks++; } }
                 s += w;
             }
         }
@@ -78,7 +78,7 @@ namespace PixelCity.EditorTools
             // 出っぱりが大きいとき、上の面のうしろから、段の縁のうしろの壁まで（すき間をふさぐ）
             if (bo > -2f) { float ux = lp % 8 * 50 + 1, dep = Mathf.Min(56f, bo + 4f); var q = new[] { P(x0, bo, yTop), P(x0, -4f, yTop), P(x1, -4f, yTop), P(x1, bo, yTop) }; if (grass) b.AddQuadFacing(1, q[0], q[1], q[2], q[3], new Vector2(q[0].x, q[0].z), new Vector2(q[1].x, q[1].z), new Vector2(q[2].x, q[2].z), new Vector2(q[3].x, q[3].z), Vector3.up); else b.AddQuadFacing(0, q[0], q[1], q[2], q[3], Uv(ux, 601 + dep), Uv(ux, 601), Uv(ux + Mathf.Min(47f, w), 601), Uv(ux + Mathf.Min(47f, w), 601 + dep), Vector3.up); }
             // 上の縁から垂れる草。岩の段にも、ときどき
-            int fw = fringe >= 0 ? fringe : fringe == -1 && Rnd(0, 1) < 0.17f ? rng.Next(4) : -1; /* −2＝垂らさない（床の近く） */ if (fw < 0) return; float drop = fringe >= 0 ? 32f : 26f, ft = drop / h;
+            int fw = fringe >= 0 ? fringe : fringe == -1 && Rnd(0, 1) < 0.17f && h >= 30f ? rng.Next(4) : -1; /* −2＝垂らさない（床の近く） */ if (fw < 0) return; float drop = fringe >= 0 ? 32f : 26f, ft = drop / h;
             // 上の段の縁では、横の面（縦の割れ目の中）にも垂らす
             if (fringe >= 0) foreach (int k in new[] { 1, 4 }) { float ff = up[k].y, fb = Mathf.Max(-2f, ff - 30f), l = ff - fb, v0 = 1f - fw * 0.25f, v1 = v0 - drop / 128f, sx = up[k].x + (k == 1 ? -0.9f : 0.9f); if (l < 2f) continue; var sn = ((k == 1 ? -t : t) + Vector3.up).normalized; b.AddQuad(2, P(sx, fb, yTop + 0.4f - drop), P(sx, fb, yTop + 0.4f), P(sx, ff, yTop + 0.4f), P(sx, ff, yTop + 0.4f - drop), new Vector2(ug / 128f, v1), new Vector2(ug / 128f, v0), new Vector2((ug + l) / 128f, v0), new Vector2((ug + l) / 128f, v1), sn, sn, sn, sn, k == 1 ? -t : t); }
             for (int i = 1; i < 4; i++)

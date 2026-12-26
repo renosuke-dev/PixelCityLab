@@ -10,6 +10,7 @@ namespace PixelCity.EditorTools
     /// <summary>
     /// 2026-12-26（指示：Phase 4 段1 その1 土台）：土台の確かめ。開いている岬のシーンの形（MeshFilter）を、計算だけで調べる。シーンは変えない。
     /// - Holes：4つの向きから、画面の1画素ごとに、いちばん手前の面を求める。それが裏向き（描かれない面）なら、中が見えている＝穴。両面の材質（草・葉）は除く。
+    /// - Keep・Flat・Overflow・Screen：空けておく所、歩ける平らな面、台からはみ出す岩、画面の中の大きさ（段1 その1c で足した）。
     /// - Stairs：階段の1段ごとに、上に人の背丈の高さまで物がないか、段の高さが決めた数字と同じかを調べる。
     /// - Untextured：絵のない材質の面。
     /// </summary>
@@ -54,17 +55,71 @@ namespace PixelCity.EditorTools
         public static string Stairs()
         {
             var all = Collect(out var names, (r, m) => true); var sb = new StringBuilder(); int bad = 0, n = 0; var why = new List<string>(); float prev = P.Quay, maxRise = 0; var line = new List<(bool low, float x, float y, string s)>(); int nl = Mathf.RoundToInt((P.Mid - P.Quay) / P.Riser), nh = Mathf.RoundToInt((P.Up - P.Mid) / P.Riser); float xe = (nl - 1) * P.Tread + 4f, xt = (nh - 1) * P.Tread + 4f;
-            line.Add((true, -16f, P.Quay, "岸壁")); for (int i = 0; i < nl; i++) line.Add((true, i * P.Tread + (i == nl - 1 ? 2f : 5f), P.Quay + (i + 1) * P.Riser, $"下 {i + 1}段目")); foreach (float x in new[] { 16f, 40f, 64f }) line.Add((true, xe + x, P.Mid, "踊り場"));
+            line.Add((true, -16f, P.Quay, "岸壁")); for (int i = 0; i < nl; i++) line.Add((true, i * P.Tread + (i == nl - 1 ? 2f : 5f), P.Quay + (i + 1) * P.Riser, $"下 {i + 1}段目")); foreach (float x in new[] { P.LandL * 0.2f, P.LandL * 0.5f, P.LandL * 0.8f }) line.Add((true, xe + x, P.Mid, "踊り場"));
             line.Add((false, -16f, P.Mid, "中の段")); for (int i = 0; i < nh; i++) line.Add((false, i * P.Tread + (i == nh - 1 ? 2f : 5f), P.Mid + (i + 1) * P.Riser, $"上 {i + 1}段目")); line.Add((false, xt + 8f, P.Up, "上の端")); line.Add((false, xt + 26f, P.Up, "上の段"));
             foreach (var (low, x, y, s) in line) { maxRise = Mathf.Max(maxRise, Mathf.Abs(y - prev)); prev = y; for (int k = 0; k < 7; k++) { n++; float z = 4f + k * (P.StairW - 8f) / 6f; var h = Down(all, P.W(low ? P.Low(x, z) : P.High(x, z)), y + P.Person); if (Mathf.Abs(h.y - y) > 1.2f) { bad++; if (why.Count < 12) why.Add($"{s} の {k + 1}点目：高さ {h.y:F1}（決めた高さ {y}）{(h.obj >= 0 ? names[h.obj] : "なし")}"); } } }
             return $"調べた点 {n}、高さが合わない・上に物がある点 {bad}、となりとの高さの差の最大 {maxRise}ドット\n" + string.Join("\n", why);
         }
 
-        /// <summary>空けておく所（家 3軒分、岸壁の真ん中）が、平らか。円の中を 0.15 ごと。</summary>
+        // ---- 上から見た高さの表（ます 0.05）。1点ずつ線を下ろすより、ずっと速い ----
+        const float Cell = 0.05f, X0 = -15f, Y0 = -11f; const int NX = 600, NY = 420;
+        /// <summary>それぞれのますで、from（ドット）より低い面のうち、いちばん高い面の高さ（ドット）と物。立った面（柵の横木の側面など）も、ますにかかれば数える。</summary>
+        static (float[] y, int[] obj) Map(List<Tri> tris, float from)
+        {
+            var y = Enumerable.Repeat(-1e9f, NX * NY).ToArray(); var o = Enumerable.Repeat(-1, NX * NY).ToArray();
+            Vector3 L(Vector3 p) => new Vector3((Vector3.Dot(p, P.R) / P.S - X0) / Cell, p.y / P.D, (Vector3.Dot(p, P.F) / P.S - Y0) / Cell);
+            void Set(int x, int z, float h, int id) { if (x < 0 || z < 0 || x >= NX || z >= NY || h > from) return; int i = z * NX + x; if (h > y[i]) { y[i] = h; o[i] = id; } }
+            foreach (var t in tris)
+            {
+                Vector3 a = L(t.a), b = L(t.b), c = L(t.c); if (Mathf.Min(a.y, Mathf.Min(b.y, c.y)) > from) continue; float d = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+                if (Mathf.Abs(d) > 1e-4f) { int x0 = Mathf.Max(0, (int)Mathf.Min(a.x, Mathf.Min(b.x, c.x))), x1 = Mathf.Min(NX - 1, (int)Mathf.Max(a.x, Mathf.Max(b.x, c.x)) + 1), z0 = Mathf.Max(0, (int)Mathf.Min(a.z, Mathf.Min(b.z, c.z))), z1 = Mathf.Min(NY - 1, (int)Mathf.Max(a.z, Mathf.Max(b.z, c.z)) + 1); for (int z = z0; z <= z1; z++) for (int x = x0; x <= x1; x++) { float qx = x + 0.5f, qz = z + 0.5f, u = ((qx - a.x) * (c.z - a.z) - (c.x - a.x) * (qz - a.z)) / d, v = ((b.x - a.x) * (qz - a.z) - (qx - a.x) * (b.z - a.z)) / d; if (u < 0 || v < 0 || u + v > 1) continue; Set(x, z, a.y + (b.y - a.y) * u + (c.y - a.y) * v, t.obj); } }
+                // 細い物・立った面：辺の上の点も置く
+                foreach (var (p, q) in new[] { (a, b), (b, c), (c, a) }) { int n = Mathf.Min(400, (int)(new Vector2(q.x - p.x, q.z - p.z).magnitude * 1.5f) + 1); for (int k = 0; k <= n; k++) { var s = Vector3.Lerp(p, q, k / (float)n); Set((int)s.x, (int)s.z, s.y, t.obj); } }
+            }
+            return (y, o);
+        }
+        static readonly (string name, float y)[] Levels = { ("岸壁", P.Quay), ("中の段", P.Mid), ("上の段", P.Up) };
+
+        /// <summary>空けておく所の長方形が、平らか（ます 0.05 ごと。高さの差 2ドットまで。人の背丈の 1.5倍の高さまでに、物がないか）。建物のまわりの歩く幅も。</summary>
         public static string Keep()
         {
-            var all = Collect(out var names, Solid); var sb = new StringBuilder(); foreach (var (c, y, s) in P.KeepMid.Select((k, i) => (k, P.Mid, $"中の段 {i + 1}")).Append((P.KeepQuay, P.Quay, "岸壁"))) { int n = 0, bad = 0; var who = new Dictionary<string, int>(); for (float r = -c.z; r <= c.z; r += 0.15f) for (float f = -c.z; f <= c.z; f += 0.15f) { if (r * r + f * f > c.z * c.z) continue; n++; var h = Down(all, P.W(c.x + r, c.y + f), y + P.Person * 1.6f); if (Mathf.Abs(h.y - y) > 2f) { bad++; string k = h.obj >= 0 ? names[h.obj] : "なし"; who[k] = (who.TryGetValue(k, out int q) ? q : 0) + 1; } } sb.AppendLine($"{s}（中心 {c.x},{c.y}、半径 {c.z}）：点 {n}、平らでない {bad} {string.Join("、", who.Select(w => w.Key + " " + w.Value))}"); }
+            var all = Collect(out var names, (r, m) => true); var sb = new StringBuilder(); var map = Levels.ToDictionary(l => l.y, l => Map(all, l.y + P.Person * 1.5f));
+            void Row(string n, float y, Func<Vector2, bool> use) { var (h, o) = map[y]; int c = 0, bad = 0; var who = new Dictionary<string, int>(); for (int i = 0; i < h.Length; i++) { var q = new Vector2(X0 + (i % NX + 0.5f) * Cell, Y0 + (i / NX + 0.5f) * Cell); if (!use(q)) continue; c++; if (Mathf.Abs(h[i] - y) <= 2f) continue; string k = o[i] >= 0 ? names[o[i]] : "なし"; if (k.Contains(CapeBuilder.AnnexName) || k.StartsWith("部品_")) continue; /* 付属の建物の軒と雨どい（頭の上）は、数えない */ bad++; who[k] = (who.TryGetValue(k, out int v) ? v : 0) + 1; } sb.AppendLine($"{n}：点 {c}、物がかかる・平らでない点 {bad} {string.Join("、", who.Select(w => w.Key + " " + w.Value))}"); }
+            foreach (var k in P.Keeps) Row($"{k.name}（{k.size.x}×{k.size.y}、中心 {k.c.x},{k.c.y}、向き {k.ang}°）", k.y, q => k.In(q, 0f));
+            var an = GameObject.Find("付属の建物 " + CapeBuilder.AnnexName); if (an == null) return sb.ToString(); var inv = Quaternion.Inverse(an.transform.rotation); float Box(Vector2 q) { var d = inv * (P.W(q) - P.W(P.Annex)) / P.S; return new Vector2(Mathf.Max(0, Mathf.Abs(d.x) - 56f / P.Person), Mathf.Max(0, Mathf.Abs(d.z) - 38f / P.Person)).magnitude; }
+            Row($"灯台のまわり（台の外 {P.Ring}）", P.Up, q => { float d = (q - P.Lighthouse).magnitude - 41f / P.Person; return d > 0.03f && d < P.Ring && Box(q) > 0.15f; }); Row($"付属の建物のまわり（壁の外 {P.Ring}。壁ぎわ 0.15 と、自分の軒は除く）", P.Up, q => { float d = Box(q); return d > 0.15f && d < P.Ring && (q - P.Lighthouse).magnitude > 41f / P.Person + 0.03f; }); return sb.ToString();
+        }
+
+        /// <summary>段ごとの、歩ける平らな面：段の高さとの差が 2ドットまでで、人の背丈までに物がない所。つながっている、いちばん大きい所の、面積・横・奥行き。草と花の板は、物に数えない。</summary>
+        public static string Flat()
+        {
+            var all = Collect(out var names, (r, m) => r.transform.parent == null || r.transform.root.name != "草と花"); var sb = new StringBuilder();
+            foreach (var (name, y) in Levels)
+            {
+                var (h, _) = Map(all, y + P.Person); var ok = h.Select(v => Mathf.Abs(v - y) <= 2f).ToArray(); var seen = new bool[ok.Length]; List<int> best = new List<int>(); for (int s = 0; s < ok.Length; s++) { if (!ok[s] || seen[s]) continue; var part = new List<int> { s }; seen[s] = true; for (int k = 0; k < part.Count; k++) { int i = part[k], x = i % NX; foreach (int j in new[] { x > 0 ? i - 1 : -1, x < NX - 1 ? i + 1 : -1, i - NX, i + NX }) if (j >= 0 && j < ok.Length && ok[j] && !seen[j]) { seen[j] = true; part.Add(j); } } if (part.Count > best.Count) best = part; }
+                var col = best.GroupBy(i => i % NX).ToDictionary(g => g.Key, g => g.Count() * Cell); float area = best.Count * Cell * Cell; int a = best.Min(i => i % NX), b = best.Max(i => i % NX), c = best.Min(i => i / NX), d = best.Max(i => i / NX); var sorted = col.Values.OrderBy(v => v).ToList();
+                sb.AppendLine($"{name}：面積 {area:F1}、横 {(b - a + 1) * Cell:F1}（{X0 + a * Cell:F1}〜{X0 + (b + 1) * Cell:F1}）、奥行き 最大 {sorted.Last():F1}・真ん中の値 {sorted[sorted.Count / 2]:F1}・平均 {area / ((b - a + 1) * Cell):F1}、ほかの離れた平らな所 {ok.Count(v => v) * Cell * Cell - area:F1}");
+            }
             return sb.ToString();
+        }
+
+        /// <summary>崖の岩のうち、台の外（横）か、海の面の断面より下へ出ている面と、いちばん大きいはみ出し（ドット）。岩のかたまりの数は、点を共有する面をまとめて数える。</summary>
+        public static string Overflow()
+        {
+            var sb = new StringBuilder(); foreach (var mf in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None).Where(m => m.transform.parent != null && m.transform.parent.name == "崖").OrderBy(m => m.name))
+            {
+                var m = mf.sharedMesh; var v = m.vertices.Select(q => mf.transform.TransformPoint(q)).ToArray(); float low = 0, side = 0; var far = v.Select(q => { var r = new Vector2(Vector3.Dot(q, P.R), Vector3.Dot(q, P.F)) / P.S; float o = P.Inside(P.Base, r) ? 0f : P.EdgeDist(P.Base, r) * P.Person, d = Mathf.Max(0f, -P.Cut - q.y / P.D); low = Mathf.Max(low, d); side = Mathf.Max(side, o); return o > 0.05f || d > 0.05f; }).ToArray(); int bad = 0; var spots = new HashSet<(int, int)>();
+                for (int s = 0; s < m.subMeshCount; s++) { var t = m.GetTriangles(s); for (int i = 0; i < t.Length; i += 3) if (far[t[i]] || far[t[i + 1]] || far[t[i + 2]]) { bad++; var c = (v[t[i]] + v[t[i + 1]] + v[t[i + 2]]) / 3f / P.S; spots.Add((Mathf.RoundToInt(c.x / 0.7f), Mathf.RoundToInt(c.z / 0.7f))); } }
+                sb.AppendLine($"{mf.name}：台からはみ出す面 {bad}（およそ {spots.Count} か所）、下へ最大 {low:F1}ドット、横へ最大 {side:F1}ドット");
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>固定アングルの画面（1280×720）で、場面が占める範囲と、人の背丈（画素）。</summary>
+        public static string Screen(Vector3 focus, float dist)
+        {
+            var inv = Quaternion.Inverse(Quaternion.Euler(P.Pitch, P.Yaw, 0)); float px = 360f / Mathf.Tan(P.Fov * 0.5f * Mathf.Deg2Rad); Vector2 S(Vector3 p) { var q = inv * (p - focus) + Vector3.forward * dist; return new Vector2(640 + q.x / q.z * px, 360 - q.y / q.z * px); } var all = Collect(out _, (r, m) => true); float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; foreach (var t in all) foreach (var p in new[] { t.a, t.b, t.c }) { var s = S(p); x0 = Mathf.Min(x0, s.x); x1 = Mathf.Max(x1, s.x); y0 = Mathf.Min(y0, s.y); y1 = Mathf.Max(y1, s.y); }
+            string Man(string n, Vector2 p, float y) { var a = P.W(p, y); return $"{n} {S(a).y - S(a + Vector3.up * P.S).y:F1}"; } return $"画面 x {x0:F0}〜{x1:F0}（{(x1 - x0) / 12.8f:F1}%）、y {y0:F0}〜{y1:F0}（{(y1 - y0) / 7.2f:F1}%）。人の背丈（画素）：{Man("踊り場（合わせる所）", P.PersonRef, P.Mid)}、{Man("岸壁の人", P.PersonQuay, P.Quay)}、{Man("灯台のそばの人", P.PersonUp, P.Up)}";
         }
 
         public static string Untextured()
