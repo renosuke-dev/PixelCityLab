@@ -195,15 +195,15 @@ namespace PixelCity.EditorTools
         /// <summary>かたまり1個の絵：模様は原案のまま。欠けた面は、上向きなら1〜2段明るく、下向きなら暗く。上の縁に明るい線、下と横の割れ目に暗い線（ところどころ切る）。</summary>
         void Paint(RockSolid r, Chart c, Color32[] img)
         {
-            int w = c.w, h = c.h, k = r.pic, ox = r.ox, oy = r.oy, flip = r.flip; var id = new int[w * h]; var poly = c.face.Select(q => r.f[q].p.Select(p => new Vector2(Vector3.Dot(p, c.u) - c.u0, c.h - (Vector3.Dot(p, c.v) - c.v0))).ToArray()).ToArray();
+            int w = c.w, h = c.h, k = r.pic, ox = r.ox % Mathf.Max(1, PW - w + 1), oy = r.oy % Mathf.Max(1, PH - h + 1), flip = r.flip; /* 絵の端で折り返さないように、原案の中におさまる所から切り出す */ var id = new int[w * h]; var poly = c.face.Select(q => r.f[q].p.Select(p => new Vector2(Vector3.Dot(p, c.u) - c.u0, c.h - (Vector3.Dot(p, c.v) - c.v0))).ToArray()).ToArray();
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { id[y * w + x] = -1; var q = new Vector2(x + 0.5f, y + 0.5f); for (int j = 0; j < poly.Length; j++) if (CapePlan.Inside(poly[j], q)) { id[y * w + x] = j; break; } }
             int At(int x, int y) => x < 0 || y < 0 || x >= w || y >= h ? -1 : id[y * w + x]; float ny0 = c.face.Where(q => r.f[q].kind == RockSolid.Kind.Front).Select(q => r.f[q].n.y).DefaultIfEmpty(0f).Average(); float phase = R(0, 100); float Worn(int x, int y) => Mathf.PerlinNoise(x * 0.07f + phase, y * 0.07f + phase * 1.7f);
             var o = new Color32[w * h]; var has = new bool[w * h];
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
             {
                 int j = At(x, y); if (j < 0) continue; var f = r.f[c.face[j]]; int step = 0; if (f.kind == RockSolid.Kind.Chip) step = f.n.y > ny0 + 0.25f ? 2 : f.n.y < ny0 - 0.25f ? -2 : 0; if (y > h * 0.72f && Worn(x + 40, y) > 0.45f) step -= 1;
-                int up = At(x, y - 1), dn = At(x, y + 1), lf = At(x - 1, y), rt = At(x + 1, y); float wn = Worn(x, y); bool dark = false; if (dn < 0) dark = true; else if ((lf < 0 || rt < 0) && wn > 0.27f) dark = true; else if (up < 0 && wn > 0.3f) step += 4; else if (up >= 0 && up != j && r.f[c.face[up]].n.y > f.n.y + 0.2f && wn > 0.34f) step += 3; else if (dn >= 0 && dn != j && r.f[c.face[dn]].n.y < f.n.y - 0.2f && wn > 0.5f) step -= 2;
-                var col = Read(k, ox + x * flip, oy + y, step); if (dark) col = Mul(pal[k][0], 0.74f * Mathf.Lerp(0.62f, 1f, r.front)); else col = Mul(col, Mathf.Lerp(0.52f, 1.10f, r.front)); o[y * w + x] = col; has[y * w + x] = true;
+                int up = At(x, y - 1), dn = At(x, y + 1), lf = At(x - 1, y), rt = At(x + 1, y); float wn = Worn(x, y); bool dark = false; if (dn < 0) dark = true; else if ((lf < 0 || rt < 0) && wn > 0.27f) step = -99; else if (up < 0 && wn > 0.3f) step += 4; else if (up >= 0 && up != j && r.f[c.face[up]].n.y > f.n.y + 0.2f && wn > 0.34f) step += 3; else if (dn >= 0 && dn != j && r.f[c.face[dn]].n.y < f.n.y - 0.2f && wn > 0.5f) step -= 2;
+                var col = Read(k, flip > 0 ? ox + x : PW - 1 - ox - x, oy + y, step); if (dark) col = Mul(pal[k][0], 0.74f * Mathf.Lerp(0.62f, 1f, r.front)); else col = Mul(col, Mathf.Lerp(0.52f, 1.10f, r.front)); o[y * w + x] = col; has[y * w + x] = true;
             }
             // 面の外は、いちばん近い色で埋める（縮めて見たときに、となりの絵の色がまざらないように）
             for (int pass = 0; pass < 7; pass++) { bool more = false; var h2 = (bool[])has.Clone(); for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { if (has[y * w + x]) continue; foreach (var (dx, dy) in new[] { (0, -1), (-1, 0), (1, 0), (0, 1) }) { int X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && has[Y * w + X]) { o[y * w + x] = o[Y * w + X]; h2[y * w + x] = true; more = true; break; } } } has = h2; if (!more) break; }
