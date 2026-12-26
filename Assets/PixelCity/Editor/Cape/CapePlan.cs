@@ -27,7 +27,7 @@ namespace PixelCity.EditorTools
 
         static Vector2[] P(params float[] v) { var o = new Vector2[v.Length / 2]; for (int i = 0; i < o.Length; i++) o[i] = new Vector2(v[2 * i], v[2 * i + 1]); return o; }
         public static readonly Vector2[] Base = P(-11.9f, -2.6f, -3.6f, -6.4f, 5.6f, -6.4f, 11.9f, -3.0f, 11.9f, 6.2f, -11.9f, 6.2f);
-        public static readonly Vector2[] Beach = P(-7.0f, -2.5f, -6.4f, -3.8f, -4.9f, -4.9f, -2.7f, -5.45f, -1.8f, -4.6f, -4.0f, -2.2f);
+        public static readonly Vector2[] Beach = Round(P(-7.2f, -2.5f, -6.6f, -3.9f, -5.0f, -5.0f, -2.5f, -5.65f, -1.4f, -4.7f, -4.0f, -2.2f), 3);
         public static readonly Vector2[] QuayP = P(-4.9f, -2.5f, -4.75f, -3.95f, -2.6f, -4.5f, 1.7f, -5.9f, 6.4f, -1.3f, 5.5f, 0.5f, 0f, -1f, -4.0f, -1.6f);
         public static readonly Vector2[] MidP = P(-4.9f, -1.8f, -4.2f, -2.4f, -3.75f, -2.65f, 1.26f, -1.86f, 1.9f, -1.5f, 4.4f, -0.7f, 6.0f, 0.8f, 6.3f, 2.6f, 5.6f, 4.3f, 3.6f, 3.6f, 0f, 3f, -4.8f, 1.2f);
         public static readonly Vector2[] UpP = P(-10.8f, -1.4f, -10.0f, -2.3f, -8.0f, -2.9f, -5.5f, -3.0f, -4.5f, -2.3f, -4.0f, -0.15f, -2.55f, -0.15f, -2.55f, 1.55f, 1.5f, 1.55f, 3.4f, 2.1f, 4.9f, 3.4f, 5.7f, 5.3f, -10.8f, 5.3f);
@@ -66,6 +66,8 @@ namespace PixelCity.EditorTools
         public static float SegDist(Vector2 a, Vector2 b, Vector2 q) { var ab = b - a; return (q - a - ab * Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude)).magnitude; }
         public static float EdgeDist(IList<Vector2> p, Vector2 q) { float b = 1e9f; for (int i = 0; i < p.Count; i++) b = Mathf.Min(b, SegDist(p[i], p[(i + 1) % p.Count], q)); return b; }
         public static float LineDist(IList<Vector2> p, Vector2 q) { float b = 1e9f; for (int i = 0; i + 1 < p.Count; i++) b = Mathf.Min(b, SegDist(p[i], p[i + 1], q)); return b; }
+        /// <summary>輪の角を、n 回まるめる。</summary>
+        static Vector2[] Round(Vector2[] p, int n) { for (; n > 0; n--) { var q = new List<Vector2>(); for (int i = 0; i < p.Length; i++) { var a = p[i]; var b = p[(i + 1) % p.Length]; q.Add(Vector2.Lerp(a, b, 0.25f)); q.Add(Vector2.Lerp(a, b, 0.75f)); } p = q.ToArray(); } return p; }
         /// <summary>耳切り（返り値は、点の番号の組）。</summary>
         public static List<(int a, int b, int c)> Tris(IList<Vector2> p)
         {
