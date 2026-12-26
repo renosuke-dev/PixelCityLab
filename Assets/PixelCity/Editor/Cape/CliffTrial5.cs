@@ -116,7 +116,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>垂れる草：草の絵にした面の、外側の辺から下げる（今の崖と同じ絵）。</summary>
-        static void Fringe(PixelMeshBuilder b, RockSkin skin, int seed)
+        internal static void Fringe(PixelMeshBuilder b, RockSkin skin, int seed)
         {
             var rng = new System.Random(seed + 5); float u = 0; int id = -1, row = 0; foreach (var (a, c, e, rim, g) in skin.green)
             {
@@ -125,11 +125,12 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>裏の面が見える所：4方向（見下ろし 30°）と、3人称視点で、いちばん手前が裏の面になる画素を数える（0 なら、穴がない）。</summary>
-        public static string Holes(int k)
+        public static string Holes(int k) => Holes(Names[k], k, Views());
+        public static string Holes(string name, int k, LookView[] vs)
         {
-            const int W = 1280, H = 720; var tri = new List<(Vector3 a, Vector3 b, Vector3 c, bool cut)>(); foreach (var f in GameObject.Find(Names[k]).transform.GetComponentsInChildren<MeshFilter>()) { var r = f.GetComponent<MeshRenderer>(); if (r == null || f.sharedMesh == null) continue; var v = f.sharedMesh.vertices; var m = f.transform.localToWorldMatrix; for (int s = 0; s < f.sharedMesh.subMeshCount; s++) { bool cut = r.sharedMaterials[s].name.Contains("Fringe"); var t = f.sharedMesh.GetTriangles(s); for (int i = 0; i < t.Length; i += 3) tri.Add((m.MultiplyPoint3x4(v[t[i]]), m.MultiplyPoint3x4(v[t[i + 1]]), m.MultiplyPoint3x4(v[t[i + 2]]), cut)); } }
+            const int W = 1280, H = 720; var tri = new List<(Vector3 a, Vector3 b, Vector3 c, bool cut)>(); foreach (var f in GameObject.Find(name).transform.GetComponentsInChildren<MeshFilter>()) { var r = f.GetComponent<MeshRenderer>(); if (r == null || f.sharedMesh == null) continue; var v = f.sharedMesh.vertices; var m = f.transform.localToWorldMatrix; for (int s = 0; s < f.sharedMesh.subMeshCount; s++) { bool cut = r.sharedMaterials[s].name.Contains("Fringe"); var t = f.sharedMesh.GetTriangles(s); for (int i = 0; i < t.Length; i += 3) tri.Add((m.MultiplyPoint3x4(v[t[i]]), m.MultiplyPoint3x4(v[t[i + 1]]), m.MultiplyPoint3x4(v[t[i + 2]]), cut)); } }
             for (float x = -8f; x < 8f; x += 0.5f) for (float y = -8f; y < 8f; y += 0.5f) { Vector3 o = Off(k) + new Vector3(x, 0, y), q = o + new Vector3(0, 0, 0.5f), r = o + new Vector3(0.5f, 0, 0.5f), t = o + new Vector3(0.5f, 0, 0); tri.Add((o, q, r, false)); tri.Add((o, r, t, false)); } // 海の面
-            string log = $"{Names[k]}："; var vs = Views(); foreach (int q in k == 1 ? new[] { 1, 7, 8, 9, 3 } : new[] { 0, 10, 11, 12, 2 })
+            string log = $"{name}："; foreach (int q in k == 1 ? new[] { 1, 7, 8, 9, 3 } : new[] { 0, 10, 11, 12, 2 })
             {
                 var vw = vs[q]; var rot = Quaternion.Euler(vw.pitch, vw.yaw, 0); var eye = vw.focus - rot * Vector3.forward * vw.distance; var inv = Quaternion.Inverse(rot); float px = H * 0.5f / Mathf.Tan(vw.fov * 0.5f * Mathf.Deg2Rad); var z = new float[W * H]; var back = new bool[W * H]; var who = new int[W * H]; int ti = 0;
                 foreach (var t in tri) { ti++; if (t.cut) continue; Vector3 a = inv * (t.a - eye), b = inv * (t.b - eye), c = inv * (t.c - eye); if (a.z < 0.1f || b.z < 0.1f || c.z < 0.1f) continue; float ax = W * 0.5f + a.x / a.z * px, ay = H * 0.5f + a.y / a.z * px, bx = W * 0.5f + b.x / b.z * px, by = H * 0.5f + b.y / b.z * px, cx = W * 0.5f + c.x / c.z * px, cy = H * 0.5f + c.y / c.z * px, det = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Mathf.Abs(det) < 1e-5f) continue; int x0 = Mathf.Max(0, (int)Mathf.Min(ax, Mathf.Min(bx, cx))), x1 = Mathf.Min(W - 1, (int)Mathf.Max(ax, Mathf.Max(bx, cx)) + 1), y0 = Mathf.Max(0, (int)Mathf.Min(ay, Mathf.Min(by, cy))), y1 = Mathf.Min(H - 1, (int)Mathf.Max(ay, Mathf.Max(by, cy)) + 1); for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { float X = x + 0.5f, Y = y + 0.5f, u = ((bx - X) * (cy - Y) - (by - Y) * (cx - X)) / det, v = ((cx - X) * (ay - Y) - (cy - Y) * (ax - X)) / det, w = 1 - u - v; if (u < 0 || v < 0 || w < 0) continue; float d = u / a.z + v / b.z + w / c.z; if (d > z[y * W + x]) { z[y * W + x] = d; back[y * W + x] = det > 0; who[y * W + x] = ti - 1; } } }
@@ -139,11 +140,11 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>数える（第6節）。どちらの崖も、同じ数え方：崖の面を前から見た出方の表（1ドットごと）を作り、溝・張り出しを読む。</summary>
-        public static string Check()
+        public static string Check(string[] names = null)
         {
-            string log = ""; for (int k = 0; k < 2; k++)
+            names = names ?? Names; string log = ""; for (int k = 0; k < 2; k++)
             {
-                var g = GameObject.Find(Names[k]).transform; var mesh = g.Find("崖").GetComponent<MeshFilter>().sharedMesh; var vs = mesh.vertices; int tri = 0; for (int s = 0; s < mesh.subMeshCount; s++) tri += (int)mesh.GetIndexCount(s) / 3; int grooves = 0, traces = 0; var wide = new List<float>(); var fwd = new List<float>(); float span = 0;
+                var hollow = new List<float>(); var notch = new List<float>(); /* 試し5b で足した：へこみの深さ、波の帯のえぐれ */ var g = GameObject.Find(names[k]).transform; var mesh = g.Find("崖").GetComponent<MeshFilter>().sharedMesh; var vs = mesh.vertices; int tri = 0; for (int s = 0; s < mesh.subMeshCount; s++) tri += (int)mesh.GetIndexCount(s) / 3; int grooves = 0, traces = 0; var wide = new List<float>(); var fwd = new List<float>(); float span = 0;
                 for (int e = 0; e < 2; e++)
                 {
                     Vector3 a = P.W(Foot[e]) / D, c = P.W(Foot[e + 1]) / D, t = (c - a).normalized; var tt = Foot[e + 1] - Foot[e]; var o = P.Dir(new Vector2(tt.y, -tt.x).normalized); int L = (int)(c - a).magnitude, H = (int)Up - 8; var z = new float[L * H]; for (int i = 0; i < z.Length; i++) z[i] = 0f; var tr = mesh.GetTriangles(0);
@@ -151,11 +152,29 @@ namespace PixelCity.EditorTools
                     // 溝：左右 14ドット以内の両側が、5ドット以上前へ出ている所
                     var hit = new bool[L * H]; for (int y = 0; y < H; y++) { int from = -1; for (int x = 0; x <= L; x++) { bool gr = false; if (x < L) { float me = z[y * L + x], l = 0, r = 0; for (int q = 1; q <= 14; q++) { if (x - q >= 0) l = Mathf.Max(l, z[y * L + x - q] - me); if (x + q < L) r = Mathf.Max(r, z[y * L + x + q] - me); } gr = l >= 5f && r >= 5f; } if (gr && from < 0) from = x; if (!gr && from >= 0) { hit[y * L + (from + x - 1) / 2] = true; from = -1; } } }
                     var share = new float[L]; for (int x = 0; x < L; x++) { int n = 0; for (int y = 0; y < H; y++) { bool h = false; for (int q = -4; q <= 4 && !h; q++) if (x + q >= 0 && x + q < L) h = hit[y * L + x + q]; if (h) n++; } share[x] = n / (float)H; } for (int x = 0; x < L; x++) if (share[x] >= 0.9f) { traces++; x += 8; }
+                    // へこみの深さ：溝の、低い方の側から見た深さ（左右 40ドットまで）。えぐれ：高さ 0.85〜1.1 の出方と、高さ 0.1〜0.4 の出方の差（どちらも真ん中の値）（海に落ちた岩が前にある列は、数えない）
+                    for (int y = 20; y < H; y += 10) for (int x = 0; x < L; x++) if (hit[y * L + x]) { float l = 0, r = 0, me = z[y * L + x]; for (int q = 1; q <= 40; q++) { if (x - q >= 0) l = Mathf.Max(l, z[y * L + x - q]); if (x + q < L) r = Mathf.Max(r, z[y * L + x + q]); } hollow.Add((Mathf.Min(l, r) - me) / P.Person); }
+                    for (int x = 4; x < L - 4; x++) { float up = Enumerable.Range(46, 14).Select(y => z[y * L + x]).OrderBy(v => v).ElementAt(7), lo = Enumerable.Range(5, 17).Select(y => z[y * L + x]).OrderBy(v => v).ElementAt(8); if (Enumerable.Range(5, 17).Max(y => z[y * L + x]) < up + 12f && up > 8f) notch.Add((up - lo) / P.Person); }
                     // 張り出し：1ドットごとの高さの、溝と溝の間（幅と、いちばん前の出方）
                     for (int y = 20; y < H; y += 40) { int s0 = 0; for (int x = 1; x <= L; x++) if (x == L || hit[y * L + x]) { if (s0 > 0 && x < L && x - s0 >= 10) { wide.Add((x - s0) / P.Person); fwd.Add(Enumerable.Range(s0, x - s0).Max(q => z[y * L + q]) / P.Person); grooves++; } s0 = x; } }
                 }
-                wide.Sort(); fwd.Sort(); float M(List<float> l, float q) => l[(int)((l.Count - 1) * q)]; log += $"{Names[k]}：三角形 {tri}、上から下まで（9割以上の高さで）まっすぐ通る溝 {traces}、溝と溝の間の幅 {M(wide, 0):F2}／{M(wide, .5f):F2}／{M(wide, 1):F2}、前への出方 {M(fwd, 0):F2}／{M(fwd, .5f):F2}／{M(fwd, 1):F2}（{wide.Count}か所）\n";
+                wide.Sort(); fwd.Sort(); float M(List<float> l, float q) => l[(int)((l.Count - 1) * q)]; hollow.Sort(); notch.Sort(); log += $"{names[k]}：三角形 {tri}、上から下まで（9割以上の高さで）まっすぐ通る溝 {traces}、溝と溝の間の幅 {M(wide, 0):F2}／{M(wide, .5f):F2}／{M(wide, 1):F2}、前への出方 {M(fwd, 0):F2}／{M(fwd, .5f):F2}／{M(fwd, 1):F2}（{wide.Count}か所）、へこみの深さ 10%・真ん中・90% {M(hollow, .1f):F2}／{M(hollow, .5f):F2}／{M(hollow, .9f):F2}、波の帯のえぐれ 10%・真ん中・90% {M(notch, .1f):F2}／{M(notch, .5f):F2}／{M(notch, .9f):F2}\n";
             }
+            return log;
+        }
+
+        internal static void People(Transform root)
+        {
+            foreach (var (n, at, y) in new[] { ("Person_Woman_A", ManAt, Up), ("Person_Man_A", LowAt, 10f) }) { var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{n}.prefab")); g.transform.SetParent(root, false); g.transform.localPosition = P.W(at, y); g.transform.rotation = Quaternion.Euler(0, P.Yaw + 180f, 0); }
+        }
+
+        /// <summary>見本 i の、草と花の置き場所（上の草地と、崖の途中の棚）。試し5b でも、同じ決まりで使う。</summary>
+        internal static string Scatter(List<(Vector3 p, K k, int v, float s, bool m)> cards, int i, List<(Vector3 p, Vector3 n, float depth)> ledges, List<Vector3> shelf)
+        {
+            string log = "";
+            // 草と花：上の草地は、どの見本も同じ。崖の途中は、棚ごとに、岬と同じ割合（42%）で置く
+            { var rng = new System.Random(77); float Rn(float a, float c) => a + (float)rng.NextDouble() * (c - a); var q0 = new Vector2(-4.33f, 0f); for (int j = 0; j < 420; j++) { var q = new Vector2(Rn(-4.33f, 4.33f), Rn(0f, 5.6f)); float a = Rn(0, 1), s = Rn(0, 1); int v = rng.Next(4); bool m = rng.Next(2) == 0; if (!P.Inside(Foot, q) || P.EdgeDist(Foot, q) < 0.1f || (q - ManAt).magnitude < 0.35f || Mathf.PerlinNoise(q.x * 0.7f + 31, q.y * 0.7f + 52) < 0.40f) continue; cards.Add((P.W(q, Up) + Off(i), a < 0.4f ? K.Tuft : a < 0.68f ? K.Flower : a < 0.92f ? K.Flower2 : K.Fern, v, a < 0.4f ? 0.4f + 0.12f * s : a < 0.92f ? 0.75f + 0.2f * s : 0.45f, m)); } }
+            { var rng = new System.Random(78); float Rn(float a, float c) => a + (float)rng.NextDouble() * (c - a); int n = 0; foreach (var l in ledges) { if (Rn(0, 1) > 0.42f) continue; n++; cards.Add((l.p + Off(i), rng.NextDouble() < 0.35 ? K.Fern : K.Tuft, rng.Next(4), Rn(0.38f, 0.55f), rng.Next(2) == 0)); if (rng.Next(3) == 0) cards.Add((l.p + Off(i) + Vector3.up * D, K.Flower2, rng.Next(4), Rn(0.7f, 0.9f), rng.Next(2) == 0)); } foreach (var q in shelf) { if (Rn(0, 1) > 0.62f) continue; n++; double kind = rng.NextDouble(); bool fl = kind < 0.5; cards.Add((q * D + Off(i), fl ? (kind < 0.25 ? K.Flower : K.Flower2) : kind < 0.62 ? K.Fern : K.Tuft, rng.Next(4), fl ? Rn(0.7f, 0.95f) : Rn(0.38f, 0.5f), rng.Next(2) == 0)); } log += $"　棚の上の草 {n}\n"; }
             return log;
         }
 
@@ -182,17 +201,16 @@ namespace PixelCity.EditorTools
                 { var k = new Dan2Kit(pave, stone); k.b.SetTransform(Matrix4x4.TRS(P.W(LowAt), Quaternion.Euler(0, P.Yaw, 0), Vector3.one)); k.Box(0, new Vector3(-46f, 9.9f, -28f) * D, new Vector3(46f, 10f, 28f) * D, BoxFaces.Top); k.Box(1, new Vector3(-46f, -6f, -28f) * D, new Vector3(46f, 10f, 28f) * D, BoxFaces.Sides); k.b.SetTransform(null); Put(root, "足もとの台", "足もとの台", k.b, k.mats); }
                 // 柵（岬と同じ：太い杭と、横木2本。縁から 0.17 内側）
                 { var k = new Dan2Kit(fence); var rng = new System.Random(3); float Rn(float a, float c) => a + (float)rng.NextDouble() * (c - a); var line = new[] { P.Inset(Foot, 0, 0.17f), P.Inset(Foot, 1, 0.17f), P.Inset(Foot, 2, 0.17f) }; for (int s = 0; s < 2; s++) { Vector3 a = P.W(line[s], Up), c = P.W(line[s + 1], Up); int n = Mathf.RoundToInt((c - a).magnitude / D / 27f); var yaw = Quaternion.LookRotation((c - a).normalized); for (int j = s; j <= n; j++) { k.b.SetTransform(Matrix4x4.TRS(Vector3.Lerp(a, c, j / (float)n), yaw * Quaternion.Euler(0, Rn(-6, 6), 0), Vector3.one)); k.Box(0, new Vector3(-2.7f, -3f, -2.7f) * D, new Vector3(2.7f, 17f + Rn(-1f, 1.5f), 2.7f) * D); } k.b.SetTransform(null); foreach (float h in new[] { 7f, 13f }) for (int j = 0; j < n; j++) k.Beam(0, Vector3.Lerp(a, c, j / (float)n) + Vector3.up * ((h + Rn(-0.7f, 0.7f)) * D), Vector3.Lerp(a, c, (j + 1f) / n) + Vector3.up * ((h + Rn(-0.7f, 0.7f)) * D), 3f * D, 3.8f * D); } Put(root, "木の柵", "木の柵", k.b, new[] { fence }); }
-                foreach (var (n, at, y) in new[] { ("Person_Woman_A", ManAt, Up), ("Person_Man_A", LowAt, 10f) }) { var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{n}.prefab")); g.transform.SetParent(root, false); g.transform.localPosition = P.W(at, y); g.transform.rotation = Quaternion.Euler(0, P.Yaw + 180f, 0); }
-                // 草と花：上の草地は、どの見本も同じ。崖の途中は、棚ごとに、岬と同じ割合（42%）で置く
-                { var rng = new System.Random(77); float Rn(float a, float c) => a + (float)rng.NextDouble() * (c - a); var q0 = new Vector2(-4.33f, 0f); for (int j = 0; j < 420; j++) { var q = new Vector2(Rn(-4.33f, 4.33f), Rn(0f, 5.6f)); float a = Rn(0, 1), s = Rn(0, 1); int v = rng.Next(4); bool m = rng.Next(2) == 0; if (!P.Inside(Foot, q) || P.EdgeDist(Foot, q) < 0.1f || (q - ManAt).magnitude < 0.35f || Mathf.PerlinNoise(q.x * 0.7f + 31, q.y * 0.7f + 52) < 0.40f) continue; cards.Add((P.W(q, Up) + Off(i), a < 0.4f ? K.Tuft : a < 0.68f ? K.Flower : a < 0.92f ? K.Flower2 : K.Fern, v, a < 0.4f ? 0.4f + 0.12f * s : a < 0.92f ? 0.75f + 0.2f * s : 0.45f, m)); } }
-                { var rng = new System.Random(78); float Rn(float a, float c) => a + (float)rng.NextDouble() * (c - a); int n = 0; foreach (var l in ledges) { if (Rn(0, 1) > 0.42f) continue; n++; cards.Add((l.p + Off(i), rng.NextDouble() < 0.35 ? K.Fern : K.Tuft, rng.Next(4), Rn(0.38f, 0.55f), rng.Next(2) == 0)); if (rng.Next(3) == 0) cards.Add((l.p + Off(i) + Vector3.up * D, K.Flower2, rng.Next(4), Rn(0.7f, 0.9f), rng.Next(2) == 0)); } foreach (var q in shelf) { if (Rn(0, 1) > 0.62f) continue; n++; double kind = rng.NextDouble(); bool fl = kind < 0.5; cards.Add((q * D + Off(i), fl ? (kind < 0.25 ? K.Flower : K.Flower2) : kind < 0.62 ? K.Fern : K.Tuft, rng.Next(4), fl ? Rn(0.7f, 0.95f) : Rn(0.38f, 0.5f), rng.Next(2) == 0)); } log += $"　棚の上の草 {n}\n"; }
+                People(root);
+                log += Scatter(cards, i, ledges, shelf);
             }
             DensitySample.Cards(new GameObject("草と花").transform, cards);
             DetailHouse.Lights(st, new GameObject[0], new Transform[0]); var vs = Views(); DetailHouse.Finish(st, vs); string gpu = BoardGpuStandard.Apply(ScenePath, true); DetailHouse.Finish(st, vs); return $"{log}{gpu}\n全部で {sw.Elapsed.TotalSeconds:F1}秒";
         }
 
         /// <summary>視点：0 今・1 計算（固定アングル）、2 今・3 計算（3人称視点の近さ）、4〜6 種を変えた例、7〜9 計算の崖を 90°ずつ回した所、10〜12 今の崖を 90°ずつ。</summary>
-        static LookView[] Views()
+        static LookView[] Views() => Views(Names);
+        internal static LookView[] Views(string[] Names)
         {
             float Dist(Vector3 a, Vector3 focus, float pitch, float fov, float want) { var rot = Quaternion.Euler(pitch, P.Yaw, 0); float px = 360f / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad), lo = 0.5f, hi = 60f; float Y(Vector3 p, float d) { var q = Quaternion.Inverse(rot) * (p - (focus - rot * Vector3.forward * d)); return q.y / q.z * px; } for (int i = 0; i < 40; i++) { float d = (lo + hi) * 0.5f; if (Y(a + Vector3.up * (P.Person * D), d) - Y(a, d) > want) lo = d; else hi = d; } return lo; }
             var f0 = P.W(new Vector2(0f, 0f), Up * 0.44f); float d0 = Dist(P.W(new Vector2(0, -0.8f), Up * 0.5f), f0, P.Pitch, P.Fov, 40f); var low = P.W(LowAt, 10f); var f1 = low + Vector3.up * (2.1f * P.S) + P.F * (0.6f * P.S); float d1 = Dist(low, f1, 25f, 50f, 105f); var v = new List<LookView>();
