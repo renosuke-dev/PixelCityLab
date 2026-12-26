@@ -19,7 +19,9 @@ namespace PixelCity.EditorTools
         public List<Face> f = new List<Face>();
         /// <summary>どの張り出しの、どの向きの岩か（外の向き）。色を決めるときの値（0＝へこみの奥、1＝前）。</summary>
         public Vector3 outN; public float front = 1f; public int group; public Bounds box; public Vector3 mid; public int pic = -1, ox, oy, flip = 1; public bool foot, deep; /// <summary>角の面の明るさを、となりの面へなめらかにつなぐ度合い（0＝角ばったまま。試し5b：侵食で丸くなった岩）。</summary>
-        public float soft;
+        public float soft; /// <summary>試し5c：侵食で落とす角の丸みの半径（となりの岩と接しない角）、波の強さ、丸みの上限、上の縁の岩か。</summary>
+        public float wear, wave, lim; public bool rim, join; public RockSolid host; /// <summary>岩ごとの明るさ（試し5c）。</summary>
+        public float tone = 1f;
         const float E = 1e-3f;
 
         public static RockSolid Box(Vector3 lo, Vector3 hi)
@@ -93,6 +95,25 @@ namespace PixelCity.EditorTools
             }
             foreach (var (n, d) in cuts) { var keep = Copy(); if (!Clip(n, d, Kind.Chip) || f.Count < 5) f = keep.f; }
         }
+
+        /// <summary>角を、角ごとに決めた半径（radius。稜線の両端、表の面の向き、割れ目の面の向き → ドット）の丸みに沿って落とす（試し5c）。外へ出ている角の落とし方は Round と同じ。</summary>
+        public void Wear(System.Random rng, Func<Vector3, Vector3, Vector3, Vector3, float> radius)
+        {
+            float R(float a, float b) => a + (float)rng.NextDouble() * (b - a); Vector3 Jig(float k) => new Vector3(R(-k, k), R(-k, k), R(-k, k)); var cuts = new List<(Vector3 n, float d)>(); var src = f.ToList(); var done = new Dictionary<Face, float>(); const float Two = 4.5f;
+            foreach (var (a, i) in src.Where(q => q.kind == Kind.Front).SelectMany(q => Enumerable.Range(0, q.p.Count).Select(k => (q, k))).OrderByDescending(q => (q.q.p[q.k] - q.q.p[(q.k + 1) % q.q.p.Count]).sqrMagnitude))
+            {
+                Vector3 u = a.p[i], v = a.p[(i + 1) % a.p.Count]; float len = (u - v).magnitude; if (len < 3f) continue; var b = src.FirstOrDefault(q => q != a && q.kind == Kind.Cut && q.p.Any(k => (k - u).sqrMagnitude < 1e-2f) && q.p.Any(k => (k - v).sqrMagnitude < 1e-2f)); if (b == null) continue;
+                float c = Vector3.Dot(a.n, b.n), r = radius(u, v, a.n, b.n); done[b] = done.TryGetValue(b, out float was) ? Mathf.Min(was, r) : r; bool low = b.n.y < -0.45f; if (c > 0.8f || was > 0f && len < 9f) continue; if (r < 3f) { if (len < 6f || was > 0f) continue; /* 接する角：浅く広い面。継ぎ目の深さは 1〜2ドットのまま、岩の面だけが、ふくらんで見える */ var w = Vector3.Slerp(a.n, b.n, R(0.15f, 0.26f)).normalized; cuts.Add((w, Vector3.Dot(w, (u + v) * 0.5f - a.n * R(0.7f, 1.5f)))); continue; } if (low && r < Two) continue;
+                float q = r * (b.n.y > 0.45f ? R(1.0f, 1.2f) : low ? 0.7f : R(0.85f, 1.1f)); var mid = (u + v) * 0.5f - (a.n + b.n) * (q / (1f + c)); foreach (float k in r >= Two && !low ? new[] { R(0.27f, 0.37f), R(0.63f, 0.73f) } : new[] { R(0.38f, 0.62f) }) { var m = (Vector3.Slerp(a.n, b.n, k) + Jig(0.05f)).normalized; cuts.Add((m, Vector3.Dot(m, mid) + q)); }
+            }
+            // 角の先：集まる角が、どれも外へ出ているときだけ
+            foreach (var a in src.Where(q => q.kind == Kind.Front)) foreach (var u in a.p)
+            {
+                var at = src.Where(q => q.kind == Kind.Cut && q.p.Any(k => (k - u).sqrMagnitude < 1e-2f)).ToList(); if (at.Count < 2) continue; float r = at.Min(q => done.TryGetValue(q, out float z) ? z : 0f); if (r < 3f || R(0, 1) > (at.Any(q => q.n.y > 0.45f) ? 0.9f : 0.3f)) continue;
+                var s = a.n; foreach (var q in at) s += q.n; var m = (s + Jig(0.2f)).normalized; float e = r * R(1f, 1.3f); cuts.Add((m, Vector3.Dot(m, u - s * e) + e));
+            }
+            foreach (var (n, d) in cuts) { var keep = Copy(); if (!Clip(n, d, Kind.Chip) || f.Count < 5) f = keep.f; } Finish();
+        }
     }
 
     /// <summary>
@@ -112,7 +133,10 @@ namespace PixelCity.EditorTools
         /// <summary>試し5b で足した物（既定の値は、試し5 と同じ絵になる）：濡れた所か（世界の座標、ドット。0〜1）、割れ目の線の濃さ、割れ目の横の面の明るさ。</summary>
         public Func<Vector3, float> wet; public float crack = 0.74f, side = 0.70f; /// <summary>見える所がこれより小さい岩（ドット）は、はぶいて、となりの岩の横の面を見せる（0＝しない）。</summary>
         public float sliver; public int merged; /// <summary>この高さ（ドット）より上では、真下を向いた面も作る（3人称視点のカメラより上の岩は、下の面が見える）。</summary>
-        public float underFrom = 1e9f;
+        public float underFrom = 1e9f; /// <summary>試し5c：割れ目の線を引かない版（測るため）。</summary>
+        public bool noLine;
+        /// <summary>試し5c：ぴったり付いた岩の絵。割れ目の線は、見る人の右と下の側だけに1ドット（となりと合わせて2ドットにならないように）、いちばん暗い色より明るい色で引く。となりの岩が 3ドットより深く下がっている角には、引かない。細い破片は、はぶかずに、となりの岩と同じ絵で塗る。line：線の色（原案の色を暗い順に並べた、下からの割合）。</summary>
+        public bool tight; public float line = 0.2f, vary = 0.1f;
         float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
         public RockSkin(int seed, float even)
         {
@@ -130,12 +154,13 @@ namespace PixelCity.EditorTools
         /// <summary>原案 k の模様の1ドットを、明るさの段を step だけずらして読む。</summary>
         Color32 Read(int k, int x, int y, int step, float wet = 0f) { int i = order[k][Fold(y, PH) * PW + Fold(x, PW)] + step; if (wet > 0f) { i = Mathf.RoundToInt(Mathf.Clamp(i, 0, pal[k].Length - 1) * Mathf.Lerp(1f, 0.27f, wet)); if (wet > 0.9f) k = 7; } /* 濡れた所：模様はそのままで、紫の原案の、暗い方の色だけを使う */ return pal[k][Mathf.Clamp(i, 0, pal[k].Length - 1)]; }
 
-        sealed class Chart { public int solid, x, y, w, h; public Vector3 u, v; public float u0, v0; public List<int> face = new List<int>(); }
+        sealed class Chart { public int solid, x, y, w, h; public Vector3 u, v; public float u0, v0; public List<int> face = new List<int>(); /// <summary>まわりの辺（絵の座標）と、そこに割れ目の線を引くか。</summary>
+            public List<(Vector2 a, Vector2 b, bool seam)> rim = new List<(Vector2, Vector2, bool)>(); }
 
         /// <summary>covered：土台の中に入っている点か。b の材質の番号 0＝岩、1＝草、2＝垂れる草。png：絵を書く所。</summary>
         public void Build(List<RockSolid> rocks, PixelMeshBuilder b, Func<Vector3, bool> covered, string png)
         {
-            for (int pass = 0; pass < 6 && sliver > 0f; pass++) { var bad = Slivers(rocks, covered); if (bad.Count == 0) break; merged += bad.Count; rocks.RemoveAll(bad.Contains); }
+            if (tight) { foreach (var q in Slivers(rocks, covered)) q.join = true; merged = rocks.Count(q => q.join); } else for (int pass = 0; pass < 6 && sliver > 0f; pass++) { var bad = Slivers(rocks, covered); if (bad.Count == 0) break; merged += bad.Count; rocks.RemoveAll(bad.Contains); }
             var near = rocks.Select((r, i) => Enumerable.Range(0, rocks.Count).Where(j => j != i && rocks[j].box.Intersects(new Bounds(r.box.center, r.box.size + Vector3.one * 3f))).ToArray()).ToArray();
             bool Hid(int i, Vector3 q) { if (covered(q)) return true; foreach (int j in near[i]) if (rocks[j].Inside(q, 0.05f)) return true; return false; }
             high = rocks.Max(r => r.f.Where(q => q.kind == RockSolid.Kind.Top).Select(q => q.Mid.y).DefaultIfEmpty(-99f).Max()); var see = new List<int>[rocks.Count]; for (int i = 0; i < rocks.Count; i++)
@@ -149,9 +174,10 @@ namespace PixelCity.EditorTools
             var deep = new HashSet<int>(Enumerable.Range(0, rocks.Count).Where(i => rocks[i].deep));
             // 奥の壁の岩：両わきに張り出しがある所だけ、暗い岩にする
             foreach (var r in rocks.Where(q => q.deep)) { var al = Vector3.Cross(Vector3.up, r.outN); bool Near(float sg) { for (float d = 12f; d < 62f; d += 10f) if (rocks.Any(q => q != r && q.Inside(r.mid + r.outN * 22f + al * (sg * d), 0f))) return true; return false; } r.front = (Near(-1) ? 0f : 0.5f) + (Near(1) ? 0f : 0.5f); }
-            for (int i = 0; i < rocks.Count; i++) { var r = rocks[i]; var al = Vector3.Cross(Vector3.up, r.outN); var p = see[i].Where(k => r.f[k].kind == RockSolid.Kind.Front || r.f[k].kind == RockSolid.Kind.Chip).SelectMany(k => r.f[k].p).ToList(); if (p.Count > 0) size.Add(new Vector2(p.Max(q => Vector3.Dot(q, al)) - p.Min(q => Vector3.Dot(q, al)), p.Max(q => q.y) - Mathf.Max(0f, p.Min(q => q.y)))); }
+            if (tight) for (int i = 0; i < rocks.Count; i++) if (rocks[i].join) { int h = near[i].Where(j => !rocks[j].join && !rocks[j].foot && see[j].Count > 0).OrderBy(j => (rocks[j].mid - rocks[i].mid).magnitude - rocks[j].box.size.magnitude * 0.3f + (rocks[j].group == rocks[i].group ? 0f : 40f)).DefaultIfEmpty(-1).First(); if (h < 0) rocks[i].join = false; else rocks[i].host = rocks[h]; }
+            for (int i = 0; i < rocks.Count; i++) { var r = rocks[i]; if (r.join && tight) continue; var al = Vector3.Cross(Vector3.up, r.outN); var p = see[i].Where(k => r.f[k].kind == RockSolid.Kind.Front || r.f[k].kind == RockSolid.Kind.Chip).SelectMany(k => r.f[k].p).ToList(); if (p.Count > 0) size.Add(new Vector2(p.Max(q => Vector3.Dot(q, al)) - p.Min(q => Vector3.Dot(q, al)), p.Max(q => q.y) - Mathf.Max(0f, p.Min(q => q.y)))); }
             // 絵の割り当て：となりの岩と、同じ原案にしない
-            var links = near.Select((q, i) => q.Where(j => see[j].Count > 0 && see[i].Count > 0 && rocks[j].box.Intersects(new Bounds(rocks[i].box.center, rocks[i].box.size - Vector3.one * 1f))).ToArray()).ToArray(); var todo = Enumerable.Range(0, rocks.Count).Where(i => see[i].Count > 0).ToList();
+            var links = near.Select((q, i) => q.Where(j => see[j].Count > 0 && see[i].Count > 0 && rocks[j].box.Intersects(new Bounds(rocks[i].box.center, rocks[i].box.size - Vector3.one * 1f))).ToArray()).ToArray(); var todo = Enumerable.Range(0, rocks.Count).Where(i => see[i].Count > 0 && !(tight && rocks[i].join)).ToList();
             while (todo.Count > 0)
             {
                 int i = todo.OrderByDescending(q => links[q].Where(j => rocks[j].pic >= 0).Select(j => rocks[j].pic).Distinct().Count() * 100 + links[q].Length).First(); todo.Remove(i); var r = rocks[i]; var by = links[i].Where(j => rocks[j].pic >= 0).Select(j => rocks[j]).ToList();
@@ -159,6 +185,7 @@ namespace PixelCity.EditorTools
                 r.pic = Enumerable.Range(0, 12).OrderBy(k => by.Count(q => q.pic == k) * 10f + (Family[k] == fam ? 0f : 1f) + R(0, 0.5f)).First(); var same = by.Where(q => q.pic == r.pic).ToList(); int best = -1; for (int k = 0; k < 24; k++) { int x = rng.Next(PW), y = rng.Next(PH), mir = rng.Next(2) * 2 - 1, gap = same.Count == 0 ? 99 : same.Min(q => q.flip != mir ? 60 : Mathf.Max(Mathf.Abs(q.ox - x), Mathf.Abs(q.oy - y))); if (gap > best) { best = gap; r.ox = x; r.oy = y; r.flip = mir; } }
                 if (same.Count > 0) { samePic++; if (best < 14) sameNext++; }
             }
+            if (tight) foreach (var r in rocks) if (!r.join) r.tone = R(1f - vary, 1f + vary); if (tight) foreach (var r in rocks) if (r.join) { r.tone = r.host.tone; r.pic = r.host.pic; r.ox = r.host.ox; r.oy = r.host.oy; r.flip = r.host.flip; r.front = r.host.front; }
             // 面を、向きの近い物どうしの組（1枚の絵）にする
             var chart = new List<Chart>(); var where = new Dictionary<(int, int), Chart>();
             for (int i = 0; i < rocks.Count; i++)
@@ -177,6 +204,11 @@ namespace PixelCity.EditorTools
             int X = 0, Y = (SideH + 2 * Pad) + (TopH + 2 * Pad), row = 0; foreach (var c in chart.OrderByDescending(q => q.h).ThenByDescending(q => q.w)) { int w = c.w + 2 * Pad, h = c.h + 2 * Pad; if (X + w > AW) { X = 0; Y += row; row = 0; } c.x = X + Pad; c.y = Y + Pad; X += w; row = Mathf.Max(row, h); } height = (Y + row + 3) / 4 * 4; var img = new Color32[AW * height];
             for (int k = 0; k < 12; k++) for (int y = -Pad; y < SideH + Pad; y++) for (int x = -Pad; x < SideW + Pad; x++) { int px = k * (SideW + 2 * Pad) + Pad + x; if (px < AW) img[(y + Pad) * AW + px] = Mul(Read(k, 40 - x, y + 2, -1), side); }
             for (int k = 0; k < 12; k++) for (int y = -Pad; y < TopH + Pad; y++) for (int x = -Pad; x < TopW + Pad; x++) { int px = k * (TopW + 2 * Pad) + Pad + x; img[(SideH + 2 * Pad + y + Pad) * AW + px] = Read(k, x + 5, y, 1); }
+            if (tight) foreach (var c in chart) foreach (int k in c.face)
+            {
+                // 絵のまわりの辺：外がわの、3ドット下までに、となりの岩があれば、割れ目。同じ岩の、別の絵とのつなぎ目には、線を引かない
+                var f = rocks[c.solid].f[k]; for (int e = 0; e < f.p.Count; e++) { Vector3 u = f.p[e], v = f.p[(e + 1) % f.p.Count]; if (c.face.Any(q => q != k && Shares(rocks[c.solid].f[q], u, v))) continue; var m = (u + v) * 0.5f; var o = Vector3.Cross(f.n, v - u).normalized; if (Vector3.Dot(o, m - f.Mid) < 0f) o = -o; bool other = see[c.solid].Any(q => q != k && !c.face.Contains(q) && where.ContainsKey((c.solid, q)) && Shares(rocks[c.solid].f[q], u, v)), seam = !other && (Hid(c.solid, m + o * 1.2f - f.n * 3f) || Hid(c.solid, m + o * 1.2f - f.n * 1f)); Vector2 T(Vector3 p) => new Vector2(Vector3.Dot(p, c.u) - c.u0, c.h - (Vector3.Dot(p, c.v) - c.v0)); c.rim.Add((T(u), T(v), seam && !rocks[c.solid].join)); }
+            }
             foreach (var c in chart) Paint(rocks[c.solid], c, img);
             // 形
             Vector2 Uv(float x, float y) => new Vector2(x / AW, 1f - y / height);
@@ -195,6 +227,8 @@ namespace PixelCity.EditorTools
             }
             var t = new Texture2D(AW, height, TextureFormat.RGBA32, false); var fl = new Color32[img.Length]; for (int y = 0; y < height; y++) Array.Copy(img, y * AW, fl, (height - 1 - y) * AW, AW); t.SetPixels32(fl); File.WriteAllBytes(png, t.EncodeToPNG()); UnityEngine.Object.DestroyImmediate(t);
         }
+
+        static bool Shares(RockSolid.Face f, Vector3 u, Vector3 v) => f.p.Any(p => (p - u).sqrMagnitude < 1e-2f) && f.p.Any(p => (p - v).sqrMagnitude < 1e-2f);
 
         /// <summary>見える所が、細い破片になっている岩（海に落ちた岩は、のぞく）。大きさは、数えるときと同じ：見える前の面・欠けの、幅×高さの平方根。</summary>
         HashSet<RockSolid> Slivers(List<RockSolid> rocks, Func<Vector3, bool> covered)
@@ -245,9 +279,15 @@ namespace PixelCity.EditorTools
             for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
             {
                 int j = At(x, y); if (j < 0) continue; var f = r.f[c.face[j]]; int step = 0; if (f.kind == RockSolid.Kind.Chip) step = f.n.y > ny0 + 0.25f ? 2 : f.n.y < ny0 - 0.25f ? -2 : 0; if (y > h * 0.72f && Worn(x + 40, y) > 0.45f) step -= 1;
-                int up = At(x, y - 1), dn = At(x, y + 1), lf = At(x - 1, y), rt = At(x + 1, y); float wn = Worn(x, y); bool dark = false; if (dn < 0) dark = true; else if ((lf < 0 || rt < 0) && wn > 0.27f) step = -99; else if (up < 0 && wn > 0.3f) step += 4; else if (up >= 0 && up != j && r.f[c.face[up]].n.y > f.n.y + 0.2f && wn > 0.34f) step += 3; else if (dn >= 0 && dn != j && r.f[c.face[dn]].n.y < f.n.y - 0.2f && wn > 0.5f) step -= 2;
+                int up = At(x, y - 1), dn = At(x, y + 1), lf = At(x - 1, y), rt = At(x + 1, y); float wn = Worn(x, y); bool dark = false; if (tight)
+                {
+                    /* 絵の右は、見る人の左。光の来る左の側は明るく、右の側は暗く（目標の絵の、光の向き） */ if (f.kind == RockSolid.Kind.Chip && Mathf.Abs(f.n.y - ny0) <= 0.25f) { float lr = Vector3.Dot(f.n, c.u); step += lr > 0.1f ? 1 : lr < -0.1f ? -2 : 0; }
+                    bool seam = false; if (!noLine && (dn < 0 || lf < 0)) { var q = new Vector2(x + 0.5f, y + 0.5f); float best = 1e9f; foreach (var (a, b, on) in c.rim) { var ab = b - a; var g = q - a - ab * Mathf.Clamp01(Vector2.Dot(q - a, ab) / Mathf.Max(1e-4f, ab.sqrMagnitude)); if (g.sqrMagnitude < best) { best = g.sqrMagnitude; seam = on; } } }
+                    if (seam && wn > 0.2f) { if (r.front < 0.3f) dark = true; else step = -98; } else if (up < 0 && wn > 0.25f) step += 4; else if (rt < 0 && wn > 0.35f) step += 3; else if (up >= 0 && up != j && r.f[c.face[up]].n.y > f.n.y + 0.2f && wn > 0.34f) step += 3; else if (dn >= 0 && dn != j && r.f[c.face[dn]].n.y < f.n.y - 0.2f && wn > 0.5f) step -= 2;
+                }
+                else if (noLine && (dn < 0 || lf < 0 || rt < 0)) { } else if (dn < 0) dark = true; else if ((lf < 0 || rt < 0) && wn > 0.27f) step = -99; else if (up < 0 && wn > 0.3f) step += 4; else if (up >= 0 && up != j && r.f[c.face[up]].n.y > f.n.y + 0.2f && wn > 0.34f) step += 3; else if (dn >= 0 && dn != j && r.f[c.face[dn]].n.y < f.n.y - 0.2f && wn > 0.5f) step -= 2;
                 float damp = 0f; if (wet != null) { float cu = c.u0 + x + 0.5f, cv = c.v0 + c.h - y - 0.5f; var nn = Vector3.Cross(c.u, c.v); if (Vector3.Dot(nn, f.n) < 0f) nn = -nn; var q = c.u * cu + c.v * cv; q += nn * ((Vector3.Dot(f.n, f.p[0]) - Vector3.Dot(f.n, q)) / Mathf.Max(0.2f, Vector3.Dot(f.n, nn))); damp = wet(q); }
-                var col = Read(k, flip > 0 ? ox + x : PW - 1 - ox - x, oy + y, step, damp); if (dark) col = Mul(pal[k][0], crack * Mathf.Lerp(0.62f, 1f, r.front)); else col = Mul(col, Mathf.Lerp(0.52f, 1.10f, r.front)); o[y * w + x] = col; has[y * w + x] = true;
+                var col = step == -98 ? Mul(pal[k][Mathf.RoundToInt((pal[k].Length - 1) * line * (1f - 0.6f * damp))], 1f) : Read(k, flip > 0 ? ox + x : PW - 1 - ox - x, oy + y, step, damp); if (dark) col = Mul(pal[k][0], crack * Mathf.Lerp(0.62f, 1f, r.front)); else col = Mul(col, Mathf.Lerp(0.52f, 1.10f, r.front) * r.tone); o[y * w + x] = col; has[y * w + x] = true;
             }
             // 面の外は、いちばん近い色で埋める（縮めて見たときに、となりの絵の色がまざらないように）
             for (int pass = 0; pass < 7; pass++) { bool more = false; var h2 = (bool[])has.Clone(); for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { if (has[y * w + x]) continue; foreach (var (dx, dy) in new[] { (0, -1), (-1, 0), (1, 0), (0, 1) }) { int X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && has[Y * w + X]) { o[y * w + x] = o[Y * w + X]; h2[y * w + x] = true; more = true; break; } } } has = h2; if (!more) break; }

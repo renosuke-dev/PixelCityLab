@@ -24,10 +24,20 @@ namespace PixelCity.EditorTools
         public static readonly Vector3 WindFrom = -new Vector3(Mathf.Cos(20f * Mathf.Deg2Rad), 0f, Mathf.Sin(20f * Mathf.Deg2Rad));
 
         readonly System.Random rng; readonly float top, bot; int group;
-        public readonly List<RockSolid> rocks = new List<RockSolid>(); public readonly List<Vector2> pillars = new List<Vector2>(); public int thin, joined;
+        public readonly List<RockSolid> rocks = new List<RockSolid>(); public readonly List<Vector2> pillars = new List<Vector2>(); public int thin, joined, lost; float gapL = -1f; /// <summary>試し5c：角ごとの丸みの記録（となりの岩と接するか、場所、半径）。</summary>
+        public readonly List<(bool open, string zone, float r)> edges = new List<(bool, string, float)>();
         /// <summary>角の丸みの半径（ドット）の記録。所：波の帯、上と風の側、奥のへこみ、そのほか。</summary>
         public readonly List<(string zone, float r)> rounds = new List<(string, float)>();
-        public CliffErosion(int seed, float top, float bot) { rng = new System.Random(seed); this.top = top; this.bot = bot; }
+        /// <summary>試し5c：岩どうしの付け方。null なら、試し5b と同じ崖。割り方（割れ目の場所・数・傾き）は、どの値でも、試し5b と同じ種のときと同じになる（試し5b の岩も、いっしょに計算して、くじを同じ順で引く）。</summary>
+        public sealed class Fit
+        {
+            /// <summary>1個ずつのずれの上限（ドット）と、回す角度に掛ける値。measure：測るための版（Settle をしないで、試し5b の丸みのまま。round＝false なら、丸みも溝も付けない。どちらも、原因を測るため）。</summary>
+            public float shift = 1.5f, turn = 0.5f; public bool measure, round = true; /// <summary>となりの岩と接する角の丸みの半径（ドット。波の帯では、これに wave を足す）、張り出しどうしの細いすき間（10ドットより狭い所）をふさぐか。</summary>
+            public float seam = 1f, wave = 1f; public bool close = true;
+            /// <summary>岩の面の、ゆるい凹凸：高さ（ドット）と、1つのふくらみの幅・縦の長さ（ドット）。岩ごとに、凹凸の傾きに沿って面を傾ける。となりと続いた形なので、継ぎ目に段ができず、岩ごとに向きだけが変わる。even・stem：段ごとの前後の違いと、前の面の形の違いを、へらす割合。notch：波のえぐれに掛ける値。sway：段ごとの横のずれに掛ける値（すき間をふさぐと、張り出しの間の溝がまっすぐになりやすいので、広げる）。</summary>
+            public float bump = 8f, bumpW = 28f, bumpH = 90f, even = 0.8f, stem = 0.65f, notch = 1.3f, sway = 1.6f;
+        }
+        readonly Fit fit; readonly int seed; public CliffErosion(int seed, float top, float bot, Fit fit = null) { rng = new System.Random(seed); this.seed = seed; this.top = top; this.bot = bot; this.fit = fit; }
 
         float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
         static float Rad(float d) => d * Mathf.Deg2Rad;
@@ -54,16 +64,16 @@ namespace PixelCity.EditorTools
             {
                 float w = Mathf.Min(33f + 70f * Mathf.Pow(R(0, 1), 1.4f), end - s); if (end - s - w < 34f) w = end - s; if (w > 108f) w *= 0.5f; float p; do p = R(15f, 49f); while (Mathf.Abs(p - last) < 10f); p = Mathf.Min(p, 14f + 0.70f * w); last = p;
                 float u = R(0, 1), drop = u < 0.50f - 0.28f * wd ? 0.25f : u < 0.80f ? R(8f, 13f) + 7f * wd : R(20f, 60f) + 14f * wd;
-                Pillar(a + t * (s + w * 0.5f), t, o, w, p, top - drop, 1, Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(12f, 40f, p)) * Mathf.Lerp(0.85f, 1f, wd)); s += w + (R(0, 1) < 0.34f ? R(13f, 21f) : R(4f, 9f));
+                Pillar(a + t * (s + w * 0.5f), t, o, w, p, top - drop, 1, Mathf.Lerp(0.55f, 1f, Mathf.InverseLerp(12f, 40f, p)) * Mathf.Lerp(0.85f, 1f, wd)); float gap = R(0, 1) < 0.34f ? R(13f, 21f) : R(4f, 9f); s += w + gap; gapL = gap < 10f ? gap : -1f;
             }
-            s = corner0 ? 46f : 10f; while (s < end - 30f) { float w = R(46f, 80f); s += R(0f, 70f); if (s + w > end + 4f) break; Pillar(a + t * (s + w * 0.5f), t, o, w, R(46f, 62f), top * R(0.18f, 0.60f), 2, Mathf.Lerp(0.9f, 1f, wd)); s += w + R(20f, 60f); }
+            gapL = -1f; s = corner0 ? 46f : 10f; while (s < end - 30f) { float w = R(46f, 80f); s += R(0f, 70f); if (s + w > end + 4f) break; Pillar(a + t * (s + w * 0.5f), t, o, w, R(46f, 62f), top * R(0.18f, 0.60f), 2, Mathf.Lerp(0.9f, 1f, wd)); s += w + R(20f, 60f); }
             for (int i = 0; i < 3; i++) { float r = R(11f, 19f), g = Rad(R(-60f, 240f)); var q = a + t * R(10f, len - 10f) + o * R(56f, 92f); Boulder(q, t, o, r); if (i < 2) { float r2 = Mathf.Max(7f, r * R(0.45f, 0.75f)); Boulder(q + (t * Mathf.Cos(g) + o * Mathf.Sin(g)) * (r + r2) * 0.95f, t, o, r2); } }
         }
 
         /// <summary>張り出し1本。layer：0 奥の壁、1 張り出し、2 手前の低い張り出し。open：開けている度合い（侵食の強さに掛ける）。</summary>
         public void Pillar(Vector3 at, Vector3 t, Vector3 o, float W, float P0, float y1, int layer, float open)
         {
-            group++; if (layer > 0) pillars.Add(new Vector2(W, P0)); float lean = layer == 0 ? 0f : R(-0.05f, 0.05f), y = y1, prev = -99f, zc = -8f; Vector3 World(Vector3 h) => t * h.x + o * h.z; var upN = Vector3.up; float upD = y1; bool first = true;
+            group++; if (layer > 0) pillars.Add(new Vector2(W, P0)); float lean = layer == 0 ? 0f : R(-0.05f, 0.05f), y = y1, prev = -99f, zc = -8f; Vector3 World(Vector3 h) => t * h.x + o * h.z; var upN = Vector3.up; float upD = y1; bool first = true; List<(Vector3 h, float la, float e)> stem = null; float bump = fit == null || fit.measure ? 0f : layer == 0 ? Mathf.Min(fit.bump * 0.6f, P0) : Mathf.Min(fit.bump, P0 * 0.4f), sx = group * 7.31f, sy = group * 3.17f; float Bump(float x, float h) => bump * 2f * (Mathf.PerlinNoise(x / fit.bumpW + sx, h / fit.bumpH + sy) - 0.5f) * Mathf.Lerp(0.2f, 1f, Smooth(40f, 95f, h)) * Mathf.Lerp(0.5f, 1f, Smooth(0f, 40f, y1 - h)); /* 波の帯と、上の縁では、小さく（高さで、なめらかに変える） */
             // 張り出しの間の溝は、雨水で、上ほど広い（両わきを、上ほど削る）。張り出しの中の大きい割れ目にも、上の方だけ、溝を入れる
             float cutL = layer == 1 ? R(2f, 8f) : 0f, cutR = layer == 1 ? R(2f, 8f) : 0f, gx = R(-0.25f, 0.25f) * W, gEnd = top * R(0.30f, 0.62f); int gs = rng.Next(2) * 2 - 1; bool gully = layer > 0 && W > 42f && R(0, 1) < 0.7f;
             float waveD = R(7f, 11f) * Mathf.Lerp(0.6f, 1f, open), windD = layer == 0 ? 0f : R(5f, 9f) * Mathf.Lerp(0.5f, 1f, Windward(o)) * open; if (layer == 0) waveD = Mathf.Max(0f, P0 - 0.5f); else waveD = Mathf.Min(waveD, P0 * 0.6f);
@@ -77,6 +87,12 @@ namespace PixelCity.EditorTools
                 // 前の面：だ円に近い、角ばった形
                 var fr = new List<(Vector3 h, float la, float d)>(); float[] ang = layer == 0 ? new[] { R(-9f, 9f) } : wide < 25f ? new[] { R(-82f, -70f), R(-40f, -14f), R(12f, 42f), R(68f, 82f) } : new[] { R(-80f, -66f), R(-54f, -34f), R(-20f, 2f), R(18f, 42f), R(60f, 80f) };
                 foreach (float g in ang) { float sn = Mathf.Sin(Rad(g)), cs = Mathf.Cos(Rad(g)), q = p - zc, e = layer == 0 ? q : Mathf.Sqrt(wide * sn * wide * sn + q * cs * q * cs) * R(0.97f, 1.04f) * (1f + 0.09f * Mathf.Abs(Mathf.Sin(2f * Rad(g)))), la = R(0f, 0.05f); var n = new Vector3(sn, 0f, cs); fr.Add((n, la, e + Vector3.Dot(n, new Vector3(x0, 0f, zc)))); }
+                // 試し5c：張り出しどうしの細いすき間は、左どなりまで横の面をのばして、付ける（段ごとの横のずれで、開いた分も）。上ほど広い溝は、半分だけ残す
+                var fn = fr; if (fit != null && !fit.measure)
+                {
+                    float dz = layer == 0 ? 0f : -(p - P0 - 0.018f * dep) * fit.even; var own = fr.Select(q => (q.h, q.la, e: q.d - Vector3.Dot(q.h, new Vector3(x0, 0f, zc)) + q.h.z * (dz - 0.018f * dep))).ToList(); if (stem == null || stem.Count != own.Count) stem = own; /* 段と段の境に、大きい段差ができないように、前の面の形を、張り出し1本の形へ寄せる */ var st = stem; fn = own.Select((q, i) => { var h1 = Vector3.Slerp(q.h, st[i].h, fit.stem).normalized; return (h1, q.la, Mathf.Lerp(q.e, st[i].e, fit.stem) + h1.z * 0.018f * dep + Vector3.Dot(h1, new Vector3(layer == 0 ? x0 : x0 * fit.sway, 0f, zc))); }).ToList();
+                    if (fit.close && layer == 1 && gapL > 0f) { float ext = gapL + 4f - cutL * up01 * 0.5f; fn = fn.Select(q => (q.h, q.la, q.d + Mathf.Max(0f, -q.h.x) * ext)).ToList(); }
+                }
                 // 前の面の、奥行き（x の所）と、その面の向き
                 (float z, Vector3 h) Front(float x) { float z = 1e9f; var hn = Vector3.forward; foreach (var q in fr) if (q.h.z > 0.05f) { float v = (q.d - q.h.x * x) / q.h.z; if (v < z) { z = v; hn = q.h; } } return (z, hn); }
                 // 縦の割れ目：段ごとに、数・場所・傾きを変える（だから、上から下まで通らない）。上の、風で砕ける所ほど、細かい
@@ -97,38 +113,60 @@ namespace PixelCity.EditorTools
                         {
                             float wave = Wave(ym, open), wind = layer == 0 ? 0f : Wind(ym, wn, open);
                             // 侵食で、前の面がどれだけ引っこむか：高さの一次式にして、面を傾ける
-                            float eT = Eaten(yy), eB = Eaten(Mathf.Max(yB, bot)), sl = Mathf.Clamp((eT - eB) / Mathf.Max(6f, yy - yB), -0.62f, 0.62f), e0 = (eT + eB) * 0.5f - sl * ym;
-                            RockSolid Cutout(RockSolid r, float off, float yaw, float tip)
+                            float eT = Eaten(yy), eB = Eaten(Mathf.Max(yB, bot)), sl = Mathf.Clamp((eT - eB) / Mathf.Max(6f, yy - yB), -0.62f, 0.62f), e0 = (eT + eB) * 0.5f - sl * ym, sl0 = sl, e00 = e0;
+                            RockSolid Cutout(RockSolid r, float off, float yaw, float tip, bool tight = false)
                             {
-                                foreach (var (h0, la0, d0) in fr) { var h1 = Quaternion.Euler(0f, yaw, 0f) * h0; float la = la0 + tip, d1 = d0 + h1.x * xc - h0.x * xc + off; /* 面：h1・x ＝ d1 − tan(la)(y − ym) − (e0 + sl y) */ float g = Mathf.Lerp(0.25f, 1f, h1.z), k = Mathf.Tan(la) + sl * g; var n = new Vector3(h1.x, k, h1.z); float m = n.magnitude; if (!r.Clip(n / m, (d1 + Mathf.Tan(la) * ym - e0 * g) / m, RockSolid.Kind.Front)) return null; }
+                                float sl = sl0, e0 = e00, n0 = 0f, nx = 0f, ny = 0f; if (tight && !fit.measure) { float dT = waveD * (fit.notch - 1f) * Notch(yy), dB = waveD * (fit.notch - 1f) * Notch(Mathf.Max(yB, bot)); if (layer == 0) dT = dB = 0f; sl = Mathf.Clamp((eT + dT - eB - dB) / Mathf.Max(6f, yy - yB), -0.62f, 0.62f); e0 = (eT + dT + eB + dB) * 0.5f - sl * ym; } if (tight && bump > 0f) { /* 岩の、左右と上下の端の高さに合わせた平面：となりの岩と、端がそろう */ float X = Mathf.Max(6f, cw * 0.5f), Y = Mathf.Max(6f, (yy - yB) * 0.5f), l = Bump(xc - X, ym), rt = Bump(xc + X, ym), up = Bump(xc, ym + Y), dw = Bump(xc, ym - Y); n0 = (l + rt + up + dw) * 0.25f; nx = Mathf.Clamp((rt - l) / (2f * X), -0.7f, 0.7f); ny = Mathf.Clamp((up - dw) / (2f * Y), -0.3f, 0.3f); }
+                                foreach (var (h0, la0, d0) in tight ? fn : fr) { var h1 = Quaternion.Euler(0f, yaw, 0f) * h0; float la = la0 + tip, d1 = d0 + h1.x * xc - h0.x * xc + off; /* 面：h1・x ＝ d1 − tan(la)(y − ym) − (e0 + sl y) */ float g = Mathf.Lerp(0.25f, 1f, h1.z), k = Mathf.Tan(la) + sl * g; var n = new Vector3(h1.x - g * nx, k - g * ny, h1.z); float m = n.magnitude; if (!r.Clip(n / m, (d1 + Mathf.Tan(la) * ym - e0 * g + g * (n0 - nx * xc - ny * ym)) / m, RockSolid.Kind.Front)) return null; }
                                 return r.f.Any(q => q.kind == RockSolid.Kind.Front) ? r : null;
                             }
                             Vector2 Seen(RockSolid r) { var q = r.f.Where(z => z.kind == RockSolid.Kind.Front).SelectMany(z => z.p).ToList(); return new Vector2(q.Max(z => z.x) - q.Min(z => z.x), q.Max(z => z.y) - Mathf.Max(0f, q.Min(z => z.y))); }
                             bool Small(RockSolid r) { var v = Seen(r); return Mathf.Min(v.x, v.y) < 10f; }
                             float Shift(bool back) { float u = R(0, 1); float v = layer == 0 ? R(-2f, 2f) : back ? R(-3.5f, -0.5f) : u < 0.03f && !f1 && !end ? R(-6f, -4f) : u < 0.17f ? R(1.2f, 3f) : u < 0.32f ? R(-3f, -1.2f) : R(-1.2f, 1.2f); return f1 ? Mathf.Max(v, -1f) : v; }
-                            float yaw0 = R(-4f, 4f), tip0 = R(-0.06f, 0.045f), off0 = Shift(false); var parts = new List<RockSolid>();
+                            float yaw0 = R(-4f, 4f), tip0 = R(-0.06f, 0.045f), off0 = Shift(false); var parts = new List<(RockSolid old, RockSolid now)>(); /* 今回の岩：同じ割れ目で、ずれと回す角度だけを小さくする */ RockSolid Now(RockSolid cut0, float off, float yaw, float tip) => fit == null ? null : Cutout(cut0, fit.measure ? off * fit.shift / 3f : Mathf.Clamp(off * fit.shift / 3f, -fit.shift, fit.shift), yaw * fit.turn, tip * fit.turn, true);
                             // もう1回割るのは、どちらも細い破片にならないときだけ（なるときは、割らずに、1つのまま残す）
-                            bool Split(Vector3 n, float d, bool back) { RockSolid a = cell.Copy(), b = cell.Copy(); if (!a.Clip(n, d, RockSolid.Kind.Cut) || !b.Clip(-n, -d, RockSolid.Kind.Cut)) return false; float o2 = Shift(back), y2 = R(-4f, 4f), t2 = R(-0.06f, 0.045f); a = Cutout(a, back ? o2 : off0, back ? y2 : yaw0, back ? t2 : tip0); b = Cutout(b, back ? off0 : o2, back ? yaw0 : y2, back ? tip0 : t2); if (a == null || b == null) return false; if (Small(a) || Small(b)) { joined++; return false; } parts.Add(a); parts.Add(b); return true; }
+                            bool Split(Vector3 n, float d, bool back) { RockSolid a = cell.Copy(), b = cell.Copy(); if (!a.Clip(n, d, RockSolid.Kind.Cut) || !b.Clip(-n, -d, RockSolid.Kind.Cut)) return false; float o2 = Shift(back), y2 = R(-4f, 4f), t2 = R(-0.06f, 0.045f); var na = fit == null ? null : Now(a.Copy(), back ? o2 : off0, back ? y2 : yaw0, back ? t2 : tip0); var nb = fit == null ? null : Now(b.Copy(), back ? off0 : o2, back ? yaw0 : y2, back ? tip0 : t2); a = Cutout(a, back ? o2 : off0, back ? y2 : yaw0, back ? t2 : tip0); b = Cutout(b, back ? off0 : o2, back ? yaw0 : y2, back ? tip0 : t2); if (a == null || b == null) return false; if (Small(a) || Small(b)) { joined++; return false; } parts.Add((a, na)); parts.Add((b, nb)); return true; }
                             bool cut = false; if (layer > 0 && p > 26f && (c == 0 || c == nc - 1) && wave < 0.5f) { float sg = nc == 1 ? 0f : c == 0 ? -1f : 1f; var n = new Vector3(sg * R(0.05f, 0.35f), R(-0.16f, 0.16f), -1f).normalized; cut = Split(n, Vector3.Dot(n, new Vector3(xc, ym, p * R(0.30f, 0.62f))), true); }
                             if (!cut && layer > 0 && cw > 20f && yy - yB > 23f && R(0, 1) < 0.16f) { float g = Rad(R(30f, 60f) * (rng.Next(2) * 2 - 1)); var n = new Vector3(Mathf.Cos(g), Mathf.Sin(g), R(-0.15f, 0.15f)).normalized; cut = Split(n, Vector3.Dot(n, new Vector3(xc + R(-3f, 3f), ym + R(-3f, 3f), p)), false); }
-                            if (!cut) { var r = Cutout(cell, off0, yaw0, tip0); if (r != null) parts.Add(r); }
-                            foreach (var r in parts)
+                            if (!cut) { var now = fit == null ? null : Now(cell.Copy(), off0, yaw0, tip0); var r = Cutout(cell, off0, yaw0, tip0); if (r != null) parts.Add((r, now)); }
+                            foreach (var (r, now0) in parts)
                             {
-                                var v = Seen(r); if (Mathf.Sqrt(v.x * v.y) < Sliver) { thin++; continue; }
+                                var now = now0; if (fit != null && now == null) { now = r.Copy(); lost++; }
+                                void Add(RockSolid r) { r.deep = layer == 0; r.front = layer == 0 ? 0f : Mathf.Lerp(0.18f, 1f, Mathf.InverseLerp(p * 0.12f, p * 0.92f, r.f.Max(q => q.kind == RockSolid.Kind.Front || q.kind == RockSolid.Kind.Chip ? q.Mid.z + e0 + sl * q.Mid.y : -99f))); r.group = group; r.Move(at, t, o); rocks.Add(r); }
+                                var v = Seen(r); if (Mathf.Sqrt(v.x * v.y) < Sliver) { thin++; if (now != null) { now.join = true; now.wear = 1f; now.lim = 4f; Add(now); } /* 試し5c：細い破片は、はぶかずに、となりの岩の一部として残す（穴をあけない） */ continue; }
                                 var (zf, _) = Front(xc); zf -= e0 + sl * ym;
+                                var ops = new List<(Vector3 n, float d, RockSolid.Kind k)>(); void Shave(RockSolid q) { foreach (var (n, d, k) in ops) { var keep = q.Copy(); if (!q.Clip(n, d, k) || !q.f.Any(z => z.kind == RockSolid.Kind.Front)) q.f = keep.f; } }
                                 // 上の縁：草の乗る面を、外へ向けて2回傾け、丸くする。風に面した側ほど、大きく
-                                if (f1 && layer > 0) { var hr = Vector3.Slerp(Vector3.forward, hn, 0.45f); float rr = Mathf.Lerp(0.45f, 1f, hn.z) * Mathf.Min((yy - yB) * 0.62f, layer == 2 ? R(4f, 7f) : R(6f, 10f) + 11f * Windward(wn) * open), zt = Front(xc).z - Eaten(yy); foreach (float th in layer == 2 ? new[] { R(28f, 40f) } : new[] { R(18f, 26f), R(44f, 54f) }) { var m = hr * Mathf.Sin(Rad(th)) + Vector3.up * Mathf.Cos(Rad(th)); var keep = r.Copy(); if (!r.Clip(m, Vector3.Dot(m, new Vector3(xc, y1, zt) - (hr + Vector3.up) * rr) + rr, RockSolid.Kind.Top) || !r.f.Any(q => q.kind == RockSolid.Kind.Front)) r.f = keep.f; } }
+                                if (f1 && layer > 0) { var hr = Vector3.Slerp(Vector3.forward, hn, 0.45f); float rr = Mathf.Lerp(0.45f, 1f, hn.z) * Mathf.Min((yy - yB) * 0.62f, layer == 2 ? R(4f, 7f) : R(6f, 10f) + 11f * Windward(wn) * open), zt = Front(xc).z - Eaten(yy); foreach (float th in layer == 2 ? new[] { R(28f, 40f) } : new[] { R(18f, 26f), R(44f, 54f) }) { var m = hr * Mathf.Sin(Rad(th)) + Vector3.up * Mathf.Cos(Rad(th)); ops.Add((m, Vector3.Dot(m, new Vector3(xc, y1, zt) - (hr + Vector3.up) * rr) + rr, RockSolid.Kind.Top)); } }
                                 // 雨の溝：大きい割れ目の両がわを、上ほど広く、深く、そぎ落とす
-                                foreach (int s in new[] { c - 1, c }) if (s == gi && s >= 0 && s < side.Count && ym > gEnd && !f1) { float g = Mathf.InverseLerp(gEnd, top, ym), w = Mathf.Lerp(2f, 8f, g), dp = Mathf.Lerp(3f, 9f, g), sg = s == c ? 1f : -1f; var sn = side[s].n * sg; float xs = (side[s].d - side[s].n.y * ym - side[s].n.z * zf) / side[s].n.x; var m = (sn * dp + hn * w).normalized; var keep = r.Copy(); if (!r.Clip(m, Vector3.Dot(m, new Vector3(xs, ym, Front(xs).z - e0 - sl * ym) - sn * w), RockSolid.Kind.Chip) || !r.f.Any(q => q.kind == RockSolid.Kind.Front)) r.f = keep.f; }
+                                foreach (int s in new[] { c - 1, c }) if (s == gi && s >= 0 && s < side.Count && ym > gEnd && !f1) { float g = Mathf.InverseLerp(gEnd, top, ym), w = Mathf.Lerp(2f, 8f, g), dp = Mathf.Lerp(3f, 9f, g), sg = s == c ? 1f : -1f; var sn = side[s].n * sg; float xs = (side[s].d - side[s].n.y * ym - side[s].n.z * zf) / side[s].n.x; var m = (sn * dp + hn * w).normalized; ops.Add((m, Vector3.Dot(m, new Vector3(xs, ym, Front(xs).z - e0 - sl * ym) - sn * w), RockSolid.Kind.Chip)); }
+                                Shave(r);
                                 // 角の丸み：場所で変える
                                 float rad = R(2f, 3.6f) + 9f * wave + 9.5f * wind; if (f1) rad = Mathf.Min(rad, 2.6f); /* 草の縁が、列ごとに切れて見えないように */ r.Round(rng, rad, 4.5f, layer == 0 ? 0.5f : 0f); r.soft = Mathf.Clamp01(0.25f + 0.6f * Mathf.Max(wave, wind)); rounds.Add((wave > 0.45f ? "波の帯" : wind > 0.45f ? "上と風の側" : open < 0.3f ? "奥のへこみ" : "そのほか", Mathf.Min(rad, Mathf.Min(v.x, v.y) * 0.42f)));
-                                r.deep = layer == 0; r.front = layer == 0 ? 0f : Mathf.Lerp(0.18f, 1f, Mathf.InverseLerp(p * 0.12f, p * 0.92f, r.f.Max(q => q.kind == RockSolid.Kind.Front || q.kind == RockSolid.Kind.Chip ? q.Mid.z + e0 + sl * q.Mid.y : -99f))); r.group = group; r.Move(at, t, o); rocks.Add(r);
+                                if (fit == null) { Add(r); continue; }
+                                if (!fit.round) ops.RemoveAll(q => q.k == RockSolid.Kind.Chip); Shave(now); if (fit.measure && fit.round) now.Round(new System.Random(rocks.Count), rad, 4.5f, layer == 0 ? 0.5f : 0f); now.soft = fit.round ? r.soft : 0f; now.wear = rad; now.wave = wave; now.lim = Mathf.Min(v.x, v.y) * 0.42f; now.rim = f1; Add(now);
                             }
                         }
                         if (end) break; un = ln; ud = ld; yy -= hh; f1 = false;
                     }
                 }
                 upN = dn; upD = dD; y = yb; first = false;
+            }
+        }
+
+        /// <summary>
+        /// 試し5c：全部の岩を置いたあとで、角の丸みを付ける。角の外がわに、となりの岩の面がどれだけ下にあるか（段の深さ）を調べ、丸みを、それより深くしない。
+        /// だから、ぴったり付いた角は小さい丸みのまま、外へ出ている角（張り出しの角、上の縁、波の帯）だけが、侵食の大きい丸みになる。
+        /// </summary>
+        public void Settle()
+        {
+            if (fit == null || fit.measure || !fit.round) return; var rg = new System.Random(seed * 13 + 5); var src = rocks.Select(r => r.Copy()).ToArray(); float[] deep = { 0.7f, 1.6f, 3f, 5f, 8f, 12f };
+            for (int i = 0; i < rocks.Count; i++)
+            {
+                var r = rocks[i]; if (r.foot) continue; var near = src.Where((q, j) => j != i && q.box.Intersects(new Bounds(r.box.center, r.box.size + Vector3.one * 24f))).ToArray(); bool In(Vector3 q) => near.Any(n => n.Inside(q, 0f));
+                float Step(Vector3 u, Vector3 v, Vector3 a, Vector3 b) { float s = 99f; foreach (float g in new[] { 0.2f, 0.5f, 0.8f }) { var p = Vector3.Lerp(u, v, g) + b * 1.2f; float d = 99f; foreach (float k in deep) if (In(p - a * k)) { d = k; break; } s = Mathf.Min(s, d); } return s; }
+                string zone = r.wave > 0.45f ? "波の帯" : r.wear > 6f ? "上と風の側" : r.deep ? "奥のへこみ" : "そのほか"; float small = fit.seam + fit.wave * r.wave;
+                r.Wear(rg, (u, v, a, b) => { float s = Step(u, v, a, b), q = s >= 12f ? r.wear : Mathf.Min(r.wear, small + Mathf.Max(0f, s - 1.6f) * 0.8f); if (r.rim) q = Mathf.Min(q, 2.6f); q = Mathf.Min(q, r.lim); edges.Add((s >= 5f, zone, q)); return q; });
             }
         }
 
@@ -151,14 +189,14 @@ namespace PixelCity.EditorTools
         public static string Build(int samples = 5) { string s; using (new CapeSaveGuard()) s = Scene(samples); return s + "\n" + CapeSaveGuard.Last; }
 
         /// <summary>直した崖1つ：形（材質 0 岩、1 草、2 垂れる草）と絵。</summary>
-        public static (PixelMeshBuilder b, RockSkin skin, CliffErosion cut) Make(int seed, string png, Vector2 grassUv)
+        public static (PixelMeshBuilder b, RockSkin skin, CliffErosion cut) Make(int seed, string png, Vector2 grassUv, CliffErosion.Fit fit = null, Action<RockSkin> tune = null)
         {
-            var Foot = CliffTrial5.Foot; var c = new CliffErosion(seed, Up - 0.25f, -8f); Vector3 W(int i) => P.W(Foot[i]) / D; Vector3 Out(int i) { var t = Foot[i + 1] - Foot[i]; return P.Dir(new Vector2(t.y, -t.x).normalized); }
-            c.Edge(W(0), W(1), Out(0), false, true); c.Edge(W(1), W(2), Out(1), true, false); var on = (Out(0) + Out(1)).normalized; c.Pillar(W(1) - on * 14f, Vector3.Cross(Vector3.up, on) * (Vector3.Dot(Vector3.Cross(Vector3.up, on), W(2) - W(0)) > 0 ? 1f : -1f), on, 88f, 48f, Up - 0.25f, 1, 1f);
+            var Foot = CliffTrial5.Foot; var c = new CliffErosion(seed, Up - 0.25f, -8f, fit); Vector3 W(int i) => P.W(Foot[i]) / D; Vector3 Out(int i) { var t = Foot[i + 1] - Foot[i]; return P.Dir(new Vector2(t.y, -t.x).normalized); }
+            c.Edge(W(0), W(1), Out(0), false, true); c.Edge(W(1), W(2), Out(1), true, false); var on = (Out(0) + Out(1)).normalized; c.Pillar(W(1) - on * 14f, Vector3.Cross(Vector3.up, on) * (Vector3.Dot(Vector3.Cross(Vector3.up, on), W(2) - W(0)) > 0 ? 1f : -1f), on, 88f, 48f, Up - 0.25f, 1, 1f); c.Settle();
             bool Covered(Vector3 q) { if (q.y < -1.5f) return true; if (q.y > Up - 1f) return false; var v = new Vector2(Vector3.Dot(q, P.R), Vector3.Dot(q, P.F)) / P.Person; return P.Inside(Foot, v) && P.EdgeDist(Foot, v) > 2f / P.Person; }
             // 濡れた帯：海面から 約0.2。上の端は、ゆるく上下させる
             float Wet(Vector3 q) { float a = Vector3.Dot(q, P.R), l = CliffErosion.WetTop + 5f * (Mathf.PerlinNoise(a * 0.045f + 11.3f, q.z * 0.03f + 4.7f) - 0.5f) + 3f * (Mathf.PerlinNoise(a * 0.21f + 3.1f, 8.2f) - 0.5f); return q.y < l ? 1f : q.y < l + 2f ? 0.55f : 0f; }
-            var b = new PixelMeshBuilder(3); b.SetUvScale(1, grassUv); var skin = new RockSkin(seed * 7 + 1, 0.40f) { wet = Wet, crack = 0.86f, side = 0.80f, sliver = CliffErosion.Sliver, underFrom = 215f }; skin.Build(c.rocks, b, Covered, png); for (int i = 0; i < 2; i++) skin.Backing(b, W(i), W(i + 1), -6f, Up - 0.6f, Out(i)); CliffTrial5.Fringe(b, skin, seed, 8f); return (b, skin, c);
+            var b = new PixelMeshBuilder(3); b.SetUvScale(1, grassUv); var skin = new RockSkin(seed * 7 + 1, 0.40f) { wet = Wet, crack = 0.86f, side = 0.80f, sliver = CliffErosion.Sliver, underFrom = 215f }; tune?.Invoke(skin); skin.Build(c.rocks, b, Covered, png); for (int i = 0; i < 2; i++) skin.Backing(b, W(i), W(i + 1), -6f, Up - 0.6f, Out(i)); CliffTrial5.Fringe(b, skin, seed, 8f); return (b, skin, c);
         }
 
         static string Scene(int samples)
