@@ -23,6 +23,7 @@ def load(src=None):
     p = {}
     for n in ('Base', 'Beach', 'QuayP', 'MidP', 'UpP'):
         m = re.search(r'Vector2\[\] ' + n + r' = (Round\()?P\(([^)]*)\)', t)
+        if not m: q = smooth(pairs(fl(re.search(r'Vector2\[\] Shore = P\(([^)]*)\)', t)[1]))); p['Shore'] = q; p[n] = q + pairs(fl(re.search(r'BeachBack = P\(([^)]*)\)', t)[1])); continue
         q = pairs(fl(m[2]))
         if m[1]:
             for _ in range(3):
@@ -33,8 +34,15 @@ def load(src=None):
     for n in ('LowAng', 'HighAng', 'LandL', 'LandDepth', 'Quay', 'Mid', 'Up', 'Bottom', 'Tread', 'StairW', 'RefPx', 'Riser'):
         p[n] = float(re.search(r'\b' + n + r' = (' + NUM + ')', t)[1])
     p['Look'] = fl(re.search(r'Look = new Vector3\(([^)]*)\)', t)[1])
-    lv = {'Quay': p['Quay'], 'Mid': p['Mid'], 'Up': p['Up']}
+    for n in ('FallFace', 'CaveFace'):
+        m = re.search(r'\b' + n + r' = P\(([^)]*)\)', t)
+        if m: p[n] = pairs(fl(m[1]))
+    for n in ('CaveH', 'BeachStairEdge', 'BeachStairAt', 'BeachStairW', 'BeachTop', 'BeachRun'):
+        m = re.search(r'\b' + n + r' = (' + NUM + ')', t)
+        if m: p[n] = float(m[1])
+    lv = {'Sea': 0., 'Quay': p['Quay'], 'Mid': p['Mid'], 'Up': p['Up']}
     p['Keeps'] = [(m[1], lv[m[2]], *fl(m[3])) for m in re.finditer(r'\bK\("([^"]+)", (\w+), ([^)]*)\)', t)]
+    p['Sea'] = [k for k in p['Keeps'] if k[1] == 0]; p['Keeps'] = [k for k in p['Keeps'] if k[1] > 0]
     p['Circles'] = [(v[0], v[1], v[2], lv['Mid']) for v in [fl(x) for x in re.findall(r'new Vector3\(([^)]*)\)', (re.search(r'KeepMid = \{(.*?)\};', t) or [0, ''])[1])]]
     m = re.search(r'KeepQuay = new Vector3\(([^)]*)\)', t)
     if m: v = fl(m[1]); p['Circles'].append((v[0], v[1], v[2], lv['Quay']))
@@ -47,6 +55,20 @@ def load(src=None):
         if m: p['Shrubs'] += [(n[:-6], *fl(x)) for x in re.findall(r'Vector3\(([^)]*)\)', m[1])]
     p['nLow'], p['nHigh'] = round((p['Mid'] - p['Quay']) / p['Riser']), round((p['Up'] - p['Mid']) / p['Riser'])
     return p
+
+
+def smooth(q):  # 開いた線の角を、3回まるめる（CapePlan.Smooth と同じ）
+    for _ in range(3): q = q[:1] + [(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k) for a, b in zip(q, q[1:]) for k in (.25, .75)] + q[-1:]
+    return q
+
+
+def sand(p, q): return min(p['BeachTop'], -2 + (p['BeachTop'] + 2) * min(seg(q, a, b) for a, b in zip(p['Shore'], p['Shore'][1:])) / p['BeachRun'])
+
+
+def beach_steps(p, n=2):  # 岸壁から砂浜へ下りる階段の、踏み面の四角（上から）
+    a, b = p['QuayP'][int(p['BeachStairEdge'])], p['QuayP'][int(p['BeachStairEdge']) + 1]; L = math.dist(a, b); t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); o = (t[1], -t[0]); c = (a[0] + (b[0] - a[0]) * p['BeachStairAt'], a[1] + (b[1] - a[1]) * p['BeachStairAt']); w = p['BeachStairW'] / 108
+    f = lambda x, z: (c[0] + t[0] * x + o[0] * z / 54, c[1] + t[1] * x + o[1] * z / 54)
+    return [[f(-w, i * p['Tread']), f(-w, (i + 1) * p['Tread']), f(w, (i + 1) * p['Tread']), f(w, i * p['Tread'])] for i in range(n)]
 
 
 def turn(at, d, ang, x, z):
@@ -89,6 +111,19 @@ def inside(q, poly):
     return c
 
 
+GX, GY, GS = -15., -11., .05  # ますの表（0.05 ごと）
+
+
+def mask(q):  # 多角形の中のます
+    im = Image.new('1', (600, 400)); ImageDraw.Draw(im).polygon([((a - GX) / GS - .5, (b - GY) / GS - .5) for a, b in q], fill=1); return np.asarray(im)
+
+
+def dist(q, closed=True):  # それぞれのますから、線までの距離
+    X, Y = np.meshgrid(GX + (np.arange(600) + .5) * GS, GY + (np.arange(400) + .5) * GS); o = np.full(X.shape, 99.)
+    for a, b in zip(q, q[1:] + (q[:1] if closed else [])): d = (b[0] - a[0], b[1] - a[1]); k = np.clip(((X - a[0]) * d[0] + (Y - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2 + 1e-12), 0, 1); o = np.minimum(o, np.hypot(X - a[0] - d[0] * k, Y - a[1] - d[1] * k))
+    return o
+
+
 def gap(a, b):  # 2つの多角形のすき間（重なれば 0）
     if any(inside(q, b) for q in a) or any(inside(q, a) for q in b): return 0.
     return min(min(edge(q, b) for q in a), min(edge(q, a) for q in b))
@@ -127,11 +162,21 @@ def check(p):
         row.append('木 %.2f' % min([9.] + [max(edge((t[2], t[3]), q) * (0 if inside((t[2], t[3]), q) else 1) - .3, 0) for t in p['Trees'] if p[t[0]] == k[1]] + [max(edge((t[1], t[2]), q) * (0 if inside((t[1], t[2]), q) else 1) - t[3] * .6, 0) for t in p['Shrubs'] if p[t[0]] == k[1]]))
         print('  ' + k[0], f'{k[4]}×{k[5]}', '、'.join(row))
     an, lh = annex(p), p['Lighthouse']
+    if 'FallFace' in p:
+        solid = [up, mid, quay]; shore = p['Beach']
+        for k in p['Sea']: q = rect(k); print('  ' + k[0], f'{k[4]}×{k[5]}', f"崖・岸壁まで {min(gap(q, o) for o in solid):.2f}、砂浜まで {gap(q, shore):.2f}、台の縁まで {min(edge(a, base) if inside(a, base) else -edge(a, base) for a in q):.2f}")
+        (a, b), (e, g) = p['FallFace'], p['CaveFace']; m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); dn = lambda q, polys: next((s for s in np.arange(.02, 12, .02) if any(inside((q[0], q[1] - s), o) for o in polys)), 99)
+        print(f"  滝の崖 幅 {math.dist(a, b):.2f}、洞窟の場所 幅 {math.dist(e, g):.2f}、滝の崖の前の海（左端・中・右端） {', '.join(f'{dn(q, [quay, shore, up]):.2f}' for q in ((a[0] + .1, a[1]), m, (b[0] - .1, b[1])))}")
+        for f in (-1.8, -2.5, -3.2, -3.9): xs = np.arange(-9, 0, .02); w = [x for x in xs if not any(inside((x, f), o) for o in (up, mid, quay))]; print(f'  入り江の幅（奥 {f}）：{len(w) * .02:.2f}（砂浜を除くと {len([x for x in w if not inside((x, f), shore)]) * .02:.2f}）')
+        h = np.minimum(p['BeachTop'], -2 + (p['BeachTop'] + 2) * dist(p['Shore'], False) / p['BeachRun']); m = mask(shore) & ~mask(quay) & (h > .5); col = m.sum(0) * GS; col = col[col > 0]
+        print(f'  砂浜 横 {len(col) * GS:.2f}、奥行き 最大 {col.max():.2f}・真ん中の値 {np.median(col):.2f}、面積 {m.sum() * GS * GS:.1f}、段の下の砂の高さ {[round(sand(p, q), 1) for q in beach_steps(p)[-1][1:3]]}')
+        st = [q for s in beach_steps(p) for q in s]; print('  砂浜への階段から、空けておく所まで', {k[0]: round(gap(st[:4], rect(k)), 2) for k in p['Keeps'] if k[1] == p['Quay']})
+    flat = [(mask(o) & (dist(o) > .1) & ~np.any([mask(v) | (dist(v) < .2) for v in n], 0)).sum() * GS * GS for o, n in ((quay, [mid, low]), (mid, [up, high]))]; print(f'  面積の見込み：岸壁 {flat[0]:.1f}、中の段 {flat[1]:.1f}')
     print(f"  灯台のまわり {edge(lh, up) - 41 / 54:.2f}、付属の建物のまわり {min(edge(a, up) for a in an):.2f}、2つの間 {edge(lh, an) - 41 / 54:.2f}")
     near = [(round(min(math.dist(t[2:4], lh) - 41 / 54, edge(t[2:4], an)), 2), t[2:4]) for t in p['Trees'] if t[0] == 'Up'] + [(round(min(math.dist(t[1:3], lh) - 41 / 54, edge(t[1:3], an)), 2), t[1:3]) for t in p['Shrubs'] if t[0] == 'Up']
     if near: print('  建物に近い木（幹まで）', sorted(near)[:4])
     fs = np.arange(-12, 9, .05)
-    for r in np.arange(-12, 8.1, 2):
+    for r in np.arange(-12, 10.1, 2):
         col = {n: [f for f in fs if inside((r, f), p[n])] for n in ('Base', 'QuayP', 'MidP', 'UpP')}
         q = [f for f in col['QuayP'] if not inside((r, f), mid) and not inside((r, f), up)]; m = [f for f in col['MidP'] if not inside((r, f), up)]; land = col['QuayP'] + col['MidP'] + col['UpP']
         if not land or not col['Base']: continue
@@ -154,6 +199,10 @@ def draw(p, scale=44, view=(-14.4, 12.6, -10.0, 8.4)):
     col = {p['Quay']: (255, 150, 60), p['Mid']: (255, 226, 70), p['Up']: (120, 220, 255)}
     for k in p['Keeps']: poly(rect(k), col[k[1]] + (120,), col[k[1]] + (255,), 3)
     for a, b, q, y in p['Circles']: d.ellipse([T((a - q, b + q)), T((a + q, b - q))], fill=col[y] + (120,), outline=col[y] + (255,), width=3 * ss)
+    if 'FallFace' in p:
+        for q in beach_steps(p): poly(q, (212, 200, 178, 255), w=1)
+        for k in p['Sea']: poly(rect(k), (90, 235, 225, 110), (90, 235, 225, 255), 3)
+        for n, c in (('FallFace', (80, 220, 255, 255)), ('CaveFace', (255, 90, 220, 255))): d.line([T(q) for q in p[n]], fill=(0, 0, 0, 255), width=11 * ss); d.line([T(q) for q in p[n]], fill=c, width=7 * ss)
     for t in p['Trees']: d.ellipse([T((t[2] - .3, t[3] + .3)), T((t[2] + .3, t[3] - .3))], fill=(40, 90, 50, 255) if t[1] != 1 else (226, 130, 170, 255))
     lh, R = p['Lighthouse'], 41 / 54; d.ellipse([T((lh[0] - R, lh[1] + R)), T((lh[0] + R, lh[1] - R))], fill=(244, 240, 232, 255), outline=(170, 30, 40, 255), width=4 * ss); poly(annex(p), (222, 160, 118, 255))
     for n in ('PersonQuay', 'PersonUp'): q = p[n]; d.ellipse([T((q[0] - .17, q[1] + .17)), T((q[0] + .17, q[1] - .17))], fill=(235, 40, 40, 255), outline=(255, 255, 255, 255), width=ss)
@@ -161,6 +210,8 @@ def draw(p, scale=44, view=(-14.4, 12.6, -10.0, 8.4)):
     def text(q, w, body):  # 長方形の幅 w に入るように、折り返す
         n = max(2, int(w / .29)); rows = [body[i:i + n] for i in range(0, len(body), n)]; x, y = T(q)
         for i, row in enumerate(rows): d.text((x, y + (i - (len(rows) - 1) / 2) * s * .33), row, font=ft, fill=(255, 255, 255, 255), stroke_width=2 * ss, stroke_fill=(0, 0, 0, 255), anchor='mm')
+    for k in p['Sea']: text((k[2], k[3]), 2.8, k[0].split('：')[1])
+    if 'FallFace' in p: (a, b), (e, g) = p['FallFace'], p['CaveFace']; text(((a[0] + b[0]) / 2 + .1, a[1] - .42), 3, '滝の崖'); text(((e[0] + g[0]) / 2, e[1] - .42), 3, '洞窟')
     for k in p['Keeps']: b = k[0].split('：')[1]; text((k[2] + (-3.6 if b == '道' else 0), k[3] - (.45 if b == '道' else 0)), min(k[4], 3) - .2, b)
     for q, b in ((p['Lighthouse'], '灯台'), (p['Annex'], '付属の建物'), ((sum(a[0] for a in p['Beach']) / len(p['Beach']), min(a[1] for a in p['Beach']) + .6), '砂浜')): text((q[0], q[1] - (1.05 if b == '灯台' else 1.5 if b == '付属の建物' else 0)), 3, b)
     return im.resize((W // ss, H // ss), Image.LANCZOS)
@@ -188,7 +239,17 @@ def box(p):
         y0, y1 = y0 / 54, y1 / 54
         for i, j, k in ear(q): tri((*q[i], y1), (*q[j], y1), (*q[k], y1), top)
         for a, b in zip(q, q[1:] + q[:1]): g = .7 + .3 * abs(b[0] - a[0]) / (math.dist(a, b) + 1e-9); e = tuple(int(v * g) for v in side); tri((*a, y0), (*a, y1), (*b, y1), e); tri((*a, y0), (*b, y1), (*b, y0), e)
-    prism(p['Base'], p['Bottom'], 0, (50, 90, 140), (120, 80, 60)); prism(p['Beach'], 0, 9, (214, 178, 116), (200, 160, 100)); prism(p['QuayP'], 0, p['Quay'], (165, 145, 125), (120, 105, 95)); prism(p['MidP'], 0, p['Mid'], (95, 125, 65), (130, 105, 90)); prism(p['UpP'], 0, p['Up'], (110, 145, 75), (140, 110, 90))
+    prism(p['Base'], p['Bottom'], 0, (50, 90, 140), (120, 80, 60)); prism(p['QuayP'], 0, p['Quay'], (165, 145, 125), (120, 105, 95)); prism(p['MidP'], 0, p['Mid'], (95, 125, 65), (130, 105, 90)); prism(p['UpP'], 0, p['Up'], (110, 145, 75), (140, 110, 90))
+    if 'Shore' in p:
+        g = .15; h = lambda x, y: sand(p, (x, y)) / 54
+        for x in np.arange(-7, 1.5, g):
+            for y in np.arange(-8.5, -2.5, g):
+                if inside((x + g / 2, y + g / 2), p['Beach']): a, b, e, f = [(u, v, h(u, v)) for u, v in ((x, y), (x + g, y), (x + g, y + g), (x, y + g))]; s = (214, 178, 116) if h(x, y) > 3 / 54 else (170, 130, 90); tri(a, b, e, s); tri(a, e, f, s)
+        for i, q in enumerate(beach_steps(p)): prism(q, 0, p['Quay'] - 8 * (i + 1), (225, 215, 200) if i % 2 else (205, 195, 180), (150, 130, 120))
+        (a, b), (e, k) = p['FallFace'], p['CaveFace']; o = .03
+        for u, v, y1, c1 in ((a, b, p['Mid'] / 54, (80, 220, 255)), (e, k, p['CaveH'], (255, 90, 220))): u, v = (u[0], u[1] - o), (v[0], v[1] - o); tri((*u, 0), (*u, y1), (*v, y1), c1); tri((*u, 0), (*v, y1), (*v, 0), c1)
+        for k in p['Sea']: prism(rect(k), 0, 1, (90, 235, 225), (90, 235, 225))
+    else: prism(p['Beach'], 0, 9, (214, 178, 116), (200, 160, 100))
     for low, y in ((True, p['Quay']), (False, p['Mid'])):
         for i in range(p['nLow'] if low else p['nHigh']): prism(quad(p, low, i * p['Tread'], (i + 1) * p['Tread'], 0, p['StairW']), y, y + (i + 1) * p['Riser'], (225, 215, 200) if i % 2 else (205, 195, 180), (150, 130, 120))
     r = run(p, True); prism(quad(p, True, r, r + p['LandL'], 0, p['LandDepth']), p['Quay'], p['Mid'] + 1, (200, 190, 175), (150, 130, 120))

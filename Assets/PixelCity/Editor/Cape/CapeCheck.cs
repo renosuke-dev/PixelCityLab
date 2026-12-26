@@ -58,7 +58,9 @@ namespace PixelCity.EditorTools
             line.Add((true, -16f, P.Quay, "岸壁")); for (int i = 0; i < nl; i++) line.Add((true, i * P.Tread + (i == nl - 1 ? 2f : 5f), P.Quay + (i + 1) * P.Riser, $"下 {i + 1}段目")); foreach (float x in new[] { P.LandL * 0.2f, P.LandL * 0.5f, P.LandL * 0.8f }) line.Add((true, xe + x, P.Mid, "踊り場"));
             line.Add((false, -16f, P.Mid, "中の段")); for (int i = 0; i < nh; i++) line.Add((false, i * P.Tread + (i == nh - 1 ? 2f : 5f), P.Mid + (i + 1) * P.Riser, $"上 {i + 1}段目")); line.Add((false, xt + 8f, P.Up, "上の端")); line.Add((false, xt + 26f, P.Up, "上の段"));
             foreach (var (low, x, y, s) in line) { maxRise = Mathf.Max(maxRise, Mathf.Abs(y - prev)); prev = y; for (int k = 0; k < 7; k++) { n++; float z = 4f + k * (P.StairW - 8f) / 6f; var h = Down(all, P.W(low ? P.Low(x, z) : P.High(x, z)), y + P.Person); if (Mathf.Abs(h.y - y) > 1.2f) { bad++; if (why.Count < 12) why.Add($"{s} の {k + 1}点目：高さ {h.y:F1}（決めた高さ {y}）{(h.obj >= 0 ? names[h.obj] : "なし")}"); } } }
-            return $"調べた点 {n}、高さが合わない・上に物がある点 {bad}、となりとの高さの差の最大 {maxRise}ドット\n" + string.Join("\n", why);
+            prev = P.Quay; var bl = new List<(float z, float y, string s)> { (-16f, P.Quay, "岸壁") }; for (int i = 0; i + 1 < P.BeachStepN; i++) bl.Add((i * P.Tread + 5f, P.Quay - (i + 1) * P.Riser, $"砂浜へ {i + 1}段目")); foreach (float z in new[] { 3f, 14f, 27f }) bl.Add(((P.BeachStepN - 1) * P.Tread + z, P.BeachTop, "砂")); int nb = 0, bb = 0; float rb = 0;
+            foreach (var (z, y, s) in bl) { rb = Mathf.Max(rb, Mathf.Abs(y - prev)); prev = y; for (int k = 0; k < 7; k++) { nb++; float x = (k / 6f - 0.5f) * (P.BeachStairW - 8f); var h = Down(all, P.W(P.BeachStep(x, z)), y + P.Person); if (Mathf.Abs(h.y - y) > 1.2f) { bb++; if (why.Count < 12) why.Add($"{s} の {k + 1}点目：高さ {h.y:F1}（決めた高さ {y}）{(h.obj >= 0 ? names[h.obj] : "なし")}"); } } }
+            return $"砂浜への階段：段 {P.BeachStepN}、調べた点 {nb}、合わない点 {bb}、となりとの高さの差の最大 {rb}ドット。上の2本：調べた点 {n}、高さが合わない・上に物がある点 {bad}、となりとの高さの差の最大 {maxRise}ドット\n" + string.Join("\n", why);
         }
 
         // ---- 上から見た高さの表（ます 0.05）。1点ずつ線を下ろすより、ずっと速い ----
@@ -78,6 +80,32 @@ namespace PixelCity.EditorTools
             }
             return (y, o);
         }
+        /// <summary>砂浜（海面から 0.5ドットより上で、上から見えている砂）の、横・奥行き・面積。その1d で足した。</summary>
+        public static string Beach()
+        {
+            var all = Collect(out var names, (r, m) => r.transform.root.name != "草と花"); var (h, o) = Map(all, P.Quay + P.Person); var on = h.Select((v, i) => o[i] >= 0 && v > 0.5f && names[o[i]].EndsWith("砂浜")).ToArray(); var id = Enumerable.Range(0, on.Length).Where(i => on[i]).ToList(); if (id.Count == 0) return "砂浜がない\n"; int a = id.Min(i => i % NX), b = id.Max(i => i % NX), c = id.Min(i => i / NX), d = id.Max(i => i / NX); var col = id.GroupBy(i => i % NX).Select(g => g.Count() * Cell).OrderBy(v => v).ToList();
+            return $"砂浜：横 {(b - a + 1) * Cell:F2}（{X0 + a * Cell:F1}〜{X0 + (b + 1) * Cell:F1}）、奥 {Y0 + c * Cell:F1}〜{Y0 + (d + 1) * Cell:F1}、奥行き 最大 {col.Last():F2}・真ん中の値 {col[col.Count / 2]:F2}、面積 {id.Count * Cell * Cell:F1}、いちばん高い所 {id.Max(i => h[i]):F1}ドット\n";
+        }
+
+        /// <summary>入り江（その1d で足した）：海に空けた所に物がないか。滝の崖が、固定アングルで手前の物に隠れない割合。洞窟の場所の、岩の出っぱり。</summary>
+        public static string Inlet(float dist)
+        {
+            var sb = new StringBuilder(); var land = Collect(out var names, (r, m) => r.transform.root.name != "海と台"); var (h, o) = Map(land, 1e6f); foreach (var k in P.SeaKeeps) { int n = 0, bad = 0; var who = new Dictionary<string, int>(); for (int i = 0; i < h.Length; i++) { var q = new Vector2(X0 + (i % NX + 0.5f) * Cell, Y0 + (i / NX + 0.5f) * Cell); if (!k.In(q, 0f)) continue; n++; if (o[i] < 0 || h[i] <= 0.5f) continue; bad++; string w = names[o[i]]; who[w] = (who.TryGetValue(w, out int v) ? v : 0) + 1; } sb.AppendLine($"{k.name}（{k.size.x}×{k.size.y}、中心 {k.c.x},{k.c.y}、向き {k.ang}°）：点 {n}、物がかかる点 {bad} {string.Join("、", who.Select(w => w.Key + " " + w.Value))}"); }
+            // 滝の崖の前の、海の奥行き（崖の岩の先から、陸に当たるまで）
+            var deep = new List<float>(); for (float r = P.FallFace[0].x + 0.1f; r < P.FallFace[1].x - 0.05f; r += Cell) { int x = (int)((r - X0) / Cell), z = (int)((P.FallFace[0].y - Y0) / Cell); while (z > 0 && o[z * NX + x] >= 0 && h[z * NX + x] > 0.5f) z--; int z0 = z; while (z > 0 && !(o[z * NX + x] >= 0 && h[z * NX + x] > 0.5f) && P.Inside(P.Base, new Vector2(r, Y0 + z * Cell))) z--; deep.Add((z0 - z) * Cell); } sb.AppendLine($"滝の崖の前の海の奥行き：いちばん狭い所 {deep.Min():F2}、真ん中の値 {deep.OrderBy(v => v).ElementAt(deep.Count / 2):F2}");
+            // 固定アングルの奥行きの絵（中の段の崖と海は除く）と、崖の面の点を比べる
+            const int W = 1280, H = 720; float px = H * 0.5f / Mathf.Tan(P.Fov * 0.5f * Mathf.Deg2Rad); var rot = Quaternion.Euler(P.Pitch, P.Yaw, 0); var eye = CapeBuilder.Focus - rot * Vector3.forward * dist; var inv = Quaternion.Inverse(rot); var zb = new float[W * H]; var hit = new int[W * H]; int skip = names.FindIndex(n => n.EndsWith("中の段の崖")); Vector3 Pr(Vector3 p) { var a = inv * (p - eye); return new Vector3(W * 0.5f + a.x / a.z * px, H * 0.5f + a.y / a.z * px, 1f / a.z); }
+            foreach (var t in land) { if (t.obj == skip) continue; Vector3 a = Pr(t.a), b = Pr(t.b), c = Pr(t.c); float det = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y); if (Mathf.Abs(det) < 1e-5f) continue; int x0 = Mathf.Max(0, (int)Mathf.Min(a.x, Mathf.Min(b.x, c.x))), x1 = Mathf.Min(W - 1, (int)Mathf.Max(a.x, Mathf.Max(b.x, c.x)) + 1), y0 = Mathf.Max(0, (int)Mathf.Min(a.y, Mathf.Min(b.y, c.y))), y1 = Mathf.Min(H - 1, (int)Mathf.Max(a.y, Mathf.Max(b.y, c.y)) + 1); for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { float qx = x + 0.5f, qy = y + 0.5f, u = ((qx - a.x) * (c.y - a.y) - (c.x - a.x) * (qy - a.y)) / det, v = ((b.x - a.x) * (qy - a.y) - (qx - a.x) * (b.y - a.y)) / det; if (u < 0 || v < 0 || u + v > 1) continue; float d = a.z + (b.z - a.z) * u + (c.z - a.z) * v; int i = y * W + x; if (d > zb[i]) { zb[i] = d; hit[i] = t.obj; } } }
+            var m = GameObject.Find("崖/中の段の崖").GetComponent<MeshFilter>(); var vs = m.sharedMesh.vertices.Select(q => m.transform.TransformPoint(q)).ToArray();
+            foreach (var (name, f, top) in new[] { ("滝の崖", P.FallFace, P.Mid / P.Person), ("洞窟の場所", P.CaveFace, P.CaveH) })
+            {
+                Vector2 t = (f[1] - f[0]).normalized, n = new Vector2(t.y, -t.x); float len = (f[1] - f[0]).magnitude, most = 0; foreach (var q in vs) { var r = new Vector2(Vector3.Dot(q, P.R), Vector3.Dot(q, P.F)) / P.S - f[0]; float a = Vector2.Dot(r, t), e = Vector2.Dot(r, n); if (a > 0 && a < len && e > -0.5f && e < 1.2f && q.y / P.S < top && q.y >= 0) most = Mathf.Max(most, e * P.Person); }
+                int all = 0, seen = 0; var who = new Dictionary<string, int>(); for (float a = 0.02f; a < len; a += 0.04f) for (float y = 0.02f; y < top; y += 0.04f) { all++; var s = Pr(P.W(f[0] + t * a + n * (most / P.Person), y * P.Person)); int i = (int)s.y * W + (int)s.x; if (s.x < 0 || s.x >= W || s.y < 0 || s.y >= H) continue; if (zb[i] <= s.z * 1.0005f) { seen++; continue; } string w = names[hit[i]]; who[w] = (who.TryGetValue(w, out int v) ? v : 0) + 1; }
+                sb.AppendLine($"{name}：幅 {len:F2}、高さ {top:F2}、固定アングルで手前の物に隠れない割合 {100f * seen / all:F1}%（隠す物：{string.Join("、", who.OrderByDescending(w => w.Value).Take(5).Select(w => $"{w.Key} {100f * w.Value / all:F1}%"))}）、岩の出っぱり 最大 {most:F1}ドット");
+            }
+            return sb.ToString();
+        }
+
         static readonly (string name, float y)[] Levels = { ("岸壁", P.Quay), ("中の段", P.Mid), ("上の段", P.Up) };
 
         /// <summary>空けておく所の長方形が、平らか（ます 0.05 ごと。高さの差 2ドットまで。人の背丈の 1.5倍の高さまでに、物がないか）。建物のまわりの歩く幅も。</summary>
