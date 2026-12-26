@@ -84,7 +84,7 @@ namespace PixelCity.EditorTools
             return log + "\n" + CapeSaveGuard.Last;
         }
 
-        public static string Build() { string log; using (new CapeSaveGuard()) log = Scene(); return log + "\n" + CapeSaveGuard.Last; }
+        public static string Build() { string log; using (new CapeSaveGuard()) { log = Scene(); Step("歩く仕組み"); log += "\n" + CapeWalk.AddToScene(); } return log + "\n" + CapeSaveGuard.Last; }
 
         static string Scene()
         {

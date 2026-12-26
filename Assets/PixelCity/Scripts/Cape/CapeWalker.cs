@@ -1,0 +1,176 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace PixelCity.Cape
+{
+    /// <summary>
+    /// 2026-12-26（指示：Phase 4 段1 その1b 歩いて見る仕組み）：岬のシーン（Cape_Phase4）だけで使う。人物をキーで動かし、カメラを、固定アングルと3人称視点で切り替える。
+    /// - W・A・S・D／矢印：動かす（カメラの向きが基準）、Q・E：カメラを回す、ホイール：寄せる・引く、C：固定アングル ⇔ 3人称、R：始まりの位置へ、H：説明を出す・消す。
+    /// - 人物：町の人物と同じ板（PersonBillboard。光と影も同じ）に、走りの10コマ（4つの向き）。コマは、進んだ距離で送る（足がすべらない）。止まると、立ち姿にいちばん近い1コマ。
+    /// - 歩ける所・足もとの高さ：CapeWalkMap（表）。物理の仕組みで動かさない。
+    /// - 3人称のカメラ：人物の後ろ斜め上。間に崖・木・建物が入ったら（カメラの当たりに触れたら）、人物へ寄る。横へ進むと、ゆっくり後ろへ回りこむ。
+    /// - 固定アングルのカメラの値は、変えない（始まりの値を覚えておき、そのまま戻す）。
+    /// - 今までの見る仕組み（CameraRig など。quiet）は、キーが重なるので、再生の1コマ目のあとに止める。
+    /// </summary>
+    [DefaultExecutionOrder(200)]
+    public class CapeWalker : MonoBehaviour
+    {
+        public TextAsset map;
+        public PersonBillboard board;
+        public Camera cam;
+        [Tooltip("キーが重なるので、再生中は止める物（CameraRig、NewTownViews など）")] public Behaviour[] quiet = new Behaviour[0];
+
+        [Header("人物（長さは、人の背丈＝1）")]
+        [Tooltip("始まりの位置（割り付けの、横・奥）")] public Vector2 start;
+        [Tooltip("始まりの向き（度。0＝固定アングルの奥、90＝画面の右）")] public float startHeading;
+        [Tooltip("平らな所の速さ（1秒に、背丈の何倍か）")] public float speed = 2.8f;
+        [Tooltip("階段の速さ（平らな所の何倍か）")] public float stairSpeed = 0.75f;
+        public float acceleration = 14f, radius = 0.2f;
+        [Tooltip("1周期（10コマ）で進む距離。海辺の町の走る人と同じ 3.42m")] public float stride = 3.42f * 0.25f / 0.421875f;
+        public int frames = 10, idleFrame = 4;
+
+        [Header("3人称のカメラ")]
+        public float pitch = 25f;
+        public float fieldOfView = 50f;
+        [Tooltip("人物の背丈（縦 720 の画面での画素）：始まり、いちばん引いたとき、いちばん寄せたとき")] public float startPx = 105f, farPx = 92f, nearPx = 240f;
+        [Tooltip("Q・E の速さ（度/秒）")] public float turnSpeed = 110f;
+        [Tooltip("横へ進むときに、後ろへ回りこむ速さ（度/秒。0 で回りこまない）")] public float followTurn = 40f;
+        [Tooltip("カメラの当たりの半径と、いちばん近い距離（マス）")] public float probe = 0.06f, minDistance = 0.45f;
+
+        public bool ThirdPerson { get; private set; }
+        public bool ShowHelp { get; set; } = true;
+        public Vector2 Plan { get; private set; }
+        public float Heading { get; private set; }
+        public float CameraYaw { get; private set; }
+        /// <summary>今のカメラの距離と、さえぎる物がないときの距離（マス）。</summary>
+        public float Distance { get; private set; }
+        public float WantDistance { get; private set; }
+        public float Speed => _vel.magnitude;
+        public CapeWalkMap Map => _map;
+        /// <summary>確かめ用：キーの代わりに、割り付けの向きで動かす（null でキーに戻る）。</summary>
+        [System.NonSerialized] public Vector2? scripted;
+
+        CapeWalkMap _map; Vector2 _vel; float _phase, _height; int _view = -1; bool _quieted;
+        Vector3 _fixedPos, _focus, _focusVel; Quaternion _fixedRot; float _fixedFov, _nearD, _farD, _yawVel, _yawAcc, _distVel, _manual; GUIStyle _style;
+        static readonly float[] Center = { 0f, 180f, -90f, 90f }; // 絵ごとの、体の向きからカメラの向きまでの角度（PersonBillboard.ViewFor と同じ：前・後ろ・左向き・右向き）
+
+        void Awake() { _map = new CapeWalkMap(map.bytes); }
+
+        void Start()
+        {
+            _nearD = DistanceFor(nearPx); _farD = DistanceFor(farPx); WantDistance = DistanceFor(startPx);
+            ResetPerson(); Picture();
+        }
+
+        /// <summary>人物の背丈が、縦 720 の画面で px 画素に写る距離（カメラは、背丈の 0.6 の高さを見る）。</summary>
+        public float DistanceFor(float px)
+        {
+            float f = 360f / Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad), s = Mathf.Sin(pitch * Mathf.Deg2Rad), c = Mathf.Cos(pitch * Mathf.Deg2Rad), a = 0.4f * _map.person, b = -0.6f * _map.person, lo = 0.3f, hi = 40f;
+            float Px(float d) => (a * c / (d - a * s) - b * c / (d - b * s)) * f;
+            for (int i = 0; i < 40; i++) { float d = (lo + hi) * 0.5f; if (Px(d) > px) lo = d; else hi = d; }
+            return lo;
+        }
+
+        public void ResetPerson() => Teleport(start, startHeading, startHeading);
+
+        /// <summary>人物を、割り付けの場所へ移す。カメラは、すぐ後ろへ付く。</summary>
+        public void Teleport(Vector2 at, float heading, float cameraYaw)
+        {
+            Plan = at; Heading = heading; CameraYaw = cameraYaw; _vel = Vector2.zero; _phase = idleFrame; _height = _map.Height(at); _yawVel = _yawAcc = _distVel = 0; _focusVel = Vector3.zero; _view = -1;
+            transform.position = Foot(); _focus = Chest(); Distance = Free(WantDistance); if (ThirdPerson) Place();
+        }
+
+        public void SetThirdPerson(bool on)
+        {
+            if (on == ThirdPerson) return;
+            ThirdPerson = on;
+            if (on) { _fixedPos = cam.transform.position; _fixedRot = cam.transform.rotation; _fixedFov = cam.fieldOfView; _focus = Chest(); _focusVel = Vector3.zero; Distance = Free(WantDistance); Place(); }
+            else { cam.transform.SetPositionAndRotation(_fixedPos, _fixedRot); cam.fieldOfView = _fixedFov; }
+            _view = -1;
+        }
+
+        Vector3 Foot() => _map.DirToWorld(Plan) * _map.person + Vector3.up * (_height / 128f);
+        Vector3 Chest() => Foot() + Vector3.up * (0.6f * _map.person);
+        /// <summary>割り付けの角度（0＝奥、90＝右）→ 世界の、縦の軸の角度。</summary>
+        float WorldYaw(float a) => a + _map.yaw;
+
+        void Update()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.1f); var kb = Keyboard.current; var move = Vector2.zero; float turn = 0;
+            if (kb != null)
+            {
+                if (kb.cKey.wasPressedThisFrame) SetThirdPerson(!ThirdPerson);
+                if (kb.rKey.wasPressedThisFrame) ResetPerson();
+                if (kb.hKey.wasPressedThisFrame) ShowHelp = !ShowHelp;
+                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) move.y += 1;
+                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) move.y -= 1;
+                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) move.x += 1;
+                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) move.x -= 1;
+                if (ThirdPerson) { if (kb.qKey.isPressed) turn += 1; if (kb.eKey.isPressed) turn -= 1; }
+            }
+            if (ThirdPerson && Mouse.current != null) { float s = Mouse.current.scroll.ReadValue().y; if (Mathf.Abs(s) >= 60f) s /= 120f; if (s != 0) WantDistance = Mathf.Clamp(WantDistance * Mathf.Exp(-0.12f * s), _nearD, _farD); }
+            Step(move, dt); Turn(turn, dt);
+        }
+
+        void Step(Vector2 move, float dt)
+        {
+            Vector2 want;
+            if (scripted.HasValue) want = Vector2.ClampMagnitude(scripted.Value, 1f);
+            else if (move == Vector2.zero) want = Vector2.zero;
+            else { float a = (ThirdPerson ? CameraYaw : 0f) * Mathf.Deg2Rad; move.Normalize(); want = new Vector2(move.x * Mathf.Cos(a) + move.y * Mathf.Sin(a), -move.x * Mathf.Sin(a) + move.y * Mathf.Cos(a)); }
+
+            // 階段（坂）では、少しおそく
+            var ahead = _vel.sqrMagnitude > 0.01f ? _vel.normalized : want.normalized; float slope = Mathf.Abs(_map.Height(Plan + ahead * 0.1f) - _map.Height(Plan - ahead * 0.1f)) / (0.2f * 54f);
+            float k = Mathf.Lerp(1f, stairSpeed, Mathf.InverseLerp(0.2f, 0.7f, slope)); _vel = Vector2.MoveTowards(_vel, want * (speed * k), acceleration * dt);
+            if (want != Vector2.zero) Heading = Mathf.MoveTowardsAngle(Heading, Mathf.Atan2(want.x, want.y) * Mathf.Rad2Deg, 720f * dt);
+
+            var before = Plan; float hBefore = _height; Plan = _map.Move(Plan, _vel * dt, radius); var moved = Plan - before; _height = _map.Height(Plan);
+            if (dt > 0 && _vel.sqrMagnitude > 0.01f) { float real = moved.magnitude / dt; if (real < _vel.magnitude * 0.98f) _vel = moved.sqrMagnitude > 1e-10f ? Vector2.MoveTowards(_vel, moved / dt, acceleration * 2f * dt) : _vel * 0.5f; }
+            float len = new Vector2(moved.magnitude, (_height - hBefore) / 54f).magnitude;
+            if (dt > 0 && len / dt > 0.25f) _phase = Mathf.Repeat(_phase + len / stride * frames, frames); else if (want == Vector2.zero || len / Mathf.Max(dt, 1e-4f) < 0.1f) _phase = idleFrame;
+            transform.position = Foot();
+        }
+
+        void Turn(float turn, float dt)
+        {
+            if (!ThirdPerson) return;
+            _manual = turn != 0 ? 1.2f : Mathf.Max(0, _manual - dt); float want = turn * turnSpeed;
+            if (_manual <= 0 && Speed > 0.5f) { float d = Mathf.DeltaAngle(CameraYaw, Heading), a = Mathf.Abs(d); if (a < 150f) want = Mathf.Sin(d * Mathf.Deg2Rad) * followTurn * Mathf.InverseLerp(150f, 120f, a); } // カメラへ向かって来るときは、回りこまない
+            _yawVel = Mathf.SmoothDamp(_yawVel, want, ref _yawAcc, turn != 0 ? 0.08f : 0.25f, Mathf.Infinity, Mathf.Max(dt, 1e-4f)); CameraYaw = Mathf.Repeat(CameraYaw + _yawVel * dt, 360f);
+        }
+
+        void LateUpdate()
+        {
+            if (!_quieted) { _quieted = true; foreach (var q in quiet) if (q != null) q.enabled = false; }
+            if (ThirdPerson)
+            {
+                float dt = Mathf.Clamp(Time.deltaTime, 1e-4f, 0.1f); _focus = Vector3.SmoothDamp(_focus, Chest(), ref _focusVel, 0.10f, Mathf.Infinity, dt);
+                float d = Free(WantDistance); Distance = Mathf.SmoothDamp(Distance, d, ref _distVel, d < Distance ? 0.07f : 0.45f, Mathf.Infinity, dt); Place();
+            }
+            Picture();
+        }
+
+        Quaternion Look => Quaternion.Euler(pitch, WorldYaw(CameraYaw), 0);
+        /// <summary>人物からカメラまでの間に、崖・木・建物があれば、その手前までの距離。</summary>
+        float Free(float want) => Physics.SphereCast(_focus, probe, Look * Vector3.back, out var h, want, ~0, QueryTriggerInteraction.Ignore) ? Mathf.Clamp(h.distance, Mathf.Min(minDistance, want), want) : want;
+        void Place() { var r = Look; cam.transform.SetPositionAndRotation(_focus - r * Vector3.forward * Distance, r); cam.fieldOfView = fieldOfView; }
+
+        /// <summary>コマと、4つの向きの絵。進む向きとカメラの向きから、いちばん近い絵を選ぶ。境目で行ったり来たりしないように、今の絵から 55° 離れるまでは変えない。</summary>
+        void Picture()
+        {
+            int f = Mathf.FloorToInt(_phase) % frames; board.cellIndex = new Vector4(f, frames + f, 2 * frames + f, 3 * frames + f);
+            var to = cam.transform.position - transform.position; to.y = 0; if (to.sqrMagnitude < 1e-6f) return; to.Normalize();
+            float a = Vector3.SignedAngle(Quaternion.Euler(0, WorldYaw(Heading), 0) * Vector3.forward, to, Vector3.up);
+            if (_view < 0 || Mathf.Abs(Mathf.DeltaAngle(a, Center[_view])) > 55f) { float best = 999; for (int i = 0; i < 4; i++) { float d = Mathf.Abs(Mathf.DeltaAngle(a, Center[i])); if (d < best) { best = d; _view = i; } } }
+            transform.rotation = Quaternion.LookRotation(Quaternion.AngleAxis(-Center[_view], Vector3.up) * to, Vector3.up);
+        }
+
+        void OnGUI()
+        {
+            if (!ShowHelp || Event.current.type != EventType.Repaint) return;
+            _style ??= new GUIStyle(GUI.skin.box) { fontSize = 13, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(10, 10, 6, 6), normal = { textColor = Color.white } };
+            var text = new GUIContent($"今：{(ThirdPerson ? "3人称視点" : "固定アングル")}（C で切り替え）\nW A S D・矢印：歩く　R：始まりの位置へ\nQ・E：カメラを回す　ホイール：寄せる・引く（3人称のとき）\nH：この説明を消す・出す");
+            var size = _style.CalcSize(text); _style.Draw(new Rect(10, Screen.height - size.y - 10, size.x, size.y), text, false, false, false, false);
+        }
+    }
+}
