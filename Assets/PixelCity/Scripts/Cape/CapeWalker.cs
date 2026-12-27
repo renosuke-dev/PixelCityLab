@@ -63,7 +63,7 @@ namespace PixelCity.Cape
         [System.NonSerialized] public Vector2? scripted;
 
         CapeWalkMap _map; CapeSolid _solid; readonly CapeCamera _eye = new CapeCamera(); Vector2 _vel; float _phase, _height; int _view = -1; bool _quieted;
-        Vector3 _fixedPos; Quaternion _fixedRot; float _fixedFov; GUIStyle _style;
+        Vector3 _fixedPos; Quaternion _fixedRot; float _fixedFov, _fixedNear; GUIStyle _style;
         static readonly float[] Center = { 0f, 180f, -90f, 90f }; // 絵ごとの、体の向きからカメラの向きまでの角度（PersonBillboard.ViewFor と同じ：前・後ろ・左向き・右向き）
 
         void Awake() { _map = new CapeWalkMap(map.bytes); _solid = new CapeSolid(solid); _eye.SetPitch(pitch, true); }
@@ -98,8 +98,8 @@ namespace PixelCity.Cape
         {
             if (on == ThirdPerson) return;
             ThirdPerson = on;
-            if (on) { _fixedPos = cam.transform.position; _fixedRot = cam.transform.rotation; _fixedFov = cam.fieldOfView; _eye.Snap(CameraYaw, WantSize); Place(); }
-            else { cam.transform.SetPositionAndRotation(_fixedPos, _fixedRot); cam.fieldOfView = _fixedFov; }
+            if (on) { _fixedPos = cam.transform.position; _fixedRot = cam.transform.rotation; _fixedFov = cam.fieldOfView; _fixedNear = cam.nearClipPlane; _eye.Snap(CameraYaw, WantSize); Place(); }
+            else { cam.transform.SetPositionAndRotation(_fixedPos, _fixedRot); cam.fieldOfView = _fixedFov; cam.nearClipPlane = _fixedNear; }
             _view = -1;
         }
 
@@ -177,12 +177,17 @@ namespace PixelCity.Cape
             Picture();
         }
 
-        /// <summary>カメラを置く：人物から、決まった向き・見下ろし・距離の所。崖や地面の中に入るときだけ、入らない所まで近づける。</summary>
+        /// <summary>カメラを置く：人物から、決まった向き・見下ろし・距離の所。崖や地面の中に入るときだけ、そのコマだけ、近い面（写り始める所までの長さ）を狭めて、入らない所まで近づける。</summary>
         void Place()
         {
-            cam.fieldOfView = fieldOfView; var r = Quaternion.Euler(CameraPitch, WorldYaw(CameraYaw), 0); Vector3 at = Aim(), back = r * Vector3.back; float want = DistanceFor(_eye.Size, CameraPitch), near = cam.nearClipPlane, h = near * Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
-            Distance = _solid.Free(at, back, want, r, near, new Vector2(h * cam.aspect, h)); PulledIn = Distance < want; cam.transform.SetPositionAndRotation(at + back * Distance, r);
+            cam.fieldOfView = fieldOfView; var r = Quaternion.Euler(CameraPitch, WorldYaw(CameraYaw), 0); Vector3 at = Aim(), back = r * Vector3.back; float want = DistanceFor(_eye.Size, CameraPitch), near = _fixedNear;
+            Distance = want; if (_solid.Inside(at + back * want, r, near, Half(near))) { near = CloseNear; Distance = _solid.Free(at, back, want, r, near, Half(near)); }
+            PulledIn = Distance < want; cam.nearClipPlane = near; cam.transform.SetPositionAndRotation(at + back * Distance, r);
         }
+        /// <summary>崖や地面の中に入るコマの、近い面までの長さ（マス）。</summary>
+        const float CloseNear = 0.05f;
+        /// <summary>近い面の、横と縦の半分の大きさ。</summary>
+        Vector2 Half(float near) { float h = near * Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad); return new Vector2(h * cam.aspect, h); }
 
         /// <summary>コマと、4つの向きの絵。進む向きとカメラの向きから、いちばん近い絵を選ぶ。境目で行ったり来たりしないように、今の絵から 55° 離れるまでは変えない。</summary>
         void Picture()
