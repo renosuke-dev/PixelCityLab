@@ -16,7 +16,7 @@ namespace PixelCity.EditorTools
     /// 2026-12-26（指示：Phase 4 段1 その1b 歩いて見る仕組み）：岬のシーンに、歩く仕組み（CapeWalker）を足す。土台の形・絵・草木・建物・光は変えない。
     /// - 歩ける所の表（CapeWalkMap）を、シーンの形から計算する（ます 0.05）。歩ける＝「歩ける面」の上で、崖の岩・柵・建物・木の幹・低木・人に当たらず、となりのますとの高さの差が 9ドットまでの所。階段は、決めた数字から坂の高さにする。
     /// - 滝の口は、柵を切ってあるので、柵の線の続きを、歩けない線にする。砂浜は、波打ちぎわ（海面から 1ドット）まで。
-    /// - カメラの当たり：崖・歩ける面・建物は、今ある形のまま MeshCollider。木は、葉のあたりに球。どれも「歩く仕組み」の下に置き、今ある物には何も付けない。
+    /// - カメラの表（CapeCameraBake）：全身が見える見下ろしの角度を、場所と向きごとに計算して、別のファイルに書く（2026-12-27、その1e。前は、崖・建物・木に、カメラの当たり（Collider）を置いていた。使わなくなったので、なくした）。
     /// - 光（Phase4Look＝試し1 の値）は、再生中だけの物。岬のシーンを再生したら、自動で入れる（下の CapeWalkPlay）。
     /// メニュー「PixelCity > 灯台の岬（Phase 4 段1） > 3 歩く仕組みを足す」。土台を作り直すと（2）、続けて、これも足す。
     /// </summary>
@@ -31,15 +31,15 @@ namespace PixelCity.EditorTools
         static void Menu() { if (EditorSceneManager.GetActiveScene().path != CapeBuilder.ScenePath) { if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return; EditorSceneManager.OpenScene(CapeBuilder.ScenePath); } Debug.Log("[PixelCity] " + Add()); }
 
         // ================= 歩ける所の表 =================
-        static Vector2 Q(Vector3 w) => new Vector2(Vector3.Dot(w, P.R), Vector3.Dot(w, P.F)) / P.S;
+        internal static Vector2 Q(Vector3 w) => new Vector2(Vector3.Dot(w, P.R), Vector3.Dot(w, P.F)) / P.S;
         static Vector2 At(int i) => new Vector2(X0 + (i % NX + 0.5f) * Cell, Y0 + (i / NX + 0.5f) * Cell);
         static int Index(Vector2 q) { int x = Mathf.FloorToInt((q.x - X0) / Cell), y = Mathf.FloorToInt((q.y - Y0) / Cell); return x < 0 || y < 0 || x >= NX || y >= NY ? -1 : y * NX + x; }
 
-        static IEnumerable<(Vector3 a, Vector3 b, Vector3 c)> Tris(MeshFilter mf)
+        internal static IEnumerable<(Vector3 a, Vector3 b, Vector3 c)> Tris(MeshFilter mf)
         {
             var m = mf.sharedMesh; var v = m.vertices.Select(mf.transform.TransformPoint).ToArray(); for (int s = 0; s < m.subMeshCount; s++) { var t = m.GetTriangles(s); for (int i = 0; i < t.Length; i += 3) yield return (v[t[i]], v[t[i + 1]], v[t[i + 2]]); }
         }
-        static MeshFilter[] Under(string root) { var g = GameObject.Find(root); if (g == null) throw new InvalidOperationException("シーンに「" + root + "」がない"); return g.GetComponentsInChildren<MeshFilter>().Where(m => m.sharedMesh != null).ToArray(); }
+        internal static MeshFilter[] Under(string root) { var g = GameObject.Find(root); if (g == null) throw new InvalidOperationException("シーンに「" + root + "」がない"); return g.GetComponentsInChildren<MeshFilter>().Where(m => m.sharedMesh != null).ToArray(); }
 
         // 階段の座標（ドット）：x＝上る向き（砂浜への階段は、縁に沿って）、z＝手前の端から奥へ（同じく、縁から外へ）
         static Vector2 InLow(Vector2 q) { var d = (q - P.LowStair) * P.Person; float c = Mathf.Cos(P.LowAng * Mathf.Deg2Rad), s = Mathf.Sin(P.LowAng * Mathf.Deg2Rad); return new Vector2(d.x * c + d.y * s, -d.x * s + d.y * c); }
@@ -105,7 +105,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>三角形の上の点を、およそ step（人の背丈＝1）ごとに取る。</summary>
-        static void Points(Vector3 a, Vector3 b, Vector3 c, float step, Action<Vector3> put)
+        internal static void Points(Vector3 a, Vector3 b, Vector3 c, float step, Action<Vector3> put)
         {
             float l = Mathf.Max((b - a).magnitude, Mathf.Max((c - b).magnitude, (a - c).magnitude)) / P.S; int n = Mathf.Clamp(Mathf.CeilToInt(l / step), 1, 400); for (int i = 0; i <= n; i++) for (int j = 0; i + j <= n; j++) put(a + (b - a) * (i / (float)n) + (c - a) * (j / (float)n));
         }
@@ -133,25 +133,9 @@ namespace PixelCity.EditorTools
             w.quiet = new Behaviour[] { rig, Object.FindFirstObjectByType<LookTest.NewTownViews>(), Object.FindFirstObjectByType<DepthOfFieldFocusFollow>(), Object.FindFirstObjectByType<Air.AirSwitcher>(), Object.FindFirstObjectByType<BoardGpu.BoardGpuSwitch>() }.Where(q => q != null).ToArray();
             // 人物の光（P3）の材質を、シーンの表に足す（今いる人と同じ扱い。ビルドでも抜けないように）
             var plm = Object.FindFirstObjectByType<PersonLightingMode>(); var p3 = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{MaterialName}{PersonLightingSetup.Suffix}.mat"); if (plm != null && p3 != null && !plm.p3From.Contains(mat)) { plm.p3From = plm.p3From.Append(mat).ToArray(); plm.p3To = plm.p3To.Append(p3).ToArray(); plm.Apply(); EditorUtility.SetDirty(plm); }
-            string col = Colliders(root); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
-            return $"{b.log}{col}\n止める物：{string.Join("、", w.quiet.Select(q => q.GetType().Name))}\n歩ける所の表 {new FileInfo(MapPath).Length / 1024f:F0}KB\n";
-        }
-
-        static string Colliders(Transform root)
-        {
-            var h = new GameObject("カメラの当たり").transform; h.SetParent(root, false); int meshes = 0, tris = 0, balls = 0;
-            foreach (var mf in Under("崖").Concat(Under(CapeBuilder.WalkRoot)).Concat(Under("建物")))
-            {
-                var r = mf.GetComponent<MeshRenderer>(); if (r == null || !r.enabled || r.sharedMaterials.All(m => m == null || m.name.StartsWith("M_Line_")) || mf.sharedMesh.bounds.size.magnitude < 0.3f) continue; // 縁の線と、小さな部品は除く
-                var g = new GameObject(mf.name); g.transform.SetParent(h, false); g.transform.SetPositionAndRotation(mf.transform.position, mf.transform.rotation); g.transform.localScale = mf.transform.lossyScale; g.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh; meshes++; tris += mf.sharedMesh.triangles.Length / 3;
-            }
-            foreach (Transform t in GameObject.Find("木").transform)
-            {
-                var rs = t.GetComponentsInChildren<Renderer>(); var bb = t.GetComponentsInChildren<PixelBillboards>(true); var gb = t.GetComponentsInChildren<BoardGpu.PixelBillboardsGpu>(true); float top = 0, wide = 0; foreach (var r in rs) { top = Mathf.Max(top, r.bounds.max.y); wide = Mathf.Max(wide, r.bounds.size.x); }
-                foreach (var q in bb) { var lb = q.localBounds; top = Mathf.Max(top, q.transform.TransformPoint(lb.max).y); wide = Mathf.Max(wide, lb.size.x * q.transform.lossyScale.x); } if (bb.Length == 0 && gb.Length > 0 && rs.Length == 0) continue; if (rs.Length == 1 && rs[0].sharedMaterial.shader.name == "PixelCity/PlantMix") { top -= 16f * P.D; wide -= 36f * P.D; } /* 板の広がりの分だけ、箱が 28ドットずつ大きい（MixMesh.WriteTo） */
-                float tall = top - t.position.y, rad = Mathf.Min(wide * 0.36f, tall * 0.4f); var g = new GameObject("木の葉 " + t.name); g.transform.SetParent(h, false); g.transform.position = new Vector3(t.position.x, top - rad * 1.1f, t.position.z); g.AddComponent<SphereCollider>().radius = rad; balls++;
-            }
-            return $"カメラの当たり：形 {meshes}（三角形 {tris}）、木の球 {balls}";
+            File.WriteAllBytes(CapeCameraBake.MapPath, CapeCameraBake.Bake(new CapeWalkMap(File.ReadAllBytes(MapPath)), w, out string eye)); AssetDatabase.ImportAsset(CapeCameraBake.MapPath); w.cameraMap = AssetDatabase.LoadAssetAtPath<TextAsset>(CapeCameraBake.MapPath);
+            EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
+            return $"{b.log}{eye}\n止める物：{string.Join("、", w.quiet.Select(q => q.GetType().Name))}\n歩ける所の表 {new FileInfo(MapPath).Length / 1024f:F0}KB、カメラの表 {new FileInfo(CapeCameraBake.MapPath).Length / 1024f:F0}KB\n";
         }
 
         // ================= 確かめ =================

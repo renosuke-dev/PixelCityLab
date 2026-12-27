@@ -8,8 +8,9 @@ namespace PixelCity.Cape
     /// - W・A・S・D／矢印：動かす（カメラの向きが基準）、Q・E：カメラを回す、ホイール：寄せる・引く、C：固定アングル ⇔ 3人称、R：始まりの位置へ、H：説明を出す・消す。
     /// - 人物：町の人物と同じ板（PersonBillboard。光と影も同じ）に、走りの10コマ（4つの向き）。コマは、進んだ距離で送る（足がすべらない）。止まると、立ち姿にいちばん近い1コマ。
     /// - 歩ける所・足もとの高さ：CapeWalkMap（表）。物理の仕組みで動かさない。
-    /// - 3人称のカメラ：人物の後ろ斜め上。間に崖・木・建物が入ったら（カメラの当たりに触れたら）、まず見下ろしの角度を liftPitch まで上げてよけ、それでもさえぎられる分だけ、人物へ寄る。
-    ///   （階段の傾きは 約39°。見下ろし 25° のままでは、下りるときに、カメラが後ろの段にぶつかる）。横へ進むと、ゆっくり後ろへ回りこむ。
+    /// - 3人称のカメラ（2026-12-27、その1e で作り直した。動きは CapeCamera）：人物の後ろ斜め上。人物の全身がいつも見えるように、さえぎられる前に、見下ろしを liftPitch まで上げるか、見える向きへ回りこむ。
+    ///   さえぎられても、寄らない（人物の大きさは、ホイールで決めた画素のまま）。横へ進むと、ゆっくり後ろへ回りこむ。
+    ///   自動でよけて回ったときは、キーを押し直すまで、歩く向きを変えない（W・A・S・D はカメラの向きが基準なので、そのままだと、曲がって歩いてしまう）。
     /// - 固定アングルのカメラの値は、変えない（始まりの値を覚えておき、そのまま戻す）。
     /// - 今までの見る仕組み（CameraRig など。quiet）は、キーが重なるので、再生の1コマ目のあとに止める。
     /// </summary>
@@ -17,6 +18,7 @@ namespace PixelCity.Cape
     public class CapeWalker : MonoBehaviour
     {
         public TextAsset map;
+        [Tooltip("カメラの表（全身が見える角度）。人物の大きさ・見下ろし・画角の数字を変えたら、メニュー3 で作り直す")] public TextAsset cameraMap;
         public PersonBillboard board;
         public Camera cam;
         [Tooltip("キーが重なるので、再生中は止める物（CameraRig、NewTownViews など）")] public Behaviour[] quiet = new Behaviour[0];
@@ -32,44 +34,46 @@ namespace PixelCity.Cape
 
         [Header("3人称のカメラ")]
         public float pitch = 25f;
-        [Tooltip("さえぎる物をよけるときに、上げてよい角度")] public float liftPitch = 45f;
+        [Tooltip("全身が見えるように、上げてよい角度")] public float liftPitch = 60f;
         public float fieldOfView = 50f;
-        [Tooltip("人物の背丈（縦 720 の画面での画素）：始まり、いちばん引いたとき、いちばん寄せたとき")] public float startPx = 105f, farPx = 92f, nearPx = 240f;
+        [Tooltip("人物の背丈（縦 720 の画面での画素）：始まり、いちばん引いたとき、いちばん寄せたとき")] public float startPx = 105f, farPx = 92f, nearPx = 160f;
         [Tooltip("Q・E の速さ（度/秒）")] public float turnSpeed = 110f;
         [Tooltip("横へ進むときに、後ろへ回りこむ速さ（度/秒。0 で回りこまない）")] public float followTurn = 40f;
-        [Tooltip("カメラの当たりの半径と、いちばん近い距離（マス）")] public float probe = 0.06f, minDistance = 0.45f;
+        [Tooltip("見えない向きをよけて、自動で回るときの、速さの上限（度/秒）")] public float swingTurn = 90f;
 
         public bool ThirdPerson { get; private set; }
         public bool ShowHelp { get; set; } = true;
         public Vector2 Plan { get; private set; }
         public float Heading { get; private set; }
-        public float CameraYaw { get; private set; }
+        public float CameraYaw => _eye.Yaw;
         /// <summary>今の見下ろしの角度（ふだんは pitch）。</summary>
-        public float CameraPitch { get; private set; }
-        /// <summary>今のカメラの距離と、さえぎる物がないときの距離（マス）。</summary>
+        public float CameraPitch => _eye.Pitch;
+        /// <summary>人物までのカメラの距離（マス。人物の大きさと、見下ろしの角度で決まる）。</summary>
         public float Distance { get; private set; }
-        public float WantDistance { get; private set; }
+        /// <summary>ホイールで決めた、人物の大きさ（縦 720 の画面での画素）。</summary>
+        public float WantSize { get; private set; }
+        /// <summary>見えない向きをよけて、自動で回っているか。</summary>
+        public bool Swinging => _eye.Swinging;
         public float Speed => _vel.magnitude;
         public CapeWalkMap Map => _map;
         /// <summary>確かめ用：キーの代わりに、割り付けの向きで動かす（null でキーに戻る）。</summary>
         [System.NonSerialized] public Vector2? scripted;
 
-        CapeWalkMap _map; Vector2 _vel; float _phase, _height; int _view = -1; bool _quieted;
-        Vector3 _fixedPos, _focus, _focusVel; Quaternion _fixedRot; float _fixedFov, _nearD, _farD, _yawVel, _yawAcc, _distVel, _pitchVel, _manual; GUIStyle _style;
+        CapeWalkMap _map; CapeCameraMap _eyeMap; readonly CapeCamera _eye = new CapeCamera(); Vector2 _vel, _move; float _phase, _height, _hold; int _view = -1; bool _quieted, _straight;
+        Vector3 _fixedPos, _focus, _focusVel; Quaternion _fixedRot; float _fixedFov; GUIStyle _style;
         static readonly float[] Center = { 0f, 180f, -90f, 90f }; // 絵ごとの、体の向きからカメラの向きまでの角度（PersonBillboard.ViewFor と同じ：前・後ろ・左向き・右向き）
 
-        void Awake() { _map = new CapeWalkMap(map.bytes); }
+        void Awake() { _map = new CapeWalkMap(map.bytes); _eyeMap = new CapeCameraMap(cameraMap.bytes); }
 
         void Start()
         {
-            _nearD = DistanceFor(nearPx); _farD = DistanceFor(farPx); WantDistance = DistanceFor(startPx);
-            ResetPerson(); Picture();
+            WantSize = startPx; ResetPerson(); Picture();
         }
 
-        /// <summary>人物の背丈が、縦 720 の画面で px 画素に写る距離（カメラは、背丈の 0.6 の高さを見る）。</summary>
-        public float DistanceFor(float px)
+        /// <summary>見下ろし p のとき、人物の背丈が、縦 720 の画面で px 画素に写る距離（カメラは、背丈の 0.6 の高さを見る）。</summary>
+        public float DistanceFor(float px, float p)
         {
-            float f = 360f / Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad), s = Mathf.Sin(pitch * Mathf.Deg2Rad), c = Mathf.Cos(pitch * Mathf.Deg2Rad), a = 0.4f * _map.person, b = -0.6f * _map.person, lo = 0.3f, hi = 40f;
+            float f = 360f / Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad), s = Mathf.Sin(p * Mathf.Deg2Rad), c = Mathf.Cos(p * Mathf.Deg2Rad), a = 0.4f * _map.person, b = -0.6f * _map.person, lo = 0.3f, hi = 40f;
             float Px(float d) => (a * c / (d - a * s) - b * c / (d - b * s)) * f;
             for (int i = 0; i < 40; i++) { float d = (lo + hi) * 0.5f; if (Px(d) > px) lo = d; else hi = d; }
             return lo;
@@ -77,18 +81,18 @@ namespace PixelCity.Cape
 
         public void ResetPerson() => Teleport(start, startHeading, startHeading);
 
-        /// <summary>人物を、割り付けの場所へ移す。カメラは、すぐ後ろへ付く。</summary>
+        /// <summary>人物を、割り付けの場所へ移す。カメラは、すぐに cameraYaw の向きへ付く（その向きで全身が見えないときは、見える、近い向き）。</summary>
         public void Teleport(Vector2 at, float heading, float cameraYaw)
         {
-            Plan = at; Heading = heading; CameraYaw = cameraYaw; _vel = Vector2.zero; _phase = idleFrame; _height = _map.Height(at); _yawVel = _yawAcc = 0; _view = -1;
-            transform.position = Foot(); Snap(); if (ThirdPerson) Place();
+            Plan = at; Heading = heading; _vel = Vector2.zero; _phase = idleFrame; _height = _map.Height(at); _view = -1;
+            transform.position = Foot(); Snap(cameraYaw); if (ThirdPerson) Place();
         }
 
         public void SetThirdPerson(bool on)
         {
             if (on == ThirdPerson) return;
             ThirdPerson = on;
-            if (on) { _fixedPos = cam.transform.position; _fixedRot = cam.transform.rotation; _fixedFov = cam.fieldOfView; Snap(); Place(); }
+            if (on) { _fixedPos = cam.transform.position; _fixedRot = cam.transform.rotation; _fixedFov = cam.fieldOfView; Snap(CameraYaw); Place(); }
             else { cam.transform.SetPositionAndRotation(_fixedPos, _fixedRot); cam.fieldOfView = _fixedFov; }
             _view = -1;
         }
@@ -112,16 +116,16 @@ namespace PixelCity.Cape
                 if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) move.x -= 1;
                 if (ThirdPerson) { if (kb.qKey.isPressed) turn += 1; if (kb.eKey.isPressed) turn -= 1; }
             }
-            if (ThirdPerson && Mouse.current != null) { float s = Mouse.current.scroll.ReadValue().y; if (Mathf.Abs(s) >= 60f) s /= 120f; if (s != 0) WantDistance = Mathf.Clamp(WantDistance * Mathf.Exp(-0.12f * s), _nearD, _farD); }
+            if (ThirdPerson && Mouse.current != null) { float s = Mouse.current.scroll.ReadValue().y; if (Mathf.Abs(s) >= 60f) s /= 120f; if (s != 0) WantSize = Mathf.Clamp(WantSize * Mathf.Exp(0.12f * s), farPx, nearPx); }
             Step(move, dt); Turn(turn, dt);
         }
 
         void Step(Vector2 move, float dt)
         {
-            Vector2 want;
+            Vector2 want; if (move != _move || move == Vector2.zero) { _hold = 0; _straight = false; } _move = move;
             if (scripted.HasValue) want = Vector2.ClampMagnitude(scripted.Value, 1f);
             else if (move == Vector2.zero) want = Vector2.zero;
-            else { float a = (ThirdPerson ? CameraYaw : 0f) * Mathf.Deg2Rad; move.Normalize(); want = new Vector2(move.x * Mathf.Cos(a) + move.y * Mathf.Sin(a), -move.x * Mathf.Sin(a) + move.y * Mathf.Cos(a)); }
+            else { float a = (ThirdPerson ? CameraYaw + _hold : 0f) * Mathf.Deg2Rad; move.Normalize(); want = new Vector2(move.x * Mathf.Cos(a) + move.y * Mathf.Sin(a), -move.x * Mathf.Sin(a) + move.y * Mathf.Cos(a)); }
 
             // 階段（坂）では、少しおそく
             var ahead = _vel.sqrMagnitude > 0.01f ? _vel.normalized : want.normalized; float slope = Mathf.Abs(_map.Height(Plan + ahead * 0.1f) - _map.Height(Plan - ahead * 0.1f)) / (0.2f * 54f);
@@ -138,33 +142,28 @@ namespace PixelCity.Cape
         void Turn(float turn, float dt)
         {
             if (!ThirdPerson) return;
-            _manual = turn != 0 ? 1.2f : Mathf.Max(0, _manual - dt); float want = turn * turnSpeed;
-            if (_manual <= 0 && Speed > 0.5f) { float d = Mathf.DeltaAngle(CameraYaw, Heading), a = Mathf.Abs(d); if (a < 150f) want = Mathf.Sin(d * Mathf.Deg2Rad) * (Distance < Want(CameraPitch) * 0.7f ? turnSpeed : followTurn) * Mathf.InverseLerp(150f, 120f, a); } // カメラへ向かって来るときは、回りこまない。崖などに寄せられている間は、速く回りこむ
-            _yawVel = Mathf.SmoothDamp(_yawVel, want, ref _yawAcc, turn != 0 ? 0.08f : 0.25f, Mathf.Infinity, Mathf.Max(dt, 1e-4f)); CameraYaw = Mathf.Repeat(CameraYaw + _yawVel * dt, 360f);
+            Eye(); _eye.path[0] = Plan; for (int i = 0; i < CapeCamera.Steps; i++) _eye.path[i + 1] = _vel.sqrMagnitude > 0.01f ? _map.Move(_eye.path[i], _vel * CapeCamera.StepTime, radius) : _eye.path[i];
+            float was = CameraYaw; _eye.Tick(_eyeMap, dt, Heading, Speed > 0.5f, turn, WantSize);
+            if (_eye.Swinging && _move != Vector2.zero) _straight = true; if (_straight && turn == 0) _hold -= Mathf.DeltaAngle(was, CameraYaw);
         }
+        void Eye() { _eye.basePitch = pitch; _eye.topPitch = liftPitch; _eye.manualTurn = turnSpeed; _eye.followTurn = followTurn; _eye.swingTurn = swingTurn; }
 
         void LateUpdate()
         {
             if (!_quieted) { _quieted = true; foreach (var q in quiet) if (q != null) q.enabled = false; }
-            if (ThirdPerson)
-            {
-                float dt = Mathf.Clamp(Time.deltaTime, 1e-4f, 0.1f); _focus = Vector3.SmoothDamp(_focus, Chest(), ref _focusVel, 0.10f, Mathf.Infinity, dt);
-                CameraPitch = Mathf.SmoothDamp(CameraPitch, BestPitch(), ref _pitchVel, 0.25f, Mathf.Infinity, dt);
-                float d = Free(CameraPitch); Distance = Mathf.SmoothDamp(Distance, d, ref _distVel, d < Distance ? 0.07f : 0.45f, Mathf.Infinity, dt); Place();
-            }
+            if (ThirdPerson) { _focus = Vector3.SmoothDamp(_focus, Chest(), ref _focusVel, 0.10f, Mathf.Infinity, Mathf.Clamp(Time.deltaTime, 1e-4f, 0.1f)); Place(); }
             Picture();
         }
 
-        Quaternion Look(float p) => Quaternion.Euler(p, WorldYaw(CameraYaw), 0);
-        /// <summary>見下ろし p のときに、さえぎる物がなければ取る距離。角度を上げると背丈が縮んで写るので、その分だけ近づける。</summary>
-        float Want(float p) => WantDistance * Mathf.Cos(p * Mathf.Deg2Rad) / Mathf.Cos(pitch * Mathf.Deg2Rad);
-        /// <summary>人物からカメラまでの間に、崖・木・建物があれば、その手前までの距離。</summary>
-        float Free(float p) { float want = Want(p); return Physics.SphereCast(_focus, probe, Look(p) * Vector3.back, out var h, want, ~0, QueryTriggerInteraction.Ignore) ? Mathf.Clamp(h.distance, Mathf.Min(minDistance, want), want) : want; }
-        /// <summary>さえぎる物がない、いちばん低い角度。どの角度でもさえぎられるときは、いちばん離れられる角度。</summary>
-        float BestPitch() { float best = pitch, far = 0; for (float p = pitch; p <= liftPitch + 0.1f; p += 5f) { float k = Free(p) / Want(p); if (k > 0.95f) return p; if (k > far + 0.05f) { far = k; best = p; } } return best; }
-        /// <summary>なめらかに追わず、すぐに人物の後ろへ付ける。</summary>
-        void Snap() { _focus = Chest(); _focusVel = Vector3.zero; _distVel = _pitchVel = 0; CameraPitch = BestPitch(); Distance = Free(CameraPitch); }
-        void Place() { var r = Look(CameraPitch); cam.transform.SetPositionAndRotation(_focus - r * Vector3.forward * Distance, r); cam.fieldOfView = fieldOfView; }
+        /// <summary>なめらかに追わず、すぐに付ける。</summary>
+        void Snap(float yaw) { Eye(); _focus = Chest(); _focusVel = Vector3.zero; _hold = 0; _straight = false; for (int i = 0; i <= CapeCamera.Steps; i++) _eye.path[i] = Plan; _eye.Snap(_eyeMap, yaw, WantSize); }
+        /// <summary>カメラを置く。人物を追う遅れは、画面の上下左右だけに出す。人物の大きさは、いつも、決めた画素（_eye.Size）にそろえる。</summary>
+        void Place()
+        {
+            var r = Quaternion.Euler(CameraPitch, WorldYaw(CameraYaw), 0); var inv = Quaternion.Inverse(r); var f = r * Vector3.forward; Vector3 foot = Foot(), at = _focus + f * Vector3.Dot(Chest() - _focus, f); Distance = DistanceFor(_eye.Size, CameraPitch);
+            for (int i = 0; i < 3; i++) { Vector3 b = inv * (foot - at) + Vector3.forward * Distance, a = b + inv * Vector3.up * _map.person; Distance *= (a.y / a.z - b.y / b.z) * 360f / Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad) / _eye.Size; } // 人物が画面のまん中からずれた分の、大きさの違いを直す
+            cam.transform.SetPositionAndRotation(at - f * Distance, r); cam.fieldOfView = fieldOfView;
+        }
 
         /// <summary>コマと、4つの向きの絵。進む向きとカメラの向きから、いちばん近い絵を選ぶ。境目で行ったり来たりしないように、今の絵から 55° 離れるまでは変えない。</summary>
         void Picture()
