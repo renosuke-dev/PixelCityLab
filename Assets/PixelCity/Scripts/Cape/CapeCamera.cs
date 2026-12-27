@@ -32,12 +32,12 @@ namespace PixelCity.Cape
 
         float _yawVel, _pitchVel, _sizeVel, _hand, _goal, _room; readonly float[] _need = new float[Steps + 1], _best = new float[Steps + 1];
 
-        /// <summary>すぐに付ける（始まり、R、C）。yaw で全身が見えないときは、見える、近い向きにする。</summary>
+        /// <summary>すぐに付ける（始まり、R、C）。向きは yaw のまま、見下ろしだけを合わせる。60° まで上げても見えないときだけ、見える、近い向きにする。</summary>
         public void Snap(CapeCameraMap m, float yaw, float size)
         {
             float best = 99f; for (int i = 0; i <= 24; i++)
             {
-                float a = yaw + (i % 2 == 0 ? i / 2 : -(i + 1) / 2) * 15f; m.Look(path[0], a, size, out float n, out float h); float c = HideCost * h + RaiseCost * Raise(n) + TurnCost * Mathf.Abs(Mathf.DeltaAngle(yaw, a)) / 90f;
+                float a = yaw + (i % 2 == 0 ? i / 2 : -(i + 1) / 2) * 15f; m.Look(path[0], a, size, out float n, out float h); float c = HideCost * h + TurnCost * Mathf.Abs(Mathf.DeltaAngle(yaw, a)) / 90f;
                 if (c < best - 0.001f) { best = c; Yaw = Mathf.Repeat(a, 360f); Pitch = Goal(n); }
             }
             Size = size; _yawVel = _pitchVel = _sizeVel = _hand = 0; Swinging = false;
