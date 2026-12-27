@@ -82,5 +82,13 @@ namespace PixelCity.Cape
             }
             return q;
         }
+
+        /// <summary>場所 q が、歩けない所に radius より近いとき、離れられる、いちばん近い所を返す（試し8 で、人を大きくしたとき）。なければ q のまま。</summary>
+        public Vector2 Settle(Vector2 q, float radius)
+        {
+            var p = q; for (int i = 0; i < 40; i++) { float d = Dist(p); if (d >= radius) return p; p += Away(p) * (radius - d + 0.001f); }
+            for (float r = 0.05f; r < 1.5f; r += 0.05f) for (int a = 0; a < 24; a++) { var o = q + new Vector2(Mathf.Cos(a * Mathf.PI / 12f), Mathf.Sin(a * Mathf.PI / 12f)) * r; if (Dist(o) >= radius) return o; }
+            return q;
+        }
     }
 }

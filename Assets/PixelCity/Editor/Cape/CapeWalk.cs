@@ -16,7 +16,7 @@ namespace PixelCity.EditorTools
     /// 2026-12-26（指示：Phase 4 段1 その1b 歩いて見る仕組み）：岬のシーンに、歩く仕組み（CapeWalker）を足す。土台の形・絵・草木・建物・光は変えない。
     /// - 歩ける所の表（CapeWalkMap）を、シーンの形から計算する（ます 0.05）。歩ける＝「歩ける面」の上で、崖の岩・柵・建物・木の幹・低木・人に当たらず、となりのますとの高さの差が 9ドットまでの所。階段は、決めた数字から坂の高さにする。
     /// - 滝の口は、柵を切ってあるので、柵の線の続きを、歩けない線にする。砂浜は、波打ちぎわ（海面から 1ドット）まで。
-    /// - カメラの表（CapeCameraBake）：全身が見える見下ろしの角度を、場所と向きごとに計算して、別のファイルに書く（2026-12-27、その1e。前は、崖・建物・木に、カメラの当たり（Collider）を置いていた。使わなくなったので、なくした）。
+    /// - カメラが崖や地面の中に入らないように、崖と歩ける面の形を、歩く仕組みに渡す（CapeSolid が、再生の始まりに読む）。前もって作る、カメラの表（その1e の CapeCameraBake）は、2026-12-28 のその1f で、なくした。
     /// - 光（Phase4Look＝試し1 の値）は、再生中だけの物。岬のシーンを再生したら、自動で入れる（下の CapeWalkPlay）。
     /// メニュー「PixelCity > 灯台の岬（Phase 4 段1） > 3 歩く仕組みを足す」。土台を作り直すと（2）、続けて、これも足す。
     /// </summary>
@@ -133,9 +133,9 @@ namespace PixelCity.EditorTools
             w.quiet = new Behaviour[] { rig, Object.FindFirstObjectByType<LookTest.NewTownViews>(), Object.FindFirstObjectByType<DepthOfFieldFocusFollow>(), Object.FindFirstObjectByType<Air.AirSwitcher>(), Object.FindFirstObjectByType<BoardGpu.BoardGpuSwitch>() }.Where(q => q != null).ToArray();
             // 人物の光（P3）の材質を、シーンの表に足す（今いる人と同じ扱い。ビルドでも抜けないように）
             var plm = Object.FindFirstObjectByType<PersonLightingMode>(); var p3 = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{MaterialName}{PersonLightingSetup.Suffix}.mat"); if (plm != null && p3 != null && !plm.p3From.Contains(mat)) { plm.p3From = plm.p3From.Append(mat).ToArray(); plm.p3To = plm.p3To.Append(p3).ToArray(); plm.Apply(); EditorUtility.SetDirty(plm); }
-            File.WriteAllBytes(CapeCameraBake.MapPath, CapeCameraBake.Bake(new CapeWalkMap(File.ReadAllBytes(MapPath)), w, out string eye)); AssetDatabase.ImportAsset(CapeCameraBake.MapPath); w.cameraMap = AssetDatabase.LoadAssetAtPath<TextAsset>(CapeCameraBake.MapPath);
+            w.solid = Under("崖").Concat(Under(CapeBuilder.WalkRoot)).ToArray(); w.levels = new[] { P.Quay, P.Mid, P.Up };
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
-            return $"{b.log}{eye}\n止める物：{string.Join("、", w.quiet.Select(q => q.GetType().Name))}\n歩ける所の表 {new FileInfo(MapPath).Length / 1024f:F0}KB、カメラの表 {new FileInfo(CapeCameraBake.MapPath).Length / 1024f:F0}KB\n";
+            return $"{b.log}\n止める物：{string.Join("、", w.quiet.Select(q => q.GetType().Name))}\n歩ける所の表 {new FileInfo(MapPath).Length / 1024f:F0}KB。カメラが中に入らないようにする形 {w.solid.Length}個（三角形 {w.solid.Sum(m => m.sharedMesh.triangles.Length / 3)}）\n";
         }
 
         // ================= 確かめ =================
@@ -178,7 +178,9 @@ namespace PixelCity.EditorTools
     [InitializeOnLoad]
     static class CapeWalkPlay
     {
-        static CapeWalkPlay() { EditorApplication.playModeStateChanged += s => { if (s == PlayModeStateChange.EnteredPlayMode && EditorSceneManager.GetActiveScene().path == CapeBuilder.ScenePath) EditorApplication.update += Wait; else if (s == PlayModeStateChange.ExitingPlayMode) EditorApplication.update -= Wait; }; }
+        static CapeWalkPlay() { EditorApplication.playModeStateChanged += s => { if (s == PlayModeStateChange.EnteredPlayMode && Mine(EditorSceneManager.GetActiveScene().path)) EditorApplication.update += Wait; else if (s == PlayModeStateChange.ExitingPlayMode) EditorApplication.update -= Wait; }; }
+        /// <summary>岬のシーンと、その写しの、試し8 のシーン。</summary>
+        static bool Mine(string path) => path == CapeBuilder.ScenePath || path.EndsWith("/Cape_T8_Scale.unity");
         static void Wait() { if (!Application.isPlaying) { EditorApplication.update -= Wait; return; } if (Time.frameCount < 3) return; EditorApplication.update -= Wait; if (!Phase4Look.On) Debug.Log("[PixelCity] 岬のシーン：" + Phase4Look.Apply()); }
     }
 }
