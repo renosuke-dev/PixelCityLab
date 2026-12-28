@@ -96,7 +96,7 @@ namespace PixelCity.EditorTools
             }
             Roof(g); return g;
         }
-        /// <summary>屋根の下（洞窟の中、アーチの下）の暗さ：上に岩がある水のますで、屋根のない水までの距離。0.1 から暗くなり、1.0 でいちばん暗い。</summary>
+        /// <summary>屋根の下（洞窟の中、アーチの下）の暗さ：上に岩がある水のますで、屋根のない水までの距離。口のすぐ内がわから暗くなり、0.75 でいちばん暗い。</summary>
         static void Roof(Field g)
         {
             int n = g.w * g.h; var cover = new bool[n]; foreach (var f in Land().Where(f => KindOf(f.name) == Kind.Rock))
@@ -109,7 +109,7 @@ namespace PixelCity.EditorTools
             }
             var d = new float[n]; for (int i = 0; i < n; i++) d[i] = g.main[i] < 0f ? 99f : cover[i] ? 98f : 0f; float e = g.cell, z = e * 1.414f; void T(int i, int j, float c) { /* 岸の内がわ（砂浜の上など）は、すぐ外の水の値を引きつぐ */ if (d[i] > 0f && (g.main[j] >= 0f || g.main[i] < 0f && d[j] < 90f) && d[j] + c < d[i]) d[i] = d[j] + c; }
             for (int pass = 0; pass < 3; pass++) { for (int y = 1; y < g.h; y++) for (int x = 1; x < g.w - 1; x++) { int i = y * g.w + x; T(i, i - 1, e); T(i, i - g.w, e); T(i, i - g.w - 1, z); T(i, i - g.w + 1, z); } for (int y = g.h - 2; y >= 0; y--) for (int x = g.w - 2; x > 0; x--) { int i = y * g.w + x; T(i, i + 1, e); T(i, i + g.w, e); T(i, i + g.w + 1, z); T(i, i + g.w - 1, z); } }
-            for (int i = 0; i < n; i++) g.dark[i] = g.main[i] < -0.12f ? 0f : d[i] > 90f ? (g.main[i] < 0f ? 0f : 1f) : Sm(0.08f, 1.0f, d[i]);
+            for (int i = 0; i < n; i++) g.dark[i] = g.main[i] < -0.12f ? 0f : d[i] > 90f ? (g.main[i] < 0f ? 0f : 1f) : Sm(0.02f, 0.75f, d[i]);
         }
 
         // ================= 形 =================
@@ -127,6 +127,19 @@ namespace PixelCity.EditorTools
             }
         }
         static Vector2 Xz(Vector3 p) => new Vector2(p.x, p.z);
+        /// <summary>岩（崖・洞窟・アーチ・海の岩）の、前からある形のうち、海の面より下の所：形を写し、0.15ドット外にかぶせる。前からある材質には、水の色が付かないため。その下は、すそ（Skirt）が続く。海の面より上は、シェーダーが切る。</summary>
+        static void Cover(Shape bed)
+        {
+            foreach (var f in Land())
+            {
+                var k = KindOf(f.name); if (k != Kind.Rock && k != Kind.Stone) continue; var m = f.sharedMesh; var mx = f.transform.localToWorldMatrix; var v = m.vertices.Select(p => mx.MultiplyPoint3x4(p)).ToArray(); var t = m.triangles;
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]]; if (Mathf.Min(a.y, Mathf.Min(b.y, c.y)) >= 0f) continue; var n = Vector3.Cross(b - a, c - a); if (n.sqrMagnitude < 1e-14f) continue; n = n.normalized; var o = n * (0.15f * D); bool flat = Mathf.Abs(n.y) > 0.75f, x = Mathf.Abs(n.x) > Mathf.Abs(n.z);
+                    Vector4 U(Vector3 p) => flat ? new Vector4(p.x, p.z, 1f, -1f) : new Vector4(x ? p.z : p.x, p.y * 1.15f, 1f, -1f); bed.Flat(a + o, b + o, c + o, U(a), U(b), U(c), n);
+                }
+            }
+        }
         /// <summary>底の高さ（ドット）。岩の棚には、でこぼこを付ける。</summary>
         static float BedY(Field g, Vector2 q) { float v = g.Read(g.deep, q), r = g.Read(g.rocky, q), y = -Down(v) * Per - 0.5f; float bump = (Mura(q.x, q.y, 0.30f, 9.3f) - 0.5f) * 7f + (Mura(q.x, q.y, 0.85f, 1.9f) - 0.5f) * 6f; bump *= r * Sm(0.10f, 0.24f, v) * (1f - Sm(0.7f, 1.3f, v)); return y < -1f ? Mathf.Min(y + bump, y * 0.4f) : y; }
         static List<Vector2> Clip(List<Vector2> p, Vector2[] by)
@@ -217,7 +230,7 @@ namespace PixelCity.EditorTools
         public static string Put(Func<string, Transform> root)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew(); string log = ""; var line = Slice(0f); var g = Measure(line); log += $"岸の線：砂浜 {Sum(Kind.Beach):F1}、岸壁 {Sum(Kind.Quay):F1}、崖・アーチ・洞窟 {Sum(Kind.Rock):F1}、海の岩 {Sum(Kind.Stone):F1}（重なってかくれる所も数える）、切れ {line.Count}、絵 {g.w}×{g.h}、{clock.ElapsedMilliseconds}ミリ秒"; float Sum(Kind k) => line.Where(s => s.kind == k).Sum(s => s.Len);
-            Bake(g); var mats = Materials(g); log += $"／絵と材質 {clock.ElapsedMilliseconds}"; var rim = P.Base.Select(_ => new List<Vector2>()).ToArray(); var bed = Bed(g, rim); Sides(g, rim, bed); /* 砂浜の、海の面より下の所：砂浜の形を写し、0.1ドット上にかぶせる（底の絵と水の色が、波打ちぎわまで続く） */ var sandF = Land().First(f => f.name == "砂浜"); { var m = sandF.sharedMesh; var v = m.vertices; var nn = m.normals; var t = m.triangles; for (int i = 0; i < t.Length; i += 3) if (Mathf.Min(v[t[i]].y, Mathf.Min(v[t[i + 1]].y, v[t[i + 2]].y)) < 0f) { int[] id = new int[3]; for (int k = 0; k < 3; k++) { var p = v[t[i + k]]; id[k] = bed.Add(p + Vector3.up * (0.1f * D), nn[t[i + k]], new Vector4(p.x, p.z, 0f, -2f)); } bed.Tri(id[0], id[1], id[2], Vector3.up); } } int nb = bed.t.Count / 3; var cut = Slice(-3.5f).Where(s => s.kind == Kind.Rock || s.kind == Kind.Stone).ToList(); Skirt(g, cut.Where(s => s.kind == Kind.Rock).ToList(), -3.5f, 10f, 3.5f, bed, false, 1f); Skirt(g, cut.Where(s => s.kind == Kind.Stone).ToList(), -3.5f, 6f, 2f, bed, false, 1f); int ns = bed.t.Count / 3 - nb; int stones = Stones(g, bed); var quay = new Shape(); Skirt(g, Slice(-5f).Where(s => s.kind == Kind.Quay).ToList(), -5f, 1.5f, 0f, quay, true, 96f * D);
+            Bake(g); var mats = Materials(g); log += $"／絵と材質 {clock.ElapsedMilliseconds}"; var rim = P.Base.Select(_ => new List<Vector2>()).ToArray(); var bed = Bed(g, rim); Sides(g, rim, bed); /* 砂浜の、海の面より下の所：砂浜の形を写し、0.1ドット上にかぶせる（底の絵と水の色が、波打ちぎわまで続く） */ var sandF = Land().First(f => f.name == "砂浜"); { var m = sandF.sharedMesh; var v = m.vertices; var nn = m.normals; var t = m.triangles; for (int i = 0; i < t.Length; i += 3) if (Mathf.Min(v[t[i]].y, Mathf.Min(v[t[i + 1]].y, v[t[i + 2]].y)) < 0f) { int[] id = new int[3]; for (int k = 0; k < 3; k++) { var p = v[t[i + k]]; id[k] = bed.Add(p + Vector3.up * (0.1f * D), nn[t[i + k]], new Vector4(p.x, p.z, 0f, -2f)); } bed.Tri(id[0], id[1], id[2], Vector3.up); } } int nb = bed.t.Count / 3; Cover(bed); int nc = bed.t.Count / 3 - nb; var cut = Slice(-3.5f).Where(s => s.kind == Kind.Rock || s.kind == Kind.Stone).ToList(); Skirt(g, cut.Where(s => s.kind == Kind.Rock).ToList(), -3.5f, 10f, 3.5f, bed, false, 1f); Skirt(g, cut.Where(s => s.kind == Kind.Stone).ToList(), -3.5f, 6f, 2f, bed, false, 1f); int ns = bed.t.Count / 3 - nb - nc; int stones = Stones(g, bed); var quay = new Shape(); Skirt(g, Slice(-5f).Where(s => s.kind == Kind.Quay).ToList(), -5f, 1.5f, 0f, quay, true, 96f * D);
             // 海の面：平らな面と、砂浜の上（砂の形の写し。濡れた砂と、上がる水）、台の縁の断面
             var top = new Shape(); { float u = 0f; for (int e = 0; e < rim.Length; e++) { var l = rim[e]; Vector2 d = (P.Base[(e + 1) % P.Base.Length] - P.Base[e]).normalized; var o = P.Dir(new Vector2(d.y, -d.x)); for (int i = 0; i + 1 < l.Count; i++) { Vector2 a = l[i], c = l[i + 1]; float w = (c - a).magnitude * S; top.Quad(P.W(a, BedY(g, a)), P.W(a, 0f), P.W(c, 0f), P.W(c, BedY(g, c)), new Vector4(2, u, 0, 0), new Vector4(2, u, 0, 0), new Vector4(2, u + w, 0, 0), new Vector4(2, u + w, 0, 0), o); u += w; } } }
             foreach (var (i, j, k) in P.Tris(P.Base)) top.Flat(P.W(P.Base[i]), P.W(P.Base[j]), P.W(P.Base[k]), Vector4.zero, Vector4.zero, Vector4.zero, Vector3.up); { var m = sandF.sharedMesh; var v = m.vertices; var t = m.triangles; var one = new Vector4(1, 0, 0, 0); for (int i = 0; i < t.Length; i += 3) { Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]]; float lo = Mathf.Min(a.y, Mathf.Min(b.y, c.y)) / D, hi = Mathf.Max(a.y, Mathf.Max(b.y, c.y)) / D; if (hi > 0f && lo < 8.5f) top.Flat(a, b, c, one, one, one, Vector3.up); } }
@@ -225,7 +238,7 @@ namespace PixelCity.EditorTools
             Material sec = Mat("M_Cape_Section"), foot = Mat("M_Cape_QuayWall"); var sb = new PixelMeshBuilder(2); sb.SetUvScale(0, PixelAssetUtil.UvScaleFor(sec)); sb.SetUvScale(1, PixelAssetUtil.UvScaleFor(foot)); { float u = 0f; for (int e = 0; e < rim.Length; e++) { var l = rim[e]; Vector2 d = (P.Base[(e + 1) % P.Base.Length] - P.Base[e]).normalized; var o = P.Dir(new Vector2(d.y, -d.x)); for (int i = 0; i + 1 < l.Count; i++) { Vector2 a = l[i], c = l[i + 1]; float w = (c - a).magnitude * S, ya = BedY(g, a) - Layer, yc = BedY(g, c) - Layer; sb.AddQuadFacing(0, P.W(a, P.Bottom), P.W(a, ya), P.W(c, yc), P.W(c, P.Bottom), new Vector2(u, 0), new Vector2(u, (ya - P.Bottom) * D), new Vector2(u + w, (yc - P.Bottom) * D), new Vector2(u + w, 0), o); u += w; } } foreach (var (i, j, k) in P.Tris(P.Base)) { Vector3 p = P.W(P.Base[i], P.Bottom), q = P.W(P.Base[j], P.Bottom), r = P.W(P.Base[k], P.Bottom); sb.AddTriangle(1, p, q, r, Xz(p), Xz(q), Xz(r), Vector3.down); } }
             var home = root(Group); GameObject Add(string name, Mesh m, params Material[] ms) { var old = home.Find(name); var go = old != null ? old.gameObject : new GameObject(name); go.transform.SetParent(home, false); if (!go.TryGetComponent<MeshFilter>(out var f)) f = go.AddComponent<MeshFilter>(); f.sharedMesh = m; if (!go.TryGetComponent<MeshRenderer>(out var r)) r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = ms; r.shadowCastingMode = ShadowCastingMode.Off; return go; }
             Add("海の底と水中の岩", bed.Save("海の底と水中の岩"), mats[0]); Add("岸壁の水中の壁", quay.Save("岸壁の水中の壁"), mats[1]); Add("台の土の断面", PixelAssetUtil.SaveMesh(sb, $"{Models}/台の土の断面_Mesh.asset"), sec, foot); var face = Add("海の水面", top.Save("海の水面"), mats[2]); if (!face.TryGetComponent<CapeSeaClock>(out _)) face.AddComponent<CapeSeaClock>();
-            log += $"\n三角形：底と縁 {nb}、すそ {ns}、水の中の石 {stones}個 {bed.t.Count / 3 - nb - ns}、岸壁の下 {quay.t.Count / 3}、海の面 {top.t.Count / 3}、{clock.ElapsedMilliseconds}ミリ秒"; Last = g; LastLine = line; return log;
+            log += $"\n三角形：底と縁 {nb}、岩の水中の所 {nc}、すそ {ns}、水の中の石 {stones}個 {bed.t.Count / 3 - nb - nc - ns}、岸壁の下 {quay.t.Count / 3}、海の面 {top.t.Count / 3}、{clock.ElapsedMilliseconds}ミリ秒"; Last = g; LastLine = line; return log;
         }
         public static Field Last; public static List<Seg> LastLine;
 

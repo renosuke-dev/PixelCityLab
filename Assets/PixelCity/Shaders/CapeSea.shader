@@ -24,12 +24,12 @@ Shader "PixelCity/CapeSea"
         [Header(Colour steps by thickness)]
         _C0("段1 いちばん浅い（A＝濃さ）", Color) = (0.60,0.95,0.84,0.17)
         _C1("段2", Color) = (0.40,0.88,0.74,0.42)
-        _C2("段3", Color) = (0.18,0.74,0.66,0.62)
-        _C3("段4", Color) = (0.06,0.58,0.58,0.80)
-        _C4("段5", Color) = (0.03,0.45,0.50,0.94)
-        _C5("段6 沖", Color) = (0.02,0.33,0.43,1)
+        _C2("段3", Color) = (0.18,0.78,0.60,0.58)
+        _C3("段4", Color) = (0.06,0.67,0.53,0.76)
+        _C4("段5", Color) = (0.03,0.60,0.48,0.92)
+        _C5("段6 沖", Color) = (0.02,0.44,0.41,1)
         _E("段の境 1〜4（厚み。人の背丈＝1）", Vector) = (0.035,0.12,0.30,0.62)
-        _E5("段の境 5", Float) = 1.2
+        _E5("段の境 5", Float) = 1.5
         _Rag("境のぎざぎざ（ドット）", Range(0,16)) = 5
         _Mesh("海 B：網点でつなぐ幅（段の幅に対する割合）", Range(0,1)) = 0.75
         _MeshDot("海 B：網点の1つの大きさ（ドット）", Float) = 2
@@ -53,12 +53,12 @@ Shader "PixelCity/CapeSea"
         _LineCol("沖の波の線の色（A＝濃さ）", Color) = (0.62,0.88,0.86,0.6)
         [Header(Open water)]
         _Lit("波の明るい所（A＝濃さ）", Color) = (0.30,0.76,0.76,0.28)
-        _Dim("波の暗い所（A＝濃さ）", Color) = (0.01,0.14,0.24,0.30)
+        _Dim("波の暗い所（A＝濃さ）", Color) = (0.01,0.19,0.24,0.30)
         _Glow("波の明るい所に混ぜる、太陽の光の色の割合", Range(0,1)) = 0.18
         _Cut0("断面：上の縁の線（A＝濃さ）", Color) = (0.70,0.95,0.90,0.85)
         _Cut1("断面：上（A＝濃さ）", Color) = (0.30,0.72,0.68,0.45)
         _Cut2("断面：下（A＝濃さ）", Color) = (0.08,0.34,0.44,0.62)
-        _IdColor("計るとき用（A 0＝使わない、1＝1色、2＝底は段の番号・海の面は泡だけ、3＝底は光の網だけ・海の面は出さない）", Vector) = (0,0,0,0)
+        _IdColor("計るとき用（A 0＝使わない、1＝1色、2＝底は段の番号・海の面は泡と波の線と砂の濡れ、3＝底は光の網だけ・海の面は出さない）", Vector) = (0,0,0,0)
         [Toggle(_SURFACE)] _Surface("海の面（透明）", Float) = 0
         [HideInInspector] _Src("Src", Float) = 1
         [HideInInspector] _Dst("Dst", Float) = 0
@@ -175,7 +175,7 @@ Shader "PixelCity/CapeSea"
             half4 Layers(float2 xz, bool sheet, float lod, half3 foamL, half3 bodyL, half3 sunL)
             {
                 float2 cell = xz * 128.0; float4 m = MapAt(xz); float d = m.r, g = m.g, v = m.b; half beach = saturate((m.a - 0.75) * 4), rocky = saturate(1 - abs(m.a - 0.5) * 2); half4 n = Mura(cell, 0), big = MuraSoft(xz * 0.21); half4 c = 0; float one = 1.0 / 54.0;
-                float base = _CapeSeaTime / _Period + (big.b - 0.5) * 0.8 + dot(xz, float2(0.10, -0.07)); half foam = 0, line1 = 0; half4 f0 = SAMPLE_TEXTURE2D_LOD(_Foam, sampler_PointRepeat, cell / _Size.w, 0); half lace = f0.r;
+                float base = _CapeSeaTime / _Period + (big.b - 0.5) * 0.8 + dot(xz, float2(0.10, -0.07)); half foam = 0, line1 = 0, wetId = 0; half4 f0 = SAMPLE_TEXTURE2D_LOD(_Foam, sampler_PointRepeat, cell / _Size.w, 0); half lace = f0.r;
 
                 if (g < 0.12 && beach > 0.01)
                 {
@@ -185,7 +185,7 @@ Shader "PixelCity/CapeSea"
                     {
                         float damp = 0; for (int j = 0; j < 3; j++) { float r = j == 0 ? run : RunAt(xz, k0 - j), y = -s / r; if (y > 1) continue; y = saturate(y); float x = 0.5 - sin(asin(1 - 2 * (1 - y)) / 3.0), since = c0 + j - (0.28 + 0.67 * x); if (j == 0 && s < front && up) continue; damp = max(damp, exp(-max(since, 0) / _DryTime)); }
                         damp += (n.r - 0.5) * 0.10; half w = damp > 0.60 ? 0.39 : damp > 0.36 ? 0.30 : damp > 0.20 ? 0.17 : 0; Over(c, half3(0.085, 0.040, 0.014) * bodyL, w);
-                        if (s > front) Over(c, _C0.rgb * bodyL, _C0.a);
+                        wetId = s > front ? 1 : w > 0 ? 0.5 : 0; if (s > front) Over(c, _C0.rgb * bodyL, _C0.a);
                     }
                     float back = s - front; half th = lerp(0.42, 1.02, saturate(back / (up ? 0.34 : 0.42))) + (up ? 0 : (c0 - 0.28) * 0.75);
                     if (back > 0) foam = max(foam, lace > th ? 0.92 : 0); if (back > 0 && back < (up ? 2.6 : 1.3) * one && n.g > (up ? 0.22 : 0.30 + 0.5 * c0)) foam = 1;
@@ -205,11 +205,11 @@ Shader "PixelCity/CapeSea"
 
                     // ---- 岸に当たる泡：波が着くと広がり、模様でちぎれて消える ----
                     float hit = exp(-3.0 * cw), rk = lerp(0.55, 1, rocky) * (1 - beach), wide = lerp(_Ring.x, _Ring.y, hit) * rk, ds = d + (n.r - 0.5) * 0.03;
-                    if (ds > -0.02 && ds < wide && lace > lerp(0.12, 0.95, saturate(ds / wide)) + (1 - hit) * 0.12) foam = max(foam, 0.92);
-                    if (beach < 0.5 && ds > -0.03 && ds < lerp(1.1, 2.2, hit) * one && n.g > 0.24 + 0.50 * cw) foam = 1;
+                    if (ds > -0.02 && ds < wide && lace > lerp(0.22, 0.95, saturate(ds / wide)) + (1 - hit) * 0.14) foam = max(foam, 0.92);
+                    if (beach < 0.5 && ds > -0.03 && ds < lerp(1.0, 2.0, hit) * one && n.g > lerp(0.40, 0.26, rocky) + 0.50 * cw) foam = 1;
                     /* 岩に当たって返る輪：外へ広がりながら、ちぎれて消える */ if (rocky > 0.5 && beach < 0.5 && abs(ds - 0.07 - 0.36 * cw) < (cw < 0.4 ? 1.0 : 0.6) * one && n.g > 0.38 + 0.55 * cw) foam = max(foam, 0.80);
                 }
-                if (_IdColor.a > 1.5) return half4(foam > 0 ? 1 : 0, line1, 0, 1); if (foam > 0) Over(c, _FoamCol.rgb * foamL, foam); return c;
+                if (_IdColor.a > 1.5) return half4(foam > 0 ? 1 : 0, line1, wetId, 1); if (foam > 0) Over(c, _FoamCol.rgb * foamL, foam); return c;
             }
             half4 Frag(V i) : SV_Target
             {
