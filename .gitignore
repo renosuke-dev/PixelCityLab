@@ -146,3 +146,4 @@ crashlytics-build.properties
 
 # 素材の候補の撮影（Pipeline/tools/compare.ps1 で作り直せる。数値の metrics.json と、まとめた比較画像（Captures/）は残す）
 /Pipeline/candidates/*/captures/*.png
+参考動画/
