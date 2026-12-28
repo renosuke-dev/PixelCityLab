@@ -220,11 +220,12 @@ namespace PixelCity.EditorTools
                 g = new System.Random(e.seed); float mid = lip.Near(W(e.Q, e.y)), w = e.a; var tint = Color.Lerp(PlantMix.Tone(e.Q), Color.white, 0.35f) * R(0.96f, 1.03f); float ph = R(0, 1); var anchor = lip.At(mid); for (float x = 2f; x < w; x += R(5.5f, 9f)) { float q = Mathf.Abs(x / w - 0.5f) * 2f, d = mid - w * 0.5f + x; bool big = R(0, 1) < 0.72f - 0.4f * q; if (!lip.Ok(d, 2f) || Before(stand, Q(lip.At(d)), e.Top, 0.2f, 0.9f)) continue; Hang(m, lip.At(d), lip.Out(d), big, tint, ph, anchor, 1f); }
             }
             public void LedgeHang(MixMesh m, Row e) { g = new System.Random(e.seed); var ou = Dir(e.a); var c = W(e.Q, e.y); var al = Vector3.Cross(Up, ou); float ph = R(0, 1), w = e.b; int n = Mathf.Max(1, Mathf.RoundToInt(w / 8f)); var tint = new Color(1.00f, 1.02f, 0.95f) * R(0.96f, 1.04f); for (int i = 0; i < n; i++) Hang(m, c + al * (w * ((i + 0.5f) / n - 0.5f) + R(-1f, 1f)), ou, R(0, 1) < 0.5f, tint, ph, c, 0.97f); }
-            /// <summary>棚の株：草は 3株、花は 2株、しだは 1株。</summary>
+            /// <summary>棚の株：草は 3株、花は 2株、しだと「草ひと株」は 1株。</summary>
             public void LedgeStock(MixMesh m, Row e)
             {
                 g = new System.Random(e.seed); var ou = Dir(e.a); var c = W(e.Q, e.y); var al = Vector3.Cross(Up, ou); float ph = R(0, 1); string k = e.name.Substring(e.name.IndexOf('・') + 1); var tint = new Color(1.00f, 1.02f, 0.96f) * R(0.97f, 1.05f); int v = Mathf.RoundToInt(e.c); ledge++; void One(string kind, float x, float z, float bend) { var l = s[kind]; m.Tuft(l[g.Next(l.Length)], c + al * x + ou * z, tint * 0.94f, tint * 1.05f, 0.97f, bend, ph, (al * -x) - ou * z, g.Next(2) == 0); }
                 if (k == "草") { for (int i = 0; i < 3; i++) One(i == 1 && e.b > 0.5f ? "grassM" : "grassS", (i - 1) * 6.5f + R(-1.5f, 1.5f), i == 1 ? -1.5f : 0.5f, i == 1 ? 2.6f : 1.8f); return; }
+                if (k == "草ひと株") { One(e.b > 0.5f ? "grassM" : "grassS", 0f, 0f, e.b > 0.5f ? 2.6f : 1.8f); return; } // 海の岩の上（せまいので、1株ずつ散らす）
                 if (k == "しだ") { One("fern", 0f, 0f, 1.6f); return; } string f = k == "白い花" ? (v % 2 == 0 ? "white" : "yellow") : k == "花" ? (v % 2 == 0 ? "violet" : "cream") : v % 2 == 0 ? "gold" : "red"; bool tall = k == "白い花"; One(f, -4.5f + R(-1f, 1f), 0f, tall ? 3f : 1.9f); if (e.b > 0.45f) One(f, 4.5f + R(-1f, 1f), R(-1f, 1.5f), tall ? 3f : 1.9f);
             }
             /// <summary>つる（試し6b と同じ伸び方：1歩 6ドット。岩の面に沿って、横へゆっくり曲がりながら下りる）。平らに彫った所（滝の崖・洞窟の口・アーチの付け根）の前と、海の空けておく所の上、階段の頭の上で、止める。</summary>
