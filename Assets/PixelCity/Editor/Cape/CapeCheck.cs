@@ -56,9 +56,18 @@ namespace PixelCity.EditorTools
             return sb.ToString();
         }
 
+        /// <summary>段1 その3a：海（CapeSea）。ます 0.05 ごとに、①水の所で、下に底も岩もない所、②底が、海の面より上に出ている所（岸から 0.1 より離れた水の所）、③水の面が2枚以上あるか（前の海が見えていないか）、④水の中の石が、空けておく所に入った数（作り直したあとだけ数えられる）、⑤いちばん下の形が、台の底より下へ出ていないか。</summary>
+        public static string Sea()
+        {
+            var bed = Collect(out _, (r, m) => r.name == "海の底と水中の岩" || r.name == "岸壁の水中の壁"); if (bed.Count == 0) return "海の底は、ない（前の海）\n"; var land = Collect(out _, (r, m) => r.transform.root.name == "崖" || r.transform.root.name == "歩ける面"); var (hb, ob) = Map(bed, 1e6f); var (hl, ol) = Map(land, 1e6f); var g = CapeSea.Measure(CapeSea.Slice(0f)); int water = 0, hole = 0, over = 0; string at = "";
+            for (int i = 0; i < hb.Length; i++) { var q = new Vector2(X0 + (i % NX + 0.5f) * Cell, Y0 + (i / NX + 0.5f) * Cell); if (!P.Inside(P.Base, q) || P.EdgeDist(P.Base, q) < 0.03f || g.Read(g.all, q) < 0.05f || ol[i] >= 0 && hl[i] > 0.5f) continue; water++; if (ob[i] < 0 && !(ol[i] >= 0)) { hole++; at = q.ToString("F2"); } if (ob[i] >= 0 && hb[i] > 0.2f && g.Read(g.all, q) > 0.1f) over++; }
+            var face = Collect(out var fn, (r, m) => r.name == "海の水面" || r.name == "海の面" || r.name == "岸の近くの海"); float low = bed.Min(t => Mathf.Min(t.a.y, Mathf.Min(t.b.y, t.c.y))) / P.D; var st = CapeSea.StonesPut; int bad = st == null ? -1 : st.Count(e => CapeSea.QuayFront(e.p, 0f) || CapeSea.CaveFront(e.p, 0f) || P.SeaKeeps.Any(k => k.name.Contains("滝つぼ") && k.In(e.p, 0f)));
+            return $"海：水のます {water}、下に底も岩もないます {hole}{(hole > 0 ? "（例 " + at + "）" : "")}、底が海の面より上に出たます {over}、見えている水の面 {fn.Distinct().Count()}つ（{string.Join("、", fn.Distinct())}）、水の中の石 {(st == null ? "（作り直したあとだけ数えられる）" : st.Count + "個のうち、空けておく所に入った物 " + bad)}、いちばん低い所 {low:F1}ドット（台の底 {P.Bottom:F0}）\n";
+        }
+
         public static string Holes(float dist)
         {
-            const int W = 1280, H = 720; var tris = Collect(out var names, Solid); var sb = new StringBuilder($"面 {tris.Count}\n"); float px = H * 0.5f / Mathf.Tan(P.Fov * 0.5f * Mathf.Deg2Rad);
+            const int W = 1280, H = 720; var tris = Collect(out var names, (r, m) => Solid(r, m) || r.name == "海の水面"); /* 段1 その3a：海の面は透明なので、名前で足す（崖の材質は、前から数えていない。その向こうに、海の面があるかを見ている） */ var sb = new StringBuilder($"面 {tris.Count}\n"); float px = H * 0.5f / Mathf.Tan(P.Fov * 0.5f * Mathf.Deg2Rad);
             for (int k = 0; k < 4; k++)
             {
                 var rot = Quaternion.Euler(P.Pitch, P.Yaw + k * 90, 0); var eye = CapeBuilder.Focus - rot * Vector3.forward * (dist * P.Back(k)); var inv = Quaternion.Inverse(rot); var z = new float[W * H]; var hit = new int[W * H]; // z は 1/奥行き。hit は、表なら 物の番号+1、裏ならその負
@@ -66,7 +75,7 @@ namespace PixelCity.EditorTools
                 {
                     Vector3 a = inv * (t.a - eye), b = inv * (t.b - eye), c = inv * (t.c - eye); if (a.z < 0.1f || b.z < 0.1f || c.z < 0.1f) continue; float ax = W * 0.5f + a.x / a.z * px, ay = H * 0.5f + a.y / a.z * px, bx = W * 0.5f + b.x / b.z * px, by = H * 0.5f + b.y / b.z * px, cx = W * 0.5f + c.x / c.z * px, cy = H * 0.5f + c.y / c.z * px;
                     float det = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Mathf.Abs(det) < 1e-5f) continue; bool front = det < 0; int x0 = Mathf.Max(0, (int)Mathf.Min(ax, Mathf.Min(bx, cx))), x1 = Mathf.Min(W - 1, (int)Mathf.Max(ax, Mathf.Max(bx, cx)) + 1), y0 = Mathf.Max(0, (int)Mathf.Min(ay, Mathf.Min(by, cy))), y1 = Mathf.Min(H - 1, (int)Mathf.Max(ay, Mathf.Max(by, cy)) + 1); float ia = 1f / a.z, ib = 1f / b.z, ic = 1f / c.z;
-                    for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { float qx = x + 0.5f, qy = y + 0.5f, u = ((qx - ax) * (cy - ay) - (cx - ax) * (qy - ay)) / det, v = ((bx - ax) * (qy - ay) - (qx - ax) * (by - ay)) / det; if (u < 0 || v < 0 || u + v > 1) continue; float d = ia + (ib - ia) * u + (ic - ia) * v; int i = y * W + x; if (d > z[i]) { z[i] = d; hit[i] = front ? t.obj + 1 : -(t.obj + 1); } }
+                    for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { float qx = x + 0.5f, qy = y + 0.5f, u = ((qx - ax) * (cy - ay) - (cx - ax) * (qy - ay)) / det, v = ((bx - ax) * (qy - ay) - (qx - ax) * (by - ay)) / det; if (u < 0 || v < 0 || u + v > 1) continue; float d = ia + (ib - ia) * u + (ic - ia) * v; int i = y * W + x; if (d > z[i] + (front ? -2e-6f : 2e-6f)) { z[i] = d; hit[i] = front ? t.obj + 1 : -(t.obj + 1); } /* 同じ奥行きなら、表の面を取る（水の断面と、その内がわの壁） */ }
                 }
                 var back = hit.Select((h, i) => (h, i)).Where(q => q.h < 0).ToList(); sb.AppendLine($"向き {P.Yaw + k * 90}°：物のある画素 {hit.Count(h => h != 0)}、裏の面が手前の画素 {back.Count}" + (back.Count > 0 ? "　" + string.Join("、", back.GroupBy(q => q.h).OrderByDescending(g => g.Count()).Take(6).Select(g => $"{names[-g.Key - 1]} {g.Count()}（例 {g.First().i % W},{H - 1 - g.First().i / W}）")) : ""));
             }
@@ -164,7 +173,7 @@ namespace PixelCity.EditorTools
             var pic = mask != null ? new Color32[W * H] : null; if (pic != null) for (int i = 0; i < pic.Length; i++) pic[i] = new Color32(0, 0, 0, 255); int hs = 0, hk = 0, hr = 0, cr = 0, cs = 0, cx0 = W, cx1 = 0, cy0 = H, cy1 = 0; var who = new Dictionary<string, int>(); bool hasArch = on.Any(n => n.EndsWith("アーチの岩")), hasCave = on.Any(n => n.EndsWith("洞窟の岩")); Vector2 fa = P.CaveFace[0], ft = (P.CaveFace[1] - fa).normalized, fn = new Vector2(ft.y, -ft.x); float fl = (P.CaveFace[1] - fa).magnitude;
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
             {
-                int i = y * W + x; var dir = rot * new Vector3((x + 0.5f - W * 0.5f) / px, (y + 0.5f - H * 0.5f) / px, 1f); string n = hit[i] >= 0 ? names[hit[i]] : ""; bool water = n.EndsWith("海の面") || n.EndsWith("岸の近くの海") || n.EndsWith("台の断面");
+                int i = y * W + x; var dir = rot * new Vector3((x + 0.5f - W * 0.5f) / px, (y + 0.5f - H * 0.5f) / px, 1f); string n = hit[i] >= 0 ? names[hit[i]] : ""; bool water = n.EndsWith("海の面") || n.EndsWith("岸の近くの海") || n.EndsWith("台の断面") || n.EndsWith("海の水面") || n.EndsWith("海の底と水中の岩") || n.EndsWith("岸壁の水中の壁");
                 if (hasArch)
                 {
                     // 穴の手前の口（岩の前の面の位置の、穴の形）を通る画素

@@ -180,19 +180,24 @@ namespace PixelCity.EditorTools
                 for (int k = 0; k + 1 < T.Length; k++) { Vector3 a = P3(e.a, e.na, k), b = P3(e.a, e.na, k + 1), c = P3(e.b, e.nb, k + 1), d = P3(e.b, e.nb, k); s.Quad(a, b, c, d, U(a, e.ua), U(b, e.ua), U(c, e.ub), U(d, e.ub), face); }
             }
         }
+        /// <summary>空けておく所：岸壁の前の海（縁から外へ 2.0。桟橋と船）と、洞窟の口の正面（外へ 1.6 まで）。more＝広げる量。</summary>
+        public static bool QuayFront(Vector2 q, float more) { var qp = P.QuayP; for (int i = P.QuayFront; i < P.QuayFront + 3; i++) { Vector2 a = qp[i], u = (qp[i + 1] - a).normalized, n = new Vector2(u.y, -u.x); float x = Vector2.Dot(q - a, u), z = Vector2.Dot(q - a, n); if (x >= -more && x <= (qp[i + 1] - a).magnitude + more && z > -more && z < 2f + more) return true; } return false; }
+        public static bool CaveFront(Vector2 q, float more) => q.x > -4.7f - more && q.x < -2.9f + more && q.y > -3.2f - more && q.y < -1f + more;
+        /// <summary>置いた、水の中の石（場所と半径）。作り直したときだけ入る（点検用）。</summary>
+        public static List<(Vector2 p, float r)> StonesPut;
         /// <summary>水の中の石：岩の多い所の底に、半分うまった石を散らす。空けておく所（桟橋と船の海、滝つぼ、洞窟の口の前）には置かない。いちばん上は、海の面から 4ドットより下。</summary>
         static int Stones(Field g, Shape s, int seed = 20261229)
         {
             var rnd = new System.Random(seed); float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a); var put = new List<(Vector2 p, float r)>(); float x0 = P.Base.Min(q => q.x), x1 = P.Base.Max(q => q.x), y0 = P.Base.Min(q => q.y), y1 = 1.5f;
             for (int i = 0; i < 5200 && put.Count < 95; i++)
             {
-                var q = new Vector2(R(x0, x1), R(y0, y1)); float size = R(0f, 1f), rad = Mathf.Lerp(4.5f, 17f, size * size) / Per; if (!P.Inside(P.Base, q) || P.EdgeDist(P.Base, q) < rad + 0.06f) continue; float all = g.Read(g.all, q), v = g.Read(g.deep, q), rk = g.Read(g.rocky, q); if (all < rad * 0.8f + 0.04f || v < 0.16f || v > 0.72f || R(0f, 1f) > (rk > 0.5f ? 1f : 0.30f)) continue; if (P.SeaKeeps.Any(k => k.name.Contains("滝つぼ") && k.In(q, rad)) || Mathf.Abs(g.Read(g.quay, q)) < 1.2f || P.Inside(new[] { new Vector2(-4.7f, -3.2f), new Vector2(-2.9f, -3.2f), new Vector2(-2.9f, -1f), new Vector2(-4.7f, -1f) }, q) || put.Any(o => (o.p - q).magnitude < (o.r + rad) * 1.05f)) continue;
+                var q = new Vector2(R(x0, x1), R(y0, y1)); float size = R(0f, 1f), rad = Mathf.Lerp(4.5f, 17f, size * size) / Per; if (!P.Inside(P.Base, q) || P.EdgeDist(P.Base, q) < rad + 0.06f) continue; float all = g.Read(g.all, q), v = g.Read(g.deep, q), rk = g.Read(g.rocky, q); if (all < rad * 0.8f + 0.04f || v < 0.16f || v > 0.72f || R(0f, 1f) > (rk > 0.5f ? 1f : 0.30f)) continue; if (P.SeaKeeps.Any(k => k.name.Contains("滝つぼ") && k.In(q, rad)) || Mathf.Abs(g.Read(g.quay, q)) < 1.2f || QuayFront(q, rad) || CaveFront(q, rad) || put.Any(o => (o.p - q).magnitude < (o.r + rad) * 1.05f)) continue;
                 float by = BedY(g, q), top = Mathf.Min(rad * Per * R(0.55f, 0.85f), -by - 4f); if (top < 2.5f) continue; put.Add((q, rad)); int n = rad * Per > 9f ? 8 : 6; float a0 = R(0f, 6.28f), asp = R(0.72f, 1f), turn = R(0f, 6.28f); var ring = new Vector3[3, 9]; float[] rr = { 1.08f, 0.80f, 0.34f }, hh = { -3f, 0.62f, 1f };
                 for (int k = 0; k < 3; k++) for (int j = 0; j < n; j++) { float a = a0 + (j + R(-0.22f, 0.22f)) * 6.2832f / n, m = rad * rr[k] * R(0.86f, 1.12f), cx = Mathf.Cos(a) * m, cy = Mathf.Sin(a) * m * asp; var o = q + new Vector2(cx * Mathf.Cos(turn) - cy * Mathf.Sin(turn), cx * Mathf.Sin(turn) + cy * Mathf.Cos(turn)); ring[k, j] = P.W(o, k == 0 ? BedY(g, o) - 3f : by + top * hh[k] * R(0.88f, 1.05f)); }
                 var mid = P.W(q, by); Vector4 U(Vector3 p) => new Vector4(p.x + p.y * 0.5f, p.z + p.y * 0.8f, 1f, -1f); for (int k = 0; k < 2; k++) for (int j = 0; j < n; j++) { Vector3 a = ring[k, j], b = ring[k + 1, j], c = ring[k + 1, (j + 1) % n], d = ring[k, (j + 1) % n]; s.Quad(a, b, c, d, U(a), U(b), U(c), U(d), (a + c) * 0.5f - mid + Vector3.up * 0.02f); }
                 var peak = P.W(q, by + top * 1.04f); for (int j = 0; j < n; j++) s.Flat(ring[2, j], ring[2, (j + 1) % n], peak, U(ring[2, j]), U(ring[2, (j + 1) % n]), U(peak), Vector3.up);
             }
-            return put.Count;
+            StonesPut = put; return put.Count;
         }
 
         // ================= 絵と材質 =================
