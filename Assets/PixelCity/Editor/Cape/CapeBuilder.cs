@@ -231,7 +231,7 @@ namespace PixelCity.EditorTools
 
             Step("柵・建物・人");
             // ---- 草木 ----
-            int boards = 0; if (mix) log += CapePlants.Put(Top, carve, plants, turf, Top("崖").GetComponentsInChildren<MeshFilter>().Select(f => f.sharedMesh), Count); if (rock != null) log += CapeRocks.Place(rock, Top, (n, b, rmat) => Put("崖", n, b, new[] { rmat }, true, true), Count);
+            int boards = 0; if (mix) { log += CapePlants.Put(Top, carve, plants, turf, Top("崖").GetComponentsInChildren<MeshFilter>().Select(f => f.sharedMesh), Count); if (rock != null) log += CapeRocks.Place(rock, Top, (n, b, rmat) => Put("崖", n, b, new[] { rmat }, true, true), Count); }
             else
             {
                 // 前の草木（町の草木を縮めた物。2026-12-27 の、段1 その2a まで）。乱数の順番と数字は、変えない

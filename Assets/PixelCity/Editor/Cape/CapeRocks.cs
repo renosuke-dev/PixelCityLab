@@ -108,8 +108,11 @@ namespace PixelCity.EditorTools
 
         // ================= ③ 彫る（CapeSheet.Carve と同じ決まり。棚の段はない） =================
         static float Turn(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); static float PolyArea(IList<Vector2> p) { float a = 0; for (int i = 0; i < p.Count; i++) { var q = p[(i + 1) % p.Count]; a += p[i].x * q.y - q.x * p[i].y; } return a * 0.5f; }
+        /// <summary>最後に彫った物の、元のなめらかな形（確かめ用。正＝外）。</summary>
+        public static Func<Vector3, float> LastF;
         public static CapeSheet Carve(Body b)
         {
+            LastF = b.f;
             for (int tryNo = 0; ; tryNo++) try { return Carve(b, new System.Random(b.seed + 7919 * tryNo)); } catch (InvalidOperationException) when (tryNo < 12) { }
         }
         static CapeSheet Carve(Body b, System.Random g)
@@ -169,6 +172,7 @@ namespace PixelCity.EditorTools
                     now.face.Add((new[] { oa }.Concat(pos.Select(q => q.u)).Append(ob).ToArray(), 3, outw[j], far)); now = c.main;
                 }
             }
+            for (int q = 0; q < sh.tris.Count; q++) { var t = sh.tris[q]; t.a.y = Mathf.Max(t.a.y, Low - 0.5f); t.b.y = Mathf.Max(t.b.y, Low - 0.5f); t.c.y = Mathf.Max(t.c.y, Low - 0.5f); sh.tris[q] = t; } /* 海面の下の端は、崖と同じ深さでそろえる */
             return sh;
         }
 
@@ -184,34 +188,34 @@ namespace PixelCity.EditorTools
         public static int Loose(IEnumerable<CapeSheet.Tri> tris, Func<Vector3, bool> where = null) { var n = new Dictionary<(Vector3Int, Vector3Int), int>(); void E(Vector3 a, Vector3 b) { var x = Key(a); var y = Key(b); if (x == y) return; n.TryGetValue((x, y), out int c); n[(x, y)] = c + 1; } foreach (var t in tris) { E(t.a, t.b); E(t.b, t.c); E(t.c, t.a); } return n.Count(e => { n.TryGetValue((e.Key.Item2, e.Key.Item1), out int r); if (r == e.Value) return false; Vector3 a = (Vector3)e.Key.Item1 / 64f, b = (Vector3)e.Key.Item2 / 64f; return !(a.y < -4.9f && b.y < -4.9f) && (where == null || where(a) && where(b)); }); }
 
         // ================= 洞窟 =================
-        /// <summary>洞窟の数字（ドット）：口の半分の幅、口の高さ、奥行き、奥の半分の幅と高さ、奥の曲がり、奥の岩の床の高さ。</summary>
-        public static float CaveW = 36f, CaveTop = 69f, CaveDeep = 118f, CaveW1 = 19f, CaveTop1 = 36f, CaveBend = 16f, CaveFloor = 13f;
+        /// <summary>洞窟の数字（ドット）：口の半分の幅、口の高さ、奥行き、奥の半分の幅と高さ、奥の曲がり、奥の岩の床の高さ、口のまん中の、横のずれ（右は岸壁の角が近いので、左へ寄せる）。</summary>
+        public static float CaveW = 36f, CaveTop = 62f, CaveDeep = 118f, CaveW1 = 19f, CaveTop1 = 36f, CaveBend = 16f, CaveFloor = 13f, CaveX = -8f;
         /// <summary>洞窟の口のまわりの面を、岸壁の上へ出さないための数字（ドット）：岸壁の縁からの距離の、始めと終わり、岸壁の上での出っぱり。</summary>
-        public static Vector3 CaveFit = new Vector3(8f, 24f, 0f);
+        public static Vector3 CaveFit = new Vector3(8f, 24f, -2f); public static int CaveSeed = 1;
         public static CapeSheet Cave(CapeRelief.Set set, out string log)
         {
             var c = set.mid; var f = c.flats.First(q => q.n == "洞窟の口"); Vector2 a = P.CaveFace[0] * Per, b = P.CaveFace[1] * Per, t = (b - a).normalized, n = new Vector2(t.y, -t.x), o = (a + b) * 0.5f; Vector3 T = new Vector3(t.x, 0, -t.y), N = new Vector3(n.x, 0, -n.y), O = new Vector3(o.x, 0, -o.y); float half = (f.s1 - f.s0) * 0.5f, sc = (f.s0 + f.s1) * 0.5f; Vector3 Q(Vector3 p) { p -= O; return new Vector3(Vector3.Dot(p, T), p.y, Vector3.Dot(p, N)); }
-            var rim = Open(c, z => Mathf.Abs(z.s - sc) < half + 4f && z.c.y < 93f && z.flat > 0.45f, out int cells); var poly = rim.Select(p => { var q = Q(p); return new Vector2(q.x, q.y); }).ToArray(); poly[0].y = poly[poly.Length - 1].y = -40f;
-            float Void(Vector3 q) { float d = Mathf.Clamp01((3f - q.z) / CaveDeep), rx = Mathf.Lerp(CaveW, CaveW1, Mathf.Pow(d, 0.8f)), ry = Mathf.Lerp(CaveTop, CaveTop1, Mathf.Pow(d, 0.75f)), x = q.x - CaveBend * d * d; float w = 3.2f * Noise(q, 24f, 27f, 3.3f); float v = SMax((Mathf.Pow(Mathf.Pow(Mathf.Abs(x) / rx, 2.4f) + Mathf.Pow(Mathf.Max(q.y, 0f) / ry, 2.4f), 1f / 2.4f) - 1f) * rx + w, -(q.z + CaveDeep - 3f), 22f); return SMax(v, Mathf.Lerp(CaveFloor, -16f, Sm(-72f, -14f, q.z)) + 2f * w - q.y, 8f); }
-            var body = new Body { name = "洞窟", seed = Seed + 1, lo = O - T * 0f - new Vector3(80f, 0f, 20f), hi = O + new Vector3(80f, 118f, 26f), step = 3.4f, rim = rim, small = 14f, large = 28f, tall = 0.66f, tilt = 0.11f, edge = 4.5f }; { var pts = new[] { Q0(-66f, 14f), Q0(66f, 14f), Q0(-60f, -130f), Q0(60f, -130f) }; Vector3 Q0(float x, float z) => O + T * x + N * z; body.lo = new Vector3(pts.Min(p => p.x), 0, pts.Min(p => p.z)); body.hi = new Vector3(pts.Max(p => p.x), 116f, pts.Max(p => p.z)); }
+            /* 外す区画：下の列は、滝の崖のきわから岸壁のきわまで。上の列は、まん中だけ。崖の深いみぞの点が、縁に入らないように選ぶ（入ると、ふちの岩が裏返る） */ var rim = Open(c, z => { float x = Q(z.c).x; return z.flat > 0.4f && (z.c.y < 70f ? x > -48f && x < 44f : z.c.y < 97f && x > -8f && x < 22f); }, out int cells); var poly = rim.Select(p => { var q = Q(p); return new Vector2(q.x, q.y); }).ToArray(); poly[0].y = poly[poly.Length - 1].y = -40f;
+            float Void(Vector3 q) { float d = Mathf.Clamp01((3f - q.z) / CaveDeep), rx = Mathf.Lerp(CaveW, CaveW1, Mathf.Pow(d, 0.8f)), ry = Mathf.Lerp(CaveTop, CaveTop1, Mathf.Pow(d, 0.75f)), x = q.x - CaveX - CaveBend * d * d; float w = 3.2f * Noise(q, 24f, 27f, 3.3f); float v = SMax((Mathf.Pow(Mathf.Pow(Mathf.Abs(x) / rx, 2.4f) + Mathf.Pow(Mathf.Max(q.y, 0f) / ry, 2.4f), 1f / 2.4f) - 1f) * rx + w, -(q.z + CaveDeep - 3f), 22f); return SMax(v, Mathf.Lerp(CaveFloor, -16f, Sm(-72f, -14f, q.z)) + 2f * w - q.y, 8f); }
+            var body = new Body { name = "洞窟", seed = Seed + 1 + CaveSeed * 1013, lo = O - T * 0f - new Vector3(80f, 0f, 20f), hi = O + new Vector3(80f, 118f, 26f), step = 3.4f, rim = rim, small = 14f, large = 28f, tall = 0.66f, tilt = 0.11f, edge = 4.5f }; { var pts = new[] { Q0(-66f, 14f), Q0(66f, 14f), Q0(-60f, -130f), Q0(60f, -130f) }; Vector3 Q0(float x, float z) => O + T * x + N * z; body.lo = new Vector3(pts.Min(p => p.x), 0, pts.Min(p => p.z)); body.hi = new Vector3(pts.Max(p => p.x), 132f, pts.Max(p => p.z)); }
             /* 口のまわりの面は、外した縁の点の出入りに合わせる（縁より引っこむと、口とは別の、黒いくぼみになる） */ var edge = rim.Select(p => Q(p)).Where(q => q.y > 0f).ToArray(); float Front(Vector3 q, float v) { float a = 0f, w = 0f; foreach (var e in edge) { float d = 1f / (((e.x - q.x) * (e.x - q.x) + (e.y - q.y) * (e.y - q.y)) + 30f); d *= d; a += d * e.z; w += d; } float z = Mathf.Lerp(5f, Mathf.Max(a / w, 1f), Sm(2f, 24f, v)); /* 岸壁の上へは出さない（歩ける所の表を変えない） */ var g = (o + t * q.x + n * z) / Per; float low = Mathf.Min(z, CaveFit.z); return P.Inside(P.QuayP, g) ? low : Mathf.Lerp(low, z, Sm(CaveFit.x, CaveFit.y, P.EdgeDist(P.QuayP, g) * Per)); }
-            body.f = p => { var q = Q(p); float v = Void(q); return SMax(q.z - Front(q, v) - 3f * Mathf.Exp(-v * v / 260f), -v, 9f); }; body.keep = p => { var q = Q(p); if (q.z < -14f) return Void(q) < 9f; var u = new Vector2(q.x, q.y); return P.Inside(poly, u) && Near(poly, u) > 5f || Void(q) < 4f && q.z < 0f; };
-            body.dark = p => { var q = Q(p); return Mathf.Lerp(0.04f, 1f, Sm(-56f, 4f, q.z)); }; body.wave = p => 1f - Sm(20f, 50f, p.y); var sh = Carve(body); LastRim = rim; log = $"洞窟：外した崖の区画 {cells}、区画 {sh.cells.Count}、三角形 {sh.tris.Count}"; return sh;
+            body.f = p => { var q = Q(p); float v = Void(q); return SMax(q.z - Front(q, v) - 3f * Mathf.Exp(-v * v / 260f), -v, 9f); }; body.keep = p => { var q = Q(p); { float v = Void(q); if (q.z < Front(q, v) - 14f) return v < 9f; } var u = new Vector2(q.x, q.y); return P.Inside(poly, u) && Near(poly, u) > 5f || Void(q) < 4f && q.z < 0f; };
+            body.dark = p => { var q = Q(p); return Mathf.Lerp(0.03f, 1f, Sm(-40f, 4f, q.z)); }; body.wave = p => 1f - Sm(20f, 50f, p.y); var sh = Carve(body); LastRim = rim; log = $"洞窟：外した崖の区画 {cells}、区画 {sh.cells.Count}、三角形 {sh.tris.Count}"; return sh;
         }
         static float Near(Vector2[] line, Vector2 p) { float d = 1e9f; for (int i = 0; i + 1 < line.Length; i++) d = Mathf.Min(d, P.SegDist(line[i], line[i + 1], p)); return d; }
 
         // ================= アーチの岩 =================
-        /// <summary>アーチの数字：穴のまん中（割り付けの r・f）、壁の向き（度。0＝画面と平行）、ドットで、穴の半分の幅・高さ、岩の半分の厚み、いちばん高い所。</summary>
-        public static Vector2 ArchAt = new Vector2(-10.68f, -5.66f); public static float ArchTurn = 32f, ArchW = 42f, ArchH = 91f, ArchT = 30f, ArchTop = 141f; public static int ArchSeed = 1;
+        /// <summary>アーチの数字：穴のまん中（割り付けの r・f）、壁の向き（度。0＝画面と平行）、ドットで、穴の半分の幅・高さ、岩の半分の厚み、いちばん高い所。海の側の足の、下の太さ・下ほど厚くなる量・足もとの角の丸み・上の太さ。割り方の種（12〜24個を数字で比べて選んだ。とげが出ず、大きさの目安が全部入る物）。</summary>
+        public static Vector2 ArchAt = new Vector2(-10.62f, -5.56f); public static float ArchTurn = 32f, ArchW = 43.5f, ArchH = 91f, ArchT = 30f, ArchTop = 142f, ArchLeg = 77f, ArchFoot = 7f, ArchRound = 58f, ArchNeck = 62f; public static int ArchSeed = 10;
         public static Vector3 ArchA => new Vector3(-Mathf.Cos(ArchTurn * Mathf.Deg2Rad), 0f, Mathf.Sin(ArchTurn * Mathf.Deg2Rad)); public static Vector3 ArchN => new Vector3(Mathf.Sin(ArchTurn * Mathf.Deg2Rad), 0f, Mathf.Cos(ArchTurn * Mathf.Deg2Rad));
         /// <summary>アーチの中の座標：x＝海の側の足へ、y＝高さ、z＝穴を抜けて手前へ。</summary>
         public static Vector3 ArchQ(Vector3 p) { p -= L(ArchAt.x, ArchAt.y); return new Vector3(Vector3.Dot(p, ArchA), p.y, Vector3.Dot(p, ArchN)); }
-        public static float ArchHalf(float y) => ArchT + 9f * (1f - Sm(5f, 95f, y)) - 6f * Band(y);
+        public static float ArchHalf(float y) => ArchT + ArchFoot * (1f - Sm(5f, 95f, y)) - 6f * Band(y);
         /// <summary>穴の外なら正、中なら負。</summary>
         public static float ArchHole(Vector3 q) => (Mathf.Pow(Mathf.Pow(Mathf.Abs(q.x) / ArchW, 2.4f) + Mathf.Pow(Mathf.Max(q.y, 0f) / ArchH, 2.4f), 1f / 2.4f) - 1f) * ArchW;
         static float ArchWall(Vector3 q)
         {
-            float y = q.y, nb = Band(y), leg = Mathf.Lerp(75f, 54f, Sm(0f, 100f, y)) - 10f * nb, pier = 49f + 8f * (1f - Sm(5f, 90f, y)) - 6f * nb, top = ArchTop - 23f * (1f - Sm(-95f, -15f, q.x)) - 9f * Sm(20f, 70f, q.x), ends = SMax(q.x - ArchW - leg, -q.x - ArchW - pier, 6f); return SMax(SMax(SMax(Mathf.Abs(q.z) - ArchHalf(y), y - top, 20f), ends, 24f), -ArchHole(q), 9f);
+            float y = q.y, nb = Band(y), leg = Mathf.Lerp(ArchLeg, ArchNeck, Sm(0f, 100f, y)) - 6.5f * nb, pier = 49f + 8f * (1f - Sm(5f, 90f, y)) - 6f * nb, top = ArchTop - 23f * (1f - Sm(-95f, -15f, q.x)) - 9f * Sm(20f, 70f, q.x), ends = SMax(q.x - ArchW - leg, -q.x - ArchW - pier, 6f); return SMax(SMax(SMax(Mathf.Abs(q.z) - ArchHalf(y), y - top, 20f), ends, Mathf.Lerp(ArchRound, 24f, Sm(45f, 105f, y))), -ArchHole(q), 9f);
         }
         public static CapeSheet Arch(CapeRelief.Set set, out string log)
         {
