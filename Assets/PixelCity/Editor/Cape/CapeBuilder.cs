@@ -76,6 +76,7 @@ namespace PixelCity.EditorTools
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2 土台のシーンを作る（彫った崖、組み合わせ A の草木）")] static void M2() => Debug.Log("[PixelCity] " + Build());
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2b 土台のシーンを作る（前の、柱を並べた崖と、前の草木）")] static void M2b() => Debug.Log("[PixelCity] " + Build(false));
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2c 土台のシーンを作る（彫った崖、前の草木）")] static void M2c() => Debug.Log("[PixelCity] " + Build(true, false));
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2e 土台のシーンを作る（岩を足す前。洞窟・アーチ・海の岩なし）")] static void M2e() => Debug.Log("[PixelCity] " + Build(true, true, false));
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2d 草木の場所の表を、決まりから作り直して、土台のシーンを作る")] static void M2d() { CapePlants.Replan = true; Debug.Log("[PixelCity] " + Build()); }
 
         /// <summary>どこまで進んだかを、すぐにディスクへ書く（途中で PC が落ちても、どの段で落ちたかが残る）。</summary>
@@ -87,10 +88,10 @@ namespace PixelCity.EditorTools
             return log + "\n" + CapeSaveGuard.Last;
         }
 
-        /// <summary>carved：彫った崖（CapeRelief。段1 その2a）。false なら、前の、柱を並べた崖（CapeCliff）で作り直す。mix：組み合わせ A の草木（CapePlants。段1 その2b）。false なら、前の草木（町の草木を縮めた物）を、前と同じ場所に置く。</summary>
-        public static string Build(bool carved = true, bool mix = true) { string log; using (new CapeSaveGuard()) { log = Scene(carved, carved && mix); Step("歩く仕組み"); log += "\n" + CapeWalk.AddToScene(); } return log + "\n" + CapeSaveGuard.Last; }
+        /// <summary>carved：彫った崖（CapeRelief。段1 その2a）。false なら、前の、柱を並べた崖（CapeCliff）で作り直す。mix：組み合わせ A の草木（CapePlants。段1 その2b）。false なら、前の草木（町の草木を縮めた物）を、前と同じ場所に置く。rocks：洞窟・アーチ・海の岩（CapeRocks。段1 その2c）。</summary>
+        public static string Build(bool carved = true, bool mix = true, bool rocks = true) { string log; using (new CapeSaveGuard()) { log = Scene(carved, carved && mix, carved && mix && rocks); Step("歩く仕組み"); log += "\n" + CapeWalk.AddToScene(); } return log + "\n" + CapeSaveGuard.Last; }
 
-        static string Scene(bool carved, bool mix)
+        static string Scene(bool carved, bool mix, bool rocks)
         {
             Step("== シーン：始め"); EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); DetailHouse.Folders(); var m = Make(); string log = ""; DensitySample.Made.Clear(); DensitySample.ThickLog.Clear();
             var st = DetailHouse.Open(ScenePath); var count = new SortedDictionary<string, int>(); void Count(string k, int n = 1) => count[k] = (count.TryGetValue(k, out int c) ? c : 0) + n; var rng = new System.Random(20261226); float Rn(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -124,11 +125,11 @@ namespace PixelCity.EditorTools
                 var under = new CapeCliff(7, gs); under.Under(x => P.Low(x, -7f), xl, lx, -lz, x => St(x, P.Quay, nl), P.Quay - 4f, 10f); under.Under(z => P.Low(xl, z - 7f), 74f, lz, lx, _ => P.Mid, P.Quay - 4f, 9f); under.Under(x => P.High(x, -7f), (nh - 1) * P.Tread, hx, -hz, x => St(x, P.Mid, nh), P.Mid - 4f, 4f);
                 if (!carved) { Put("崖", "階段の下の岩", under.b, new[] { m.rock, m.grass, m.fringe }); Count("岩の柱", under.columns); Count("岩のかたまり", under.blocks); } cliff.ledges.AddRange(under.ledges);
             }
-            var cliff2 = new CapeCliff(41, gs); cliff2.Around(P.MidP, P.Mid, q => P.Inside(P.UpP, q) ? (float?)null : P.RockFoot, new HashSet<int>(), 14f, 0.05f, P.MidLimit); var cm = new[] { m.rock, m.grass, m.fringe }; CapeRelief.Set carve = null; List<CapeRelief.Plant> plants = null; var turf = mix ? new List<(Vector3 a, Vector3 b, Vector3 c)>() : null; if (!carved) { Put("崖", "上の段の崖", cliff.b, cm); Put("崖", "中の段の崖", cliff2.b, cm); Count("岩の柱", cliff.columns + cliff2.columns); Count("岩のかたまり", cliff.blocks + cliff2.blocks); }
+            var cliff2 = new CapeCliff(41, gs); cliff2.Around(P.MidP, P.Mid, q => P.Inside(P.UpP, q) ? (float?)null : P.RockFoot, new HashSet<int>(), 14f, 0.05f, P.MidLimit); var cm = new[] { m.rock, m.grass, m.fringe }; CapeRelief.Set carve = null; CapeRocks.Made rock = null; List<CapeRelief.Plant> plants = null; var turf = mix ? new List<(Vector3 a, Vector3 b, Vector3 c)>() : null; if (!carved) { Put("崖", "上の段の崖", cliff.b, cm); Put("崖", "中の段の崖", cliff2.b, cm); Count("岩の柱", cliff.columns + cliff2.columns); Count("岩のかたまり", cliff.blocks + cliff2.blocks); }
             else
             {
                 // 段1 その2a：彫った崖。前の崖は、形だけ計算して置かない（乱数の順番を変えず、今ある草木の場所を変えないため）
-                carve = CapeRelief.Make(CapeRelief.Seed); plants = CapeRelief.Dress(carve, CapeRelief.Seed); var (ru, rm) = CapeRelief.Save(carve); Put("崖", "上の段の崖", CapeRelief.Mesh(carve, new[] { carve.up }, gs, turf), new[] { ru, m.grass, m.fringe, m.fringe }, true, true); Put("崖", "中の段の崖", CapeRelief.Mesh(carve, new[] { carve.mid }, gs, turf), new[] { rm, m.grass, m.fringe, m.fringe }, true, true); Put("崖", "階段の下の岩", CapeRelief.Mesh(carve, new[] { carve.low, carve.high }, gs, turf), new[] { rm, m.grass, m.fringe, m.fringe }, true, true);
+                carve = CapeRelief.Make(CapeRelief.Seed); plants = CapeRelief.Dress(carve, CapeRelief.Seed); var (ru, rm) = CapeRelief.Save(carve); if (rocks) { rock = CapeRocks.Make(carve); Step("洞窟・アーチ・海の岩"); } Put("崖", "上の段の崖", CapeRelief.Mesh(carve, new[] { carve.up }, gs, turf), new[] { ru, m.grass, m.fringe, m.fringe }, true, true); Put("崖", "中の段の崖", CapeRelief.Mesh(carve, new[] { carve.mid }, gs, turf), new[] { rm, m.grass, m.fringe, m.fringe }, true, true); Put("崖", "階段の下の岩", CapeRelief.Mesh(carve, new[] { carve.low, carve.high }, gs, turf), new[] { rm, m.grass, m.fringe, m.fringe }, true, true);
                 if (!mix) Put("草と花", "崖の縁の草とつる", CapeRelief.Hang(plants), new[] { m.fringe, Load("M_Ivy") }); string tp = Folder + "/Cape_CliffPlants.txt", tb = CapeRelief.Table(plants); if (!System.IO.File.Exists(tp) || System.IO.File.ReadAllText(tp) != tb) { System.IO.File.WriteAllText(tp, tb); AssetDatabase.ImportAsset(tp); } log += CapeRelief.Stats(carve, plants);
             }
 
@@ -230,7 +231,7 @@ namespace PixelCity.EditorTools
 
             Step("柵・建物・人");
             // ---- 草木 ----
-            int boards = 0; if (mix) log += CapePlants.Put(Top, carve, plants, turf, Top("崖").GetComponentsInChildren<MeshFilter>().Select(f => f.sharedMesh), Count);
+            int boards = 0; if (mix) log += CapePlants.Put(Top, carve, plants, turf, Top("崖").GetComponentsInChildren<MeshFilter>().Select(f => f.sharedMesh), Count); if (rock != null) log += CapeRocks.Place(rock, Top, (n, b, rmat) => Put("崖", n, b, new[] { rmat }, true, true), Count);
             else
             {
                 // 前の草木（町の草木を縮めた物。2026-12-27 の、段1 その2a まで）。乱数の順番と数字は、変えない

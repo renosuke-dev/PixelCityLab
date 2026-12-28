@@ -120,6 +120,9 @@ namespace PixelCity.EditorTools
             this.name = name; this.ch = ch; this.val = val; this.bot = bot; this.light = light; this.sea = sea; this.k = k; rng = new System.Random(seed); atL = ch.At(val[0].X0, bot); atR = ch.At(val[val.Length - 1].X0, bot); Columns(); for (int i = 0; i < col.Length; i++) for (int s = 0; s < col[i].t.Count; s++) { var t = col[i].t[s]; float bl = s + 1 < col[i].t.Count ? col[i].t[s + 1].yl : bot, br = s + 1 < col[i].t.Count ? col[i].t[s + 1].yr : bot; Cut(i, t, new List<Vector2> { new Vector2(0, bl), new Vector2(col[i].A, br), new Vector2(col[i].A, t.yr), new Vector2(0, t.yl) }, 0); } Rings(); Carve();
         }
 
+        /// <summary>空の部品（段1 その2c：洞窟・アーチ・海の岩。区画と面は、CapeRocks が入れる）。</summary>
+        public CapeSheet(string name, float bot) { this.name = name; this.bot = bot; sea = true; }
+
         // ---- 1・2 大きな形：横の断面と、地層の段 ----
         void Columns()
         {

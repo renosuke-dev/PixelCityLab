@@ -186,7 +186,8 @@ namespace PixelCity.EditorTools
         public static float Cap = 12f, Taper = 1.5f;
         sealed class Maker
         {
-            public readonly MixSheet s = new MixSheet(PlantMixScene.Tex + "/sheet_a.txt"), size = new MixSheet(PlantMixScene.Tex + "/sheet_b.txt"); public Land land; public Probe pr; public Row[] stand; System.Random g; public int tufts, stocks, hang, vines, ledge; public readonly List<float> vineLen = new List<float>(); static readonly Vector3 Up = Vector3.up;
+            public readonly MixSheet s = new MixSheet(PlantMixScene.Tex + "/sheet_a.txt"), size = new MixSheet(PlantMixScene.Tex + "/sheet_b.txt"); public Land land; public Probe pr; public Row[] stand; /// <summary>海の空けておく所の上でも、つるを止めない（アーチの岩。段1 その2c）。</summary>
+            public bool sea; System.Random g; public int tufts, stocks, hang, vines, ledge; public readonly List<float> vineLen = new List<float>(); static readonly Vector3 Up = Vector3.up;
             float R(float a, float b) => a + (float)g.NextDouble() * (b - a);
             /// <summary>草・株を立ててよい所か。木の幹の手前（針葉樹は 0.8、ほかは 14ドット）は、あける。</summary>
             bool Ok(Vector2 q, bool t, float way, bool sparse) { if (!land.On(q, t) || land.Way(q, t) <= way || Land.Kept(q, t ? P.Up : P.Mid, sparse ? 0f : 0.02f) != sparse) return false; foreach (var e in stand) { if (e.Top != t || e.kind != "木") continue; var d = q - e.Q; if (d.magnitude < 5f / Per || Mathf.Abs(d.x) < 8f / Per && d.y < 0f && -d.y < 14f / Per) return false; } return !Before(stand, q, t, 0.2f, 0.8f); }
@@ -232,7 +233,7 @@ namespace PixelCity.EditorTools
             {
                 var a = new Vector3(root.x, 0, root.z); var t = Vector3.Cross(Up, ou); var q = new List<Vector3>(); float y = top + (lip ? 1f : 0f), turn = R(-0.25f, 0.25f), gone = 0f; if (lip) q.Add(a + t * x + ou * (z - 7f) + Up * (top + 2f)); q.Add(a + t * x + ou * (z + 1.5f) + Up * y); while (gone < L)
                 {
-                    turn = Mathf.Clamp(turn + R(-0.22f, 0.22f) - turn * 0.12f, -0.6f, 0.6f); x += turn * 6f; y -= 6f * Mathf.Sqrt(1f - turn * turn * 0.6f); var at = a + t * x + ou * z + Up * y; var pl = Q(at); if (y < Land.Floor(pl, top)) break; bool stop = false; foreach (var c in chains) { var u = c.line.Unmap(pl * Per); if (Mathf.Abs(u.y) < 60f && u.x > 0f && u.x < c.line.Length && c.Flat(u.x, y) > 0.12f) stop = true; } if (stop || P.SeaKeeps.Any(k => k.In(pl, 0.06f))) break;
+                    turn = Mathf.Clamp(turn + R(-0.22f, 0.22f) - turn * 0.12f, -0.6f, 0.6f); x += turn * 6f; y -= 6f * Mathf.Sqrt(1f - turn * turn * 0.6f); var at = a + t * x + ou * z + Up * y; var pl = Q(at); if (y < Land.Floor(pl, top)) break; bool stop = false; foreach (var c in chains) { var u = c.line.Unmap(pl * Per); if (Mathf.Abs(u.y) < 60f && u.x > 0f && u.x < c.line.Length && c.Flat(u.x, y) > 0.12f) stop = true; } if (stop || !sea && P.SeaKeeps.Any(k => k.In(pl, 0.06f))) break;
                     float f = pr.Out(a + t * x + Up * y, ou) + 2.2f; if (f > z + 26f) break; z = Mathf.Max(f, z - 1.6f); if (z > f + 9f) z = Mathf.Lerp(z, f, 0.2f); q.Add(a + t * x + ou * z + Up * y); gone += 6f; if (depth < 1 && gone > 14f && L - gone > 22f && R(0, 1) < 0.08f) Grow(m, root, ou, x + R(-3f, 3f), z, y, (L - gone) * R(0.4f, 0.9f), g.Next(2), col, false, depth + 1, chains);
                 }
                 if (q.Count < 3) return; vines++; vineLen.Add(gone); var p = s["vine"][pic]; float all = 0; for (int i = 1; i < q.Count; i++) all += (q[i] - q[i - 1]).magnitude; var start = q[0]; float ph = R(0, 1), dl = R(0.05f, 0.35f); var hue = new Color(0.90f, 0.95f, 0.94f) * R(0.94f, 1.06f); int n = q.Count; var nn = (ou + Up * 0.55f).normalized;
@@ -262,6 +263,16 @@ namespace PixelCity.EditorTools
             m.SetFloat("_AoKeep", PlantMixScene.AoKeep); m.SetFloat("_Ground", ground ? 1f : 0f); if (ground) { m.EnableKeyword("_GROUND"); m.SetFloat("_WaveLight", PlantMixScene.GroundWave); m.SetColor("_BaseColor", PlantMixScene.GroundTint); } else m.DisableKeyword("_GROUND"); EditorUtility.SetDirty(m); return m;
         }
 
+        /// <summary>段1 その2c：アーチと海の岩の、芝・草花の株・垂れる草・つる。行は、同じ表（Cape_Plants.txt）の「アーチ・」「アーチの上の縁」「海の岩・」。表に行がないとき（と remake のとき）は、plan の行を足して、書く。</summary>
+        public static string PutRocks(Func<string, Transform> root, List<(Vector3 a, Vector3 b, Vector3 c)> turf, IEnumerable<Mesh> rock, Func<List<Row>> plan, bool remake, Action<string, int> count)
+        {
+            var rows = Read(); if (remake || !rows.Any(e => CapeRocks.Own(e.name))) { rows.RemoveAll(e => CapeRocks.Own(e.name)); rows.AddRange(plan()); string tb = Text(rows); if (File.ReadAllText(TablePath) != tb) { File.WriteAllText(TablePath, tb); AssetDatabase.ImportAsset(TablePath); } rows = Read(); }
+            using var pr = new Probe(rock); var k = new Maker { pr = pr, stand = new Row[0], sea = true }; var m = new MixMesh(); var own = rows.Where(e => CapeRocks.Own(e.name)).ToArray(); foreach (var e in own) if (e.kind == "つる") k.Vine(m, e, new CapeChain[0]); else if (e.kind == "棚の垂れる草") k.LedgeHang(m, e); else if (e.kind == "棚の株") k.LedgeStock(m, e);
+            void New(string name, Mesh s, Material mat, bool shadow) { var g = new GameObject(name); g.transform.SetParent(root("草と花"), false); g.AddComponent<MeshFilter>().sharedMesh = s; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off; }
+            var gd = Ground(turf, new Vector2[0]); New("アーチと岩の上の芝" + GroundName, gd.Save($"{CapeBuilder.Folder}/A_岩の芝_Mesh.asset"), Mat(true), false); New("アーチと岩の草木", m.Save($"{CapeBuilder.Folder}/A_岩の草木_Mesh.asset"), Mat(false), true); foreach (var q in own.GroupBy(e => "岩の" + e.kind)) count(q.Key, q.Count());
+            return $"\nアーチと岩の草木：{string.Join("、", own.GroupBy(e => e.kind).Select(q => $"{q.Key} {q.Count()}"))}（つる {k.vines}本、長さ {(k.vineLen.Count > 0 ? $"{k.vineLen.Min():F0}〜{k.vineLen.Max():F0}" : "なし")}ドット）、三角形 芝 {gd.Triangles}・草木 {m.Triangles}\n";
+        }
+
         /// <summary>シーンに置く。turf＝崖の岩の上の、草の面（崖の形から外してある。同じ場所に、草地の地面の絵で張る）。</summary>
         public static string Put(Func<string, Transform> root, CapeRelief.Set set, List<CapeRelief.Plant> cliff, List<(Vector3 a, Vector3 b, Vector3 c)> turf, IEnumerable<Mesh> rock, Action<string, int> count)
         {
@@ -279,7 +290,7 @@ namespace PixelCity.EditorTools
                 New("草と花", $"草（{nm}）", grass.Save(F(nm + "_草")), mat, false); New("草と花", $"草花の株（{nm}）", bloom.Save(F(nm + "_草花")), mat, false); New("草と花", $"崖の縁と棚の草木（{nm}）", rim.Save(F(nm + "_縁と棚")), mat, true); tri += gd.Triangles + grass.Triangles + bloom.Triangles + rim.Triangles; log += $"\n{nm}：三角形 地面 {gd.Triangles}・草 {grass.Triangles}・株 {bloom.Triangles}・縁と棚 {rim.Triangles}";
             }
             if (turf.Count > 0) { var gt = Ground(turf, new Vector2[0]); New("草と花", "崖の岩の上の芝" + GroundName, gt.Save(F("崖の芝")), gm, false); tri += gt.Triangles; }
-            foreach (var (n, c) in new[] { ("草の群れ", "草の群れ"), ("草花の群れ", "草花の群れ"), ("縁の束", "縁の束"), ("棚の株", "棚の株"), ("棚の垂れる草", "棚の垂れる草") }) count(c, rows.Count(e => e.kind == n)); count("草の株（草の群れの中）", k.tufts); count("草花の株（群れの中）", k.stocks); count("垂れる草", k.hang); count("つる", k.vines); k.vineLen.Sort(); float V(float q) => k.vineLen[(int)((k.vineLen.Count - 1) * q)];
+            foreach (var (n, c) in new[] { ("草の群れ", "草の群れ"), ("草花の群れ", "草花の群れ"), ("縁の束", "縁の束"), ("棚の株", "棚の株"), ("棚の垂れる草", "棚の垂れる草") }) count(c, rows.Count(e => e.kind == n && !CapeRocks.Own(e.name))); count("草の株（草の群れの中）", k.tufts); count("草花の株（群れの中）", k.stocks); count("垂れる草", k.hang); count("つる", k.vines); k.vineLen.Sort(); float V(float q) => k.vineLen[(int)((k.vineLen.Count - 1) * q)];
             return $"{log}\nつるの長さ（ドット）：10% {V(.1f):F0}・真ん中 {V(.5f):F0}・90% {V(.9f):F0}・最大 {V(1f):F0}。草木の三角形 {tri}（{sw.Elapsed.TotalSeconds:F1}秒）\n";
         }
     }
