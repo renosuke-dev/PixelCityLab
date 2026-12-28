@@ -60,8 +60,8 @@ Material:
     - _E5: 1.2
     - _Gap: 0.9
     - _Glow: 0.18
-    - _Mesh: 0.8
-    - _MeshDot: 1
+    - _Mesh: 0.75
+    - _MeshDot: 2
     - _NetDeep: 0.5
     - _NetPower: 0.9
     - _Off: -1
@@ -73,7 +73,7 @@ Material:
     - _Warm: 0.35
     - _WaterAmb: 1
     - _WaterSun: 0.35
-    - _WetBed: 0.68
+    - _WetBed: 0.64
     - _ZW: 0
     m_Colors:
     - _C0: {r: 0.6, g: 0.95, b: 0.84, a: 0.17}
