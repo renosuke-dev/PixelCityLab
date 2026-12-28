@@ -174,7 +174,7 @@ namespace PixelCity.EditorTools
             {
                 if (g.Read(g.all, (e.a + e.b) * 0.5f + e.n * 0.07f) < 0f) continue; /* ほかの岩の中にかくれる所は、作らない */ Vector3 P3(Vector2 p, Vector2 n, int k)
                 {
-                    float t = T[k]; var o = p + n * (spread * Mathf.Pow(t, 0.8f) / Per); if (wob > 0f && k > 0) o += n * ((Mura(p.x + t, p.y - t, 0.16f, 5f + k) - 0.42f) * wob * 2f * Mathf.Min(1f, t * 2f) / Per); float b = BedY(g, o) - 2f; return P.W(o, Mathf.Lerp(y, Mathf.Min(b, y - 1f), t));
+                    float t = T[k]; var o = p + n * (spread * Mathf.Pow(t, 0.8f) / Per); if (wob > 0f && k > 0) o += n * ((Mura(p.x + t, p.y - t, 0.16f, 5f + k) - 0.42f) * wob * 2f * Mathf.Min(1f, t * 2f) / Per); float b = keepUv ? -32f : BedY(g, o) - 4f; /* 底へ差し込む。岸壁は1切れが長く、間の底が低い所ですき間が出るので、いちばん深い底より下まで */ return P.W(o, Mathf.Lerp(y, Mathf.Min(b, y - 1f), t));
                 }
                 var face = P.Dir(e.n) + Vector3.up * 0.2f; bool x = Mathf.Abs(P.Dir(e.n).x) > Mathf.Abs(P.Dir(e.n).z); Vector4 U(Vector3 p, Vector2 uv) => keepUv ? new Vector4(uv.x * uvK, uv.y * uvK + (p.y - y * D), 1f, -1f) : new Vector4(x ? p.z : p.x, p.y * 1.15f, 1f, -1f);
                 for (int k = 0; k + 1 < T.Length; k++) { Vector3 a = P3(e.a, e.na, k), b = P3(e.a, e.na, k + 1), c = P3(e.b, e.nb, k + 1), d = P3(e.b, e.nb, k); s.Quad(a, b, c, d, U(a, e.ua), U(b, e.ua), U(c, e.ub), U(d, e.ub), face); }
