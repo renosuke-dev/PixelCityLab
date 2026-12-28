@@ -6,16 +6,20 @@ namespace PixelCity.EditorTools
 {
     /// <summary>
     /// 2026-12-26（指示：Phase 4 段1 その1 土台）：場面「灯台の岬と、小さな港」の割り付け。段1 その1c で、岸壁と中の段を広げた（その前の数字は、コミット c9e107f8）。その1d で、左手前に入り江（滝の崖、洞窟・アーチの岩・岩場の場所、砂浜）を作った（前の数字は、コミット 75733cea）。数字は、このファイルだけに書く（決まりの数字 BuildingRules・海辺の町は変えない）。
-    /// - 単位：人の背丈（54ドット）＝1。座標は、固定アングルの画面の右（r）と奥（f）。W() で、マス（1マス＝128ドット）の世界の座標にする。原点は、見る点の真下の海面。
+    /// - 長さの単位は「P」。1P＝54ドット＝0.421875マス（2026-12-28 まで「人の背丈＝1」と書いていた長さと同じ。ほかのファイルと表の「人の背丈＝1」「人の背丈の何倍」は、P と読む）。人の背丈は、別の数字（Human）で持つ。
+    /// - 座標は、固定アングルの画面の右（r）と奥（f）。W() で、マス（1マス＝128ドット）の世界の座標にする。原点は、見る点の真下の海面。
     /// - 高さはドット。段の高さの差は、階段の1段（8ドット）の倍数にしてある。
     /// </summary>
     public static class CapePlan
     {
+        /// <summary>D＝1ドット（マス）、Person＝1P（ドット。54）、S＝1P（マス）。</summary>
         public const float D = BuildingRules.Dot, Person = ScaleSample.Person, S = Person * D;
+        /// <summary>人の背丈（P）。0.7P＝約38ドット（2026-12-28 に、試し8 の比3 に決めた。その前は 1）。人の大きさは、この数字だけを変える（建物・木・崖・階段・道・カメラは、変わらない）。</summary>
+        public const float Human = 0.7f;
         /// <summary>全周の確かめのカメラの距離（固定アングルの何倍か）。90° と 270° は、台の奥行きの向きに長く見えるので、引く。</summary>
         public static float Back(int k) => k == 0 ? 1f : k == 2 ? 1.15f : 1.45f;
         public const float Yaw = ScaleSample.Yaw, Pitch = ScaleSample.Pitch, Fov = ScaleSample.Fov;
-        /// <summary>高さ（ドット）：岸壁 0.70、中の段 3.67、上の段 6.93、台の底 −0.74（人の背丈＝1）。</summary>
+        /// <summary>高さ（ドット）：岸壁 0.70、中の段 3.67、上の段 6.93、台の底 −0.74（P）。</summary>
         public const float Sea = 0f, Quay = 38f, Mid = 198f, Up = 374f, Bottom = -40f, Cut = 6f;
         /// <summary>海に接する岩の下の端（ドット）。海面の少し下で切る。台の断面（−6 から下）より上なので、台の下と横へは出ない。</summary>
         public const float RockFoot = -4f;
@@ -59,7 +63,7 @@ namespace PixelCity.EditorTools
         public static readonly Vector2 Lighthouse = new Vector2(-10.01f, -1.35f), Annex = new Vector2(-8.47f, 2.51f), AnnexDoor = new Vector2(-8.34f, 1.66f);
         /// <summary>人：岸壁の広場に1人、灯台のそばに1人。人の大きさを合わせる所（踊り場の手前の端）。</summary>
         public static readonly Vector2 PersonQuay = new Vector2(2.5f, -4.2f), PersonUp = new Vector2(-8.35f, -1.85f), PersonRef = new Vector2(4.43f, -1.61f);
-        /// <summary>固定アングル：見る点（海面からの高さ。人の背丈＝1）と、合わせる所の人の画面での背丈（画素）。</summary>
+        /// <summary>固定アングル：見る点（海面からの高さ。P）と、合わせる所での 1P の、画面での長さ（画素。人は、この Human 倍に写る）。</summary>
         public static readonly Vector3 Look = new Vector3(-0.38f, 2.048f, -0.72f); public const float RefPx = 40.1f;
 
         /// <summary>空けておく所（何も置かない、平らな長方形）：中心、横、奥行き、向き（度。右の端が奥へ寄る角度）。階段の下り口・上り口の長方形は、階段の向きに合わせてある。</summary>
@@ -92,7 +96,7 @@ namespace PixelCity.EditorTools
             K("海：アーチの岩の場所", Sea, -11.15f, -6.12f, 3.0f, 2.0f, -12f),
             K("海：岩場の場所", Sea, -7.75f, -6.85f, 3.0f, 2.0f, -10f)
         };
-        /// <summary>崖の面（段の縁の線の、左の端と右の端）：滝の崖（海面から中の段まで）、洞窟の場所（海面から CaveH まで。人の背丈＝1）。</summary>
+        /// <summary>崖の面（段の縁の線の、左の端と右の端）：滝の崖（海面から中の段まで）、洞窟の場所（海面から CaveH まで。P）。</summary>
         public static readonly Vector2[] FallFace = P(-6.88f, -1.407f, -4.8f, -1.321f), CaveFace = P(-4.58f, -1.617f, -3.08f, -1.424f);
         public const float CaveH = 1.5f;
         /// <summary>灯台と付属の建物のまわりの、歩ける幅。</summary>
@@ -141,7 +145,7 @@ namespace PixelCity.EditorTools
         public static readonly Vector2[] Beach = ShoreLine.Concat(BeachBack).ToArray();
         /// <summary>砂の高さ（ドット）。</summary>
         public static float SandY(Vector2 q) => Mathf.Min(BeachTop, -2f + (BeachTop + 2f) * LineDist(ShoreLine, q) / BeachRun);
-        /// <summary>角を2回まるめた線を、step（人の背丈＝1）ごとの点にする。</summary>
+        /// <summary>角を2回まるめた線を、step（P）ごとの点にする。</summary>
         public static List<Vector2> Smooth(Vector2[] c, float step)
         {
             var p = c.ToList(); for (int k = 0; k < 3; k++) { var q = new List<Vector2> { p[0] }; for (int i = 0; i + 1 < p.Count; i++) { q.Add(Vector2.Lerp(p[i], p[i + 1], 0.25f)); q.Add(Vector2.Lerp(p[i], p[i + 1], 0.75f)); } q.Add(p[p.Count - 1]); p = q; }

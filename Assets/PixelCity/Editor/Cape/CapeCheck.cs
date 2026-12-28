@@ -15,6 +15,7 @@ namespace PixelCity.EditorTools
     /// - Carved：彫った崖の岩と、崖の草が、空けておく所に入りこんでいないか（段1 その2a で足した）。
     /// - Plants：組み合わせ A の草木が、空けておく所と、人の歩く所に入りこんでいないか（段1 その2b で足した）。
     /// - Untextured：絵のない材質の面。
+    /// この中の「人の背丈」は、1P＝54ドットのこと（人が 0.7P になった 2026-12-28 のあとも、調べる高さは変えていない）。Screen の「人の背丈（画素）」だけは、今の人の大きさ（CapePlan.Human）。
     /// </summary>
     public static class CapeCheck
     {
@@ -187,7 +188,7 @@ namespace PixelCity.EditorTools
         {
             var inv = Quaternion.Inverse(Quaternion.Euler(P.Pitch, P.Yaw, 0)); float px = 360f / Mathf.Tan(P.Fov * 0.5f * Mathf.Deg2Rad); Vector2 S(Vector3 p) { var q = inv * (p - focus) + Vector3.forward * dist; return new Vector2(640 + q.x / q.z * px, 360 - q.y / q.z * px); } var all = Collect(out _, (r, m) => true); float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; foreach (var t in all) foreach (var p in new[] { t.a, t.b, t.c }) { var s = S(p); x0 = Mathf.Min(x0, s.x); x1 = Mathf.Max(x1, s.x); y0 = Mathf.Min(y0, s.y); y1 = Mathf.Max(y1, s.y); }
             Vector3 cr = Quaternion.Euler(P.Pitch, P.Yaw, 0) * Vector3.right, cu = Quaternion.Euler(P.Pitch, P.Yaw, 0) * Vector3.up; var near = new List<(string n, float y)>(); foreach (var f in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None)) { var r = f.GetComponent<MeshRenderer>(); if (r == null || !r.enabled || !Mix(r.sharedMaterial) || r.sharedMaterial.GetFloat("_Ground") > 0f) continue; float t = 1e9f; foreach (var e in Leaves(f)) { var s = S(e.p + cr * e.o.x + (e.kind == 2 || e.kind == 6 ? Vector3.up : cu) * e.o.y); x0 = Mathf.Min(x0, s.x); x1 = Mathf.Max(x1, s.x); y0 = Mathf.Min(y0, s.y); y1 = Mathf.Max(y1, s.y); t = Mathf.Min(t, s.y); } near.Add((f.name, t)); } // 草木の板の広がりも入れる（段1 その2b）
-            string Man(string n, Vector2 p, float y) { var a = P.W(p, y); return $"{n} {S(a).y - S(a + Vector3.up * P.S).y:F1}"; } return $"画面 x {x0:F0}〜{x1:F0}（{(x1 - x0) / 12.8f:F1}%）、y {y0:F0}〜{y1:F0}（{(y1 - y0) / 7.2f:F1}%）。人の背丈（画素）：{Man("踊り場（合わせる所）", P.PersonRef, P.Mid)}、{Man("岸壁の人", P.PersonQuay, P.Quay)}、{Man("灯台のそばの人", P.PersonUp, P.Up)}" + (near.Count > 0 ? $"\n画面の上の端に近い草木（画素。板の広がりを入れる。0 より小さいと切れる）：{string.Join("、", near.OrderBy(e => e.y).Take(12).Select(e => $"{e.n} {e.y:F1}"))}" : "");
+            string Man(string n, Vector2 p, float y) { var a = P.W(p, y); return $"{n} {S(a).y - S(a + Vector3.up * (P.S * P.Human)).y:F1}"; } return $"画面 x {x0:F0}〜{x1:F0}（{(x1 - x0) / 12.8f:F1}%）、y {y0:F0}〜{y1:F0}（{(y1 - y0) / 7.2f:F1}%）。人の背丈（画素）：{Man("踊り場（合わせる所）", P.PersonRef, P.Mid)}、{Man("岸壁の人", P.PersonQuay, P.Quay)}、{Man("灯台のそばの人", P.PersonUp, P.Up)}" + (near.Count > 0 ? $"\n画面の上の端に近い草木（画素。板の広がりを入れる。0 より小さいと切れる）：{string.Join("、", near.OrderBy(e => e.y).Take(12).Select(e => $"{e.n} {e.y:F1}"))}" : "");
         }
 
         public static string Untextured()

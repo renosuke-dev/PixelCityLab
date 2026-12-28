@@ -5,16 +5,16 @@ using UnityEngine;
 namespace PixelCity.Cape
 {
     /// <summary>
-    /// 2026-12-26（指示：Phase 4 段1 その1b 歩いて見る仕組み）：岬の、歩ける所の表。上から見たます（人の背丈＝1 の 0.05）ごとに、
+    /// 2026-12-26（指示：Phase 4 段1 その1b 歩いて見る仕組み）：岬の、歩ける所の表。上から見たます（0.05P。1P＝54ドット）ごとに、
     /// 「歩けない所までの距離」と「足もとの高さ」を持つ。作るのは Editor/Cape/CapeWalk（シーンの形から計算する）。
     /// - 物理の仕組み（Rigidbody）は使わない。動いた先が、歩けない所に人の半径より近ければ、離れる向きへ押し戻す。だから、柵や崖に沿って、すべるように進む。
     /// - 階段の足もとは、段ごとではなく、まっすぐな坂の高さ（段のまん中を通る線）。上り下りで、がたつかない。
-    /// - 場所（Vector2）は、CapePlan と同じ割り付けの座標（x＝固定アングルの画面の右、y＝奥。人の背丈＝1）。
+    /// - 場所（Vector2）は、CapePlan と同じ割り付けの座標（x＝固定アングルの画面の右、y＝奥。P）。
     /// </summary>
     public sealed class CapeWalkMap
     {
         public const int Magic = 0x43415045;
-        /// <summary>距離の細かさ（人の背丈＝1）と、高さの細かさ・ずらし（ドット）。</summary>
+        /// <summary>距離の細かさ（P）と、高さの細かさ・ずらし（ドット）。</summary>
         public const float DistStep = 0.005f, HeightStep = 0.01f, HeightBase = 100f;
 
         public readonly float yaw, person, x0, y0, cell;
@@ -57,7 +57,7 @@ namespace PixelCity.Cape
             float x = Mathf.Clamp((q.x - x0) / cell - 0.5f, 0, nx - 1.001f), y = Mathf.Clamp((q.y - y0) / cell - 0.5f, 0, ny - 1.001f);
             int ix = (int)x, iy = (int)y; u = x - ix; v = y - iy; i = iy * nx + ix;
         }
-        /// <summary>歩けない所までの距離（人の背丈＝1。1.27 より遠い所は 1.27）。</summary>
+        /// <summary>歩けない所までの距離（P。1.27 より遠い所は 1.27）。</summary>
         public float Dist(Vector2 q) { Cell(q, out int i, out float u, out float v); return Mathf.Lerp(Mathf.Lerp(_dist[i], _dist[i + 1], u), Mathf.Lerp(_dist[i + nx], _dist[i + nx + 1], u), v) * DistStep; }
         /// <summary>足もとの高さ（ドット。海面＝0）。</summary>
         public float Height(Vector2 q) { Cell(q, out int i, out float u, out float v); return Mathf.Lerp(Mathf.Lerp(_height[i], _height[i + 1], u), Mathf.Lerp(_height[i + nx], _height[i + nx + 1], u), v) * HeightStep - HeightBase; }

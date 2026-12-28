@@ -225,7 +225,7 @@ namespace PixelCity.EditorTools
             {
                 var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{PixelAssetUtil.PrefabFolder}/{n}.prefab")); if (g == null) throw new InvalidOperationException("Prefab がない：" + n); g.name = kind + " " + n; g.transform.SetParent(Top(group), false); g.transform.SetPositionAndRotation(P.W(at, y), Quaternion.Euler(0, yaw, 0)); g.transform.localScale = Vector3.one * k; if (r > 0) used.Add((at, r)); Count(kind); return g;
             }
-            Pf(TowerName, "建物", "灯台", P.Lighthouse, U, P.YawTo(0.94f, -0.34f), 1f, 0.85f); var annex = Pf(AnnexName, "建物", "付属の建物", P.Annex, U, 0f, 1f); Pf("Person_Man_A", "人物", "人", P.PersonQuay, P.Quay, P.Yaw + 180f, 1f, 0.3f); Pf("Person_Woman_A", "人物", "人", P.PersonUp, U, P.Yaw + 180f, 1f, 0.3f);
+            Pf(TowerName, "建物", "灯台", P.Lighthouse, U, P.YawTo(0.94f, -0.34f), 1f, 0.85f); var annex = Pf(AnnexName, "建物", "付属の建物", P.Annex, U, 0f, 1f); Pf("Person_Man_A", "人物", "人", P.PersonQuay, P.Quay, P.Yaw + 180f, P.Human, 0.3f); Pf("Person_Woman_A", "人物", "人", P.PersonUp, U, P.Yaw + 180f, P.Human, 0.3f);
             bool InAnnex(Vector2 q, float mg) { var d = Quaternion.Inverse(annex.transform.rotation) * (P.W(q) - P.W(P.Annex)) / D; return Mathf.Abs(d.x) < 56 + mg && Mathf.Abs(d.z) < 38 + mg; } bool Door(Vector2 q) => P.SegDist(P.AnnexDoor, P.AnnexDoor + new Vector2(0.4f, -0.6f), q) < 0.42f || P.SegDist(P.Lighthouse, P.Lighthouse + new Vector2(1.0f, -0.3f), q) < 0.4f;
 
             Step("柵・建物・人");
@@ -277,7 +277,7 @@ namespace PixelCity.EditorTools
         }
 
         public static Vector3 Focus => P.W(P.Look.x, P.Look.z) + Vector3.up * (P.Look.y * P.S);
-        /// <summary>合わせる所（中の段の踊り場）の人が、画面（縦 720）で RefPx 画素になる距離。</summary>
+        /// <summary>合わせる所（中の段の踊り場）で、1P が、画面（縦 720）で RefPx 画素になる距離（人の大きさ Human を変えても、カメラは動かない）。</summary>
         static float Distance()
         {
             var rot = Quaternion.Euler(P.Pitch, P.Yaw, 0); float px = 360f / Mathf.Tan(P.Fov * 0.5f * Mathf.Deg2Rad), lo = 3f, hi = 60f; var a = P.W(P.PersonRef, P.Mid); float Y(Vector3 p, float d) { var q = Quaternion.Inverse(rot) * (p - (Focus - rot * Vector3.forward * d)); return q.y / q.z * px; }

@@ -17,6 +17,7 @@ namespace PixelCity.EditorTools
     /// - 歩ける所の表（CapeWalkMap）を、シーンの形から計算する（ます 0.05）。歩ける＝「歩ける面」の上で、崖の岩・柵・建物・木の幹・低木・人に当たらず、となりのますとの高さの差が 9ドットまでの所。階段は、決めた数字から坂の高さにする。
     /// - 滝の口は、柵を切ってあるので、柵の線の続きを、歩けない線にする。砂浜は、波打ちぎわ（海面から 1ドット）まで。
     /// - カメラが崖や地面の中に入らないように、崖と歩ける面の形を、歩く仕組みに渡す（CapeSolid が、再生の始まりに読む）。前もって作る、カメラの表（その1e の CapeCameraBake）は、2026-12-28 のその1f で、なくした。
+    /// - 人の大きさ（CapePlan.Human。2026-12-28 のその1g から 0.7）は、操作する人物と、立っている人の、両方に入れる。歩ける所の表は、人の大きさを変えても、変わらない（人の半径は、歩くときに見る）。
     /// - 光（Phase4Look＝試し1 の値）は、再生中だけの物。岬のシーンを再生したら、自動で入れる（下の CapeWalkPlay）。
     /// メニュー「PixelCity > 灯台の岬（Phase 4 段1） > 3 歩く仕組みを足す」。土台を作り直すと（2）、続けて、これも足す。
     /// </summary>
@@ -24,6 +25,8 @@ namespace PixelCity.EditorTools
     {
         public const string RootName = "歩く仕組み", PersonName = "操作する人物（アニメ調・走りのコマ）", MapPath = CapeBuilder.Folder + "/Cape_WalkMap.bytes", MaterialName = "M_Person_Runner3D_Anime_Pix";
         const float Cell = 0.05f, X0 = -14f, Y0 = -9.6f, Radius = 0.2f, StepMax = 9f; const int NX = 546, NY = 352;
+        /// <summary>今の人の半径（P）。Radius は、背丈 1P のときの半径。</summary>
+        const float Body = Radius * P.Human, Slack = 0.01f; // Slack：歩く式（CapeWalkMap.Move）は、半径より 0.01 近い所まで通す。行ける所も、それに合わせる
         /// <summary>始まりの位置（岸壁の広場の左。固定アングルで、今いる男性と重ならない所）。向きは、奥（階段の側）。</summary>
         public static readonly Vector2 Start = new Vector2(0.6f, -3.9f);
 
@@ -100,11 +103,11 @@ namespace PixelCity.EditorTools
             // 7. 足もとの高さ：階段は坂。ほかは、まわり（0.15 まで）の平均（踏み分け道の 1ドットの段も、なめらかに）
             for (int i = 0; i < n; i++) { if (OnStair(At(i), out float ramp)) { o.height[i] = ramp; continue; } if (o.surf[i] < -1e8f) continue; int x = i % NX, y = i / NX, c = 0; float s = 0; for (int dy = -3; dy <= 3; dy++) for (int dx = -3; dx <= 3; dx++) { int X = x + dx, Y = y + dy, j = Y * NX + X; if (X < 0 || Y < 0 || X >= NX || Y >= NY || Mathf.Abs(o.surf[j] - o.surf[i]) > 3f || OnStair(At(j), out _)) continue; s += o.surf[j]; c++; } o.height[i] = c > 0 ? s / c : o.surf[i]; }
             // 8. 始まりの位置から、歩いて行ける所
-            var todo = new Queue<int>(); int st0 = Index(Start); if (o.dist[st0] < Radius) throw new InvalidOperationException("始まりの位置が、歩けない所"); todo.Enqueue(st0); o.reach[st0] = true; while (todo.Count > 0) { int i = todo.Dequeue(); foreach (int j in new[] { i - 1, i + 1, i - NX, i + NX }) if (j >= 0 && j < n && !o.reach[j] && o.dist[j] >= Radius) { o.reach[j] = true; todo.Enqueue(j); } }
+            var todo = new Queue<int>(); int st0 = Index(Start); if (o.dist[st0] < Body) throw new InvalidOperationException("始まりの位置が、歩けない所"); todo.Enqueue(st0); o.reach[st0] = true; while (todo.Count > 0) { int i = todo.Dequeue(); foreach (int j in new[] { i - 1, i + 1, i - NX, i + NX }) if (j >= 0 && j < n && !o.reach[j] && o.dist[j] >= Body - Slack) { o.reach[j] = true; todo.Enqueue(j); } }
             o.log = sb + Areas(o); return o;
         }
 
-        /// <summary>三角形の上の点を、およそ step（人の背丈＝1）ごとに取る。</summary>
+        /// <summary>三角形の上の点を、およそ step（P）ごとに取る。</summary>
         internal static void Points(Vector3 a, Vector3 b, Vector3 c, float step, Action<Vector3> put)
         {
             float l = Mathf.Max((b - a).magnitude, Mathf.Max((c - b).magnitude, (a - c).magnitude)) / P.S; int n = Mathf.Clamp(Mathf.CeilToInt(l / step), 1, 400); for (int i = 0; i <= n; i++) for (int j = 0; i + j <= n; j++) put(a + (b - a) * (i / (float)n) + (c - a) * (j / (float)n));
@@ -114,7 +117,7 @@ namespace PixelCity.EditorTools
         static string Areas(Baked o)
         {
             var g = Enumerable.Range(0, o.surf.Length).Where(i => !o.blocked[i]).GroupBy(i => Zone(o.height[i], At(i))).OrderBy(z => z.Min(i => o.height[i]));
-            return "人の中心が行ける所（面積、人の背丈＝1）／物のない所のうち、始まりの位置から歩いて行ける割合\n" + string.Join("\n", g.Select(z => { int all = z.Count(i => o.dist[i] >= Radius), ok = z.Count(i => o.reach[i]); return $"  {z.Key}：{ok * Cell * Cell:F1}（{(all > 0 ? 100f * ok / all : 0):F1}%）、高さ {z.Min(i => o.height[i]):F1}〜{z.Max(i => o.height[i]):F1}ドット"; })) + "\n";
+            return $"人の中心が行ける所（面積、P×P。人の半径 {Body:F2}）／物のない所のうち、始まりの位置から歩いて行ける割合\n" + string.Join("\n", g.Select(z => { int all = z.Count(i => o.dist[i] >= Body - Slack), ok = z.Count(i => o.reach[i]); return $"  {z.Key}：{ok * Cell * Cell:F1}（{(all > 0 ? 100f * ok / all : 0):F1}%）、高さ {z.Min(i => o.height[i]):F1}〜{z.Max(i => o.height[i]):F1}ドット"; })) + "\n";
         }
 
         // ================= シーンに足す =================
@@ -128,7 +131,8 @@ namespace PixelCity.EditorTools
             var b = Bake(); File.WriteAllBytes(MapPath, CapeWalkMap.Write(P.Yaw, P.S, X0, Y0, Cell, NX, NY, b.dist, b.height)); AssetDatabase.ImportAsset(MapPath);
             var root = new GameObject(RootName).transform; var person = new GameObject(PersonName).transform; person.SetParent(root, false);
             var mat = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{MaterialName}.mat"); var pb = person.gameObject.AddComponent<PersonBillboard>(); pb.material = mat; pb.cells = 40; pb.cellSize = 0.5f;
-            var w = person.gameObject.AddComponent<CapeWalker>(); pb.cellIndex = new Vector4(0, 1, 2, 3) * w.frames + Vector4.one * w.idleFrame; w.map = AssetDatabase.LoadAssetAtPath<TextAsset>(MapPath); w.board = pb; w.start = Start; w.startHeading = 0; w.radius = Radius;
+            var w = person.gameObject.AddComponent<CapeWalker>(); pb.cellIndex = new Vector4(0, 1, 2, 3) * w.frames + Vector4.one * w.idleFrame; w.map = AssetDatabase.LoadAssetAtPath<TextAsset>(MapPath); w.board = pb; w.start = Start; w.startHeading = 0; w.radius = Radius; w.person = P.Human; person.localScale = Vector3.one * P.Human;
+            foreach (Transform t in GameObject.Find("人物").transform) { t.localScale = Vector3.one * P.Human; PrefabUtility.RecordPrefabInstancePropertyModifications(t); } // 立っている人も、同じ大きさに（足もとが原点なので、地面に付いたまま）
             person.SetPositionAndRotation(P.W(Start, b.height[Index(Start)]), Quaternion.Euler(0, P.Yaw, 0)); var rig = Object.FindFirstObjectByType<CameraRig>(); w.cam = rig.TargetCamera != null ? rig.TargetCamera : rig.GetComponentInChildren<Camera>();
             w.quiet = new Behaviour[] { rig, Object.FindFirstObjectByType<LookTest.NewTownViews>(), Object.FindFirstObjectByType<DepthOfFieldFocusFollow>(), Object.FindFirstObjectByType<Air.AirSwitcher>(), Object.FindFirstObjectByType<BoardGpu.BoardGpuSwitch>() }.Where(q => q != null).ToArray();
             // 人物の光（P3）の材質を、シーンの表に足す（今いる人と同じ扱い。ビルドでも抜けないように）
@@ -147,11 +151,11 @@ namespace PixelCity.EditorTools
             {
                 var q = At(spots[rng.Next(spots.Length)]); float a = (float)rng.NextDouble() * 6.283f, hz = m.Height(q); for (int s = 0; s < steps; s++)
                 {
-                    if (rng.Next(60) == 0) a = (float)rng.NextDouble() * 6.283f; float len = 2.8f / (rng.Next(4) == 0 ? 12f : 60f); var p = m.Move(q, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * len, Radius); float h = m.Height(p), dh = Mathf.Abs(h - hz), go = (p - q).magnitude * P.Person; int i = Index(p); least = Mathf.Min(least, m.Dist(p));
-                    if (m.Dist(p) < Radius - 0.02f) near++; if (dh > go * 0.95f + 1.5f) { jump++; if (why.Count < 8) why.Add($"高さ {hz:F1}→{h:F1}（進み {go:F1}ドット）{p.ToString("F2")}"); } most = Mathf.Max(most, dh); bool ok = false; for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) ok |= b.reach[i + dy * NX + dx]; if (!ok) { lost++; if (why.Count < 8) why.Add("行けないはずの所 " + p.ToString("F2")); } seen[i] = true; q = p; hz = h;
+                    if (rng.Next(60) == 0) a = (float)rng.NextDouble() * 6.283f; float len = 2.8f * P.Human / (rng.Next(4) == 0 ? 12f : 60f); var p = m.Move(q, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * len, Body); float h = m.Height(p), dh = Mathf.Abs(h - hz), go = (p - q).magnitude * P.Person; int i = Index(p); least = Mathf.Min(least, m.Dist(p));
+                    if (m.Dist(p) < Body - 0.02f) near++; if (dh > go * 0.95f + 1.5f) { jump++; if (why.Count < 8) why.Add($"高さ {hz:F1}→{h:F1}（進み {go:F1}ドット）{p.ToString("F2")}"); } most = Mathf.Max(most, dh); bool ok = false; for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) ok |= b.reach[i + dy * NX + dx]; if (!ok) { lost++; if (why.Count < 8) why.Add("行けないはずの所 " + p.ToString("F2")); } seen[i] = true; q = p; hz = h;
                 }
             }
-            return b.log + $"でたらめに歩かせた：{walkers}人×{steps}歩、歩いたます {seen.Count(v => v)}／{spots.Length}。物に近すぎる {near}、行けないはずの所 {lost}、高さが急に変わった {jump}（1歩の最大 {most:F1}ドット）、物までの距離の最小 {least:F3}（人の半径 {Radius}）\n" + string.Join("\n", why);
+            return b.log + $"でたらめに歩かせた：{walkers}人×{steps}歩、歩いたます {seen.Count(v => v)}／{spots.Length}。物に近すぎる {near}、行けないはずの所 {lost}、高さが急に変わった {jump}（1歩の最大 {most:F1}ドット）、物までの距離の最小 {least:F3}（人の半径 {Body:F2}）\n" + string.Join("\n", why);
         }
 
         /// <summary>歩いた跡（割り付けの場所と、足もとの高さ〔ドット〕）を、表を使わずに、シーンの形そのもので調べる：面から外れた点（高さの差が 6ドットより大きい）、めり込んだ点（人の中心から 0.13 の円の中の、足もとから 8〜50ドットに、崖・柵・建物の面がある）。</summary>

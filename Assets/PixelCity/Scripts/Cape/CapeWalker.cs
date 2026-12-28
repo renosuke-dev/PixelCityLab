@@ -10,10 +10,10 @@ namespace PixelCity.Cape
     /// - 歩ける所・足もとの高さ：CapeWalkMap（表）。物理の仕組みで動かさない。
     /// - 3人称のカメラ（2026-12-28、その1f で作り直した。向き・見下ろしは CapeCamera）：人物の後ろ斜め上の、いつも同じ位置（距離と見下ろしが、変わらない）。遅れて追わない。物に隠れても、よけない・寄らない。
     ///   高さは、人物の足もとについていく。平らな段の上では、道の土の厚み（1ドットまで）で上下しないように、段の高さ（levels）に固定する。
-    ///   カメラが崖や地面の中に入るときだけ（CapeSolid）、そのコマだけ、入らない所まで、人物の方へ近づける。
+    ///   カメラが崖や地面の中に入るときだけ（CapeSolid）、入らない所まで、人物の方へ近づける。近づくときと戻るときは、PullTime（0.3秒）ほどで、なめらかに（2026-12-28、その1g）。
     /// - 固定アングルのカメラの値は、変えない（始まりの値を覚えておき、そのまま戻す）。
     /// - 今までの見る仕組み（CameraRig など。quiet）は、キーが重なるので、再生の1コマ目のあとに止める。
-    /// - 人の大きさ（Scale。ふだんは 1）：試し8 だけで変える。速さ・半径・歩幅・カメラの距離が、いっしょに変わる。
+    /// - 長さの単位は P（1P＝54ドット＝0.421875マス。CapePlan の注）。人の大きさ（person。背丈が何P か）は、岬では 0.7。速さ・半径・歩幅・カメラの距離が、いっしょに変わる（下の数字は、背丈 1P のときの値）。再生中に変えるのは、試し8 だけ（SetScale）。
     /// </summary>
     [DefaultExecutionOrder(200)]
     public class CapeWalker : MonoBehaviour
@@ -23,7 +23,8 @@ namespace PixelCity.Cape
         public Camera cam;
         [Tooltip("キーが重なるので、再生中は止める物（CameraRig、NewTownViews など）")] public Behaviour[] quiet = new Behaviour[0];
 
-        [Header("人物（長さは、人の背丈＝1）")]
+        [Header("人物（長さは P。背丈 1P のときの値）")]
+        [Tooltip("人の大きさ（背丈が何P か。岬では、CapePlan.Human の 0.7）")] public float person = 1f;
         [Tooltip("始まりの位置（割り付けの、横・奥）")] public Vector2 start;
         [Tooltip("始まりの向き（度。0＝固定アングルの奥、90＝画面の右）")] public float startHeading;
         [Tooltip("平らな所の速さ（1秒に、背丈の何倍か）")] public float speed = 2.8f;
@@ -49,24 +50,24 @@ namespace PixelCity.Cape
         public float CameraPitch => _eye.Pitch;
         /// <summary>人物までのカメラの距離（マス）。</summary>
         public float Distance { get; private set; }
-        /// <summary>このコマで、崖や地面の中に入るので、近づけたか。</summary>
-        public bool PulledIn { get; private set; }
+        /// <summary>崖や地面の中に入るので、近づけているか（人物が、ふだんより 1% 以上大きく写っている。寄る途中・戻る途中も）。</summary>
+        public bool PulledIn => _pull < 0.99f;
         /// <summary>ホイールで決めた、人物の大きさ（縦 720 の画面での画素）。</summary>
         public float WantSize { get; private set; }
         public float Speed => _vel.magnitude;
         public CapeWalkMap Map => _map;
-        /// <summary>人の大きさの倍率（1＝岬の、今の大きさ）。</summary>
+        /// <summary>今の、人の大きさ（背丈が何P か）。</summary>
         public float Scale { get; private set; } = 1f;
         /// <summary>左下の説明に足す行（試し8 の、今の比）。</summary>
         [System.NonSerialized] public string note = "";
         /// <summary>確かめ用：キーの代わりに、割り付けの向きで動かす（null でキーに戻る）。</summary>
         [System.NonSerialized] public Vector2? scripted;
 
-        CapeWalkMap _map; CapeSolid _solid; readonly CapeCamera _eye = new CapeCamera(); Vector2 _vel; float _phase, _height; int _view = -1; bool _quieted;
+        CapeWalkMap _map; CapeSolid _solid; readonly CapeCamera _eye = new CapeCamera(); Vector2 _vel; float _phase, _height, _pull = 1f, _pullVel; int _view = -1; bool _quieted;
         Vector3 _fixedPos; Quaternion _fixedRot; float _fixedFov, _fixedNear; GUIStyle _style;
         static readonly float[] Center = { 0f, 180f, -90f, 90f }; // 絵ごとの、体の向きからカメラの向きまでの角度（PersonBillboard.ViewFor と同じ：前・後ろ・左向き・右向き）
 
-        void Awake() { _map = new CapeWalkMap(map.bytes); _solid = new CapeSolid(solid); _eye.SetPitch(pitch, true); }
+        void Awake() { _map = new CapeWalkMap(map.bytes); _solid = new CapeSolid(solid); _eye.SetPitch(pitch, true); Scale = person; }
 
         void Start()
         {
@@ -173,19 +174,24 @@ namespace PixelCity.Cape
         void LateUpdate()
         {
             if (!_quieted) { _quieted = true; foreach (var q in quiet) if (q != null) q.enabled = false; }
-            if (ThirdPerson) Place();
+            if (ThirdPerson) Place(Mathf.Min(Time.deltaTime, 0.1f));
             Picture();
         }
 
-        /// <summary>カメラを置く：人物から、決まった向き・見下ろし・距離の所。崖や地面の中に入るときだけ、そのコマだけ、近い面（写り始める所までの長さ）を狭めて、入らない所まで近づける。</summary>
-        void Place()
+        /// <summary>カメラを置く：人物から、決まった向き・見下ろし・距離の所。そこが崖や地面の中のときだけ、近い面（写り始める所までの長さ）を狭めて、入らない所まで近づける。
+        /// 近づくとき・戻るときは、PullTime ほどで、なめらかに。dt＝0（始まり、C・R、見下ろしや人の大きさを、すぐに決めたとき）は、すぐに。
+        /// 寄る途中では、カメラが崖の中を通る（いつもの所と、入らない所の間に、岩があるため）。その間は、写り始める所を、岩の手前まで進める。岩の内側は写らず、人物は見えたままになる。</summary>
+        void Place(float dt = 0f)
         {
-            cam.fieldOfView = fieldOfView; var r = Quaternion.Euler(CameraPitch, WorldYaw(CameraYaw), 0); Vector3 at = Aim(), back = r * Vector3.back; float want = DistanceFor(_eye.Size, CameraPitch), near = _fixedNear;
-            Distance = want; if (_solid.Inside(at + back * want, r, near, Half(near))) { near = CloseNear; Distance = _solid.Free(at, back, want, r, near, Half(near)); }
-            PulledIn = Distance < want; cam.nearClipPlane = near; cam.transform.SetPositionAndRotation(at + back * Distance, r);
+            cam.fieldOfView = fieldOfView; var r = Quaternion.Euler(CameraPitch, WorldYaw(CameraYaw), 0); Vector3 at = Aim(), back = r * Vector3.back; float want = DistanceFor(_eye.Size, CameraPitch), near = _fixedNear, room = 1f;
+            bool In(float d) => _solid.Inside(at + back * d, r, near, Half(near)); float Free(float d) => _solid.Free(at, back, d, r, near, Half(near)); // 今の near で調べる
+            bool hit = In(want); if (hit) { near = CloseNear; room = Free(want) / want; }
+            if (dt <= 0f || Mathf.Abs(_pull - room) < 5e-4f) { _pull = room; if (dt <= 0f || room == 1f) _pullVel = 0f; } else _pull = Mathf.SmoothDamp(_pull, room, ref _pullVel, PullTime * 0.42f, Mathf.Infinity, dt); // 0.42：PullTime で、変わる量の 95% が済む
+            Distance = want * _pull; if (hit || _pull < 1f) { near = _fixedNear; if (In(Distance)) { near = CloseNear; if (In(Distance)) near += Distance - Free(Distance); } }
+            cam.nearClipPlane = near; cam.transform.SetPositionAndRotation(at + back * Distance, r);
         }
-        /// <summary>崖や地面の中に入るコマの、近い面までの長さ（マス）。</summary>
-        const float CloseNear = 0.05f;
+        /// <summary>崖や地面の中に入るコマの、近い面までの長さ（マス）と、近づくとき・戻るときにかける時間（秒）。</summary>
+        const float CloseNear = 0.05f, PullTime = 0.3f;
         /// <summary>近い面の、横と縦の半分の大きさ。</summary>
         Vector2 Half(float near) { float h = near * Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad); return new Vector2(h * cam.aspect, h); }
 

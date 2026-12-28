@@ -389,39 +389,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 36541799}
   m_Mesh: {fileID: 4300000, guid: 5610ecb925ce30d45b68862ef801efa4, type: 2}
---- !u!1 &50337461
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 50337462}
-  m_Layer: 0
-  m_Name: "\u6B69\u304F\u4ED5\u7D44\u307F"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &50337462
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 50337461}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1546513284}
-  - {fileID: 544414698}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &82138360
 GameObject:
   m_ObjectHideFlags: 0
@@ -1413,6 +1380,63 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 391987353}
   m_Mesh: {fileID: 4300000, guid: abbe44c13f592a44dbaa89774fe0b5ba, type: 2}
+--- !u!1 &401362865
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 401362866}
+  - component: {fileID: 401362867}
+  m_Layer: 0
+  m_Name: "\u4EBA\u3068\u7269\u306E\u5927\u304D\u3055\u306E\u6BD4\uFF081\u30FB2\u30FB3
+    \u3067\u5207\u308A\u66FF\u3048\uFF09"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &401362866
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 401362865}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1963240783}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &401362867
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 401362865}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e4ca2ce6f49bd142ab09a620d723d75, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.Cape.CapeScaleSwitch
+  walker: {fileID: 691383264}
+  others:
+  - {fileID: 883142148}
+  - {fileID: 1241758017}
+  scales:
+  - 1
+  - 0.85
+  - 0.7
+  names:
+  - "\u6BD41\uFF08\u524D\u306E\u5927\u304D\u3055\uFF09"
+  - "\u6BD42\uFF08\u4EBA 0.85\u500D\uFF09"
+  - "\u6BD43\uFF08\u4EBA 0.7\u500D\u3002\u4ECA\u306E\u5CAC\uFF09"
 --- !u!1 &402181620
 GameObject:
   m_ObjectHideFlags: 0
@@ -2003,63 +2027,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 500248788}
   m_Mesh: {fileID: 4300000, guid: 854ee258bd66bc84a96a82e8dfdaa578, type: 2}
---- !u!1 &544414697
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 544414698}
-  - component: {fileID: 544414699}
-  m_Layer: 0
-  m_Name: "\u4EBA\u3068\u7269\u306E\u5927\u304D\u3055\u306E\u6BD4\uFF081\u30FB2\u30FB3
-    \u3067\u5207\u308A\u66FF\u3048\uFF09"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &544414698
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 544414697}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 50337462}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &544414699
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 544414697}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8e4ca2ce6f49bd142ab09a620d723d75, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.Cape.CapeScaleSwitch
-  walker: {fileID: 1546513285}
-  others:
-  - {fileID: 883142148}
-  - {fileID: 1241758017}
-  scales:
-  - 1
-  - 0.85
-  - 0.7
-  names:
-  - "\u6BD41\uFF08\u4ECA\uFF09"
-  - "\u6BD42\uFF08\u4EBA 0.85\u500D\uFF09"
-  - "\u6BD43\uFF08\u4EBA 0.7\u500D\uFF09"
 --- !u!1 &569782252
 GameObject:
   m_ObjectHideFlags: 0
@@ -2260,6 +2227,111 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 675670928}
   m_Mesh: {fileID: 4300000, guid: 592c929d376fed84b9becce3452eb02b, type: 2}
+--- !u!1 &691383262
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 691383263}
+  - component: {fileID: 691383265}
+  - component: {fileID: 691383264}
+  m_Layer: 0
+  m_Name: "\u64CD\u4F5C\u3059\u308B\u4EBA\u7269\uFF08\u30A2\u30CB\u30E1\u8ABF\u30FB\u8D70\u308A\u306E\u30B3\u30DE\uFF09"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &691383263
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 691383262}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.38268346, z: -0, w: 0.9238795}
+  m_LocalPosition: {x: -0.9844252, y: 0.296875, z: -1.342398}
+  m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1963240783}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &691383264
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 691383262}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 532a54bff86569042b844f16dc92fdfa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.Cape.CapeWalker
+  map: {fileID: 4900000, guid: 6af8a3624c5cb3c4bb66d142293da761, type: 3}
+  board: {fileID: 691383265}
+  cam: {fileID: 4299982522978230188}
+  quiet:
+  - {fileID: 4299982522978230187}
+  - {fileID: 929261612}
+  - {fileID: 1470844861}
+  - {fileID: 570506501}
+  - {fileID: 1733853566}
+  person: 0.7
+  start: {x: 0.6, y: -3.9}
+  startHeading: 0
+  speed: 2.8
+  stairSpeed: 0.75
+  acceleration: 14
+  radius: 0.2
+  stride: 2.0266666
+  frames: 10
+  idleFrame: 4
+  pitch: 35
+  fieldOfView: 50
+  startPx: 105
+  farPx: 92
+  nearPx: 160
+  turnSpeed: 110
+  followTurn: 40
+  levels:
+  - 38
+  - 198
+  - 374
+  solid:
+  - {fileID: 1625572946}
+  - {fileID: 1671928946}
+  - {fileID: 1825156393}
+  - {fileID: 252238633}
+  - {fileID: 1260876078}
+  - {fileID: 887655557}
+  - {fileID: 777101645}
+  - {fileID: 921587892}
+  - {fileID: 112145410}
+  - {fileID: 1153159964}
+  - {fileID: 455106809}
+--- !u!114 &691383265
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 691383262}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 505ef9cccdab18441a2a74d6ccd5cb46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.PersonBillboard
+  material: {fileID: 2100000, guid: d499f5bb63bfd41408a44b752c118db3, type: 2}
+  cells: 40
+  cellSize: 0.5
+  cellIndex: {x: 4, y: 14, z: 24, w: 34}
+  sitting: 0
+  castShadows: 1
 --- !u!1 &729911352
 GameObject:
   m_ObjectHideFlags: 0
@@ -3346,6 +3418,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1861606622}
     m_Modifications:
+    - target: {fileID: 2331891780668660404, guid: cbbde341c1dd0ad4ba86bffb3e8fc27b, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 2331891780668660404, guid: cbbde341c1dd0ad4ba86bffb3e8fc27b, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 2331891780668660404, guid: cbbde341c1dd0ad4ba86bffb3e8fc27b, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.7
+      objectReference: {fileID: 0}
     - target: {fileID: 2331891780668660404, guid: cbbde341c1dd0ad4ba86bffb3e8fc27b, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.5071281
@@ -5119,6 +5203,18 @@ PrefabInstance:
       value: "\u4EBA Person_Woman_A"
       objectReference: {fileID: 0}
     - target: {fileID: 8346965261397950549, guid: 42ff8291e66828c42a43d11a83a852f2, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 8346965261397950549, guid: 42ff8291e66828c42a43d11a83a852f2, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 8346965261397950549, guid: 42ff8291e66828c42a43d11a83a852f2, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 8346965261397950549, guid: 42ff8291e66828c42a43d11a83a852f2, type: 3}
       propertyPath: m_LocalPosition.x
       value: -3.042769
       objectReference: {fileID: 0}
@@ -6078,110 +6174,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1513661873}
   m_Mesh: {fileID: 4300000, guid: 0fa33fe210e74b947bc3ec563969ef91, type: 2}
---- !u!1 &1546513283
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1546513284}
-  - component: {fileID: 1546513286}
-  - component: {fileID: 1546513285}
-  m_Layer: 0
-  m_Name: "\u64CD\u4F5C\u3059\u308B\u4EBA\u7269\uFF08\u30A2\u30CB\u30E1\u8ABF\u30FB\u8D70\u308A\u306E\u30B3\u30DE\uFF09"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1546513284
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1546513283}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.38268346, z: -0, w: 0.9238795}
-  m_LocalPosition: {x: -0.9844252, y: 0.296875, z: -1.342398}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 50337462}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1546513285
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1546513283}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 532a54bff86569042b844f16dc92fdfa, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.Cape.CapeWalker
-  map: {fileID: 4900000, guid: 6af8a3624c5cb3c4bb66d142293da761, type: 3}
-  board: {fileID: 1546513286}
-  cam: {fileID: 4299982522978230188}
-  quiet:
-  - {fileID: 4299982522978230187}
-  - {fileID: 929261612}
-  - {fileID: 1470844861}
-  - {fileID: 570506501}
-  - {fileID: 1733853566}
-  start: {x: 0.6, y: -3.9}
-  startHeading: 0
-  speed: 2.8
-  stairSpeed: 0.75
-  acceleration: 14
-  radius: 0.2
-  stride: 2.0266666
-  frames: 10
-  idleFrame: 4
-  pitch: 35
-  fieldOfView: 50
-  startPx: 105
-  farPx: 92
-  nearPx: 160
-  turnSpeed: 110
-  followTurn: 40
-  levels:
-  - 38
-  - 198
-  - 374
-  solid:
-  - {fileID: 1625572946}
-  - {fileID: 1671928946}
-  - {fileID: 1825156393}
-  - {fileID: 252238633}
-  - {fileID: 1260876078}
-  - {fileID: 887655557}
-  - {fileID: 777101645}
-  - {fileID: 921587892}
-  - {fileID: 112145410}
-  - {fileID: 1153159964}
-  - {fileID: 455106809}
---- !u!114 &1546513286
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1546513283}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 505ef9cccdab18441a2a74d6ccd5cb46, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.PersonBillboard
-  material: {fileID: 2100000, guid: d499f5bb63bfd41408a44b752c118db3, type: 2}
-  cells: 40
-  cellSize: 0.5
-  cellIndex: {x: 4, y: 14, z: 24, w: 34}
-  sitting: 0
-  castShadows: 1
 --- !u!1 &1552705004
 GameObject:
   m_ObjectHideFlags: 0
@@ -7757,6 +7749,39 @@ Transform:
   - {fileID: 1825156391}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1963240782
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1963240783}
+  m_Layer: 0
+  m_Name: "\u6B69\u304F\u4ED5\u7D44\u307F"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1963240783
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1963240782}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 691383263}
+  - {fileID: 401362866}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1972016854
 GameObject:
   m_ObjectHideFlags: 0
@@ -8548,4 +8573,4 @@ SceneRoots:
   - {fileID: 1866736147}
   - {fileID: 569782253}
   - {fileID: 1733853567}
-  - {fileID: 50337462}
+  - {fileID: 1963240783}
