@@ -24,7 +24,7 @@ namespace PixelCity.Cape
         public Vector2 origin; public float cell = 4f; public Vector3 right, forward; public float dotsPerP = 54f, unitsPerP = 0.421875f;
         [Header("水")] public float gravity = 330f; public float drag = 0.015f; [Tooltip("ゆっくりした潮の流れ（ドット/秒。右、奥）")] public Vector2 drift = new Vector2(8f, 2f);
         [Header("うねり")] public float period = 6f; [Tooltip("周期の、早い・遅い（秒）")] public float jitter = 0.5f; [Tooltip("高さ（沖。ドット）：小さい波、大きい波")] public Vector2 height = new Vector2(2.8f, 6.8f); [Tooltip("向きの、ゆらぎ（度）")] public float sway = 9f;
-        [Header("泡")] [Tooltip("生まれる目安：前の面の傾き、岩ぎわの上がる速さ（ドット/秒）、浅い所の速さ")] public Vector3 foamFrom = new Vector3(0.10f, 2.5f, 26f); [Tooltip("消える時間（秒）、生まれる強さ、集まってこくなる強さ、砂が乾く時間")] public Vector4 foamLife = new Vector4(3.6f, 4f, 1.4f, 9f);
+        [Header("泡")] [Tooltip("生まれる目安：前の面の傾き、岩ぎわの上がる速さ（ドット/秒）、浅い所の速さ")] public Vector3 foamFrom = new Vector3(0.09f, 1.2f, 20f); [Tooltip("消える時間（秒）、生まれる強さ、集まってこくなる強さ、砂が乾く時間")] public Vector4 foamLife = new Vector4(4.2f, 6f, 1.4f, 9f);
         [Tooltip("泡の模様が水と一緒に動く、1回の長さ（秒）。2枚が半分ずつ遅れて交代する")] public float carry = 5f;
         public Pour[] pours = new Pour[0];
 

@@ -62,7 +62,7 @@ Shader "PixelCity/CapeSea"
         _IdColor("計るとき用（A 0＝使わない、1＝1色、2＝底は段の番号・海の面は泡と波の線と砂の濡れ、3＝底は光の網だけ・海の面は出さない）", Vector) = (0,0,0,0)
         [Header(Moving water)]
         _Swell2("動く水：うねりの明暗の強さ、色の段の動き（倍）、波の頭の線が出る傾き、岸で面を平らにする幅（P）", Vector) = (9,1.8,0.085,0.45)
-        _FoamCut("動く水：泡（出始める量、いちばんこい量、こいドットの広がり、うすいドットの広がり）", Vector) = (0.08,0.80,0.68,0.80)
+        _FoamCut("動く水：泡（出始める量、いちばんこい量、こいドットの広がり、うすいドットの広がり）", Vector) = (0.06,0.70,0.72,0.84)
         [Toggle(_SURFACE)] _Surface("海の面（透明）", Float) = 0
         [HideInInspector] _Src("Src", Float) = 1
         [HideInInspector] _Dst("Dst", Float) = 0
@@ -93,6 +93,8 @@ Shader "PixelCity/CapeSea"
         // 水の中の物を、どの高さで切るか（マス）：動く水では、上がった水位まで。水位が下がった所は、切らずに、濡れた岩として描く。底（w＝−2）は、いつも海の面まで（その上の砂は、海の面の側が描く）
         float CutAt(float eta, float code) { return code < -1.5 ? 0.0010 : 0.0010 + max(eta, 0) / 128.0; }
         #define ONE 0.421875     // 人の背丈（マス）。54ドット
+        // 台の縁の、内がわの壁（w が 0 以上）の上の端は、動く水の水位まで上げる（上がった水ごしに、台のむこうが透けないように）
+        float3 WallTop(float3 w, float code) { if (_CapeSeaMove > 0.5 && code >= 0 && w.y > -0.001 && w.y < 0.001) w.y += SeaLevel(w.xz) / 128.0; return w; }
         struct A { float3 p : POSITION; float3 n : NORMAL; float4 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
         // 水の中の物の uv：xy 面の上の場所（マス）、z 岩の割合（−1＝絵で決める）、w 水の厚み（−3＝水の外、−2＝絵で決める、−1＝高さから決める、0 以上＝その値）
         // 海の面の uv：x 0＝水面、1＝砂浜の上、2＝台の縁の断面、y 縁に沿った場所（マス）
@@ -121,6 +123,9 @@ Shader "PixelCity/CapeSea"
             float Lift(float2 xz) { float4 m = SAMPLE_TEXTURE2D_LOD(_Map, sampler_LinearClamp, float2(dot(_MapU.xyz, float3(xz, 1)), dot(_MapV.xyz, float3(xz, 1))), 0); return SeaLevel(xz) / 128.0 * lerp(1, smoothstep(0, _Swell2.w, m.g), saturate((m.a - 0.75) * 4)); }
             #endif
             V Vert(A v) { V o; UNITY_SETUP_INSTANCE_ID(v); o.wp = TransformObjectToWorld(v.p);
+            #if !defined(_SURFACE)
+                o.wp = WallTop(o.wp, v.uv.w);
+            #endif
             #if defined(_MOVE)
                 if (v.uv.x < 0.5 || v.uv.x > 1.5 && o.wp.y > -0.001) o.wp.y += Lift(o.wp.xz);
             #endif
@@ -295,7 +300,7 @@ Shader "PixelCity/CapeSea"
             #pragma vertex Vert
             #pragma fragment Frag
             struct V { float4 pos : SV_POSITION; float4 up : TEXCOORD0; };
-            V Vert(A v) { V o; UNITY_SETUP_INSTANCE_ID(v); float3 w = TransformObjectToWorld(v.p); o.pos = TransformWorldToHClip(w); o.up = float4(w, v.uv.w); return o; }
+            V Vert(A v) { V o; UNITY_SETUP_INSTANCE_ID(v); float3 w = WallTop(TransformObjectToWorld(v.p), v.uv.w); o.pos = TransformWorldToHClip(w); o.up = float4(w, v.uv.w); return o; }
             half Frag(V i) : SV_Target { if (i.up.w > -2.5) clip(CutAt(SeaLevel(i.up.xz), i.up.w) - i.up.y); return i.pos.z; }
             ENDHLSL
         }
@@ -309,7 +314,7 @@ Shader "PixelCity/CapeSea"
             #pragma vertex Vert
             #pragma fragment Frag
             struct V { float4 pos : SV_POSITION; half3 n : TEXCOORD0; float4 up : TEXCOORD1; };
-            V Vert(A v) { V o; UNITY_SETUP_INSTANCE_ID(v); float3 w = TransformObjectToWorld(v.p); o.pos = TransformWorldToHClip(w); o.n = TransformObjectToWorldNormal(v.n); o.up = float4(w, v.uv.w); return o; }
+            V Vert(A v) { V o; UNITY_SETUP_INSTANCE_ID(v); float3 w = WallTop(TransformObjectToWorld(v.p), v.uv.w); o.pos = TransformWorldToHClip(w); o.n = TransformObjectToWorldNormal(v.n); o.up = float4(w, v.uv.w); return o; }
             half4 Frag(V i) : SV_Target { if (i.up.w > -2.5) clip(CutAt(SeaLevel(i.up.xz), i.up.w) - i.up.y); return half4(normalize(i.n), 0); }
             ENDHLSL
         }
