@@ -248,7 +248,7 @@ Shader "PixelCity/CapeSea"
                     if (beach < 0.5 && ds > -0.03 && ds < lerp(1.0, 2.0, hit) * one && n.g > lerp(0.40, 0.26, rocky) + 0.50 * cw) foam = 1;
                     /* 岩に当たって返る輪：外へ広がりながら、ちぎれて消える */ if (rocky > 0.5 && beach < 0.5 && abs(ds - 0.07 - 0.36 * cw) < (cw < 0.4 ? 1.0 : 0.6) * one && n.g > 0.38 + 0.55 * cw) foam = max(foam, 0.80);
                 }
-                if (_CapeFall > 0.5) { float2 e = xz - _CapeFallAt.xy; float a = dot(e, _CapeFallAt.zw) / (0.50 * ONE), b = dot(e, float2(-_CapeFallAt.w, _CapeFallAt.z)) / (0.32 * ONE), r = sqrt(a * a + b * b) + (n.g - 0.5) * 0.35; half pl = Mura(floor(cell + float2(3 * sin(_CapeSeaTime * 2.1), 3 * cos(_CapeSeaTime * 1.7) + _CapeSeaTime * 9)) + 0.5, 0).g; if (r < 1.3 && pl > lerp(0.12, 0.86, saturate(r / 1.3))) foam = max(foam, 0.92); }
+                if (_CapeFall > 0.5) { float2 e = xz - _CapeFallAt.xy; float a = dot(e, _CapeFallAt.zw) / (0.42 * ONE), b = dot(e, float2(-_CapeFallAt.w, _CapeFallAt.z)) / (0.27 * ONE), r = sqrt(a * a + b * b) + (n.g - 0.5) * 0.35; half pl = Mura(floor(cell + float2(3 * sin(_CapeSeaTime * 2.1), 3 * cos(_CapeSeaTime * 1.7) + _CapeSeaTime * 9)) + 0.5, 0).g; if (r < 1.3 && pl > lerp(0.12, 0.86, saturate(r / 1.3))) foam = max(foam, 0.92); }
                 if (_IdColor.a > 1.5) return half4(foam > 0 ? 1 : 0, line1, wetId, 1); if (foam > 0) Over(c, _FoamCol.rgb * foamL, foam); return c;
             }
         #if defined(_MOVE)
@@ -281,7 +281,7 @@ Shader "PixelCity/CapeSea"
                     float st = length(tilt) + (n.g - 0.5) * 0.07 + (n.r - 0.5) * 0.05; half edge = lerp(1, saturate(g / 0.32), saturate((m.a - 0.75) * 4)); /* 砂浜の波打ちぎわでは、ちぎれて消える（その先は、水の先の泡の線が続ける） */ if (st > _Swell2.z && s.r > 0.3 && s.g > 0.6 && n.g > lerp(0.85, 0.22, edge)) { bool hot = st > _Swell2.z * 1.7 && lace > 0.34; line1 = 1; Over(c, _LineCol.rgb * foamL, hot ? 0.66 : lace > 0.5 ? 0.34 : 0.20); }
                 }
                 // ---- 泡：量の多い所ほど、多くのドットが点く。縁に、こい線 ----
-                if (s.g > 0.45 || !sheet && g < 0) { half f = saturate((fo.r - _FoamCut.x) / (_FoamCut.y - _FoamCut.x)), on = lace + (n.r - 0.5) * 0.12; if (_CapeFall > 0.5) { float2 e1 = xz - _CapeFallAt.xy; float fr = length(float2(dot(e1, _CapeFallAt.zw) / (0.52 * ONE), dot(e1, float2(-_CapeFallAt.w, _CapeFallAt.z)) / (0.32 * ONE))); on += f * 0.50 * saturate(1.45 - fr + (n.g - 0.5) * 0.9); /* 滝の落ちる所は、すき間の少ない、泡のかたまり */ } if (f > 0 && on > 1.02 - f * _FoamCut.z) foam = max(foam, 0.94); else if (f > 0 && on > 0.90 - f * _FoamCut.w) foam = max(foam, 0.34); }
+                if (s.g > 0.45 || !sheet && g < 0) { half f = saturate((fo.r - _FoamCut.x) / (_FoamCut.y - _FoamCut.x)), on = lace + (n.r - 0.5) * 0.12; if (_CapeFall > 0.5) { float2 e1 = xz - _CapeFallAt.xy; float fr = length(float2(dot(e1, _CapeFallAt.zw) / (0.42 * ONE), dot(e1, float2(-_CapeFallAt.w, _CapeFallAt.z)) / (0.27 * ONE))); on += f * 0.50 * saturate(1.45 - fr + (n.g - 0.5) * 0.9); /* 滝の落ちる所は、すき間の少ない、泡のかたまり */ } if (f > 0 && on > 1.02 - f * _FoamCut.z) foam = max(foam, 0.94); else if (f > 0 && on > 0.90 - f * _FoamCut.w) foam = max(foam, 0.34); }
                 if (_IdColor.a > 1.5) return half4(foam > 0.35 ? 1 : 0, line1, wetId, 1); if (foam > 0) Over(c, _FoamCol.rgb * foamL, foam); return c;
             }
         #endif
