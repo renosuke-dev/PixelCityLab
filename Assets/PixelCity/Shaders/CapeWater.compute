@@ -1,0 +1,85 @@
+// 2026-12-30（指示：Phase 4 段1 その3c 動く水。案24）：Claude Code が書いた。岬のシーン（Cape_Phase4）の海の水を、そのものとして動かす計算。標準と海辺の町には、入れない。
+// 足した理由：水がとなりへ流れる・物に当たって返る・泡が流れに乗る、は、前のコマの答えを次のコマで使う計算で、描くためのシェーダーだけでは、できないため。
+// 方式：浅い水の式。ますごとに、水の厚み h（ドット）と、となりのますとの境目を通る速さ u・w（ドット/秒。画面の右・奥）を持つ。底の高さ b は動かない。水位 e＝b＋h の差が、水を押す。
+// 1. Flow：速さを、前の流れに乗せて運び（回りこみ・うず）、水位の差で押し、底のこすれで弱める。岩のます、水の無い高いますとの境目は、0。
+// 2. Level：境目を通った水の量だけ、ますの水を増やし減らす（となりへ渡した分だけ減るので、合計は変わらない。持っている量より多くは、渡さない）。沖の縁では、うねりの水位に近づける（来た波は、はね返さずに吸いとる）。
+// 3. Foam：泡の量を、2倍こまかいます目で、流れに乗せて運ぶ。生む所：波の急な前の面、岩に当たって水位が上がる所、浅くて速い所。水の集まる所では、こくなる。時間で消える。もう1つの値は、砂の濡れ。
+// 4. Show：見せる絵。岩のますには、いちばん近い水のますの水位を入れる（海の面の形が、岩の中まで続くように）。
+// 動かすのは Scripts/Cape/CapeWater.cs。いつも同じ刻み（1/60秒）で進める。
+#pragma kernel Flow
+#pragma kernel Level
+#pragma kernel Foam
+#pragma kernel Show
+
+Texture2D<float4> _Bed, _W, _Coast; Texture2D<float2> _F; RWTexture2D<float4> _WOut, _Out; RWTexture2D<float2> _FOut; SamplerState sampler_LinearClamp;
+int2 _N, _FN; float _Dt, _Dx, _G, _Drag, _Time, _FoamDt; float4 _Swell[8]; int _Swells; float4 _Drift; float4 _Pour[4], _PourB[4]; int _Pours; float4 _FoamK, _FoamS; float2 _CoastK;
+static const float Dry = 0.02;
+
+// 沖から来るうねり：q（ドット）の所の水位。_Swell：xy＝進む向き÷速さ、z＝今からの時間のずれ、w＝高さ。山は細く、前後の谷は浅く広い（足すと 0）
+float SwellAt(float2 q, out float2 dir)
+{
+    float e = 0; dir = 0; for (int k = 0; k < _Swells; k++) { float x = _Swell[k].z - dot(_Swell[k].xy, q), a = 1 / cosh(clamp(x / 0.42, -20, 20)), b = 1 / cosh(clamp(x / 1.30, -20, 20)), s = _Swell[k].w * (a * a - b * b * 0.42 / 1.30); e += s; dir += normalize(_Swell[k].xy) * s; } return e;
+}
+
+[numthreads(8, 8, 1)] void Flow(uint3 id : SV_DispatchThreadID)
+{
+    int2 i = id.xy; if (any(i >= _N)) return; float4 b = _Bed[i], c = _W[i]; float2 v = 0;
+    for (int a = 0; a < 2; a++)
+    {
+        int2 s = a == 0 ? int2(1, 0) : int2(0, 1), o = a == 0 ? int2(0, 1) : int2(1, 0); float4 bb = _Bed[i + s]; if (b.g < 0 || bb.g < 0) continue; float4 d = _W[i + s]; float el = b.r + c.r, er = bb.r + d.r;
+        float mine = a == 0 ? c.g : c.b; float4 p = _W[i - o], q = _W[i + s - o]; float side = a == 0 ? (c.b + d.b + p.b + q.b) * 0.25 : (c.g + d.g + p.g + q.g) * 0.25; float2 vel = a == 0 ? float2(mine, side) : float2(side, mine);
+        // 流れに乗せて運ぶ：今の速さで、1刻み前にいた所の速さを持ってくる
+        float4 was = _W.SampleLevel(sampler_LinearClamp, (i + 0.5 - vel * (_Dt / _Dx)) / _N, 0); float u = a == 0 ? was.g : was.b;
+        u -= _G * _Dt * (er - el) / _Dx; float hf = max(c.r, d.r); u /= 1 + _Dt * _Drag * length(vel) / max(hf, 0.4);
+        if ((c.r <= Dry && el >= er) || (d.r <= Dry && er >= el) || hf <= Dry) u = 0; // 水の無い高いますから、水は来ない
+        float r = (b.g + bb.g) * 0.5; if (r > 0) { float2 dir; SwellAt((i + 0.5 + s * 0.5) * _Dx, dir); float hm = max(-(b.r + bb.r) * 0.5, 6); float2 want = dir * sqrt(_G / hm) + _Drift.xy; u = lerp(u, a == 0 ? want.x : want.y, r); }
+        u = clamp(u, -0.42 * _Dx / _Dt, 0.42 * _Dx / _Dt); if (a == 0) v.x = u; else v.y = u;
+    }
+    _WOut[i] = float4(c.r, v, c.a);
+}
+
+// ますの水のうち、出ていく分が、持っている分をこえないようにする割合
+float Share(int2 i, float4 c) { float o = max(c.g, 0) + max(c.b, 0) + max(-_W[i - int2(1, 0)].g, 0) + max(-_W[i - int2(0, 1)].b, 0); return o > 0 ? min(1, _Dx / (_Dt * o)) : 1; }
+[numthreads(8, 8, 1)] void Level(uint3 id : SV_DispatchThreadID)
+{
+    int2 i = id.xy; if (any(i >= _N)) return; float4 b = _Bed[i], c = _W[i]; if (b.g < 0) { _WOut[i] = 0; return; }
+    int2 X = int2(1, 0), Y = int2(0, 1); float4 r = _W[i + X], l = _W[i - X], t = _W[i + Y], d = _W[i - Y]; float k = Share(i, c) * c.r;
+    float fr = c.g > 0 ? c.g * k : c.g * r.r * Share(i + X, r), ft = c.b > 0 ? c.b * k : c.b * t.r * Share(i + Y, t), fl = l.g > 0 ? l.g * l.r * Share(i - X, l) : l.g * k, fd = d.b > 0 ? d.b * d.r * Share(i - Y, d) : d.b * k;
+    float h = max(c.r + _Dt / _Dx * (fl - fr + fd - ft), 0); float2 q = (i + 0.5) * _Dx;
+    if (b.g > 0) { float2 dir; h = lerp(h, max(SwellAt(q, dir) - b.r, 0), b.g); }
+    for (int p = 0; p < _Pours; p++) { float2 e = (q - _Pour[p].xy) / _Pour[p].z; h = max(h + _Pour[p].w * _Dt * exp(-dot(e, e)), 0); } // 水が注ぐ所
+    _WOut[i] = float4(h, c.g, c.b, lerp(c.a, (h - c.r) / _Dt, 0.25));
+}
+
+float FoamCubic(float2 uv)
+{
+    // なめらかな運び方（まわり 4×4 を使う）。2×2 の平均で運ぶと、泡の筋が、すぐにぼける
+    float2 p = uv * _FN - 0.5, f = frac(p); int2 o = (int2)floor(p); float2 w0 = f * (-0.5 + f * (1 - 0.5 * f)), w1 = 1 + f * f * (-2.5 + 1.5 * f), w2 = f * (0.5 + f * (2 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f); float s = 0; float4 wx = float4(w0.x, w1.x, w2.x, w3.x), wy = float4(w0.y, w1.y, w2.y, w3.y);
+    float lo = 9, hi = 0; for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) { float v = _F[clamp(o + int2(x - 1, y - 1), 0, _FN - 1)].r; s += v * wx[x] * wy[y]; if (x > 0 && x < 3 && y > 0 && y < 3) { lo = min(lo, v); hi = max(hi, v); } } return clamp(s, lo, hi);
+}
+[numthreads(8, 8, 1)] void Foam(uint3 id : SV_DispatchThreadID)
+{
+    int2 i = id.xy; if (any(i >= _FN)) return; float2 uv = (i + 0.5) / _FN, one = 1.0 / _N; float4 c = _W.SampleLevel(sampler_LinearClamp, uv, 0); int2 s = clamp((int2)(uv * _N), 0, _N - 1); float4 b = _Bed[s]; float2 old = _F[i];
+    float wet = c.r > 0.35 ? 1 : old.g * exp(-_FoamDt / _FoamS.w); if (b.g < 0) { _FOut[i] = float2(0, wet); return; }
+    float u0 = _W.SampleLevel(sampler_LinearClamp, uv - float2(one.x * 0.5, 0), 0).g, w0 = _W.SampleLevel(sampler_LinearClamp, uv - float2(0, one.y * 0.5), 0).b; float2 v = float2(u0, w0);
+    float2 size = _N * _Dx; float f = FoamCubic(uv - (v + _Drift.zw) * _FoamDt / size);
+    // 水の集まる所で、こくなる
+    float4 cc = _W[s], ll = _W[max(s - int2(1, 0), 0)], dd = _W[max(s - int2(0, 1), 0)]; float div = (cc.g - ll.g + cc.b - dd.b) / _Dx; f *= clamp(1 - _FoamDt * div * _FoamS.z, 0.8, 1.15); f *= exp(-_FoamDt / _FoamS.x);
+    // 生む所
+    float2 g = 0; { int2 X = int2(1, 0), Y = int2(0, 1); float e = b.r + cc.r; float4 q; q = _Bed[s + X]; float ex = q.g < 0 ? e : q.r + _W[s + X].r; q = _Bed[s - X]; float ew = q.g < 0 ? e : q.r + ll.r; q = _Bed[s + Y]; float ey = q.g < 0 ? e : q.r + _W[s + Y].r; q = _Bed[s - Y]; float es = q.g < 0 ? e : q.r + dd.r; g = float2(ex - ew, ey - es) / (2 * _Dx); }
+    float steep = length(g), rise = c.a, speed = length(v), coast = _Coast.SampleLevel(sampler_LinearClamp, uv * _CoastK, 0).r * 54, thin = saturate(1 - c.r / 16), src = 0;
+    if (c.r > 0.3)
+    {
+        src += saturate((steep - _FoamK.x) * 6) * (rise > 0 ? 0.8 : 0.1) * (0.25 + 0.75 * thin);           // 波の前の面が、急になった所（浅い所ほど）
+        src += saturate((abs(rise) - _FoamK.y) / 7) * saturate(1.3 - coast / 10);                            // 岩・岸壁に当たって、水が上がり下がりする所
+        src += saturate((speed - _FoamK.z) / 30) * thin * saturate(1 - coast / 40);                       // 浅くて速い所
+    }
+    for (int p = 0; p < _Pours; p++) { float2 e = ((uv * size) - _Pour[p].xy) / max(_PourB[p].x, 1); src += _PourB[p].y * exp(-dot(e, e)); }
+    f = c.r < 0.12 ? f * 0.8 : f + (1 - f) * (1 - exp(-src * _FoamS.y * _FoamDt)); _FOut[i] = float2(saturate(f), wet);
+}
+
+[numthreads(8, 8, 1)] void Show(uint3 id : SV_DispatchThreadID)
+{
+    int2 i = id.xy; if (any(i >= _N)) return; float4 b = _Bed[i]; int2 j = b.g < 0 ? int2(b.ba + 0.5) : i; float4 c = _W[j]; float e = c.r > Dry ? _Bed[j].r + c.r : min(_Bed[j].r, 0); if (b.g < 0 && j.x == i.x && j.y == i.y) e = 0;
+    float2 v = float2(c.g + _W[max(j - int2(1, 0), 0)].g, c.b + _W[max(j - int2(0, 1), 0)].b) * 0.5; _Out[i] = float4(e, b.g < 0 ? 0 : c.r, v);
+}
