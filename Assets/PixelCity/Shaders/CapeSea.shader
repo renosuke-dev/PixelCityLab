@@ -298,8 +298,8 @@ Shader "PixelCity/CapeSea"
                 // 筋：縦に長くのばした、むらの絵を2枚。違う速さで落とす。列ごとに、上下にずらす（同じ模様が並ばないように）
                 float f = Fallen(q.y), v1 = front ? _FallV.x : _FallV.x * 0.86, v2 = _FallV.y; float y1 = floor(f - v1 * t + col * 23), y2 = floor(f - v2 * t + 311 + col * 11), px = floor(q.x) + (front ? 0.5 : 64.5); half4 a = Mura(float2(px, floor(y1 / 7) + 0.5), 0), b = Mura(float2(px * 0.5 + 37, floor(y2 / 13) + 0.5), 0), c = Mura(float2(px + 9, floor(y1 / 3) + 0.5), 0);
                 float2 k0 = Hit(_FallR0, q), k1 = Hit(_FallR1, q); float hit = max(k0.x, k1.x), lee = max(k0.y, k1.y), lip = saturate(1 - q.y / 16), foot = saturate((q.y - _FallO.w + 12) / 26);
-                float m = a.g * 0.50 + b.g * 0.42 + (c.r - 0.5) * 0.30 + _FallV.w * 0.30 - 0.10; m += hit * 0.36 + lip * 0.20 + foot * 0.20 - lee * 0.42; m -= saturate((x - 0.45) / 0.55) * 0.30; if (x > 1) return 0; if (!front) m -= 0.05; if (q.y > _FallO.w + 21 - 11 * c.g - 5 * x * x) return 0; /* 下の端：筋ごとに、長さが違う */
-                half4 w = m > 0.585 ? _FallC0 : m > 0.475 ? _FallC1 : m > (front ? 0.42 : 0.33) ? _FallC2 : 0; return half4(w.rgb * w.a * lerp(bodyL, foamL, m > 0.47 ? 1 : 0.4), w.a);
+                /* むらの絵は、0〜1 に同じ割合でちらばる。m は、まん中 0・ばらつき 0.8 ほど。下のしきい値で、白・水色・うすい水・すき間の割合が決まる */ float m = (a.g - 0.5) * 2.15 + (b.g - 0.5) * 1.18 + (c.r - 0.5) * 1.45 + (_FallV.w - 0.3) * 3; m += hit * 1.15 + lip * 0.55 + foot * 0.70 - lee * 1.30 - saturate((x - 0.45) / 0.55) * 0.95; if (x > 1) return 0; if (q.y > _FallO.w + 21 - 11 * c.g - 5 * x * x) return 0; /* 下の端：筋ごとに、長さが違う */
+                float3 cut = front ? float3(0.66, 0.10, -0.24) : float3(1.15, 0.40, -0.05); half4 w = m > cut.x ? _FallC0 : m > cut.y ? _FallC1 : m > cut.z ? _FallC2 : 0; return half4(w.rgb * w.a * lerp(bodyL, foamL, m > cut.y ? 1 : 0.4), w.a);
             }
             half4 PondAt(float2 xz, float2 q, half3 foamL, half3 bodyL, half3 sunL)
             {
@@ -322,7 +322,7 @@ Shader "PixelCity/CapeSea"
                     else
                     {
                         // 水けむり：外形だけが、ゆっくり変わる。点の並び（網点）は、動かない
-                        float2 q = floor(i.uv.yz) + 0.5, e = float2(q.x / 31, (q.y - 20) / 22); float s1 = 1 - dot(e, e) + (MuraSoft(q / 150 + float2(_CapeSeaTime * 0.013, -_CapeSeaTime * 0.021)).g - 0.5) * 1.5; float2 dt = q - 0.5; dt -= 2 * floor(dt * 0.5); float th = dt.x < 0.5 ? (dt.y < 0.5 ? 0.15 : 0.85) : (dt.y < 0.5 ? 0.62 : 0.38); if (s1 > th * 0.95 + 0.05) c = half4(_FallC0.rgb * fo, 1) * 0.20;
+                        float2 q = floor(i.uv.yz) + 0.5, e = float2(q.x / 31, (q.y - 20) / 22); float s1 = 1 - dot(e, e) + (MuraSoft(q / 150 + float2(_CapeSeaTime * 0.013, -_CapeSeaTime * 0.021)).g - 0.5) * 0.8; float2 dt = q - 0.5; dt -= 2 * floor(dt * 0.5); float th = dt.x < 0.5 ? (dt.y < 0.5 ? 0.15 : 0.85) : (dt.y < 0.5 ? 0.62 : 0.38); if (s1 > th * 0.95 + 0.05) c = half4(_FallC0.rgb * fo, 1) * 0.20;
                     }
                     clip(c.a - 0.004); if (_IdColor.a > 0.5) { if (_IdColor.a < 1.5) return half4(_IdColor.rgb, 1); return kind > 5.5 ? half4(0, 0, 0, 1) + half4(1, 1, 1, 0) * 0.99 : half4(c.rgb, 1); } c.rgb = MixFogColor(c.rgb, unity_FogColor.rgb * c.a, i.n.w); return c; }
             #else
