@@ -274,6 +274,14 @@ namespace PixelCity.EditorTools
             return $"\nアーチと岩の草木：{string.Join("、", own.GroupBy(e => e.kind).Select(q => $"{q.Key} {q.Count()}"))}（つる {k.vines}本、長さ {(k.vineLen.Count > 0 ? $"{k.vineLen.Min():F0}〜{k.vineLen.Max():F0}" : "なし")}ドット）、三角形 芝 {gd.Triangles}・草木 {m.Triangles}\n";
         }
 
+        /// <summary>段1 その3b：ほかの物のまわりの草木（滝）。own の行を、同じ表から読む。表に行がないときは、plan の行を足して、書く。</summary>
+        public static string PutExtra(Func<string, Transform> root, string name, Func<string, bool> mine, Func<List<Row>> plan, IEnumerable<Mesh> rock, Action<string, int> count)
+        {
+            var rows = Read(); if (Replan || !rows.Any(e => mine(e.name))) { rows.RemoveAll(e => mine(e.name)); rows.AddRange(plan()); string tb = Text(rows); if (File.ReadAllText(TablePath) != tb) { File.WriteAllText(TablePath, tb); AssetDatabase.ImportAsset(TablePath); } rows = Read(); }
+            using var pr = new Probe(rock); var k = new Maker { pr = pr, stand = new Row[0], sea = true }; var m = new MixMesh(); var own = rows.Where(e => mine(e.name)).ToArray(); foreach (var e in own) if (e.kind == "棚の垂れる草") k.LedgeHang(m, e); else if (e.kind == "棚の株") k.LedgeStock(m, e);
+            var g = new GameObject(name); g.transform.SetParent(root("草と花"), false); g.AddComponent<MeshFilter>().sharedMesh = m.Save($"{CapeBuilder.Folder}/A_{name}_Mesh.asset"); var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = Mat(false); r.shadowCastingMode = ShadowCastingMode.On; count(name, own.Length); return $"\n{name}：{own.Length}行、三角形 {m.Triangles}";
+        }
+
         /// <summary>シーンに置く。turf＝崖の岩の上の、草の面（崖の形から外してある。同じ場所に、草地の地面の絵で張る）。</summary>
         public static string Put(Func<string, Transform> root, CapeRelief.Set set, List<CapeRelief.Plant> cliff, List<(Vector3 a, Vector3 b, Vector3 c)> turf, IEnumerable<Mesh> rock, Action<string, int> count)
         {

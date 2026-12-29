@@ -16,7 +16,7 @@ namespace PixelCity.EditorTools
     /// </summary>
     public static class CapeRocks
     {
-        const float Per = P.Person, Low = -5.5f; public const int Seed = 41;
+        const float Per = P.Person; public const float Low = -5.5f; public const int Seed = 41;
         static float Sm(float a, float b, float x) { x = Mathf.Clamp01((x - a) / (b - a)); return x * x * (3f - 2f * x); }
         static float SMin(float a, float b, float k) { float h = Mathf.Max(k - Mathf.Abs(a - b), 0f) / k; return Mathf.Min(a, b) - h * h * k * 0.25f; }
         static float SMax(float a, float b, float k) => -SMin(-a, -b, k);
@@ -243,12 +243,13 @@ namespace PixelCity.EditorTools
             K("アーチの足", -10.12f, -7.44f, 0.18f, 0.15f, 0.16f, 15f, 2), K("アーチの足", -11.22f, -7.46f, 0.14f, 0.12f, 0.11f, -20f, 1), K("アーチの足", -10.30f, -6.90f, 0.14f, 0.12f, 0.13f, 50f, 1), K("アーチの付け根", -9.02f, -5.92f, 0.17f, 0.14f, 0.15f, -10f, 2),
             K("崖の足もと", -7.40f, -4.86f, 0.19f, 0.16f, 0.20f, 30f, 2), K("崖の足もと", -8.60f, -5.36f, 0.16f, 0.13f, 0.13f, -40f, 1), K("滝つぼのまわり", -6.72f, -4.14f, 0.18f, 0.14f, 0.16f, 5f, 2), K("滝つぼのまわり", -5.16f, -4.02f, 0.15f, 0.12f, 0.14f, 25f, 1), K("滝つぼのまわり", -7.06f, -3.20f, 0.16f, 0.14f, 0.19f, -15f, 2), K("滝つぼのまわり", -4.60f, -3.36f, 0.15f, 0.13f, 0.13f, 40f, 2), K("洞窟の口の横", -4.60f, -1.98f, 0.15f, 0.13f, 0.20f, 15f, 2), K("洞窟の口の横", -4.62f, -2.42f, 0.12f, 0.11f, 0.13f, 45f, 1),
         };
-        public static CapeSheet Stone(int no)
+        public static CapeSheet Stone(int no) => Stone(Rocks[no], no, $"海の岩 {no + 1:00}"); /// <summary>岩1つを、海の面の高さで作る（滝の岩〔CapeFall〕も、同じ作り。高さは、あとで上げる）。</summary>
+        public static CapeSheet Stone(Rock k, int no, string name)
         {
-            var k = Rocks[no]; var g = new System.Random(Seed * 100 + no * 17 + k.seed); float R(float x, float y) => x + (float)g.NextDouble() * (y - x); float ca = Mathf.Cos(k.turn * Mathf.Deg2Rad), sa = Mathf.Sin(k.turn * Mathf.Deg2Rad), w = k.w * Per, d = k.d * Per, h = k.h * Per, o = R(0f, 40f); var at = L(k.r, k.f); var l = new List<(Vector3 c, Vector3 r)>(); float big = k.n == 1 ? 1f : k.n == 2 ? 0.74f : 0.62f;
+            var g = new System.Random(Seed * 100 + no * 17 + k.seed); float R(float x, float y) => x + (float)g.NextDouble() * (y - x); float ca = Mathf.Cos(k.turn * Mathf.Deg2Rad), sa = Mathf.Sin(k.turn * Mathf.Deg2Rad), w = k.w * Per, d = k.d * Per, h = k.h * Per, o = R(0f, 40f); var at = L(k.r, k.f); var l = new List<(Vector3 c, Vector3 r)>(); float big = k.n == 1 ? 1f : k.n == 2 ? 0.74f : 0.62f;
             l.Add((new Vector3(R(-0.08f, 0.08f) * w * (k.n > 1 ? 1.6f : 0f), -h * 0.12f, -d * (k.n > 1 ? 0.12f : 0f)), new Vector3(w * big, h * 1.08f, d * Mathf.Min(1f, big * 1.18f)))); float a0 = R(0f, 6.28f); for (int i = 1; i < k.n; i++) { float a = a0 + (i - 1 + R(-0.18f, 0.18f)) * 6.28f / (k.n - 1), s = R(0.40f, 0.54f) * (k.n == 2 ? 1.1f : 1f); l.Add((new Vector3(Mathf.Cos(a) * w * (1f - s), -h * 0.10f, Mathf.Sin(a) * d * (1f - s)), new Vector3(w * s, h * R(0.45f, 0.84f), d * s * 1.1f))); }
             float F(Vector3 p) { var q = p - at; q = new Vector3(q.x * ca + q.z * sa, q.y, -q.x * sa + q.z * ca); float v = 1e9f; foreach (var (c, r) in l) { var u = q; u.y = Mathf.Max(u.y, c.y); float e = Boulder(u - c, r); v = v > 1e8f ? e : SMin(v, e, 0.03f * w + 0.6f); } return v + 0.055f * w * Noise(p, w * 0.8f, h * 0.9f, o) + 0.05f * w * Band(p.y) * (h > 14f ? 1f : 0f); }
-            float m = Mathf.Max(w, d) + 6f, z = Mathf.Sqrt(w * d); return Carve(new Body { name = $"海の岩 {no + 1:00}", seed = Seed * 31 + no * 101, f = F, lo = at - new Vector3(m, 0f, m), hi = at + new Vector3(m, h * 1.2f + 6f, m), step = Mathf.Clamp(z * 0.13f, 1.2f, 3f), small = Mathf.Lerp(5.5f, 11f, Mathf.InverseLerp(6f, 28f, z)), large = Mathf.Lerp(8.5f, 20f, Mathf.InverseLerp(6f, 28f, z)), tall = 0.55f, mix = 0.34f, bump = Mathf.Min(1f, z * 0.03f), edge = Mathf.Lerp(1.6f, 3.4f, Mathf.InverseLerp(6f, 28f, z)), wear = 0.8f, fold = 0.7f, tilt = 0.14f, wave = p => Mathf.Lerp(1f, 0.45f, Sm(8f, 17f, p.y)), wind = _ => 0.6f, grass = (p, n) => k.grass && n.y > 0.80f && p.y > h * 0.62f });
+            float m = Mathf.Max(w, d) + 6f, z = Mathf.Sqrt(w * d); return Carve(new Body { name = name, seed = Seed * 31 + no * 101, f = F, lo = at - new Vector3(m, 0f, m), hi = at + new Vector3(m, h * 1.2f + 6f, m), step = Mathf.Clamp(z * 0.13f, 1.2f, 3f), small = Mathf.Lerp(5.5f, 11f, Mathf.InverseLerp(6f, 28f, z)), large = Mathf.Lerp(8.5f, 20f, Mathf.InverseLerp(6f, 28f, z)), tall = 0.55f, mix = 0.34f, bump = Mathf.Min(1f, z * 0.03f), edge = Mathf.Lerp(1.6f, 3.4f, Mathf.InverseLerp(6f, 28f, z)), wear = 0.8f, fold = 0.7f, tilt = 0.14f, wave = p => Mathf.Lerp(1f, 0.45f, Sm(8f, 17f, p.y)), wind = _ => 0.6f, grass = (p, n) => k.grass && n.y > 0.80f && p.y > h * 0.62f });
         }
 
         // ================= 計測（指示の第5節） =================
@@ -292,9 +293,9 @@ namespace PixelCity.EditorTools
             m.ink = new CapeInk(CapeRelief.Seed + 9, new CapeCarveRule()); m.ink.Bake(m.All.ToList()); m.log += $"\n岩の絵 2048×{m.ink.height}（使った所 {m.ink.used}ドット）\n" + Size(m.All.ToList()); return m;
         }
         static List<Vector3> LastRim;
-        static Material Save(CapeInk k)
+        static Material Save(CapeInk k) => Paint(k, Pic, "Cape1/M_Cape_ReliefRocks"); public static Material Paint(CapeInk k, string Pic, string material)
         {
-            string p = PixelAssetUtil.TextureFolder + "/" + Pic; var t = k.Texture(); var png = t.EncodeToPNG(); UnityEngine.Object.DestroyImmediate(t); if (!File.Exists(p) || !File.ReadAllBytes(p).SequenceEqual(png)) { File.WriteAllBytes(p, png); AssetDatabase.ImportAsset(p); } var m = CornerBuilder.Lit("Cape1/M_Cape_ReliefRocks", Pic, Color.white, 0.1f); if (m.GetFloat("_Cull") != 0f) { m.SetFloat("_Cull", 0f); EditorUtility.SetDirty(m); } return m;
+            string p = PixelAssetUtil.TextureFolder + "/" + Pic; var t = k.Texture(); var png = t.EncodeToPNG(); UnityEngine.Object.DestroyImmediate(t); if (!File.Exists(p) || !File.ReadAllBytes(p).SequenceEqual(png)) { File.WriteAllBytes(p, png); AssetDatabase.ImportAsset(p); } var m = CornerBuilder.Lit(material, Pic, Color.white, 0.1f); if (m.GetFloat("_Cull") != 0f) { m.SetFloat("_Cull", 0f); EditorUtility.SetDirty(m); } return m;
         }
         /// <summary>シーンに置く。今ある草木を置いたあとに呼ぶ（今ある草木の形を、変えないため）。</summary>
         public static string Place(Made m, Func<string, Transform> root, Action<string, PixelMeshBuilder, Material> put, Action<string, int> count)

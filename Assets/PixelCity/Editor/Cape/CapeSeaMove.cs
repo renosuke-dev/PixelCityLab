@@ -25,7 +25,7 @@ namespace PixelCity.EditorTools
             const int K = WaterCell / 2; int w = (g.w + K - 1) / K, h = (g.h + K - 1) / K, n = w * h; var b = new float[n]; var open = new float[n]; var id = new int[n]; float cell = g.cell * K;
             for (int i = 0; i < n; i++)
             {
-                int x = i % w, y = i / w; var q = new Vector2(g.r0 + (x + 0.5f) * cell, g.f0 + (y + 0.5f) * cell); float all = g.Read(g.all, q), kind = g.Read(g.kind, q); bool stone = kind < 0.75f && kind > 0.25f && all < 0f, quay = P.Inside(P.QuayP, q), sand = !quay && !stone && P.Inside(P.Beach, q), land = stone || quay || all < 0f && !sand;
+                int x = i % w, y = i / w; var q = new Vector2(g.r0 + (x + 0.5f) * cell, g.f0 + (y + 0.5f) * cell); float all = g.Read(g.all, q), kind = g.Read(g.kind, q); bool stone = kind < 0.75f && kind > 0.25f && all < 0f, quay = P.Inside(P.QuayP, q), sand = !quay && !stone && P.Inside(P.Beach, q), land = stone || quay || all < 0f && !sand || P.Inside(P.UpP, q) && P.EdgeDist(P.UpP, q) > 0.6f; /* 崖の中は、岩 */
                 b[i] = sand ? P.SandY(q) : land ? 0f : BedY(g, q); float e = P.EdgeDist(P.Base, q); bool rim = x == 0 || y == 0 || x == w - 1 || y == h - 1; open[i] = rim || land ? -1f : !P.Inside(P.Base, q) ? 0.30f : 0.30f * Mathf.Pow(Mathf.Clamp01(1f - e / Rim), 2f); id[i] = open[i] < 0f ? -1 : i;
             }
             // 沖とつながっていない水（崖の中の、形の計算で水に見える所）は、岩と同じにする
@@ -60,7 +60,7 @@ namespace PixelCity.EditorTools
         {
             var s = new Shape(); foreach (var f in Land())
             {
-                var k = KindOf(f.name); if (quay ? k != Kind.Quay : k != Kind.Rock && k != Kind.Stone) continue; var m = f.sharedMesh; var mx = f.transform.localToWorldMatrix; var v = m.vertices.Select(p => mx.MultiplyPoint3x4(p)).ToArray(); var uv = m.uv; var t = m.triangles;
+                var k = KindOf(f.name); if (f.name == CapeFall.RockName) continue; if (quay ? k != Kind.Quay : k != Kind.Rock && k != Kind.Stone) continue; var m = f.sharedMesh; var mx = f.transform.localToWorldMatrix; var v = m.vertices.Select(p => mx.MultiplyPoint3x4(p)).ToArray(); var uv = m.uv; var t = m.triangles;
                 for (int i = 0; i < t.Length; i += 3)
                 {
                     Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]]; float lo = Mathf.Min(a.y, Mathf.Min(b.y, c.y)), hi = Mathf.Max(a.y, Mathf.Max(b.y, c.y)); if (lo >= 12f * D || hi <= -6f * D || !quay && lo < 0f) continue; var n = Vector3.Cross(b - a, c - a); if (n.sqrMagnitude < 1e-14f) continue; n = n.normalized; if (quay && Mathf.Abs(n.y) > 0.3f) continue; var o = n * (0.15f * D); bool flat = Mathf.Abs(n.y) > 0.75f, x = Mathf.Abs(n.x) > Mathf.Abs(n.z);
@@ -73,7 +73,7 @@ namespace PixelCity.EditorTools
         {
             string p = $"{PixelAssetUtil.MaterialFolder}/Cape1/M_Cape_SeaMove.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(p); if (m == null) { m = new Material(mats[2]); AssetDatabase.CreateAsset(m, p); } m.CopyPropertiesFromMaterial(mats[2]); m.EnableKeyword("_SURFACE"); m.EnableKeyword("_MOVE"); m.SetOverrideTag("RenderType", "Transparent"); m.renderQueue = mats[2].renderQueue; EditorUtility.SetDirty(m);
             var top = MoveTop(g, Land().First(f => f.name == "砂浜")); var rock = Splash(false); var quay = Splash(true); var made = new[] { add("動く海の面", top.Save("動く海の面"), new[] { m }), add("岩の水ぎわ（動く水）", rock.Save("岩の水ぎわ"), new[] { mats[0] }), add("岸壁の水ぎわ（動く水）", quay.Save("岸壁の水ぎわ"), new[] { mats[1] }) }.Select(o => (Renderer)o.GetComponent<MeshRenderer>()).ToArray(); foreach (var r in made) r.enabled = false;
-            string T(string f) => PixelAssetUtil.TextureFolder + "/" + Tex + f; if (!face.TryGetComponent<CapeWater>(out var w)) w = face.AddComponent<CapeWater>(); w.compute = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/PixelCity/Shaders/CapeWater.compute"); w.bed = AssetDatabase.LoadAssetAtPath<Texture2D>(T(WaterBed)); w.coast = AssetDatabase.LoadAssetAtPath<Texture2D>(T("cape_sea_map.exr")); w.still = face.GetComponent<MeshRenderer>(); w.moved = made; w.origin = new Vector2(g.r0, g.f0); w.cell = WaterCell; w.right = P.R; w.forward = P.F; w.dotsPerP = Per; w.unitsPerP = S; EditorUtility.SetDirty(w);
+            string T(string f) => PixelAssetUtil.TextureFolder + "/" + Tex + f; if (!face.TryGetComponent<CapeWater>(out var w)) w = face.AddComponent<CapeWater>(); w.compute = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/PixelCity/Shaders/CapeWater.compute"); w.bed = AssetDatabase.LoadAssetAtPath<Texture2D>(T(WaterBed)); w.coast = AssetDatabase.LoadAssetAtPath<Texture2D>(T("cape_sea_map.exr")); w.still = face.GetComponent<MeshRenderer>(); w.moved = made; w.origin = new Vector2(g.r0, g.f0); w.cell = WaterCell; w.right = P.R; w.forward = P.F; w.dotsPerP = Per; w.unitsPerP = S; w.pours = CapeFall.On ? new[] { CapeFall.Pour() } : new CapeWater.Pour[0]; EditorUtility.SetDirty(w);
             return $"動く水：ます目 {w.bed.width}×{w.bed.height}（{WaterCell}ドット）、面の三角形 {top.t.Count / 3}、水ぎわの写し 岩 {rock.t.Count / 3}・岸壁 {quay.t.Count / 3}";
         }
     }

@@ -56,6 +56,13 @@ namespace PixelCity.EditorTools
             return sb.ToString();
         }
 
+        /// <summary>滝（段1 その3b で足した）：①落ちる水と、洞窟の口の間のすき間 ②人が、滝の口の水たまりに入れないか（歩ける所の表で、始まりの位置から塗り広げて、水たまりの中へ入れるますの数）③滝の岩が、海の滝つぼと、ほかの空けておく所に入りこんでいないか。</summary>
+        public static string Fall()
+        {
+            var home = GameObject.Find(CapeFall.Group); if (home == null) return "滝：このシーンにない\n"; float cave = CapeFall.Local(P.CaveFace[0]).x, gap = (cave - CapeFall.RightEdge) / P.Person; var map = new PixelCity.Cape.CapeWalkMap(System.IO.File.ReadAllBytes(CapeWalk.MapPath)); float body = 0.2f * P.Human - 0.01f; int nx = map.nx, ny = map.ny; Vector2 At(int i) => new Vector2(map.x0 + (i % nx + 0.5f) * map.cell, map.y0 + (i / nx + 0.5f) * map.cell); var reach = new bool[nx * ny]; var go = new Queue<int>(); { int s0 = Mathf.FloorToInt((CapeWalk.Start.y - map.y0) / map.cell) * nx + Mathf.FloorToInt((CapeWalk.Start.x - map.x0) / map.cell); reach[s0] = true; go.Enqueue(s0); } while (go.Count > 0) { int i = go.Dequeue(); foreach (int j in new[] { i - 1, i + 1, i - nx, i + nx }) if (j >= 0 && j < nx * ny && !reach[j] && map.Dist(At(j)) >= body) { reach[j] = true; go.Enqueue(j); } } int all = 0, open = 0; float near = 9f; for (int i = 0; i < nx * ny; i++) { var q = At(i); if (CapeFall.InPool(q, 1f)) { all++; if (reach[i]) open++; } else if (reach[i]) near = Mathf.Min(near, (q - CapeFall.Q(0f, -33f)).magnitude); }
+            int bad = 0, n = 0; foreach (var f in GameObject.Find("崖").GetComponentsInChildren<MeshFilter>().Where(f => f.name == CapeFall.RockName)) foreach (var v in f.sharedMesh.vertices) { var w = f.transform.TransformPoint(v); var q = CapeWalk.Q(w); float y = w.y / P.D; n++; if (y > P.Mid + 1f && P.Keeps.Any(k => k.y == P.Mid && !k.name.EndsWith("滝の口") && k.In(q, 0f)) || y < 10f && P.SeaKeeps.Any(k => k.In(q, 0f))) bad++; }
+            return $"滝：落ちる水の右の端から、洞窟の口の左の端まで {gap:F2}P、水たまりの中のます {all} のうち、始まりの位置から歩いて入れるます {open}（人が近づける、いちばん近い所は、水たまりのまん中から {near:F2}P）、滝の岩の点 {n} のうち、ほかの空けておく所・海の滝つぼに入った点 {bad}\n";
+        }
         /// <summary>段1 その3a：海（CapeSea）。ます 0.05 ごとに、①水の所で、下に底も岩もない所、②底が、海の面より上に出ている所（岸から 0.1 より離れた水の所）、③水の面が2枚以上あるか（前の海が見えていないか）、④水の中の石が、空けておく所に入った数（作り直したあとだけ数えられる）、⑤いちばん下の形が、台の底より下へ出ていないか。</summary>
         public static string Sea()
         {
