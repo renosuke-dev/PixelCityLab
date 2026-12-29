@@ -4,6 +4,7 @@
 // 1. Flow：速さを、前の流れに乗せて運び（回りこみ・うず）、水位の差で押し、底のこすれで弱める。岩のます、水の無い高いますとの境目は、0。
 // 2. Level：境目を通った水の量だけ、ますの水を増やし減らす（となりへ渡した分だけ減るので、合計は変わらない。持っている量より多くは、渡さない）。沖の縁では、うねりの水位に近づける（来た波は、はね返さずに吸いとる）。
 // 3. Foam：泡の量を、2倍こまかいます目で、流れに乗せて運ぶ。生む所：波の急な前の面、岩に当たって水位が上がる所、浅くて速い所。水の集まる所では、こくなる。時間で消える。もう1つの値は、砂の濡れ。
+//    泡の模様（消える順番の絵）も、水と一緒に動くように、「模様が動いた量」を2枚ぶん運ぶ。流れの速さが場所で違うので、模様は、伸びて、輪や紐の形になる。伸びすぎる前に、2枚を交代で 0 にもどす。
 // 4. Show：見せる絵。岩のますには、いちばん近い水のますの水位を入れる（海の面の形が、岩の中まで続くように）。
 // 動かすのは Scripts/Cape/CapeWater.cs。いつも同じ刻み（1/60秒）で進める。
 #pragma kernel Flow
@@ -11,7 +12,7 @@
 #pragma kernel Foam
 #pragma kernel Show
 
-Texture2D<float4> _Bed, _W, _Coast; Texture2D<float2> _F; RWTexture2D<float4> _WOut, _Out; RWTexture2D<float2> _FOut; SamplerState sampler_LinearClamp;
+Texture2D<float4> _Bed, _W, _Coast; Texture2D<float2> _F; RWTexture2D<float4> _WOut, _Out; RWTexture2D<float2> _FOut; Texture2D<float4> _D; RWTexture2D<float4> _DOut; float4 _Fresh; SamplerState sampler_LinearClamp;
 int2 _N, _FN; float _Dt, _Dx, _G, _Drag, _Time, _FoamDt; float4 _Swell[8]; int _Swells; float4 _Drift; float4 _Pour[4], _PourB[4]; int _Pours; float4 _FoamK, _FoamS; float2 _CoastK;
 static const float Dry = 0.02;
 
@@ -60,9 +61,9 @@ float FoamCubic(float2 uv)
 [numthreads(8, 8, 1)] void Foam(uint3 id : SV_DispatchThreadID)
 {
     int2 i = id.xy; if (any(i >= _FN)) return; float2 uv = (i + 0.5) / _FN, one = 1.0 / _N; float4 c = _W.SampleLevel(sampler_LinearClamp, uv, 0); int2 s = clamp((int2)(uv * _N), 0, _N - 1); float4 b = _Bed[s]; float2 old = _F[i];
-    float wet = c.r > 0.35 ? 1 : old.g * exp(-_FoamDt / _FoamS.w); if (b.g < 0) { _FOut[i] = float2(0, wet); return; }
+    float wet = c.r > 0.35 ? 1 : old.g * exp(-_FoamDt / _FoamS.w); if (b.g < 0) { _FOut[i] = float2(0, wet); _DOut[i] = 0; return; }
     float u0 = _W.SampleLevel(sampler_LinearClamp, uv - float2(one.x * 0.5, 0), 0).g, w0 = _W.SampleLevel(sampler_LinearClamp, uv - float2(0, one.y * 0.5), 0).b; float2 v = float2(u0, w0);
-    float2 size = _N * _Dx; float f = FoamCubic(uv - (v + _Drift.zw) * _FoamDt / size);
+    float2 size = _N * _Dx, go = (v + _Drift.zw) * _FoamDt; float f = FoamCubic(uv - go / size); _DOut[i] = (_D.SampleLevel(sampler_LinearClamp, uv - go / size, 0) + go.xyxy) * _Fresh;
     // 水の集まる所で、こくなる
     float4 cc = _W[s], ll = _W[max(s - int2(1, 0), 0)], dd = _W[max(s - int2(0, 1), 0)]; float div = (cc.g - ll.g + cc.b - dd.b) / _Dx; f *= clamp(1 - _FoamDt * div * _FoamS.z, 0.8, 1.15); f *= exp(-_FoamDt / _FoamS.x);
     // 生む所

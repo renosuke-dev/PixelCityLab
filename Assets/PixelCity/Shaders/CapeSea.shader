@@ -62,7 +62,7 @@ Shader "PixelCity/CapeSea"
         _IdColor("計るとき用（A 0＝使わない、1＝1色、2＝底は段の番号・海の面は泡と波の線と砂の濡れ、3＝底は光の網だけ・海の面は出さない）", Vector) = (0,0,0,0)
         [Header(Moving water)]
         _Swell2("動く水：うねりの明暗の強さ、色の段の動き（倍）、波の頭の線が出る傾き、岸で面を平らにする幅（P）", Vector) = (9,1.8,0.085,0.45)
-        _FoamCut("動く水：泡（出始める量、いちばんこい量、こいドットの広がり、うすいドットの広がり）", Vector) = (0.10,0.95,0.62,0.72)
+        _FoamCut("動く水：泡（出始める量、いちばんこい量、こいドットの広がり、うすいドットの広がり）", Vector) = (0.08,0.80,0.68,0.80)
         [Toggle(_SURFACE)] _Surface("海の面（透明）", Float) = 0
         [HideInInspector] _Src("Src", Float) = 1
         [HideInInspector] _Dst("Dst", Float) = 0
@@ -86,7 +86,7 @@ Shader "PixelCity/CapeSea"
             float _Period, _Gap, _Reach, _DryTime, _WetBed; float4 _Run, _FoamLight, _Ring;
             half4 _FoamCol, _LineCol, _Lit, _Dim, _Cut0, _Cut1, _Cut2; float4 _IdColor, _Swell2, _FoamCut; half _Glow, _Surface;
         CBUFFER_END
-        float _CapeSeaTime, _CapeSeaB, _CapeSeaMove; TEXTURE2D(_SeaNow); TEXTURE2D(_SeaFoam); float4x4 _SeaUv; // 動く水：R 水位（ドット）、G 水の厚み（ドット）、BA 流れ（ドット/秒。割り付けの右・奥）／ 泡の量、砂の濡れ
+        float _CapeSeaTime, _CapeSeaB, _CapeSeaMove; TEXTURE2D(_SeaNow); TEXTURE2D(_SeaFoam); TEXTURE2D(_SeaCarry); float4 _SeaCarryW; float4x4 _SeaUv; // 動く水：R 水位（ドット）、G 水の厚み（ドット）、BA 流れ（ドット/秒。割り付けの右・奥）／ 泡の量、砂の濡れ
         float2 SeaUv(float2 xz) { return float2(dot(_SeaUv[0].xyz, float3(xz, 1)), dot(_SeaUv[1].xyz, float3(xz, 1))); }
         float4 SeaAt(float2 xz) { return SAMPLE_TEXTURE2D_LOD(_SeaNow, sampler_LinearClamp, SeaUv(xz), 0); }
         float SeaLevel(float2 xz) { return _CapeSeaMove > 0.5 ? SeaAt(xz).r : 0; }
@@ -230,10 +230,13 @@ Shader "PixelCity/CapeSea"
             }
         #if defined(_MOVE)
             half2 FoamAt(float2 xz) { return SAMPLE_TEXTURE2D_LOD(_SeaFoam, sampler_LinearClamp, SeaUv(xz), 0).rg; }
+            // 水と一緒に動く、泡の模様：動いた量だけ、元の場所へもどって読む（ドットごとに、1ドット単位）。2枚を、点くドットの数で入れ替える
+            half LaceAt(float2 cell, float2 d) { float2 w = _SeaUv[3].xy * d.x + _SeaUv[3].zw * d.y; return SAMPLE_TEXTURE2D_LOD(_Foam, sampler_PointRepeat, (floor(cell - w) + 0.5) / _Size.w, 0).r; }
+            half2 LaceFlow(float2 xz, float2 cell) { float4 d = SAMPLE_TEXTURE2D_LOD(_SeaCarry, sampler_LinearClamp, SeaUv(xz), 0); return half2(LaceAt(cell, d.xy) - (1 - _SeaCarryW.x) * 1.1, LaceAt(cell + 61, d.zw) - (1 - _SeaCarryW.y) * 1.1); }
             // 動く水の面：水位・泡・濡れは、計算の答えを、ドットのまん中で読む。形はなめらかなまま読み、段と「消える順番の絵」で、ドットの点いた・消えたに直す
             half4 LayersMove(float2 xz, bool sheet, half3 foamL, half3 bodyL, half3 sunL, float2 light)
             {
-                float2 cell = xz * 128.0; float4 m = MapAt(xz), s = SeaAt(xz); float g = m.g, v = m.b; half4 n = Mura(cell, 0); half2 fo = FoamAt(xz); half lace = SAMPLE_TEXTURE2D_LOD(_Foam, sampler_PointRepeat, cell / _Size.w, 0).r; half4 c = 0; half foam = 0, line1 = 0, wetId = 0; const float e = 3.0 / 128.0;
+                float2 cell = xz * 128.0; float4 m = MapAt(xz), s = SeaAt(xz); float g = m.g, v = m.b; half4 n = Mura(cell, 0); half2 fo = FoamAt(xz); half2 flow = LaceFlow(xz, cell); half lace = max(flow.x, flow.y); half4 c = 0; half foam = 0, line1 = 0, wetId = 0; const float e = 3.0 / 128.0;
                 float4 sx = SeaAt(xz + float2(e, 0)), sz = SeaAt(xz + float2(0, e)); float2 tilt = float2(sx.r - s.r, sz.r - s.r) / 3.0; // 水の面の傾き（世界の x・z）
                 if (sheet)
                 {
@@ -252,7 +255,7 @@ Shader "PixelCity/CapeSea"
                     float hh = hs + face + s.r * 0.07 + (n.r - 0.5) * 0.22 + (n.g - 0.5) * 0.5; half amp = max(open, saturate(abs(face) * 2) * 0.45); if (hh > 0.42) Over(c, _Lit.rgb * bodyL, (hh > 0.80 ? 0.34 : 0.15) * amp); else if (hh < -0.42) Over(c, _Dim.rgb * bodyL, (hh < -0.80 ? 0.38 : 0.18) * amp);
                     if (r > 0.970 - (0.045 + 0.045 * saturate(hh)) * open) Over(c, lerp(_Lit.rgb * bodyL, sunL, _Glow * (hh > 0.30 ? 2.2 : 0.6)), _Lit.a * (0.4 + 0.6 * open) * (hh > 0.30 ? 1.5 : 1)); else if (r < (0.12 - 0.12 * hh) * open) Over(c, _Dim.rgb * bodyL, _Dim.a);
                     // ---- 波の頭の線：水の面が急になった所の上の縁 ----
-                    float st = length(tilt) + (n.g - 0.5) * 0.07 + (n.r - 0.5) * 0.05; half edge = lerp(1, saturate(g / 0.32), saturate((m.a - 0.75) * 4)); /* 砂浜の波打ちぎわでは、ちぎれて消える（その先は、水の先の泡の線が続ける） */ if (st > _Swell2.z && s.r > 0.3 && s.g > 0.6 && n.g > lerp(0.85, 0.22, edge)) { bool hot = st > _Swell2.z * 1.9; line1 = 1; Over(c, _LineCol.rgb * foamL, hot ? 0.62 : 0.26); }
+                    float st = length(tilt) + (n.g - 0.5) * 0.07 + (n.r - 0.5) * 0.05; half edge = lerp(1, saturate(g / 0.32), saturate((m.a - 0.75) * 4)); /* 砂浜の波打ちぎわでは、ちぎれて消える（その先は、水の先の泡の線が続ける） */ if (st > _Swell2.z && s.r > 0.3 && s.g > 0.6 && n.g > lerp(0.85, 0.22, edge)) { bool hot = st > _Swell2.z * 1.7 && lace > 0.34; line1 = 1; Over(c, _LineCol.rgb * foamL, hot ? 0.66 : lace > 0.5 ? 0.34 : 0.20); }
                 }
                 // ---- 泡：量の多い所ほど、多くのドットが点く。縁に、こい線 ----
                 if (s.g > 0.45 || !sheet && g < 0) { half f = saturate((fo.r - _FoamCut.x) / (_FoamCut.y - _FoamCut.x)), on = lace + (n.r - 0.5) * 0.12; if (f > 0 && on > 1.02 - f * _FoamCut.z) foam = max(foam, 0.94); else if (f > 0 && on > 0.90 - f * _FoamCut.w) foam = max(foam, 0.34); }

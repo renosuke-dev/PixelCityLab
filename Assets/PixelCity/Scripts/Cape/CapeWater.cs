@@ -25,6 +25,7 @@ namespace PixelCity.Cape
         [Header("水")] public float gravity = 330f; public float drag = 0.015f; [Tooltip("ゆっくりした潮の流れ（ドット/秒。右、奥）")] public Vector2 drift = new Vector2(8f, 2f);
         [Header("うねり")] public float period = 6f; [Tooltip("周期の、早い・遅い（秒）")] public float jitter = 0.5f; [Tooltip("高さ（沖。ドット）：小さい波、大きい波")] public Vector2 height = new Vector2(2.8f, 6.8f); [Tooltip("向きの、ゆらぎ（度）")] public float sway = 9f;
         [Header("泡")] [Tooltip("生まれる目安：前の面の傾き、岩ぎわの上がる速さ（ドット/秒）、浅い所の速さ")] public Vector3 foamFrom = new Vector3(0.10f, 2.5f, 26f); [Tooltip("消える時間（秒）、生まれる強さ、集まってこくなる強さ、砂が乾く時間")] public Vector4 foamLife = new Vector4(3.6f, 4f, 1.4f, 9f);
+        [Tooltip("泡の模様が水と一緒に動く、1回の長さ（秒）。2枚が半分ずつ遅れて交代する")] public float carry = 5f;
         public Pour[] pours = new Pour[0];
 
         /// <summary>時刻 0 から進めた刻みの数。</summary>
@@ -37,8 +38,8 @@ namespace PixelCity.Cape
         /// <summary>1コマで進める、いちばん多い刻みの数（時刻をとばすとき）。</summary>
         public const int Burst = 480;
 
-        RenderTexture[] _w, _f; RenderTexture _show; int _a, _fa, _nx, _ny; readonly Vector4[] _swell = new Vector4[8], _pour = new Vector4[4], _pourB = new Vector4[4]; CapeSeaClock _clock; int _kFlow, _kLevel, _kFoam, _kShow;
-        static readonly int MoveId = Shader.PropertyToID("_CapeSeaMove"), NowId = Shader.PropertyToID("_SeaNow"), FoamId = Shader.PropertyToID("_SeaFoam"), UvId = Shader.PropertyToID("_SeaUv"), WId = Shader.PropertyToID("_W"), WOutId = Shader.PropertyToID("_WOut"), FId = Shader.PropertyToID("_F"), FOutId = Shader.PropertyToID("_FOut");
+        RenderTexture[] _w, _f, _d; RenderTexture _show; int _a, _fa, _nx, _ny; readonly Vector4[] _swell = new Vector4[8], _pour = new Vector4[4], _pourB = new Vector4[4]; CapeSeaClock _clock; int _kFlow, _kLevel, _kFoam, _kShow;
+        static readonly int MoveId = Shader.PropertyToID("_CapeSeaMove"), NowId = Shader.PropertyToID("_SeaNow"), FoamId = Shader.PropertyToID("_SeaFoam"), UvId = Shader.PropertyToID("_SeaUv"), WId = Shader.PropertyToID("_W"), WOutId = Shader.PropertyToID("_WOut"), FId = Shader.PropertyToID("_F"), FOutId = Shader.PropertyToID("_FOut"), DId = Shader.PropertyToID("_D"), DOutId = Shader.PropertyToID("_DOut"), FreshId = Shader.PropertyToID("_Fresh"), CarryId = Shader.PropertyToID("_SeaCarry"), WeightId = Shader.PropertyToID("_SeaCarryW");
 
         static RenderTexture Make(int w, int h, RenderTextureFormat f, string n) { var t = new RenderTexture(w, h, 0, f, RenderTextureReadWrite.Linear) { enableRandomWrite = true, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, useMipMap = false, name = n, hideFlags = HideFlags.DontSave }; t.Create(); return t; }
         void OnEnable() { _clock = GetComponent<CapeSeaClock>(); if (moving) Begin(); else Shader.SetGlobalFloat(MoveId, 0f); }
@@ -48,19 +49,19 @@ namespace PixelCity.Cape
 
         void Begin()
         {
-            if (_w != null || compute == null || bed == null || !SystemInfo.supportsComputeShaders) return; _nx = bed.width; _ny = bed.height; _w = new[] { Make(_nx, _ny, RenderTextureFormat.ARGBFloat, "水 1"), Make(_nx, _ny, RenderTextureFormat.ARGBFloat, "水 2") }; _f = new[] { Make(_nx * 2, _ny * 2, RenderTextureFormat.RGHalf, "泡 1"), Make(_nx * 2, _ny * 2, RenderTextureFormat.RGHalf, "泡 2") }; _show = Make(_nx, _ny, RenderTextureFormat.ARGBHalf, "見せる水");
+            if (_w != null || compute == null || bed == null || !SystemInfo.supportsComputeShaders) return; _nx = bed.width; _ny = bed.height; _w = new[] { Make(_nx, _ny, RenderTextureFormat.ARGBFloat, "水 1"), Make(_nx, _ny, RenderTextureFormat.ARGBFloat, "水 2") }; _f = new[] { Make(_nx * 2, _ny * 2, RenderTextureFormat.RGHalf, "泡 1"), Make(_nx * 2, _ny * 2, RenderTextureFormat.RGHalf, "泡 2") }; _d = new[] { Make(_nx * 2, _ny * 2, RenderTextureFormat.ARGBHalf, "模様のずれ 1"), Make(_nx * 2, _ny * 2, RenderTextureFormat.ARGBHalf, "模様のずれ 2") }; _show = Make(_nx, _ny, RenderTextureFormat.ARGBHalf, "見せる水");
             _kFlow = compute.FindKernel("Flow"); _kLevel = compute.FindKernel("Level"); _kFoam = compute.FindKernel("Foam"); _kShow = compute.FindKernel("Show"); Restart(); Faces(true); Tick();
         }
         void End()
         {
-            Shader.SetGlobalFloat(MoveId, 0f); if (_w == null) return; Faces(false); foreach (var t in new[] { _w[0], _w[1], _f[0], _f[1], _show }) if (t != null) { t.Release(); Destroy(t); } _w = _f = null; _show = null;
+            Shader.SetGlobalFloat(MoveId, 0f); if (_w == null) return; Faces(false); foreach (var t in new[] { _w[0], _w[1], _f[0], _f[1], _d[0], _d[1], _show }) if (t != null) { t.Release(); Destroy(t); } _w = _f = _d = null; _show = null;
         }
         void Faces(bool on) { if (still != null) still.enabled = !on; if (moved != null) foreach (var r in moved) if (r != null) { r.enabled = on; if (on) { var b = r.GetComponent<MeshFilter>().sharedMesh.bounds; b.Expand(new Vector3(0f, 0.6f, 0f)); r.localBounds = b; } else r.ResetLocalBounds(); } }
 
         /// <summary>時刻 0（平らな水）にもどす。</summary>
         public void Restart()
         {
-            Steps = 0; _a = _fa = 0; var keep = RenderTexture.active; foreach (var t in _f) { RenderTexture.active = t; GL.Clear(false, true, Color.clear); } var px = bed.GetPixels(); var flat = new Texture2D(_nx, _ny, TextureFormat.RGBAFloat, false, true); for (int i = 0; i < px.Length; i++) px[i] = new Color(px[i].g < 0f ? 0f : Mathf.Max(0f, -px[i].r), 0, 0, 0); flat.SetPixels(px); flat.Apply(); foreach (var t in _w) Graphics.Blit(flat, t); Destroy(flat); RenderTexture.active = keep;
+            Steps = 0; _a = _fa = 0; var keep = RenderTexture.active; foreach (var t in new[] { _f[0], _f[1], _d[0], _d[1] }) { RenderTexture.active = t; GL.Clear(false, true, Color.clear); } var px = bed.GetPixels(); var flat = new Texture2D(_nx, _ny, TextureFormat.RGBAFloat, false, true); for (int i = 0; i < px.Length; i++) px[i] = new Color(px[i].g < 0f ? 0f : Mathf.Max(0f, -px[i].r), 0, 0, 0); flat.SetPixels(px); flat.Apply(); foreach (var t in _w) Graphics.Blit(flat, t); Destroy(flat); RenderTexture.active = keep;
         }
 
         static float Hash(int k) { float s = Mathf.Sin(k * 12.9898f + 4.137f) * 43758.5453f; return s - Mathf.Floor(s); }
@@ -81,7 +82,7 @@ namespace PixelCity.Cape
             for (int n = n0; n <= n0 + 4 && used < 8; n++) { if (n < 0) continue; var (at, high, turn) = Swell(n); float a = a0 + turn * Mathf.Deg2Rad; var s = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) / c; _swell[used++] = new Vector4(s.x, s.y, t - at + Vector2.Dot(s, mid) - 1.5f, high * Mathf.Clamp01(t)); }
             compute.SetVectorArray("_Swell", _swell); compute.SetInt("_Swells", used); int np = Mathf.Min(pours != null ? pours.Length : 0, 4); for (int i = 0; i < np; i++) { var p = pours[i]; var q = (p.at - origin) * dotsPerP; float k = p.period > 0f ? 1f + p.swing * Mathf.Sin(t * Mathf.PI * 2f / p.period) : 1f; _pour[i] = new Vector4(q.x, q.y, p.radius * dotsPerP, p.rate * k); _pourB[i] = new Vector4(p.foamRadius * dotsPerP, p.foam * Mathf.Lerp(1f, k, 0.5f), 0, 0); }
             compute.SetVectorArray("_Pour", _pour); compute.SetVectorArray("_PourB", _pourB); compute.SetInt("_Pours", np);
-            Run(_kFlow); Run(_kLevel); Steps++; if ((Steps & 1) == 0) { compute.SetTexture(_kFoam, WId, _w[_a]); compute.SetTexture(_kFoam, FId, _f[_fa]); compute.SetTexture(_kFoam, FOutId, _f[1 - _fa]); compute.Dispatch(_kFoam, (_nx * 2 + 7) / 8, (_ny * 2 + 7) / 8, 1); _fa = 1 - _fa; }
+            Run(_kFlow); Run(_kLevel); Steps++; if ((Steps & 1) == 0) { compute.SetTexture(_kFoam, WId, _w[_a]); compute.SetTexture(_kFoam, FId, _f[_fa]); compute.SetTexture(_kFoam, FOutId, _f[1 - _fa]); compute.SetTexture(_kFoam, DId, _d[_fa]); compute.SetTexture(_kFoam, DOutId, _d[1 - _fa]); /* 交代の時：0 にもどす */ int turn = Mathf.Max(4, Mathf.RoundToInt(carry / Dt / 2f)), at2 = Steps / 2; compute.SetVector(FreshId, new Vector4(at2 % turn == 0 ? 0 : 1, at2 % turn == 0 ? 0 : 1, (at2 + turn / 2) % turn == 0 ? 0 : 1, (at2 + turn / 2) % turn == 0 ? 0 : 1)); compute.Dispatch(_kFoam, (_nx * 2 + 7) / 8, (_ny * 2 + 7) / 8, 1); _fa = 1 - _fa; }
             void Run(int k) { compute.SetTexture(k, WId, _w[_a]); compute.SetTexture(k, WOutId, _w[1 - _a]); compute.Dispatch(k, (_nx + 7) / 8, (_ny + 7) / 8, 1); _a = 1 - _a; }
         }
         /// <summary>決まった刻みの数だけ進める（計るとき用にも使う）。</summary>
@@ -90,7 +91,7 @@ namespace PixelCity.Cape
         {
             compute.SetInts("_N", _nx, _ny); compute.SetTexture(_kShow, "_Bed", bed); compute.SetTexture(_kShow, WId, _w[_a]); compute.SetTexture(_kShow, "_Out", _show); compute.Dispatch(_kShow, (_nx + 7) / 8, (_ny + 7) / 8, 1);
             // 世界の場所（x・z）→ 絵の場所
-            Vector4 Row(Vector3 axis, float o, int n) => new Vector4(axis.x / unitsPerP * dotsPerP / (cell * n), axis.z / unitsPerP * dotsPerP / (cell * n), -o * dotsPerP / (cell * n), 0); var u = Row(right, origin.x, _nx); var v = Row(forward, origin.y, _ny); Shader.SetGlobalMatrix(UvId, new Matrix4x4(u, v, new Vector4(1f / _nx, 1f / _ny, cell, 0), Vector4.zero).transpose); Shader.SetGlobalTexture(NowId, _show); Shader.SetGlobalTexture(FoamId, _f[_fa]); Shader.SetGlobalFloat(MoveId, 1f);
+            Vector4 Row(Vector3 axis, float o, int n) => new Vector4(axis.x / unitsPerP * dotsPerP / (cell * n), axis.z / unitsPerP * dotsPerP / (cell * n), -o * dotsPerP / (cell * n), 0); var u = Row(right, origin.x, _nx); var v = Row(forward, origin.y, _ny); Shader.SetGlobalMatrix(UvId, new Matrix4x4(u, v, new Vector4(1f / _nx, 1f / _ny, cell, 0), new Vector4(right.x, right.z, forward.x, forward.z)).transpose); Shader.SetGlobalTexture(NowId, _show); Shader.SetGlobalTexture(FoamId, _f[_fa]); Shader.SetGlobalTexture(CarryId, _d[_fa]); { int turn = Mathf.Max(4, Mathf.RoundToInt(carry / Dt / 2f)), at2 = Steps / 2; float Up(int k) { float x = k % turn / (float)turn; return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - Mathf.Abs(2f * x - 1f)) * 1.6f)); } Shader.SetGlobalVector(WeightId, new Vector4(Up(at2), Up(at2 + turn / 2), 0, 0)); } Shader.SetGlobalFloat(MoveId, 1f);
         }
         void Tick()
         {
