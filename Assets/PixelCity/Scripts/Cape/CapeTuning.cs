@@ -74,7 +74,7 @@ namespace PixelCity.Cape
             g = "灯台の光";
             Add("turn", "1回りの秒", "秒", 36f, 30f, 45f, 0.5f, () => dusk.turnSeconds, v => dusk.SetTurn(v), "光が1回りする時間。大きいほど、ゆっくり");
             Add("beam", "強さ", "", 0.60f, 0.3f, 0.9f, 0.01f, () => power, v => beam.SetFloat("_Power", v), "光の帯の明るさ");
-            Add("turnStart", "始まりの向き", "°", 95f, 0f, 360f, 1f, () => dusk.turnStart, v => dusk.turnStart = v, "時刻 0 の光の向き。固定アングルでは、155 が画面の右、335 が左");
+            Add("turnStart", "始まりの向き", "°", 95f, 0f, 360f, 1f, () => dusk.turnStart, v => dusk.turnStart = v, "時刻 0 の光の向き。固定アングルでは、130 が画面の真右、155 が右の少し下、310 が左");
             g = "もや";
             Add("haze", "遠くのもやの濃さ", "%", 17f, 0f, 30f, 0.5f, () => haze.z * 100f, v => dusk.haze = haze * (v / 17f), "いちばん遠い段の濃さ。手前の2段も、同じ割合で変わる");
             Add("hazeFrom", "始まる奥行き", "マス", 13.6f, 12f, 14.8f, 0.1f, () => hz0.x, v => { float d = v - 13.6f; dusk.hazeFixed = new Vector4(hz0.x + d, hz0.y + d, hz0.z + d, hz0.w); float k = v / 13.6f; dusk.hazeThird = new Vector4(hz1.x * k, hz1.y * k, hz1.z * k, hz1.w); }, "カメラから、もやが始まる所まで。小さいほど、手前から、もやがかかる");

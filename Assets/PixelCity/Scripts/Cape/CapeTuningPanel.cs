@@ -22,6 +22,7 @@ namespace PixelCity.Cape
         GUIStyle _title, _text, _small, _value, _range, _head, _button; Texture2D _white; Vector2 _mouse;
         static readonly Color Back = new Color(0.05f, 0.05f, 0.10f, 0.88f), Orange = new Color(1f, 0.68f, 0.32f), Dim = new Color(0.62f, 0.62f, 0.70f), Line = new Color(1f, 1f, 1f, 0.14f);
 
+        const string Locked = "今までの光（16:30）では、動かせない。メニュー「光を見比べる」で、日没直後の光にすると、動かせる";
         static float Scale => Screen.height / 720f;
         /// <summary>帯の場所。</summary>
         public Rect Area => new Rect(right ? Screen.width / Scale - W : 0f, 0f, W, 720f);
@@ -41,7 +42,7 @@ namespace PixelCity.Cape
                 int k = g; Zones.Add(new Zone { rect = new Rect(x, y, w, HeadH - 3f), group = g, click = () => tuning.Group = k }); y += HeadH; if (g != tuning.Group) continue;
                 foreach (var i in tuning.Items) if (i.group == CapeTuning.Groups[g]) { Zones.Add(new Zone { rect = new Rect(x, y, w, RowH), track = new Rect(x + 40f, y + 21f, w - 80f, 18f), item = i }); y += RowH; } y += 4f;
             }
-            y = 720f - 134f; _hintY = y; y += 36f; Button(new Rect(x, y, w, 26f), "この組を、保存してある値に戻す", () => tuning.ResetGroup(tuning.Group)); y += 30f; Button(new Rect(x, y, w, 26f), "全部を、はじめの値に戻す", tuning.ResetAll); y += 30f; Button(new Rect(x, y, w, 30f), tuning.Unsaved > 0 ? $"保存（{tuning.Unsaved}個の変更）" : "保存", () => tuning.Save());
+            y = 720f - 150f; _hintY = y; y += 52f; Button(new Rect(x, y, w, 26f), "この組を、保存してある値に戻す", () => tuning.ResetGroup(tuning.Group)); y += 30f; Button(new Rect(x, y, w, 26f), "全部を、はじめの値に戻す", tuning.ResetAll); y += 30f; Button(new Rect(x, y, w, 30f), tuning.Unsaved > 0 ? $"保存（{tuning.Unsaved}個の変更）" : "保存", () => tuning.Save());
         }
 
         // ================= マウス =================
@@ -73,12 +74,12 @@ namespace PixelCity.Cape
             foreach (var z in Zones)
             {
                 bool over = _held == null ? z.rect.Contains(_mouse) : _held.rect == z.rect; var r = z.rect;
-                if (z.group >= 0) { bool open = z.group == tuning.Group, live = tuning.Live(z.group); Fill(r, open ? new Color(1f, 0.68f, 0.32f, 0.30f) : new Color(1f, 1f, 1f, over ? 0.18f : 0.08f)); Say(new Rect(r.x + 8f, r.y, r.width - 16f, r.height), (open ? "▼ " : "▶ ") + CapeTuning.Groups[z.group] + (live ? "" : "（16:30 の光では、動かせない）"), _head, live ? Color.white : Dim); continue; }
+                if (z.group >= 0) { bool open = z.group == tuning.Group, live = tuning.Live(z.group); if (over && !live) hint = Locked; Fill(r, open ? new Color(1f, 0.68f, 0.32f, 0.30f) : new Color(1f, 1f, 1f, over ? 0.18f : 0.08f)); Say(new Rect(r.x + 8f, r.y, r.width - 16f, r.height), (open ? "▼ " : "▶ ") + CapeTuning.Groups[z.group] + (live ? "" : "（動かせない）"), _head, live ? Color.white : Dim); continue; }
                 if (z.item == null) { Fill(r, new Color(1f, 1f, 1f, over ? (_held != null ? 0.40f : 0.26f) : 0.14f)); Say(r, z.text, _button, Color.white); continue; }
-                var i = z.item; var s = z.track; bool can = tuning.Live(i) && !tuning.ShowSaved, moved = i.shown != i.saved; if (over) hint = tuning.Live(i) || i.group != "海" ? i.what : "「海 B＋動く水」のときだけ、動かせる"; Say(new Rect(r.x + 2f, r.y, r.width - 90f, 20f), i.name, _text, can ? Color.white : Dim); Say(new Rect(r.xMax - 122f, r.y, 120f, 20f), i.Text(i.shown) + i.unit, _value, !can ? Dim : moved ? Orange : Color.white);
+                var i = z.item; var s = z.track; bool can = tuning.Live(i) && !tuning.ShowSaved, moved = i.shown != i.saved; if (over) hint = tuning.Live(i) ? i.what : i.group == "海" ? "「海 B＋動く水」のときだけ、動かせる" : Locked; Say(new Rect(r.x + 2f, r.y, r.width - 90f, 20f), i.name, _text, can ? Color.white : Dim); Say(new Rect(r.xMax - 122f, r.y, 120f, 20f), i.Text(i.shown) + i.unit, _value, !can ? Dim : moved ? Orange : Color.white);
                 Say(new Rect(r.x + 2f, s.y, 38f, 18f), i.Text(i.min), _text, Dim); Say(new Rect(s.xMax, s.y, 38f, 18f), i.Text(i.max), _range, Dim); Fill(new Rect(s.x, s.y + 7f, s.width, 4f), new Color(1f, 1f, 1f, over ? 0.32f : 0.22f)); Fill(new Rect(At(z, i.first) - 0.5f, s.y + 1f, 1f, 16f), Color.white); if (i.saved != i.first) Fill(new Rect(At(z, i.saved) - 0.5f, s.y + 1f, 1f, 16f), Orange); Fill(new Rect(At(z, i.shown) - 4f, s.y + 2f, 8f, 14f), !can ? Dim : moved ? Orange : new Color(0.92f, 0.92f, 1f));
             }
-            Fill(new Rect(x, _hintY - 6f, w, 1f), Line); Say(new Rect(x, _hintY - 2f, w, 36f), hint ?? tuning.Message, _small, hint != null ? Color.white : Orange); GUI.matrix = keep;
+            Fill(new Rect(x, _hintY - 6f, w, 1f), Line); Say(new Rect(x, _hintY - 2f, w, 52f), hint ?? tuning.Message, _small, hint != null ? Color.white : Orange); GUI.matrix = keep;
         }
     }
 }
