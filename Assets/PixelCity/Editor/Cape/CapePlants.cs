@@ -287,7 +287,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>段1 その3d：沢の上と岸にかかる低木を、表の行はそのままに、沢から離れる向きへ動かす。</summary>
-        static string Aside(List<Row> rows) { string s = ""; foreach (var e in rows.Where(e => e.kind == "低木" && e.y == P.Mid)) { var was = e.Q; float need = e.a * 0.62f + 0.12f; for (int i = 0; i < 60 && CapeStream.Shore(e.Q) < need; i++) { var l = CapeStream.Now; float x = l.Near(e.Q, out float at); var d = l.Dir(at); e.r += Mathf.Sign(x) * d.y * 0.02f; e.f -= Mathf.Sign(x) * d.x * 0.02f; } if (was != e.Q) s += $"\n沢の岸にかかる低木を、{was.ToString("F2")} → {e.Q.ToString("F2")} へ動かした"; } return s; }
+        static string Aside(List<Row> rows) { string s = ""; foreach (var e in rows.Where(e => e.kind == "低木" && e.y == P.Mid)) { var was = e.Q; float need = e.a * 0.62f + 0.36f; for (int i = 0; i < 60 && CapeStream.Shore(e.Q) < need; i++) { var l = CapeStream.Now; float x = l.Near(e.Q, out float at); var d = l.Dir(at); e.r += Mathf.Sign(x) * d.y * 0.02f; e.f -= Mathf.Sign(x) * d.x * 0.02f; } if (was != e.Q) s += $"\n沢の岸にかかる低木を、{was.ToString("F2")} → {e.Q.ToString("F2")} へ動かした"; } return s; }
 
         /// <summary>シーンに置く。turf＝崖の岩の上の、草の面（崖の形から外してある。同じ場所に、草地の地面の絵で張る）。</summary>
         public static string Put(Func<string, Transform> root, CapeRelief.Set set, List<CapeRelief.Plant> cliff, List<(Vector3 a, Vector3 b, Vector3 c)> turf, IEnumerable<Mesh> rock, Action<string, int> count)

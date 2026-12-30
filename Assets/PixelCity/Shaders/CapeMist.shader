@@ -8,6 +8,7 @@ Shader "PixelCity/CapeMist"
 {
     Properties
     {
+        [NoScaleOffset] _Noise("むら（G を使う。CapeSea と同じ絵）", 2D) = "gray" {}
         [Header(Colour)]
         _MistLit("光の当たる所の色", Color) = (0.93,0.97,0.98,1)
         _MistShade("かげの色", Color) = (0.62,0.76,0.84,1)
@@ -17,6 +18,7 @@ Shader "PixelCity/CapeMist"
         [Header(Shape)]
         _Thick("濃さ（倍）", Range(0,4)) = 1.0
         _Half("面の半分の大きさ：横、縦、奥行きの間（P）", Vector) = (1.65,1.30,0.30,0)
+        _Billow("わき立つ形：むらの細かさ、ふちを崩す強さ、段の間の網点の幅（1＝ずっと網点）", Vector) = (0.085,0.82,0.45,0)
         _Lift("面のまん中の高さ（P）", Float) = 0.95
         _Dot("網点の1つの大きさ（世界のドット。画面では、1画素より小さくしない）", Float) = 0.85
         _IdColor("計るとき用（A 1＝段の番号と濃さ）", Vector) = (0,0,0,0)
@@ -41,9 +43,9 @@ Shader "PixelCity/CapeMist"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #define N 21
             CBUFFER_START(UnityPerMaterial)
-                half4 _MistLit, _MistShade; float4 _MistLight, _Steps, _Half, _IdColor; half _Warm; float _Thick, _Lift, _Dot;
+                half4 _MistLit, _MistShade; float4 _MistLight, _Steps, _Half, _Billow, _IdColor; half _Warm; float _Thick, _Lift, _Dot;
             CBUFFER_END
-            float4 _Puff[N], _PuffA[N], _MistC;
+            float4 _Puff[N], _PuffA[N], _MistC; TEXTURE2D(_Noise);
             struct A { float3 p : POSITION; float4 uv : TEXCOORD0; };
             struct V { float4 pos : SV_POSITION; float3 wp : TEXCOORD0; nointerpolation float3 k : TEXCOORD1; half fog : TEXCOORD2; };
             V Vert(A v)
@@ -63,13 +65,15 @@ Shader "PixelCity/CapeMist"
             }
             half4 Frag(V i) : SV_Target
             {
-                float n = i.k.x; float2 cell = floor(i.pos.xy / n), at = (cell + 0.5) * n - i.pos.xy; float3 wp = i.wp + ddx(i.wp) * at.x + ddy(i.wp) * at.y, eye = GetCameraPositionWS(), d = normalize(wp - eye); Light sun = GetMainLight(); float one = _MistC.w, mid = i.k.z, gap = _Half.z * one; float sum = 0, lit = 0;
+                float n = i.k.x; float2 cell = floor(i.pos.xy / n), at = (cell + 0.5) * n - i.pos.xy; float3 wp = i.wp + ddx(i.wp) * at.x + ddy(i.wp) * at.y, eye = GetCameraPositionWS(), d = normalize(wp - eye); Light sun = GetMainLight(); float one = _MistC.w, mid = i.k.z, gap = _Half.z * one; float sum = 0, lit = 0; float3 ax = normalize(cross(float3(0, 1, 0), d)), ay = cross(d, ax);
                 [loop] for (int k = 0; k < N; k++)
                 {
                     float3 c = _Puff[k].xyz - eye; float r2 = _Puff[k].w * _Puff[k].w, t = dot(c, d), m = dot(c, c) - t * t; float layer = (t - mid) / gap; layer = i.k.y > 0.5 ? saturate(layer) : i.k.y < -0.5 ? saturate(-layer) : saturate(1 - abs(layer)); float a = _PuffA[k].x * layer; if (a < 0.003 || m > r2 * 4) continue;
-                    float e = a * exp(-m / r2 * 1.6); sum += e; float3 h = c + sun.direction * (_Puff[k].w * 0.7); float th = dot(h, d); lit += a * exp(-(dot(h, h) - th * th) / r2 * 1.6);
+                    float3 near = d * t - c; float2 u = float2(dot(near, ax), dot(near, ay)) / _Puff[k].w; // かたまりの中の場所（むらは、かたまりと一緒に動く。かたまりごとに、違う所を読む）
+                    float g = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_LinearRepeat, u * _Billow.x + _PuffA[k].yz, 0).g * 0.65 + SAMPLE_TEXTURE2D_LOD(_Noise, sampler_LinearRepeat, u * _Billow.x * 2.3 + _PuffA[k].zy, 0).g * 0.35;
+                    float body = exp(-m / r2 * 1.5), e = a * max(0, body * 1.35 - (1 - g) * _Billow.y * (1 - body * 0.55)); sum += e; float3 h = c + sun.direction * (_Puff[k].w * 0.7); float th = dot(h, d); lit += e * exp(-(dot(h, h) - th * th) / r2 * 1.6) / max(body, 0.05);
                 }
-                sum *= _Thick; lit *= _Thick; clip(sum - 0.03); float lv = (1 - exp(-sum)) * 4.4; float2 q = cell - 2 * floor(cell * 0.5); float th = q.x < 0.5 ? (q.y < 0.5 ? 0.125 : 0.875) : (q.y < 0.5 ? 0.625 : 0.375); float s = min(floor(lv + 1 - th), 4); clip(s - 0.5); half a = s < 1.5 ? _Steps.x : s < 2.5 ? _Steps.y : s < 3.5 ? _Steps.z : _Steps.w;
+                sum *= _Thick; lit *= _Thick; clip(sum - 0.03); float lv = (1 - exp(-sum)) * 4.4; float2 q = cell - 2 * floor(cell * 0.5); float th = q.x < 0.5 ? (q.y < 0.5 ? 0.125 : 0.875) : (q.y < 0.5 ? 0.625 : 0.375); float fl = floor(lv), fr = saturate((lv - fl - 0.5) / _Billow.z + 0.5), s = min(fl + (fr > th ? 1 : 0), 4); clip(s - 0.5); half a = s < 1.5 ? _Steps.x : s < 2.5 ? _Steps.y : s < 3.5 ? _Steps.z : _Steps.w;
                 // 明るさ：太陽の側のふちほど明るい（3段）。太陽の当たらない所は、かげの色
                 half sh = Sun(wp - d * 0.02), side = saturate(0.5 + (lit - sum) / max(sum, 0.15) * 1.1); side = floor(side * 2.99) * 0.5; half up = saturate(0.35 + (wp.y - _MistC.y) / one * 0.45); half3 l = SampleSH(half3(0, 1, 0)) * _MistLight.x * lerp(0.86, 1.05, up) + sun.color * (_MistLight.y * sh * (0.45 + 0.75 * side)); l = lerp(dot(l, half3(0.30, 0.59, 0.11)).xxx, l, _Warm); half3 col = lerp(_MistShade.rgb, _MistLit.rgb, saturate(0.25 + 0.5 * side * (0.4 + 0.6 * sh) + 0.35 * up)) * l;
                 if (_IdColor.a > 0.5) return half4(s * 0.25, a, i.k.y * 0.5 + 0.5, 1); return half4(MixFogColor(col * a, unity_FogColor.rgb * a, i.fog), a);

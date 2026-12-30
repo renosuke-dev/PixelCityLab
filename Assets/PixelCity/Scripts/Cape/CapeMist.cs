@@ -13,10 +13,10 @@ namespace PixelCity.Cape
     {
         public const int Swells = 5, Puffs = 3, Still = 6, Count = Swells * Puffs + Still;
         [Tooltip("落ちる所（世界の場所。海の面）")] public Vector3 land; public Vector3 along = Vector3.right, outward = Vector3.back; [Tooltip("1P の長さ（マス）")] public float unit = 0.421875f;
-        [Header("かたまり（長さは P）")] [Tooltip("消えるまでの秒（短い・長い）")] public Vector2 life = new Vector2(2.6f, 4.0f); [Tooltip("上がる速さ（1秒に。遅い・速い）")] public Vector2 rise = new Vector2(0.34f, 0.58f); [Tooltip("大きさ（半径）：生まれた時、消える時")] public Vector2 size = new Vector2(0.17f, 0.50f); [Tooltip("外へ広がる速さ")] public float spread = 0.17f;
-        [Tooltip("風で流れる速さ：いつもの分、風の強さに応じた分（1秒に）")] public Vector2 blow = new Vector2(0.05f, 0.24f); [Tooltip("濃さ：ふくらみ、根元、滝の下のまわり")] public Vector3 dense = new Vector3(1.75f, 1.35f, 0.65f);
+        [Header("かたまり（長さは P）")] [Tooltip("消えるまでの秒（短い・長い）")] public Vector2 life = new Vector2(2.6f, 4.0f); [Tooltip("上がる速さ（1秒に。遅い・速い）")] public Vector2 rise = new Vector2(0.34f, 0.58f); [Tooltip("大きさ（半径）：生まれた時、消える時")] public Vector2 size = new Vector2(0.20f, 0.50f); [Tooltip("外へ広がる速さ")] public float spread = 0.17f;
+        [Tooltip("風で流れる速さ：いつもの分、風の強さに応じた分（1秒に）")] public Vector2 blow = new Vector2(0.05f, 0.24f); [Tooltip("濃さ：ふくらみ、根元、滝の下のまわり")] public Vector3 dense = new Vector3(1.9f, 2.4f, 1.15f);
 
-        readonly Vector4[] _puff = new Vector4[Count]; readonly float[] _amp = new float[Count]; readonly Vector4[] _send = new Vector4[Count]; MaterialPropertyBlock _b; Renderer _r; CapeSeaClock _clock;
+        readonly Vector4[] _puff = new Vector4[Count]; readonly float[] _amp = new float[Count]; readonly Vector2[] _seed = new Vector2[Count]; readonly Vector4[] _send = new Vector4[Count]; MaterialPropertyBlock _b; Renderer _r; CapeSeaClock _clock;
         static readonly int PuffId = Shader.PropertyToID("_Puff"), AmpId = Shader.PropertyToID("_PuffA"), CenterId = Shader.PropertyToID("_MistC");
         /// <summary>今のかたまり（xyz＝世界の場所、w＝半径）と、濃さ。計るとき用。</summary>
         public Vector4[] Now => _puff; public float[] Amp => _amp;
@@ -32,15 +32,15 @@ namespace PixelCity.Cape
                 float lf = Mathf.Lerp(life.x, life.y, Hash(j * 3.7f + 1f)), at = t / lf + j / (float)Swells + 0.13f * Hash(j + 9f), k = Mathf.Floor(at), age = (at - k) * lf, drift = Drift(age, w); for (int i = 0; i < Puffs; i++)
                 {
                     float q = j * 17f + i * 5f + k * 3f, h1 = Hash(q + 1f), h2 = Hash(q + 2f), h3 = Hash(q + 3f), h4 = Hash(q + 4f), a = age / lf; float x = (h1 - 0.5f) * 1.0f, z = (h2 - 0.35f) * 0.42f, up = Mathf.Lerp(rise.x, rise.y, h3), y = 0.06f + up * age * (1f - 0.16f * a), go = spread * age * (0.6f + 0.8f * h4); var p = land + (along * (x + Mathf.Sign(x) * go * Mathf.Min(1f, Mathf.Abs(x) * 3f)) + outward * (z + go * (h2 - 0.3f)) + Vector3.up * y + down * drift) * unit;
-                    float r = Mathf.Lerp(size.x, size.y, Mathf.Pow(a, 0.8f)) * Mathf.Lerp(0.8f, 1.15f, h4); _puff[n] = new Vector4(p.x, p.y, p.z, r * unit); _amp[n++] = dense.x * Mathf.SmoothStep(0f, 1f, age / 0.3f) * Mathf.Pow(1f - a, 1.35f) * Mathf.Lerp(0.75f, 1.1f, h1);
+                    float r = Mathf.Lerp(size.x, size.y, Mathf.Pow(a, 0.8f)) * Mathf.Lerp(0.8f, 1.15f, h4); _puff[n] = new Vector4(p.x, p.y, p.z, r * unit); _seed[n] = new Vector2(h2, h3); _amp[n++] = dense.x * Mathf.SmoothStep(0f, 1f, age / 0.3f) * Mathf.Pow(1f - a, 1.35f) * Mathf.Lerp(0.75f, 1.1f, h1);
                 }
             }
-            for (int i = 0; i < Still; i++) { bool low = i < 4; float h = Hash(i * 2.3f + 5f), s = Mathf.Sin(t * (0.9f + 0.35f * i) + i * 1.9f); var p = low ? along * ((i - 1.5f) * 0.27f + 0.03f * s) + outward * (0.06f * (i % 2 * 2 - 1)) + Vector3.up * (0.10f + 0.03f * s) : along * (0.05f * s) - outward * 0.05f + Vector3.up * (i == 4 ? 0.45f : 0.85f); p = land + p * unit; _puff[n] = new Vector4(p.x, p.y, p.z, (low ? 0.24f + 0.03f * s : 0.34f) * unit); _amp[n++] = (low ? dense.y : dense.z * (i == 4 ? 1f : 0.6f)) * (0.85f + 0.2f * s * h); }
+            for (int i = 0; i < Still; i++) { bool low = i < 4; float h = Hash(i * 2.3f + 5f), s = Mathf.Sin(t * (0.9f + 0.35f * i) + i * 1.9f); var p = low ? along * ((i - 1.5f) * 0.40f + 0.03f * s) + outward * (0.10f * (i % 2 * 2 - 1) + 0.05f) + Vector3.up * (0.13f + 0.03f * s) : along * (0.05f * s) - outward * 0.05f + Vector3.up * (i == 4 ? 0.45f : 0.85f); p = land + p * unit; _puff[n] = new Vector4(p.x, p.y, p.z, (low ? 0.31f + 0.03f * s : 0.34f) * unit); _seed[n] = new Vector2(h + 0.02f * t, h * 3.3f - 0.05f * t); _amp[n++] = (low ? dense.y : dense.z * (i == 4 ? 1f : 0.6f)) * (0.85f + 0.2f * s * h); }
         }
         void OnEnable() { _r = GetComponent<Renderer>(); LateUpdate(); }
         void LateUpdate()
         {
-            if (_clock == null) _clock = FindFirstObjectByType<CapeSeaClock>(); Fill(_clock != null ? (_clock.Hold >= 0f ? _clock.Hold : _clock.Now) : 14f); if (_r == null) _r = GetComponent<Renderer>(); _b ??= new MaterialPropertyBlock(); for (int i = 0; i < Count; i++) _send[i] = new Vector4(_amp[i], 0, 0, 0); _b.SetVectorArray(PuffId, _puff); _b.SetVectorArray(AmpId, _send); _b.SetVector(CenterId, new Vector4(land.x, land.y, land.z, unit)); _r.SetPropertyBlock(_b);
+            if (_clock == null) _clock = FindFirstObjectByType<CapeSeaClock>(); Fill(_clock != null ? (_clock.Hold >= 0f ? _clock.Hold : _clock.Now) : 14f); if (_r == null) _r = GetComponent<Renderer>(); _b ??= new MaterialPropertyBlock(); for (int i = 0; i < Count; i++) _send[i] = new Vector4(_amp[i], _seed[i].x, _seed[i].y, 0); _b.SetVectorArray(PuffId, _puff); _b.SetVectorArray(AmpId, _send); _b.SetVector(CenterId, new Vector4(land.x, land.y, land.z, unit)); _r.SetPropertyBlock(_b);
         }
     }
 }
