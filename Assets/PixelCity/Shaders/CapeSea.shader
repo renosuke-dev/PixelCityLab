@@ -7,6 +7,7 @@
 // 模様は、1マス128ドットのます目のまん中で計算する。1画素に何ドットも入る遠い所（固定アングルなど）では、画素の中の4点を平均して、ちらつきを抑える。
 // 2026-12-30（その3c 動く水。案24）：_CapeSeaMove＝1 のとき（再生中の「海 B＋動く水」だけ）、水の中の物は、動く水位（_SeaNow）で、水の色と水ぎわを決める。海の面は、_MOVE の材質が描く（形も水位で上下する）。0 のときの絵は、その3a と同じ。水を動かす計算は CapeWater.compute。
 // 2026-12-30（その3b 滝）：_FALL の材質で、滝（水たまりの面、落ちる水、濡れた岩、しぶき、水けむり）も描く。形は Editor/Cape/CapeFall.cs。水の中の物の w＝−10−厚み は、海の面とは別の高さの水（滝の口の水たまり）。_CapeFall＝1（滝がある）のとき、海 A・海 B では、滝の落ちる所に、泡のかたまりを描く（動く水では、水の計算が作る）。
+// 2026-12-30（その3d 滝の直し）：_FALL の材質に、使い方を4つ足した。uv.x が 2＝沢の水の面、5.25＝泉の濡れた崖と割れ目、8＝落ちる水の筋（いつもカメラの方を向く）、9＝束から離れて落ちる粒。形は CapeStream.cs・CapeFallBundle.cs。水けむりは、別のシェーダー（CapeMist）。
 // 時計（_CapeSeaTime）と、海 A・B の切り替え（_CapeSeaB。0＝A 段がはっきり分かれる、1＝B 段の境を網点でつなぐ）は、Scripts/Cape/CapeSeaClock.cs が渡す。
 Shader "PixelCity/CapeSea"
 {
@@ -73,6 +74,10 @@ Shader "PixelCity/CapeSea"
         _FallC0("滝：白い筋", Color) = (0.93,0.98,0.97,0.96)
         _FallC1("滝：水色の筋", Color) = (0.60,0.85,0.87,0.86)
         _FallC2("滝：うすい水", Color) = (0.24,0.55,0.62,0.52)
+        _FallL("滝の束：線の長さ、落ち口の高さ（ドット）", Vector) = (210,192,0,0)
+        [Header(Stream)]
+        _StreamS("沢：段差の場所 3つ（泉からの道のり。ドット）、長さ", Vector) = (50,100,150,200)
+        _StreamV("沢：流れの速さ（1秒のドット）、筋の多さ、泡の多さ", Vector) = (32,0.5,0.5,0)
         [Toggle(_SURFACE)] _Surface("海の面（透明）", Float) = 0
         [HideInInspector] _Src("Src", Float) = 1
         [HideInInspector] _Dst("Dst", Float) = 0
@@ -94,7 +99,7 @@ Shader "PixelCity/CapeSea"
             float4 _E; float _E5, _Rag, _Mesh, _MeshDot; half _WaterSun, _WaterAmb, _Warm;
             half _NetPower; float _NetDeep; float4 _NetSpeed;
             float _Period, _Gap, _Reach, _DryTime, _WetBed; float4 _Run, _FoamLight, _Ring;
-            half4 _FoamCol, _LineCol, _Lit, _Dim, _Cut0, _Cut1, _Cut2; float4 _IdColor, _Swell2, _FoamCut, _FallT, _FallO, _FallR0, _FallR1, _FallV; half4 _FallC0, _FallC1, _FallC2; half _Glow, _Surface;
+            half4 _FoamCol, _LineCol, _Lit, _Dim, _Cut0, _Cut1, _Cut2; float4 _IdColor, _Swell2, _FoamCut, _FallT, _FallO, _FallR0, _FallR1, _FallV, _FallL, _StreamS, _StreamV; half4 _FallC0, _FallC1, _FallC2; half _Glow, _Surface;
         CBUFFER_END
         float _CapeSeaTime, _CapeSeaB, _CapeSeaMove, _CapeFall; float4 _CapeFallAt; /* 滝の落ちる所（世界の x・z）と、面に沿った向き */ TEXTURE2D(_SeaNow); TEXTURE2D(_SeaFoam); TEXTURE2D(_SeaCarry); float4 _SeaCarryW; float4x4 _SeaUv; // 動く水：R 水位（ドット）、G 水の厚み（ドット）、BA 流れ（ドット/秒。割り付けの右・奥）／ 泡の量、砂の濡れ
         float2 SeaUv(float2 xz) { return float2(dot(_SeaUv[0].xyz, float3(xz, 1)), dot(_SeaUv[1].xyz, float3(xz, 1))); }
@@ -132,11 +137,19 @@ Shader "PixelCity/CapeSea"
             #if defined(_MOVE)
             float Lift(float2 xz) { float4 m = SAMPLE_TEXTURE2D_LOD(_Map, sampler_LinearClamp, float2(dot(_MapU.xyz, float3(xz, 1)), dot(_MapV.xyz, float3(xz, 1))), 0); return SeaLevel(xz) / 128.0 * lerp(1, smoothstep(0, _Swell2.w, m.g), saturate((m.a - 0.75) * 4)); }
             #endif
-            V Vert(A v) { V o; UNITY_SETUP_INSTANCE_ID(v); o.wp = TransformObjectToWorld(v.p);
+            float Hash(float k) { return frac(sin(k * 12.9898 + 4.137) * 43758.5453); }
+            V Vert(A v) { V o; float hitN = 0; UNITY_SETUP_INSTANCE_ID(v); o.wp = TransformObjectToWorld(v.p);
             #if !defined(_SURFACE)
                 o.wp = WallTop(o.wp, v.uv.w);
             #endif
             #if defined(_FALL)
+                if (v.uv.x > 7.9 && v.uv.x < 8.95) { float ln = length(v.n); hitN = ln - 1; float3 side = cross(v.n / ln, GetCameraPositionWS() - o.wp); o.wp += side * (v.uv.y / 128.0 / max(length(side), 1e-4)); }
+                else if (v.uv.x > 8.95)
+                {
+                    // 束から離れて落ちる粒：始めの高さから、海の面まで。場所は、1ドット単位にそろえる
+                    float y0 = o.wp.y * 128.0, end = (-130 + sqrt(130 * 130 + 2 * 170 * y0)) / 170, no = v.uv.y, at = _CapeSeaTime / (end * lerp(1.2, 1.9, Hash(no * 3.3 + 1))) + Hash(no * 6.1 + 2), age = frac(at) * end * lerp(1.2, 1.9, Hash(no * 3.3 + 1)), k = floor(at), r1 = Hash(no * 4.7 + k * 1.3), y = 130 * age + 85 * age * age; o.wp.xz += (v.n.xz * age * (0.7 + 0.6 * r1) + (r1 - 0.5) * 8 * _FallT.xy) / 128.0; o.wp.y -= y / 128.0; o.wp = (floor(o.wp * 128.0) + 0.5) / 128.0;
+                    float on = age < end ? 1 : 0; o.wp += (UNITY_MATRIX_V[0].xyz * v.uv.z * (r1 > 0.7 ? 2 : 1) + UNITY_MATRIX_V[1].xyz * v.uv.w * (r1 > 0.35 ? 3 : 2)) * on / 128.0;
+                }
                 if (v.uv.x > 5.9 && v.uv.x < 6.9)
                 {
                     float no = v.uv.y, power = (v.uv.x - 6) * 2, life = lerp(0.42, 0.78, Hash(no * 3.1 + 1)), at = _CapeSeaTime / life + Hash(no * 7.7 + 2), k = floor(at), age = (at - k) * life, r1 = Hash(no * 5.3 + k * 1.9 + 3), r2 = Hash(no * 2.9 + k * 3.7 + 4), r3 = Hash(no * 8.3 + k * 2.3 + 5), up = lerp(55, 128, r1 * r1) * power; float y = up * age - 165 * age * age; float2 go = _FallT.xy * ((r2 - 0.5) * 74 * power) + _FallT.zw * (8 + r3 * 40) * power + float2(0.94, 0.342) * 4; o.wp.xz += go * age / 128.0; if (no < 99) o.wp.y += SeaLevel(o.wp.xz) / 128.0; o.wp = (floor(o.wp * 128.0) + 0.5) / 128.0; o.wp.y += floor(y) / 128.0;
@@ -146,7 +159,7 @@ Shader "PixelCity/CapeSea"
             #if defined(_MOVE)
                 if (v.uv.x < 0.5 || v.uv.x > 1.5 && o.wp.y > -0.001) o.wp.y += Lift(o.wp.xz);
             #endif
-                o.pos = TransformWorldToHClip(o.wp); o.uv = v.uv; o.n = half4(TransformObjectToWorldNormal(v.n), ComputeFogFactor(o.pos.z)); return o; }
+                o.pos = TransformWorldToHClip(o.wp); o.uv = v.uv; o.n = half4(TransformObjectToWorldNormal(v.n), ComputeFogFactor(o.pos.z)); if (hitN > 0) o.n.x = 4 + hitN; return o; }
 
             half SunShadow(float3 p)
             {
@@ -162,8 +175,6 @@ Shader "PixelCity/CapeSea"
             float4 MapAt(float2 xz) { return SAMPLE_TEXTURE2D_LOD(_Map, sampler_LinearClamp, MapUv(xz), 0); }
             half4 Mura(float2 cell, float lod) { return SAMPLE_TEXTURE2D_LOD(_Noise, sampler_PointRepeat, cell / 128.0, lod); }
             half4 MuraSoft(float2 uv) { return SAMPLE_TEXTURE2D_LOD(_Noise, sampler_LinearRepeat, uv, 0); }
-            float Hash(float k) { return frac(sin(k * 12.9898 + 4.137) * 43758.5453); }
-
             // 水の厚み → 段（0〜5 の整数が、段の番号。小数は、段の中の位置）
             float Step6(float v)
             {
@@ -306,11 +317,37 @@ Shader "PixelCity/CapeSea"
                 float t = _CapeSeaTime; float2 cell = xz * 128.0, dir = _FallT.zw; half4 n = Mura(cell, 0), c = 0; half r = Mura(floor(cell - dir * 7 * t) + 0.5, 0).a, r2 = Mura(floor(cell * 0.7 - dir * 11 * t) + 0.5, 0).g; if (r > 0.94) Over(c, lerp(_Lit.rgb * bodyL * 1.5, sunL, 0.25), 0.62); else if (r2 > 0.66) Over(c, _Lit.rgb * bodyL * 1.3, 0.26); else if (r2 < 0.30) Over(c, _Dim.rgb * bodyL, 0.22);
                 float2 e = float2(q.x / 23, (q.y + 33) / 28); float rim = length(e) + (n.g - 0.5) * 0.20, out1 = saturate((q.y + 14) / 14); half lace = SAMPLE_TEXTURE2D_LOD(_Foam, sampler_PointRepeat, (floor(cell - dir * 9 * t) + 0.5) / _Size.w, 0).r; if (rim > 0.93 && q.y < -10 && lace > 0.55 || out1 > 0 && lace > 0.95 - out1 * 0.55) Over(c, _FallC0.rgb * foamL, 0.88); return c;
             }
+            // ---- その3d：落ちる水の筋。q＝(筋の横, 道のり)、h＝幅の半分、id＝筋の番号、shade＝うしろの筋ほど大きい、hit＝出っぱりに当たる強さ ----
+            half4 StrandAt(float2 q, float h, float id, float shade, float hit, half3 foamL, half3 bodyL)
+            {
+                bool loose = h < 2.7 && id < 59; float t = _CapeSeaTime, s = q.y, low = saturate((s - 40) / 150), x = abs(q.x + sin(s * 0.06 - t * 1.5 + id) * 0.8 * low) / max(h, 0.5); if (x > 1) return 0; half col = Hash(floor(q.x) * 1.37 + id * 7.3); float v1 = _FallV.x * (0.90 + 0.13 * Hash(id)), v2 = _FallV.y; if (id > 59) { v1 = 46; v2 = 34; }
+                float f = id > 59 ? s : Fallen(s), y1 = floor(f - v1 * t + col * 19 + id * 57), y2 = floor(f - v2 * t + 311 + col * 9 + id * 31), px = floor(q.x) + 0.5 + id * 23; half4 a = Mura(float2(px, floor(y1 / 7) + 0.5), 0), b = Mura(float2(px * 0.5 + 37, floor(y2 / 13) + 0.5), 0), c = Mura(float2(px + 9, floor(y1 / 3) + 0.5), 0);
+                float lip = saturate(1 - s / 20), foot = saturate((s - _FallL.x + 22) / 24) * (id < 59), m = (a.g - 0.5) * 2.05 + (b.g - 0.5) * 1.15 + (c.r - 0.5) * 1.35 + hit * 1.2 + lip * 0.45 + foot * 0.55 - saturate((x - 0.35) / 0.65) * 1.05; if (loose) m = (b.g - 0.5) * 2.4 + (c.r - 0.5) * 1.6 - 0.05 - x * 0.4; if (id < 59 && s > _FallL.x + 2 - 9 * c.g - 4 * x * x) return 0;
+                float3 cut = lerp(float3(0.34, -0.10, -0.55), float3(1.15, 0.28, -0.42), shade); half4 w = m > cut.x ? _FallC0 : m > cut.y ? _FallC1 : m > cut.z ? _FallC2 : 0; if (loose && m < cut.y) return 0; return half4(w.rgb * w.a * lerp(bodyL, foamL, m > cut.y ? 1 : 0.4) * lerp(1.02, 0.80, shade), w.a);
+            }
+            // ---- その3d：沢の水の面。q＝(横, 道のり)。流れの筋は、沢の線に沿って下る ----
+            half4 StreamAt(float2 cell, float2 q, float hw, half3 foamL, half3 bodyL, half3 sunL)
+            {
+                float t = _CapeSeaTime, edge = abs(q.x) / hw; half4 n = Mura(cell, 0), c = 0; float fast = _StreamV.x * lerp(1, 0.72, edge * edge), y = q.y - fast * t; half r = Mura(float2(floor(q.x) + 0.5, floor(y / 6) + 0.5), 0).g, r2 = Mura(float2(floor(q.x / 2) + 40.5, floor((q.y - fast * 0.7 * t) / 9) + 0.5), 0).g, gl = Mura(float2(floor(q.x) + 11.5, floor(y / 3) + 0.5), 0).a;
+                if (r > 0.86) Over(c, _FallC1.rgb * foamL, 0.62 * _StreamV.y + 0.12); else if (r2 > 0.70) Over(c, _Lit.rgb * bodyL * 1.4, 0.34); else if (r2 < 0.24) Over(c, _Dim.rgb * bodyL, 0.24); if (gl > 0.965) Over(c, lerp(_FallC0.rgb * foamL, sunL, 0.3), 0.75);
+                // 段差：落ちる線と、その下の白い泡。岸ぎわの、細い泡
+                float foam = 0; [unroll] for (int k = 0; k < 3; k++) { float d = q.y - _StreamS[k] + (n.g - 0.5) * 3 + 2 * sin(q.x * 0.7 + k * 2); foam = max(foam, d > -2 && d < 1.5 ? 1 : d >= 1.5 ? 0.80 - d / 15 : 0); } foam = max(foam, saturate(1 - (q.y + 1) / 9) * 0.75); foam = max(foam, saturate((q.y - _StreamS.w + 16) / 16) * 0.72); foam *= 0.55 + 0.9 * _StreamV.z; half p = Mura(float2(floor(q.x) + 70.5, floor((q.y - fast * 0.8 * t) / 3) + 0.5), 0).g; half la = SAMPLE_TEXTURE2D_LOD(_Foam, sampler_PointRepeat, float2(floor(q.x) + 0.5, floor(q.y - fast * 0.6 * t) + 0.5) / _Size.w, 0).r; if (foam > 0.02 && (p > 1.06 - foam * 0.85 || la > 1.0 - foam * 0.55)) Over(c, _FallC0.rgb * foamL, foam > 0.7 ? 0.92 : 0.74); else if (edge > 0.84 && p > 0.70 && n.r > 0.35) Over(c, _FallC1.rgb * foamL, 0.45); return c;
+            }
+            // ---- その3d：泉の上の、濡れた崖。q＝(横, 草地からの高さ)：まん中ほど、下ほど暗い（3段）。水のしみ出す、割れ目の暗い線 ----
+            half4 SeepAt(float2 q, half3 bodyL, half3 foamL)
+            {
+                half4 n = Mura(q, 0), n2 = Mura(floor(q / float2(3, 9)) + 0.5, 0); float up = saturate(q.y / 88), d = abs(q.x + 5 * sin(q.y * 0.055 + 0.6)) - lerp(17, 3.5, sqrt(up)) + (n2.g - 0.5) * 11 + (n.r - 0.5) * 3; half a = q.y > 88 + 8 * (n2.r - 0.5) ? 0 : d < -3 ? 0.58 : d < 3 ? 0.44 : d < 7 ? 0.28 : d < 10 ? 0.14 : 0; float crack = abs(q.x + 1.6 * sin(q.y * 0.21) + 0.8 * sin(q.y * 0.6)) - lerp(3.2, 0.4, saturate(q.y / 40)); if (q.y < 40 && crack < 0) a = 0.90; bool shine = a > 0.4 && a < 0.8 && n2.r > 0.78 && n.g > 0.55; return half4(half3(0.015, 0.030, 0.042) * bodyL * a + (shine ? _FallC1.rgb * foamL * 0.12 : 0), a);
+            }
         #endif
             half4 Frag(V i) : SV_Target
             {
             #if defined(_FALL)
-                { Light s0 = GetMainLight(); half sh0 = SunShadow(i.wp + normalize(i.n.xyz) * 0.01); half3 am = SampleSH(half3(0, 1, 0)), da = s0.color * sh0, bo = Tone(am * _WaterAmb + da * _WaterSun), fo = Tone(am * _FoamLight.x + da * _FoamLight.y); half4 c = 0; float kind = i.uv.x; if (_IdColor.a > 0.5) { if (_IdColor.a > 2.5) discard; if (kind > 4.9 && kind < 5.5 || kind > 6.9) discard; }
+                { Light s0 = GetMainLight(); half sh0 = SunShadow(i.wp + normalize(i.n.xyz) * 0.01); half3 am = SampleSH(half3(0, 1, 0)), da = s0.color * sh0, bo = Tone(am * _WaterAmb + da * _WaterSun), fo = Tone(am * _FoamLight.x + da * _FoamLight.y); half4 c = 0; float kind = i.uv.x; if (_IdColor.a > 0.5) { if (_IdColor.a > 2.5) discard; if (kind > 4.9 && kind < 5.5 || kind > 6.9 && kind < 7.9 || kind < 2.5) discard; }
+                    if (kind > 7.9 && kind < 8.95) { float2 g = i.uv.yz, gx = ddx(g), gy = ddy(g); float id = floor(i.uv.w), h = frac(i.uv.w) * 100, hit = i.n.x > 3.5 ? i.n.x - 4 : 0, shade = (kind - 8) / 0.9; [loop] for (int k = 0; k < 4; k++) { float2 q = floor(g + gx * Tap[k].x + gy * Tap[k].y) + 0.5; half4 w = StrandAt(q, h, id, shade, hit, fo, bo); c += (_IdColor.a > 1.5 ? half4(w.a > 0.93, w.a > 0.6 && w.a <= 0.93, w.a > 0.1 && w.a <= 0.6, w.a > 0.1) : w) * 0.25; } }
+                    else if (kind > 8.95) c = half4(_FallC0.rgb * fo, 1) * 0.92;
+                    else if (kind < 2.5) { float2 g = i.wp.xz * 128.0, gx = ddx(g), gy = ddy(g), l = i.uv.yz, lx = ddx(l), ly = ddy(l); float det = gx.x * gy.y - gx.y * gy.x; det = abs(det) > 1e-9 ? 1 / det : 0; [loop] for (int k = 0; k < 4; k++) { float2 q = floor(g + gx * Tap[k].x + gy * Tap[k].y) + 0.5, e = q - g, m = float2(e.x * gy.y - e.y * gy.x, gx.x * e.y - gx.y * e.x) * det; c += StreamAt(q, l + lx * m.x + ly * m.y, i.uv.w, fo, bo, da) * 0.25; } }
+                    else if (kind > 5.1 && kind < 5.5) { float2 g = i.uv.yz, gx = ddx(g), gy = ddy(g); [loop] for (int k = 0; k < 4; k++) c += SeepAt(floor(g + gx * Tap[k].x + gy * Tap[k].y) + 0.5, bo, fo) * 0.25; }
+                    else
                     if (kind < 3.5) { float2 g = i.wp.xz * 128.0, gx = ddx(g), gy = ddy(g), l = i.uv.yz, lx = ddx(l), ly = ddy(l); [loop] for (int k = 0; k < 4; k++) c += PondAt((floor(g + gx * Tap[k].x + gy * Tap[k].y) + 0.5) / 128.0, l + lx * Tap[k].x + ly * Tap[k].y, fo, bo, da) * 0.25; }
                     else if (kind < 4.5) { float2 g = i.uv.yz, gx = ddx(g), gy = ddy(g); [loop] for (int k = 0; k < 4; k++) { float2 q = floor(g + gx * Tap[k].x + gy * Tap[k].y) + 0.5; half4 w = FallAt(q, kind > 4.1, fo, bo, da); c += (_IdColor.a > 1.5 ? half4(w.a > 0.93, w.a > 0.6 && w.a <= 0.93, w.a > 0.1 && w.a <= 0.6, w.a > 0.1) : w) * 0.25; } }
                     else if (kind < 5.5)
@@ -324,7 +361,7 @@ Shader "PixelCity/CapeSea"
                         // 水けむり：外形だけが、ゆっくり変わる。点の並び（網点）は、動かない
                         float2 q = floor(i.uv.yz) + 0.5, e = float2(q.x / 31, (q.y - 20) / 22); float s1 = 1 - dot(e, e) + (MuraSoft(q / 150 + float2(_CapeSeaTime * 0.013, -_CapeSeaTime * 0.021)).g - 0.5) * 0.8; float2 dt = q - 0.5; dt -= 2 * floor(dt * 0.5); float th = dt.x < 0.5 ? (dt.y < 0.5 ? 0.15 : 0.85) : (dt.y < 0.5 ? 0.62 : 0.38); if (s1 > th * 0.95 + 0.05) c = half4(_FallC0.rgb * fo, 1) * 0.20;
                     }
-                    clip(c.a - 0.004); if (_IdColor.a > 0.5) { if (_IdColor.a < 1.5) return half4(_IdColor.rgb, 1); return kind > 5.5 ? half4(0, 0, 0, 1) + half4(1, 1, 1, 0) * 0.99 : half4(c.rgb, 1); } c.rgb = MixFogColor(c.rgb, unity_FogColor.rgb * c.a, i.n.w); return c; }
+                    clip(c.a - 0.004); if (_IdColor.a > 0.5) { if (_IdColor.a < 1.5) return half4(_IdColor.rgb, 1); return kind > 5.5 && kind < 7.9 || kind > 8.95 ? half4(0, 0, 0, 1) + half4(1, 1, 1, 0) * 0.99 : half4(c.rgb, 1); } c.rgb = MixFogColor(c.rgb, unity_FogColor.rgb * c.a, i.n.w); return c; }
             #else
                 Light sun = GetMainLight(); half sh = SunShadow(i.wp + float3(0, 0.004, 0)), dark = 1 - 0.80 * SAMPLE_TEXTURE2D_LOD(_Map2, sampler_LinearClamp, MapUv(i.wp.xz), 0).r; half3 amb = SampleSH(half3(0, 1, 0)) * dark, day = sun.color * (sh * dark); half3 body = Tone(amb * _WaterAmb + day * _WaterSun), foamL = Tone(amb * _FoamLight.x + day * _FoamLight.y); half4 c = 0;
                 if (_IdColor.a > 2.5) discard; if (_IdColor.a > 0.5 && (_IdColor.a < 1.5 || i.uv.x > 1.5)) return half4(_IdColor.rgb, 1);

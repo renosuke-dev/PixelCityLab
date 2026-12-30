@@ -79,6 +79,8 @@ namespace PixelCity.EditorTools
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2e 土台のシーンを作る（岩を足す前。洞窟・アーチ・海の岩なし）")] static void M2e() => Debug.Log("[PixelCity] " + Build(true, true, false));
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2f 土台のシーンを作る（前の海。2枚の板）")] static void M2f() => Debug.Log("[PixelCity] " + Build(true, true, true, false));
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2g 土台のシーンを作る（滝を足す前）")] static void M2g() => Debug.Log("[PixelCity] " + Build(true, true, true, true, false));
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2h 土台のシーンを作る（滝を直す前。水たまりから落ちる、2枚の面の滝）")] static void M2h() => Debug.Log("[PixelCity] " + Build(true, true, true, true, true, 1));
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2i 水が集まる所を計算し直して、沢の道から、土台のシーンを作る")] static void M2i() { CapeStream.Replan = true; Debug.Log("[PixelCity] " + Build()); }
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2d 草木の場所の表を、決まりから作り直して、土台のシーンを作る")] static void M2d() { CapePlants.Replan = true; Debug.Log("[PixelCity] " + Build()); }
 
         /// <summary>どこまで進んだかを、すぐにディスクへ書く（途中で PC が落ちても、どの段で落ちたかが残る）。</summary>
@@ -91,7 +93,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>carved：彫った崖（CapeRelief。段1 その2a）。false なら、前の、柱を並べた崖（CapeCliff）で作り直す。mix：組み合わせ A の草木（CapePlants。段1 その2b）。false なら、前の草木（町の草木を縮めた物）を、前と同じ場所に置く。rocks：洞窟・アーチ・海の岩（CapeRocks。段1 その2c）。sea：深さの色・透け・泡・寄せる波のある海（CapeSea。段1 その3a）。false なら、前の海（2枚の板）だけ。</summary>
-        public static string Build(bool carved = true, bool mix = true, bool rocks = true, bool sea = true, bool fall = true) { string log; using (new CapeSaveGuard()) { log = Scene(carved, carved && mix, carved && mix && rocks, carved && mix && rocks && sea, fall); Step("歩く仕組み"); log += "\n" + CapeWalk.AddToScene(); } return log + "\n" + CapeSaveGuard.Last; }
+        public static string Build(bool carved = true, bool mix = true, bool rocks = true, bool sea = true, bool fall = true, int fallVer = 2) { string log; CapeFall.On = fall && carved && mix && rocks && sea; CapeFall.Ver = fallVer; using (new CapeSaveGuard()) { log = Scene(carved, carved && mix, carved && mix && rocks, carved && mix && rocks && sea, fall); Step("歩く仕組み"); log += "\n" + CapeWalk.AddToScene(); } return log + "\n" + CapeSaveGuard.Last; }
 
         static string Scene(bool carved, bool mix, bool rocks, bool sea, bool fall)
         {
@@ -135,6 +137,7 @@ namespace PixelCity.EditorTools
                 if (!mix) Put("草と花", "崖の縁の草とつる", CapeRelief.Hang(plants), new[] { m.fringe, Load("M_Ivy") }); string tp = Folder + "/Cape_CliffPlants.txt", tb = CapeRelief.Table(plants); if (!System.IO.File.Exists(tp) || System.IO.File.ReadAllText(tp) != tb) { System.IO.File.WriteAllText(tp, tb); AssetDatabase.ImportAsset(tp); } log += CapeRelief.Stats(carve, plants);
             }
 
+            if (CapeStream.On) { if (CapeStream.Replan || !System.IO.File.Exists(CapeStream.TablePath)) log += CapeStream.Plan(Top("崖").GetComponentsInChildren<MeshFilter>(), carve); CapeStream.Replan = false; Step("沢の道"); }
             Step(carved ? $"崖（彫った部品 {carve.All.Sum(c => c.parts.Count)}）" : $"崖（かたまり {cliff.blocks + cliff2.blocks}）");
             // ---- 段の上の地面と、踏み分け道 ----
             void Ground(string name, Vector2[] poly, float y, Vector2[][] paths, float first = 13f)
@@ -271,7 +274,7 @@ namespace PixelCity.EditorTools
                 boards = cards.Count;
             }
 
-            Step($"草木（板 {boards}）"); if (sea) { CapeFall.On = fall; log += "\n" + CapeSea.Put(Top); if (fall) log += "\n" + CapeFall.Put(Top, (k, n) => Count(k, n)); log += "\n" + "\n" + CapeSea.Use(CapeSea.Saved); Step("海"); }
+            Step($"草木（板 {boards}）"); if (sea) { log += "\n" + CapeSea.Put(Top); if (fall) log += "\n" + CapeFall.Put(Top, (k, n) => Count(k, n)); log += "\n" + "\n" + CapeSea.Use(CapeSea.Saved); Step("海"); }
             // ---- 光、カメラ、保存 ----
             DetailHouse.Lights(st, new GameObject[0], new[] { annex.transform }); float dist = Distance(); var views = new List<LookView> { new LookView { name = "固定アングル", focus = Focus, yaw = P.Yaw, pitch = P.Pitch, distance = dist, fov = P.Fov } }; for (int i = 1; i < 4; i++) views.Add(new LookView { name = $"全周の確かめ {i * 90}°", focus = Focus, yaw = P.Yaw + i * 90, pitch = P.Pitch, distance = dist * P.Back(i), fov = P.Fov });
             DetailHouse.Finish(st, views.ToArray()); Step("1回目の保存"); string gpu = BoardGpuStandard.Apply(ScenePath, true); DetailHouse.Finish(st, views.ToArray()); Step("2回目の保存");

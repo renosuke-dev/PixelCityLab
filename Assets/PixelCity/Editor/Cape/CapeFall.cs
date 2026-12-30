@@ -16,8 +16,9 @@ namespace PixelCity.EditorTools
     /// - 作る物：①滝の口の水たまり（底、水の面、まわりの岩）②落ちる水（うしろの面と、手前の面の2枚）③水が当たる、崖の出っぱり 2つと、落ち口の両わきの岩 ④濡れた岩（崖の面の写しに、暗い色を重ねる）⑤しぶき ⑥水けむり ⑦草・しだ・花（草木の表の「滝・」の行）。
     /// - 滝つぼ：底を、滝の落ちる所だけ深くする（Basin。海の底の計算の中で使う）。動く水では、落ちる所を「水が注ぐ所」にする（Pour）。海 A・海 B では、式で波紋と泡を描く。
     /// - 崖の形は、変えない。滝を足す前の岬は、メニュー 2g。
+    /// - 2026-12-30（その3d 滝の直し）：このファイルの水たまり・2枚の面・板の水けむりは、「形 1」（メニュー 2h で戻せる）。今の「形 2」は、CapeFallBundle.cs（水の束、水けむり）と CapeStream.cs（泉と沢）。濡れた岩、出っぱり、しぶき、滝つぼの底、崖の面の草は、両方で使う。
     /// </summary>
-    public static class CapeFall
+    public static partial class CapeFall
     {
         const float D = P.D, Per = P.Person; public const string Group = "滝", RockName = "滝の岩";
         /// <summary>滝を作るか（メニュー 2g で作るときだけ、切る）。</summary>
@@ -30,7 +31,7 @@ namespace PixelCity.EditorTools
 
         // ================= 数字 =================
         /// <summary>水たまり：まん中の z、左右と奥行きの半分、水の面の高さ、落ち口の幅の半分。</summary>
-        const float Foot = 21.5f, PoolZ = -33f, PoolX = 23f, PoolR = 28f, PoolY = P.Mid + 6f, LipHalf = 12.5f;
+        const float Foot = 21.5f, PoolZ = -33f, PoolX = 23f, PoolR = 28f, PoolY = P.Mid + 6f; public const float LipHalf = 12.5f;
         /// <summary>落ちる水の、横から見た線（z、y）。</summary>
         static readonly Vector2[] Path = { new Vector2(-7f, PoolY), new Vector2(2f, PoolY - 0.4f), new Vector2(7f, PoolY - 2.4f), new Vector2(10.5f, PoolY - 7f), new Vector2(12.5f, PoolY - 15f), new Vector2(14f, PoolY - 32f), new Vector2(15f, 135f), new Vector2(16f, 100f), new Vector2(17f, 60f), new Vector2(18f, 25f), new Vector2(18.5f, -4f) };
         /// <summary>落ちる水の幅の半分（高さごと）。上 0.5P → 下 0.8P。</summary>
@@ -39,10 +40,10 @@ namespace PixelCity.EditorTools
         public static readonly Vector3[] Ledges = { new Vector3(-9f, 132f, 11f), new Vector3(10f, 70f, 13f) };
         /// <summary>落ちる所（海の面）の z。</summary>
         public const float LandZ = 19f;
-        public static Vector2 Land => Q(0f, LandZ);
+        public static Vector2 Land => Q(0f, Ver == 2 ? LandZ2 : LandZ);
 
         /// <summary>水たまりの中か（k＝大きさの割合）。</summary>
-        public static bool InPool(Vector2 q, float k) { var l = Local(q); var e = l - new Vector2(0f, PoolZ); float a = Mathf.Atan2(e.y / PoolR, e.x / PoolX); return e.magnitude < (Ring(a, k) - new Vector2(0f, PoolZ)).magnitude; }
+        public static bool InPool(Vector2 q, float k) { if (CapeStream.Here) return CapeStream.InWater(q); var l = Local(q); var e = l - new Vector2(0f, PoolZ); float a = Mathf.Atan2(e.y / PoolR, e.x / PoolX); return e.magnitude < (Ring(a, k) - new Vector2(0f, PoolZ)).magnitude; }
         /// <summary>落ちる水の、右の端（滝の座標の x。いちばん広い所）。</summary>
         public static float RightEdge => Half(0f) * 1.12f;
 
@@ -56,14 +57,14 @@ namespace PixelCity.EditorTools
         public static CapeWater.Pour Pour() => new CapeWater.Pour { at = Land, radius = 0.22f, rate = 30f, period = 1.7f, swing = 1f, foamRadius = 0.42f, foam = 3f };
 
         // ================= 形 =================
-        sealed class Sh
+        internal sealed class Sh
         {
             public readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); public readonly List<Vector4> uv = new List<Vector4>(); public readonly List<int> t = new List<int>();
             public int Add(Vector3 p, Vector3 q, Vector4 u) { v.Add(p); n.Add(q); uv.Add(u); return v.Count - 1; }
             public void Tri(int a, int b, int c, Vector3 face) { if (Vector3.Dot(Vector3.Cross(v[b] - v[a], v[c] - v[a]), face) >= 0f) { t.Add(a); t.Add(b); t.Add(c); } else { t.Add(a); t.Add(c); t.Add(b); } }
             public Mesh Save(string name) { string path = $"{CapeBuilder.Folder}/{name}_Mesh.asset"; var m = AssetDatabase.LoadAssetAtPath<Mesh>(path); bool fresh = m == null; if (fresh) m = new Mesh(); m.Clear(); m.name = name + "_Mesh"; m.indexFormat = v.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16; m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateBounds(); if (fresh) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m); return m; }
         }
-        static readonly Vector3 T3 = P.Dir(T2), N3 = P.Dir(N2);
+        internal static readonly Vector3 T3 = P.Dir(T2), N3 = P.Dir(N2);
         /// <summary>水たまりの輪郭（まるに近い、少しゆがんだ形）。</summary>
         static Vector2 Ring(float a, float k) { float w = 1f + 0.07f * Mathf.Sin(a * 3f + 0.8f) + 0.04f * Mathf.Sin(a * 5f + 2.1f); return new Vector2(Mathf.Cos(a) * PoolX * w * k, PoolZ + Mathf.Sin(a) * PoolR * w * k); }
 
@@ -94,10 +95,10 @@ namespace PixelCity.EditorTools
         }
         /// <summary>しぶきの粒（1粒＝四角1枚。場所と動きは、シェーダーが時刻から計算する）。y＝番号、zw＝四角の角。水けむり：滝つぼの上の、立てた板 1枚。</summary>
         public const int Drops = 36, LedgeDrops = 9;
-        static void Spray(Sh s)
+        static void Spray(Sh s, bool board = true)
         {
             void Drop(int no, Vector3 at, float power) { int a = s.Add(at, N3, new Vector4(6f + power * 0.5f, no, -0.5f, -0.5f)), b = s.Add(at, N3, new Vector4(6f + power * 0.5f, no, 0.5f, -0.5f)), c = s.Add(at, N3, new Vector4(6f + power * 0.5f, no, 0.5f, 0.5f)), d = s.Add(at, N3, new Vector4(6f + power * 0.5f, no, -0.5f, 0.5f)); s.t.AddRange(new[] { a, c, b, a, d, c }); }
-            var g = new System.Random(30); for (int i = 0; i < Drops; i++) Drop(i, W(((float)g.NextDouble() * 2f - 1f) * 23f, LandZ + ((float)g.NextDouble() - 0.35f) * 12f, 1f), 1f); for (int i = 0; i < LedgeDrops; i++) { var l = Ledges[i % 2]; Drop(100 + i, W(l.x + ((float)g.NextDouble() * 2f - 1f) * l.z * 0.8f, 23f, l.y + 1f), 0.45f); }
+            float land = Ver == 2 ? LandZ2 : LandZ; var g = new System.Random(30); for (int i = 0; i < Drops; i++) Drop(i, W(((float)g.NextDouble() * 2f - 1f) * 23f, land + ((float)g.NextDouble() - 0.35f) * 12f, 1f), 1f); for (int i = 0; i < LedgeDrops; i++) { var l = Ledges[i % 2]; Drop(100 + i, W(l.x + ((float)g.NextDouble() * 2f - 1f) * l.z * 0.8f, Ver == 2 ? 26f : 23f, l.y + 1f), 0.45f); } if (!board) return;
             const float w = 38f, h = 44f; int p = s.Add(W(-w, LandZ + 15f, -1f), N3, new Vector4(7f, -w, 0f, 0f)), q = s.Add(W(w, LandZ + 15f, -1f), N3, new Vector4(7f, w, 0f, 0f)), r = s.Add(W(w, LandZ + 15f, h), N3, new Vector4(7f, w, h, 0f)), u = s.Add(W(-w, LandZ + 15f, h), N3, new Vector4(7f, -w, h, 0f)); s.Tri(p, q, r, N3); s.Tri(p, r, u, N3);
         }
 
@@ -125,7 +126,7 @@ namespace PixelCity.EditorTools
 
         // ================= 草木（表の「滝・」の行） =================
         public static bool Own(string row) => row.StartsWith("滝・");
-        static List<CapePlants.Row> Plan()
+        internal static List<CapePlants.Row> Plan()
         {
             var g = new System.Random(2026); float R(float x, float y) => x + (float)g.NextDouble() * (y - x); var o = new List<CapePlants.Row>(); int seed = 96000; float Deg(Vector2 d) => Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg; void Add(string kind, string name, float x, float z, float y, Vector2 dir, float b, float c, float d) { var q = Q(x, z); o.Add(new CapePlants.Row { kind = kind, name = "滝・" + name, r = q.x, f = q.y, y = y, a = Deg(T2 * dir.x + N2 * dir.y), b = b, c = c, d = d, seed = ++seed }); }
             // 水たまりのまわり：岩の外に、草・しだ・花。手前（海の側）は、落ち口の両わきだけ
@@ -137,16 +138,16 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 組み立て =================
-        static Material Mat(string name, Material from, bool top)
+        internal static Material Mat(string name, Material from, bool top)
         {
             string p = $"{PixelAssetUtil.MaterialFolder}/Cape1/{name}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(p); if (m == null) { m = new Material(from); AssetDatabase.CreateAsset(m, p); } m.shader = from.shader; CapeSea.Defaults(m); m.CopyPropertiesFromMaterial(from); if (top) { m.EnableKeyword("_FALL"); m.SetOverrideTag("RenderType", "Transparent"); m.renderQueue = from.renderQueue + 2; m.SetFloat("_Off", 0f); m.SetVector("_FallT", new Vector4(T3.x, T3.z, N3.x, N3.z)); m.SetVector("_FallO", new Vector4(W(0, 0, 0).x, W(0, 0, 0).z, LipHalf, PoolY)); m.SetVector("_FallR0", new Vector4(Ledges[0].x, PoolY - Ledges[0].y, Ledges[0].z, 0)); m.SetVector("_FallR1", new Vector4(Ledges[1].x, PoolY - Ledges[1].y, Ledges[1].z, 0)); } EditorUtility.SetDirty(m); return m;
         }
         /// <summary>試し用：開いているシーン（再生中でもよい）の滝を、作り直す（海も作り直す）。</summary>
-        public static string Try() { Transform Root(string n) { var o = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(q => q.name == n); return (o != null ? o : new GameObject(n)).transform; } void Kill(Transform t) { if (t != null) UnityEngine.Object.DestroyImmediate(t.gameObject); } Kill(Root(Group)); Kill(Root("崖").Find(RockName)); Kill(Root("草と花").Find("滝の草木")); string log = CapeSea.Try(); return log + "\n" + Put(Root, (_, __) => { }); }
+        public static string Try() { Transform Root(string n) { var o = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(q => q.name == n); return (o != null ? o : new GameObject(n)).transform; } void Kill(Transform t) { if (t != null) UnityEngine.Object.DestroyImmediate(t.gameObject); } Kill(Root(Group)); Kill(Root(CapeStream.Group)); foreach (var n in new[] { RockName, CapeStream.RockName }) Kill(Root("崖").Find(n)); foreach (var n in new[] { "滝の草木", "沢の草木", "沢の岩の苔" + CapePlants.GroundName }) Kill(Root("草と花").Find(n)); string log = CapeSea.Try(); return log + "\n" + Put(Root, (_, __) => { }); }
         /// <summary>滝を、開いているシーンに置く。崖・岩・草木を置いたあと、海を作ったあとに呼ぶ。</summary>
         public static string Put(Func<string, Transform> root, Action<string, int> count)
         {
-            string log = BuildRocks(root); var home = root(Group); GameObject Add(string name, Mesh m, Material mat, bool shadow) { var g = new GameObject(name); g.transform.SetParent(home, false); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off; return g; }
+            if (Ver == 2) return CapeStream.Put(root, count); string log = BuildRocks(root); var home = root(Group); GameObject Add(string name, Mesh m, Material mat, bool shadow) { var g = new GameObject(name); g.transform.SetParent(home, false); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off; return g; }
             var floor = Floor(); Add("滝の口の水たまりの底", floor.Save("滝の口の水たまりの底"), CapeSea.Mat("M_Cape_SeaBed"), false); var mat = Mat("M_Cape_SeaFall", CapeSea.Mat("M_Cape_SeaTop"), true);
             var wet = new Sh(); Wet(wet, root("崖").GetComponentsInChildren<MeshFilter>().Where(f => f.name == "中の段の崖")); var w = Add("滝の濡れた岩", wet.Save("滝の濡れた岩"), mat, false); w.GetComponent<MeshRenderer>().sortingOrder = -1; var water = Water(out float len); Add("滝の水", water.Save("滝の水"), mat, false); var sp = new Sh(); Spray(sp); var spray = Add("滝のしぶきと水けむり", sp.Save("滝のしぶきと水けむり"), mat, false); spray.GetComponent<MeshRenderer>().sortingOrder = 1; { var m = spray.GetComponent<MeshFilter>().sharedMesh; var b = m.bounds; b.Expand(new Vector3(0.6f, 0.8f, 0.6f)); m.bounds = b; }
             log += CapePlants.PutExtra(root, "滝の草木", Own, Plan, root("崖").GetComponentsInChildren<MeshFilter>().Select(f => f.sharedMesh), count); var fall = home.gameObject.AddComponent<CapeFallSwitch>(); fall.land = new Vector2(P.W(Land).x, P.W(Land).z); fall.along = new Vector2(T3.x, T3.z); count("滝の岩", Rocks().Count());

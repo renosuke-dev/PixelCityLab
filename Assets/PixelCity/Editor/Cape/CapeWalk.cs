@@ -75,10 +75,12 @@ namespace PixelCity.EditorTools
             // 1. 歩ける面の、いちばん上の高さ（上向きの面だけ）
             foreach (var mf in Under(CapeBuilder.WalkRoot)) foreach (var (a3, b3, c3) in Tris(mf))
             {
-                if (Vector3.Cross(b3 - a3, c3 - a3).normalized.y < 0.5f) continue; Vector2 a = (Q(a3) - new Vector2(X0, Y0)) / Cell, b = (Q(b3) - new Vector2(X0, Y0)) / Cell, c = (Q(c3) - new Vector2(X0, Y0)) / Cell; float det = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y); if (Mathf.Abs(det) < 1e-6f) continue;
+                var up3 = Vector3.Cross(b3 - a3, c3 - a3); if (up3.y <= 0f || up3.y < 0.5f * Mathf.Sqrt(up3.x * up3.x + up3.y * up3.y + up3.z * up3.z)) continue; /* normalized は、小さい三角形（沢の溝）で 0 になるので、使わない */ Vector2 a = (Q(a3) - new Vector2(X0, Y0)) / Cell, b = (Q(b3) - new Vector2(X0, Y0)) / Cell, c = (Q(c3) - new Vector2(X0, Y0)) / Cell; float det = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y); if (Mathf.Abs(det) < 1e-6f) continue;
                 int x0 = Mathf.Max(0, (int)Mathf.Min(a.x, Mathf.Min(b.x, c.x))), x1 = Mathf.Min(NX - 1, (int)Mathf.Max(a.x, Mathf.Max(b.x, c.x)) + 1), y0 = Mathf.Max(0, (int)Mathf.Min(a.y, Mathf.Min(b.y, c.y))), y1 = Mathf.Min(NY - 1, (int)Mathf.Max(a.y, Mathf.Max(b.y, c.y)) + 1);
                 for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { float qx = x + 0.5f, qy = y + 0.5f, u = ((qx - a.x) * (c.y - a.y) - (c.x - a.x) * (qy - a.y)) / det, v = ((b.x - a.x) * (qy - a.y) - (qx - a.x) * (b.y - a.y)) / det; if (u < -1e-4f || v < -1e-4f || u + v > 1.0002f) continue; float h = (a3.y + (b3.y - a3.y) * u + (c3.y - a3.y) * v) / P.D; int i = y * NX + x; if (h > o.surf[i]) o.surf[i] = h; }
             }
+            // 1b. 沢（段1 その3d）：渡る石の上は、石の高さで平ら
+            bool brook = CapeStream.Here; if (brook) for (int i = 0; i < n; i++) if (o.surf[i] > P.Mid - 14f && o.surf[i] < P.Mid + 4f && CapeStream.OnSlab(At(i))) o.surf[i] = CapeStream.SlabY;
             // 2. 崖の岩と柵：面の上の点を細かく取り、足もとから 6〜50ドットの高さにある所を、歩けない所にする
             foreach (var mf in Under("崖").Concat(Under("柵"))) foreach (var t in Tris(mf)) Points(t.a, t.b, t.c, 0.035f, p => { int i = Index(Q(p)); if (i < 0) return; float h = p.y / P.D - o.surf[i]; if (h > 6f && h < 50f) o.solid[i] = true; });
             // 3. 建物・木の幹・人：かんたんな形（円と長方形）
@@ -88,6 +90,8 @@ namespace PixelCity.EditorTools
             // 4. 滝の口：柵の線（縁から 0.17）の続き
             var lip = P.Keeps.First(k => k.name.EndsWith("滝の口")); Vector2 l0 = P.Inset(P.MidP, 0, 0.17f), l1 = P.Inset(P.MidP, 1, 0.17f);
             for (int i = 0; i < n; i++) { var q = At(i); if (Mathf.Abs(q.x - lip.c.x) < lip.size.x * 0.5f + 0.2f && P.SegDist(l0, l1, q) < 0.05f) o.solid[i] = true; }
+            // 4b. 沢の水の中（渡る石の上は、歩ける）
+            if (brook) for (int i = 0; i < n; i++) if (o.surf[i] > P.Mid - 14f && o.surf[i] < P.Mid + 4f) { var q = At(i); if (CapeStream.InWater(q)) o.solid[i] = true; else if (CapeStream.OnSlab(q)) o.solid[i] = false; }
             // 5. 歩けない所：面がない、海の中、縁の石、となりのますとの高さの差が大きい
             int off = 0; for (int i = 0; i < n; i++)
             {
