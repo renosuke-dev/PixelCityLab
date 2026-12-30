@@ -46,6 +46,10 @@ namespace PixelCity
         /// <summary>再生中の強さ。再生していないときは0。</summary>
         public float Strength => Application.isPlaying && isActiveAndEnabled ? strength : 0f;
         public float Time => _time;
+        /// <summary>0以上なら、風の時計を、その時刻で止める（岬の動画を撮るとき用。2026-12-30）。シーンには保存しない。ふだんは −1（今までと同じ）。</summary>
+        public float Hold { get; set; } = -1f;
+        /// <summary>風の時計を、決まった時刻にする（岬の調整の画面で、速さや間隔を変えたときに、波の場所が飛ばないように）。</summary>
+        public void SetTime(float t) { _time = t; Push(); }
 
         /// <summary>風下の向き（水平、長さ1）。</summary>
         public Vector3 Direction
@@ -97,7 +101,7 @@ namespace PixelCity
 
         void Update()
         {
-            if (Application.isPlaying) _time += UnityEngine.Time.deltaTime;
+            if (Application.isPlaying) _time = Hold >= 0f ? Hold : _time + UnityEngine.Time.deltaTime;
             else _time = 0f;
             Push();
         }

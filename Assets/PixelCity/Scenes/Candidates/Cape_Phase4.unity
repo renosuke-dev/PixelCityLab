@@ -10022,6 +10022,67 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1918258568}
   m_Mesh: {fileID: 4300000, guid: 9ff54adbfdeab1b46a4f4c2f307a8712, type: 2}
+--- !u!1 &1923651623
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1923651625}
+  - component: {fileID: 1923651624}
+  m_Layer: 0
+  m_Name: "\u8ABF\u6574\u306E\u753B\u9762"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1923651624
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1923651623}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 357998773ecc75849be228975fb89c8b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PixelCity.Cape.CapeTuning
+  file: {fileID: 4900000, guid: 170ac0c358c40ca4aba086d990e6ae6f, type: 3}
+  dusk: {fileID: 2034515500}
+  water: {fileID: 1141335435}
+  mist: {fileID: 997470838}
+  wind: {fileID: 878068342}
+  walker: {fileID: 772362275}
+  sky: {fileID: 2100000, guid: f7b984af4d6ab134d9805483ac22c62f, type: 2}
+  beam: {fileID: 2100000, guid: 17a35b06ca6857544a93d95ecd320dfd, type: 2}
+  fall: {fileID: 2100000, guid: 3a7eea787c6f0af419978b8939853fc9, type: 2}
+  plant: {fileID: 2100000, guid: b8df9914d291b184dab913d24583f6f0, type: 2}
+  sea:
+  - {fileID: 2100000, guid: ba8ee69bd2febe04fbab78c4fe2611f3, type: 2}
+  - {fileID: 2100000, guid: 829869d6a7c265541aa25dcfb536e17c, type: 2}
+  - {fileID: 2100000, guid: 641b834c9c52db946819f1955132a8e5, type: 2}
+  - {fileID: 2100000, guid: 3cdc95cd4b2bfe44a829607d6301fb80, type: 2}
+  - {fileID: 2100000, guid: 3a7eea787c6f0af419978b8939853fc9, type: 2}
+  Group: 0
+--- !u!4 &1923651625
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1923651623}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1938315949
 GameObject:
   m_ObjectHideFlags: 0
@@ -11542,3 +11603,4 @@ SceneRoots:
   - {fileID: 2034515501}
   - {fileID: 2078015637}
   - {fileID: 1166511569}
+  - {fileID: 1923651625}

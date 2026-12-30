@@ -24,7 +24,7 @@ namespace PixelCity.EditorTools
         static string Scene()
         {
             if (Application.isPlaying) return "再生中は使えない"; EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); TownLabBuilder.CopySceneKeepGuid(CapeBuilder.ScenePath, ScenePath);
-            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single); var w = Object.FindFirstObjectByType<CapeWalker>(); var g = new GameObject(RootName); g.transform.SetParent(w.transform.parent, false);
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single); foreach (var t in scene.GetRootGameObjects().Where(o => o.name == CapeTune.RootName)) Object.DestroyImmediate(t); /* 調整の画面は、岬のシーンだけに置く（段1 その4b） */ var w = Object.FindFirstObjectByType<CapeWalker>(); var g = new GameObject(RootName); g.transform.SetParent(w.transform.parent, false);
             var s = g.AddComponent<CapeScaleSwitch>(); s.walker = w; s.others = GameObject.Find("人物").GetComponentsInChildren<PersonBillboard>().Select(p => p.transform).ToArray();
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); return $"試し8 のシーン：{ScenePath}。大きさを変える人：操作する人物と、{string.Join("、", s.others.Select(t => t.name))}。倍率 {string.Join("・", s.scales)}";
         }

@@ -62,12 +62,16 @@ namespace PixelCity.Cape
         /// <summary>時刻 0（平らな水）にもどす。</summary>
         public void Restart()
         {
-            Steps = 0; _a = _fa = 0; var keep = RenderTexture.active; foreach (var t in new[] { _f[0], _f[1], _d[0], _d[1] }) { RenderTexture.active = t; GL.Clear(false, true, Color.clear); } var px = bed.GetPixels(); var flat = new Texture2D(_nx, _ny, TextureFormat.RGBAFloat, false, true); for (int i = 0; i < px.Length; i++) px[i] = new Color(px[i].g < 0f ? 0f : Mathf.Max(0f, -px[i].r), 0, 0, 0); flat.SetPixels(px); flat.Apply(); foreach (var t in _w) Graphics.Blit(flat, t); Destroy(flat); RenderTexture.active = keep;
+            Steps = 0; _shift = 0f; _a = _fa = 0; var keep = RenderTexture.active; foreach (var t in new[] { _f[0], _f[1], _d[0], _d[1] }) { RenderTexture.active = t; GL.Clear(false, true, Color.clear); } var px = bed.GetPixels(); var flat = new Texture2D(_nx, _ny, TextureFormat.RGBAFloat, false, true); for (int i = 0; i < px.Length; i++) px[i] = new Color(px[i].g < 0f ? 0f : Mathf.Max(0f, -px[i].r), 0, 0, 0); flat.SetPixels(px); flat.Apply(); foreach (var t in _w) Graphics.Blit(flat, t); Destroy(flat); RenderTexture.active = keep;
         }
+
+        /// <summary>うねりの周期を変える。動いている途中なら、今の波の続きから、新しい周期になる（_shift。時刻 0 からやり直すと、0 にもどる）。</summary>
+        public void SetPeriod(float p) { float t = Steps * Dt; if (_w != null && Steps > 0) _shift = t - (t - _shift) * p / Mathf.Max(0.1f, period); period = p; }
+        float _shift;
 
         static float Hash(int k) { float s = Mathf.Sin(k * 12.9898f + 4.137f) * 43758.5453f; return s - Mathf.Floor(s); }
         /// <summary>n 番目のうねり：基準の所（手前の縁のまん中）を通る時刻、高さ、向きのずれ（度）。</summary>
-        public (float at, float high, float turn) Swell(int n) { float a = Hash(n * 3 + 1), b = Hash(n * 7 + 5); /* 大きい波のあとは、小さい波 */ float big = Mathf.Clamp01(0.7f * a + 0.3f * ((n & 1) == 0 ? 1f : 0f)); return (n * period + (Hash(n * 5 + 2) * 2f - 1f) * jitter, Mathf.Lerp(height.x, height.y, big), (b * 2f - 1f) * sway); }
+        public (float at, float high, float turn) Swell(int n) { float a = Hash(n * 3 + 1), b = Hash(n * 7 + 5); /* 大きい波のあとは、小さい波 */ float big = Mathf.Clamp01(0.7f * a + 0.3f * ((n & 1) == 0 ? 1f : 0f)); return (n * period + _shift + (Hash(n * 5 + 2) * 2f - 1f) * jitter, Mathf.Lerp(height.x, height.y, big), (b * 2f - 1f) * sway); }
 
         void Constants()
         {
@@ -79,7 +83,7 @@ namespace PixelCity.Cape
         /// <summary>1刻み進める。</summary>
         void Step(Vector2 wind)
         {
-            float t = Steps * Dt, c = Mathf.Sqrt(gravity * 26f); int n0 = Mathf.FloorToInt((t - 6f) / period), used = 0; var mid = new Vector2(_nx * 0.5f, 40f) * cell; float a0 = Mathf.Atan2(wind.y, wind.x);
+            float t = Steps * Dt, c = Mathf.Sqrt(gravity * 26f); int n0 = Mathf.FloorToInt((t - _shift - 6f) / period), used = 0; var mid = new Vector2(_nx * 0.5f, 40f) * cell; float a0 = Mathf.Atan2(wind.y, wind.x);
             for (int n = n0; n <= n0 + 4 && used < 8; n++) { if (n < 0) continue; var (at, high, turn) = Swell(n); float a = a0 + turn * Mathf.Deg2Rad; var s = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) / c; _swell[used++] = new Vector4(s.x, s.y, t - at + Vector2.Dot(s, mid) - 1.5f, high * Mathf.Clamp01(t)); }
             compute.SetVectorArray("_Swell", _swell); compute.SetInt("_Swells", used); int np = Mathf.Min(pours != null ? pours.Length : 0, 4); for (int i = 0; i < np; i++) { var p = pours[i]; var q = (p.at - origin) * dotsPerP; float k = 1f; if (p.period > 0f) { /* 短く、強く注ぐ：0.16秒ほどの山を、周期ごとに。平均は 1 のまま */ float x = (Mathf.Repeat(t / p.period, 1f) - 0.5f) * p.period / 0.16f; k = 1f + p.swing * (Mathf.Exp(-x * x) * p.period / (0.16f * 1.7725f) - 1f); } _pour[i] = new Vector4(q.x, q.y, p.radius * dotsPerP, p.rate * k); _pourB[i] = new Vector4(p.foamRadius * dotsPerP, p.foam, 0, 0); }
             compute.SetVectorArray("_Pour", _pour); compute.SetVectorArray("_PourB", _pourB); compute.SetInt("_Pours", np);

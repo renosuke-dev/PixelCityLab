@@ -1,0 +1,48 @@
+using System;
+using System.IO;
+using System.Linq;
+using PixelCity.Cape;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace PixelCity.EditorTools
+{
+    /// <summary>
+    /// 2026-12-30（指示：Phase 4 段1 その4b。案51）：岬の動画を、連番の画像（PNG）で書き出す。固定アングル、1280×720、1秒に 24コマ。
+    /// - 時計は1つ：海の時計（CapeSeaClock。水・もや・光の道・光の帯・雲・しぶき）と、風の時計（PixelWind）を、同じ時刻で止め、1コマごとに、ちょうど 1/24秒ぶん進める。PC の速さは、関係しない。
+    /// - 水は、いつも時刻 0（平らな水）から計算し直すので、同じ始まりの時刻なら、同じ絵になる。
+    /// - 再生中に使う。調整の画面で保存した値（保存していないときは、今、動かした値）で写る。帯・説明・人物は、写さない。
+    /// - 連番は Captures/（名前）_連番/0000.png から。Git には入れない（.gitignore）。1本の動画にするのは ffmpeg（下の Command）。
+    /// </summary>
+    public static class CapeMovie
+    {
+        public const int Fps = 24, Wide = 1280, High = 720; /// <summary>始まりの時刻（秒）。水が、平らな所から 14秒動いて、落ち着いた所。</summary>
+        public const float From = 14f;
+        /// <summary>前の回の結果。</summary>
+        public static string Last = ""; public static bool Busy { get; private set; }
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/6 動画の試し撮り（再生中。2秒、48枚の連番）")] static async void Menu() => Debug.Log("[PixelCity] " + await Shoot($"{DateTime.Now:yyyyMMdd}_Phase4_段1_4b_試し撮り_2秒_連番", From, 2 * Fps));
+        /// <summary>連番から、1本の動画にする命令（Captures の中で行う）。</summary>
+        public static string Command(string folder, string mp4) => $"ffmpeg -y -framerate {Fps} -i \"{folder}/%04d.png\" -vf scale=out_color_matrix=bt709:out_range=tv -c:v libx264 -preset slow -crf 14 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart \"{mp4}\"";
+
+        /// <summary>frames 枚を撮る。folder は Captures の下の名前。each：1コマ書くたびに呼ぶ（確かめ用）。</summary>
+        public static async Awaitable<string> Shoot(string folder, float from, int frames, bool people = false)
+        {
+            if (!Application.isPlaying || EditorSceneManager.GetActiveScene().path != CapeBuilder.ScenePath) return Last = "岬のシーン（Cape_Phase4）を再生してから使う"; if (Busy) return "撮っている途中"; if (Screen.width != Wide || Screen.height != High) return Last = $"Game の画面が {Screen.width}×{Screen.height}。{Wide}×{High} にする";
+            Busy = true; var clock = UnityEngine.Object.FindFirstObjectByType<CapeSeaClock>(); var wind = UnityEngine.Object.FindFirstObjectByType<PixelWind>(); var water = UnityEngine.Object.FindFirstObjectByType<CapeWater>(); var walk = UnityEngine.Object.FindFirstObjectByType<CapeWalker>(); var tune = UnityEngine.Object.FindFirstObjectByType<CapeTuning>(); string dir = $"Captures/{folder}"; Directory.CreateDirectory(dir); foreach (var f in Directory.GetFiles(dir, "????.png")) File.Delete(f);
+            bool third = walk.ThirdPerson; walk.SetThirdPerson(false); var show = tune != null ? tune.HideForShot() : null; var men = GameObject.Find("人物"); bool menOn = men != null && men.activeSelf; var own = walk.board; bool ownOn = own.enabled; if (!people) { if (men != null) men.SetActive(false); own.enabled = false; } float scale = Time.timeScale, t0 = Time.realtimeSinceStartup, first = 0f, longest = 0f; long bytes = 0; Time.timeScale = 0f; var pic = new Texture2D(Wide, High, TextureFormat.RGB24, false);
+            try
+            {
+                water.Restart(); for (int i = 0; i < frames; i++)
+                {
+                    float a = Time.realtimeSinceStartup, t = from + i / (float)Fps; clock.Hold = t; wind.Hold = t; int guard = 0; do await Awaitable.EndOfFrameAsync(); while ((clock.Now != t || wind.Time != t || water.Running && (!water.Ready || water.Seconds > t + 0.001f || water.Seconds < t - 0.02f) || ShaderUtil.anythingCompiling || i == 0 && guard < 5) && ++guard < 600); if (guard >= 600) throw new InvalidOperationException($"{i}コマ目の時刻に、追いつかない（水 {water.Seconds}、時計 {clock.Now}）");
+                    var s = ScreenCapture.CaptureScreenshotAsTexture(); pic.SetPixels32(s.GetPixels32()); UnityEngine.Object.Destroy(s); var png = pic.EncodeToPNG(); File.WriteAllBytes($"{dir}/{i:0000}.png", png); bytes += png.Length; float d = Time.realtimeSinceStartup - a; if (i == 0) first = d; else longest = Mathf.Max(longest, d);
+                }
+                float all = Time.realtimeSinceStartup - t0; Last = $"{frames}枚：{all:F1}秒（1コマ目 {first:F2}秒〔水を {from:F0}秒ぶん進める分を含む〕、そのあとは 1コマ {(all - first) / Mathf.Max(1, frames - 1):F3}秒、いちばん長いコマ {longest:F3}秒）。大きさ 合わせて {bytes / 1048576f:F1}MB。{dir}\n動画にする：{Command(folder, folder.Replace("_連番", "") + ".mp4")}";
+            }
+            catch (Exception e) { Last = "撮れなかった：" + e.Message; Debug.LogException(e); }
+            finally { Time.timeScale = scale; clock.Hold = -1f; wind.Hold = -1f; UnityEngine.Object.Destroy(pic); if (!people) { if (men != null) men.SetActive(menOn); own.enabled = ownOn; } show?.Invoke(); if (third) walk.SetThirdPerson(true); Busy = false; }
+            return Last;
+        }
+    }
+}

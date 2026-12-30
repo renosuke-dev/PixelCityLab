@@ -60,6 +60,10 @@ namespace PixelCity.Cape
         public float Scale { get; private set; } = 1f;
         /// <summary>左下の説明に足す行（試し8 の、今の比）。</summary>
         [System.NonSerialized] public string note = "";
+        /// <summary>左下の説明の、終わりに足す行（調整の画面のキー）。</summary>
+        [System.NonSerialized] public string more = "";
+        /// <summary>マウスが調整の画面の上にある間は、ホイールで、カメラを寄せない。左下の説明を、調整の画面と重なる間だけ、隠す。</summary>
+        [System.NonSerialized] public bool mouseBusy, coverHelp;
         /// <summary>確かめ用：キーの代わりに、割り付けの向きで動かす（null でキーに戻る）。</summary>
         [System.NonSerialized] public Vector2? scripted;
 
@@ -143,7 +147,7 @@ namespace PixelCity.Cape
                     if (kb.uKey.wasPressedThisFrame) SetPitch(_eye.WantPitch + CapeCamera.PitchStep); if (kb.jKey.wasPressedThisFrame) SetPitch(_eye.WantPitch - CapeCamera.PitchStep);
                 }
             }
-            if (ThirdPerson && Mouse.current != null) { float s = Mouse.current.scroll.ReadValue().y; if (Mathf.Abs(s) >= 60f) s /= 120f; if (s != 0) WantSize = Mathf.Clamp(WantSize * Mathf.Exp(0.12f * s), farPx, nearPx); }
+            if (ThirdPerson && !mouseBusy && Mouse.current != null) { float s = Mouse.current.scroll.ReadValue().y; if (Mathf.Abs(s) >= 60f) s /= 120f; if (s != 0) WantSize = Mathf.Clamp(WantSize * Mathf.Exp(0.12f * s), farPx, nearPx); }
             Step(move, dt); Turn(turn, dt);
         }
 
@@ -207,9 +211,9 @@ namespace PixelCity.Cape
 
         void OnGUI()
         {
-            if (!ShowHelp || Event.current.type != EventType.Repaint) return;
+            if (!ShowHelp || coverHelp || Event.current.type != EventType.Repaint) return;
             _style ??= new GUIStyle(GUI.skin.box) { fontSize = 13, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(10, 10, 6, 6), normal = { textColor = Color.white } };
-            var text = new GUIContent($"{(note != "" ? note + "\n" : "")}今：{(ThirdPerson ? "3人称視点" : "固定アングル")}（C で切り替え）\nW A S D・矢印：歩く　R：始まりの位置へ\nQ・E：カメラを回す　ホイール：寄せる・引く（3人称のとき）\nU・J：見下ろしを上げる・下げる（3人称のとき。今 {_eye.WantPitch:F0}°）\nH：この説明を消す・出す");
+            var text = new GUIContent($"{(note != "" ? note + "\n" : "")}今：{(ThirdPerson ? "3人称視点" : "固定アングル")}（C で切り替え）\nW A S D・矢印：歩く　R：始まりの位置へ\nQ・E：カメラを回す　ホイール：寄せる・引く（3人称のとき）\nU・J：見下ろしを上げる・下げる（3人称のとき。今 {_eye.WantPitch:F0}°）\nH：この説明を消す・出す{(more != "" ? "\n" + more : "")}");
             var size = _style.CalcSize(text); _style.Draw(new Rect(10, Screen.height - size.y - 10, size.x, size.y), text, false, false, false, false);
         }
     }
