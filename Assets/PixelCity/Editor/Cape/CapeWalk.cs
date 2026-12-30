@@ -189,6 +189,6 @@ namespace PixelCity.EditorTools
         static CapeWalkPlay() { EditorApplication.playModeStateChanged += s => { if (s == PlayModeStateChange.EnteredPlayMode && Mine(EditorSceneManager.GetActiveScene().path)) EditorApplication.update += Wait; else if (s == PlayModeStateChange.ExitingPlayMode) EditorApplication.update -= Wait; }; }
         /// <summary>岬のシーンと、その写しの、試し8 のシーン。</summary>
         static bool Mine(string path) => path == CapeBuilder.ScenePath || path.EndsWith("/Cape_T8_Scale.unity");
-        static void Wait() { if (!Application.isPlaying) { EditorApplication.update -= Wait; return; } if (Time.frameCount < 3) return; EditorApplication.update -= Wait; if (!Phase4Look.On) Debug.Log("[PixelCity] 岬のシーン：" + Phase4Look.Apply()); }
+        static void Wait() { if (!Application.isPlaying) { EditorApplication.update -= Wait; return; } if (Time.frameCount < 3) return; EditorApplication.update -= Wait; Debug.Log("[PixelCity] 岬のシーン：" + CapeLight.Begin()); /* 段1 その4a：シーンに保存してある方の光（日没直後か、16:30） */ }
     }
 }

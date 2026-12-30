@@ -101,6 +101,7 @@ Shader "PixelCity/CapeSea"
             float _Period, _Gap, _Reach, _DryTime, _WetBed; float4 _Run, _FoamLight, _Ring;
             half4 _FoamCol, _LineCol, _Lit, _Dim, _Cut0, _Cut1, _Cut2; float4 _IdColor, _Swell2, _FoamCut, _FallT, _FallO, _FallR0, _FallR1, _FallV, _FallL, _StreamS, _StreamV; half4 _FallC0, _FallC1, _FallC2; half _Glow, _Surface;
         CBUFFER_END
+        float _DuskOn; float4 _DuskWater, _DuskPath, _DuskPathW, _DuskPathC0, _DuskPathC1; // 2026-12-30（その4a 日没直後の光）：Scripts/Cape/CapeDusk が渡す。_DuskOn＝0（前の光）のときは、何も変わらない
         float _CapeSeaTime, _CapeSeaB, _CapeSeaMove, _CapeFall; float4 _CapeFallAt; /* 滝の落ちる所（世界の x・z）と、面に沿った向き */ TEXTURE2D(_SeaNow); TEXTURE2D(_SeaFoam); TEXTURE2D(_SeaCarry); float4 _SeaCarryW; float4x4 _SeaUv; // 動く水：R 水位（ドット）、G 水の厚み（ドット）、BA 流れ（ドット/秒。割り付けの右・奥）／ 泡の量、砂の濡れ
         float2 SeaUv(float2 xz) { return float2(dot(_SeaUv[0].xyz, float3(xz, 1)), dot(_SeaUv[1].xyz, float3(xz, 1))); }
         float4 SeaAt(float2 xz) { return SAMPLE_TEXTURE2D_LOD(_SeaNow, sampler_LinearClamp, SeaUv(xz), 0); }
@@ -171,7 +172,9 @@ Shader "PixelCity/CapeSea"
             }
             static const float2 Tap[4] = { float2(-0.125, -0.375), float2(0.375, -0.125), float2(0.125, 0.375), float2(-0.375, 0.125) };
             float2 MapUv(float2 xz) { return float2(dot(_MapU.xyz, float3(xz, 1)), dot(_MapV.xyz, float3(xz, 1))); }
-            half3 Tone(half3 l) { return lerp(dot(l, half3(0.30, 0.59, 0.11)).xxx, l, _Warm); }
+            half3 Tone(half3 l) { return lerp(dot(l, half3(0.30, 0.59, 0.11)).xxx, l, _DuskOn > 0.5 ? _DuskWater.x : _Warm); }
+            half WAmb() { return _DuskOn > 0.5 ? _WaterAmb * _DuskWater.y : _WaterAmb; }
+            half2 FLight() { return _DuskOn > 0.5 ? _FoamLight.xy * _DuskWater.zw : _FoamLight.xy; }
             float4 MapAt(float2 xz) { return SAMPLE_TEXTURE2D_LOD(_Map, sampler_LinearClamp, MapUv(xz), 0); }
             half4 Mura(float2 cell, float lod) { return SAMPLE_TEXTURE2D_LOD(_Noise, sampler_PointRepeat, cell / 128.0, lod); }
             half4 MuraSoft(float2 uv) { return SAMPLE_TEXTURE2D_LOD(_Noise, sampler_LinearRepeat, uv, 0); }
@@ -199,7 +202,7 @@ Shader "PixelCity/CapeSea"
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                     ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.pos)).indirectAmbientOcclusion;
                 #endif
-                half3 n = normalize(i.n.xyz), lit = (SampleSH(n) + sun.color * (saturate(dot(n, sun.direction)) * sh)) * ao; half dark = 1 - 0.80 * m2.r; half3 body = (SampleSH(half3(0, 1, 0)) * _WaterAmb + sun.color * (_WaterSun * sh)) * dark; body = Tone(body);
+                half3 n = normalize(i.n.xyz), lit = (SampleSH(n) + sun.color * (saturate(dot(n, sun.direction)) * sh)) * ao; half dark = 1 - 0.80 * m2.r; half3 body = (SampleSH(half3(0, 1, 0)) * WAmb() + sun.color * (_WaterSun * sh)) * dark; body = Tone(body);
                 if (!wet) { if (_IdColor.a > 0.5) return half4(_IdColor.rgb, 1); return half4(MixFog(tex * lit, i.n.w), 1); }
                 half3 water = 0, thru = 0; float t = _CapeSeaTime; [loop] for (int k = 0; k < 4; k++)
                 {
@@ -219,6 +222,13 @@ Shader "PixelCity/CapeSea"
         #else
             // ================= 海の面 =================
             void Over(inout half4 c, half3 col, half a) { c.rgb = col * a + c.rgb * (1 - a); c.a = a + c.a * (1 - a); }
+            // ---- その4a：夕日の光の道。太陽の方から手前へ、短い横の線が並ぶ（場所は動かない）。一部の線だけが、点いたり消えたりする。crest：うねりの明るい所 ----
+            void PathOn(inout half4 c, float2 cell, float crest, float open)
+            {
+                float2 r = cell - _DuskPath.xy * 128.0; float p = dot(r, _DuskPath.zw), q = dot(r, float2(_DuskPath.w, -_DuskPath.z)), wide = _DuskPathW.x + max(p, 0) * _DuskPathW.y * 0.01, x = abs(q) / wide; if (p < -40 || x > 1 || open < 0.05) return;
+                float row = floor(p / 6), h0 = Hash(row * 1.7 + 0.3), len = lerp(13, 34, h0), sq = (q + h0 * 97) / len, sg = floor(sq), h = Hash(row * 3.1 + sg * 7.7), h2 = Hash(row * 5.9 + sg * 2.3 + 11); if (h2 < _DuskPathW.w) h = Hash(row * 3.1 + sg * 7.7 + floor(_CapeSeaTime / 5 + h2 * 37) * 1.9);
+                float dens = _DuskPathW.z * (1 - 0.75 * x * x) * (0.82 + 0.35 * saturate(crest)), in1 = frac(sq), thick = 2 + (h2 > 0.55 ? 1 : 0); if (h > dens || in1 > 0.55 + 0.4 * h2 || p - row * 6 > thick) return; bool core = x < 0.42 + 0.25 * (h2 - 0.5) || crest > 0.9; Over(c, core ? _DuskPathC0.rgb : _DuskPathC1.rgb, (core ? 0.92 : 0.78) * saturate(open * 3));
+            }
             // 砂浜を上がる幅（波ごと、場所ごとに違う）と、上がり下がり（0〜1）
             float RunAt(float2 xz, float k) { float r = Hash(k); return lerp(_Run.x, _Run.y, saturate(0.45 * Hash(k + 31) + 0.75 * MuraSoft(xz * 0.62 + r * 7.31).g - 0.1)); }
             float UpDown(float c) { return c < 0.28 ? sin(c / 0.28 * HALF_PI) : 1 - smoothstep(0.28, 0.95, c); }
@@ -246,7 +256,7 @@ Shader "PixelCity/CapeSea"
                     // ---- 沖の波の明暗 ----
                     float open = saturate((v - 0.16) * 3.2), t = _CapeSeaTime; float2 e = xz / ONE; float h = 0.5 * sin(dot(e, float2(1.35, 0.62)) - t * 0.85) + 0.5 * sin(dot(e, float2(0.55, 1.75)) - t * 0.62 + 1.7 + big.b * 5); half r = Mura(floor(cell + float2(3.0, 1.3) * t) + 0.5, 0).a;
                     float hh = h + (n.r - 0.5) * 0.22 + (n.g - 0.5) * 0.5; if (hh > 0.42) Over(c, _Lit.rgb * bodyL, 0.13 * open); else if (hh < -0.42) Over(c, _Dim.rgb * bodyL, 0.16 * open);
-                    if (r > 0.970 - (0.045 + 0.045 * h) * open) Over(c, lerp(_Lit.rgb * bodyL, sunL, _Glow * (hh > 0.30 ? 2.2 : 0.6)), _Lit.a * (0.4 + 0.6 * open) * (hh > 0.30 ? 1.5 : 1)); else if (r < (0.12 - 0.12 * h) * open) Over(c, _Dim.rgb * bodyL, _Dim.a);
+                    if (r > 0.970 - (0.045 + 0.045 * h) * open) Over(c, lerp(_Lit.rgb * bodyL, sunL, _Glow * (hh > 0.30 ? 2.2 : 0.6)), _Lit.a * (0.4 + 0.6 * open) * (hh > 0.30 ? 1.5 : 1)); else if (r < (0.12 - 0.12 * h) * open) Over(c, _Dim.rgb * bodyL, _Dim.a); if (_DuskOn > 0.5) PathOn(c, cell, hh, open);
 
                     // ---- 岸へ寄せる波の線：岸からの距離が同じ所をつないだ線が、沖から岸へ動く ----
                     float gw = g + (n.g - 0.5) * 0.11 + (n.r - 0.5) * 0.035, p = gw / _Gap + base, k = floor(p), cw = p - k, u = cw * _Gap, near = saturate(1 - g / _Reach); half q = MuraSoft(xz * 0.8 + Hash(k) * 5.17).g;
@@ -287,7 +297,7 @@ Shader "PixelCity/CapeSea"
                     // ---- 沖の明暗：うねりの、太陽を向いた面と、うらの面。細かい光の点は、その3a と同じ ----
                     float open = saturate((v - 0.16) * 3.2), t = _CapeSeaTime; half4 big = MuraSoft(xz * 0.21); float2 q = xz / ONE; float hs = 0.30 * sin(dot(q, float2(1.35, 0.62)) - t * 0.85) + 0.30 * sin(dot(q, float2(0.55, 1.75)) - t * 0.62 + 1.7 + big.b * 5); float face = -dot(tilt, light) * _Swell2.x; half r = Mura(floor(cell + float2(3.0, 1.3) * t) + 0.5, 0).a;
                     float hh = hs + face + s.r * 0.07 + (n.r - 0.5) * 0.22 + (n.g - 0.5) * 0.5; half amp = max(open, saturate(abs(face) * 2) * 0.45); if (hh > 0.42) Over(c, _Lit.rgb * bodyL, (hh > 0.80 ? 0.34 : 0.15) * amp); else if (hh < -0.42) Over(c, _Dim.rgb * bodyL, (hh < -0.80 ? 0.38 : 0.18) * amp);
-                    if (r > 0.970 - (0.045 + 0.045 * saturate(hh)) * open) Over(c, lerp(_Lit.rgb * bodyL, sunL, _Glow * (hh > 0.30 ? 2.2 : 0.6)), _Lit.a * (0.4 + 0.6 * open) * (hh > 0.30 ? 1.5 : 1)); else if (r < (0.12 - 0.12 * hh) * open) Over(c, _Dim.rgb * bodyL, _Dim.a);
+                    if (r > 0.970 - (0.045 + 0.045 * saturate(hh)) * open) Over(c, lerp(_Lit.rgb * bodyL, sunL, _Glow * (hh > 0.30 ? 2.2 : 0.6)), _Lit.a * (0.4 + 0.6 * open) * (hh > 0.30 ? 1.5 : 1)); else if (r < (0.12 - 0.12 * hh) * open) Over(c, _Dim.rgb * bodyL, _Dim.a); if (_DuskOn > 0.5) PathOn(c, cell, hh, open);
                     // ---- 波の頭の線：水の面が急になった所の上の縁 ----
                     float st = length(tilt) + (n.g - 0.5) * 0.07 + (n.r - 0.5) * 0.05; half edge = lerp(1, saturate(g / 0.32), saturate((m.a - 0.75) * 4)); /* 砂浜の波打ちぎわでは、ちぎれて消える（その先は、水の先の泡の線が続ける） */ if (st > _Swell2.z && s.r > 0.3 && s.g > 0.6 && n.g > lerp(0.85, 0.22, edge)) { bool hot = st > _Swell2.z * 1.7 && lace > 0.34; line1 = 1; Over(c, _LineCol.rgb * foamL, hot ? 0.66 : lace > 0.5 ? 0.34 : 0.20); }
                 }
@@ -342,7 +352,7 @@ Shader "PixelCity/CapeSea"
             half4 Frag(V i) : SV_Target
             {
             #if defined(_FALL)
-                { Light s0 = GetMainLight(); half sh0 = SunShadow(i.wp + normalize(i.n.xyz) * 0.01); half3 am = SampleSH(half3(0, 1, 0)), da = s0.color * sh0, bo = Tone(am * _WaterAmb + da * _WaterSun), fo = Tone(am * _FoamLight.x + da * _FoamLight.y); half4 c = 0; float kind = i.uv.x; if (_IdColor.a > 0.5) { if (_IdColor.a > 2.5) discard; if (kind > 4.9 && kind < 5.5 || kind > 6.9 && kind < 7.9 || kind < 2.5) discard; }
+                { Light s0 = GetMainLight(); half sh0 = SunShadow(i.wp + normalize(i.n.xyz) * 0.01); half3 am = SampleSH(half3(0, 1, 0)), da = s0.color * sh0, bo = Tone(am * WAmb() + da * _WaterSun), fo = Tone(am * FLight().x + da * FLight().y); half4 c = 0; float kind = i.uv.x; if (_IdColor.a > 0.5) { if (_IdColor.a > 2.5) discard; if (kind > 4.9 && kind < 5.5 || kind > 6.9 && kind < 7.9 || kind < 2.5) discard; }
                     if (kind > 7.9 && kind < 8.95) { float2 g = i.uv.yz, gx = ddx(g), gy = ddy(g); float id = floor(i.uv.w), h = frac(i.uv.w) * 100, hit = i.n.x > 3.5 ? i.n.x - 4 : 0, shade = (kind - 8) / 0.9; [loop] for (int k = 0; k < 4; k++) { float2 q = floor(g + gx * Tap[k].x + gy * Tap[k].y) + 0.5; half4 w = StrandAt(q, h, id, shade, hit, fo, bo); c += (_IdColor.a > 1.5 ? half4(w.a > 0.93, w.a > 0.6 && w.a <= 0.93, w.a > 0.1 && w.a <= 0.6, w.a > 0.1) : w) * 0.25; } }
                     else if (kind > 8.95) c = half4(_FallC0.rgb * fo, 1) * 0.92;
                     else if (kind < 2.5) { float2 g = i.wp.xz * 128.0, gx = ddx(g), gy = ddy(g), l = i.uv.yz, lx = ddx(l), ly = ddy(l); float det = gx.x * gy.y - gx.y * gy.x; det = abs(det) > 1e-9 ? 1 / det : 0; [loop] for (int k = 0; k < 4; k++) { float2 q = floor(g + gx * Tap[k].x + gy * Tap[k].y) + 0.5, e = q - g, m = float2(e.x * gy.y - e.y * gy.x, gx.x * e.y - gx.y * e.x) * det; c += StreamAt(q, l + lx * m.x + ly * m.y, i.uv.w, fo, bo, da) * 0.25; } }
@@ -363,7 +373,7 @@ Shader "PixelCity/CapeSea"
                     }
                     clip(c.a - 0.004); if (_IdColor.a > 0.5) { if (_IdColor.a < 1.5) return half4(_IdColor.rgb, 1); return kind > 5.5 && kind < 7.9 || kind > 8.95 ? half4(0, 0, 0, 1) + half4(1, 1, 1, 0) * 0.99 : half4(c.rgb, 1); } c.rgb = MixFogColor(c.rgb, unity_FogColor.rgb * c.a, i.n.w); return c; }
             #else
-                Light sun = GetMainLight(); half sh = SunShadow(i.wp + float3(0, 0.004, 0)), dark = 1 - 0.80 * SAMPLE_TEXTURE2D_LOD(_Map2, sampler_LinearClamp, MapUv(i.wp.xz), 0).r; half3 amb = SampleSH(half3(0, 1, 0)) * dark, day = sun.color * (sh * dark); half3 body = Tone(amb * _WaterAmb + day * _WaterSun), foamL = Tone(amb * _FoamLight.x + day * _FoamLight.y); half4 c = 0;
+                Light sun = GetMainLight(); half sh = SunShadow(i.wp + float3(0, 0.004, 0)), dark = 1 - 0.80 * SAMPLE_TEXTURE2D_LOD(_Map2, sampler_LinearClamp, MapUv(i.wp.xz), 0).r; half3 amb = SampleSH(half3(0, 1, 0)) * dark, day = sun.color * (sh * dark); half3 body = Tone(amb * WAmb() + day * _WaterSun), foamL = Tone(amb * FLight().x + day * FLight().y); half4 c = 0;
                 if (_IdColor.a > 2.5) discard; if (_IdColor.a > 0.5 && (_IdColor.a < 1.5 || i.uv.x > 1.5)) return half4(_IdColor.rgb, 1);
                 if (i.uv.x > 1.5)
                 {

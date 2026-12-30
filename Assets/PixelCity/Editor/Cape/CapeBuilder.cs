@@ -275,6 +275,7 @@ namespace PixelCity.EditorTools
             }
 
             Step($"草木（板 {boards}）"); if (sea) { log += "\n" + CapeSea.Put(Top); if (fall) log += "\n" + CapeFall.Put(Top, (k, n) => Count(k, n)); log += "\n" + "\n" + CapeSea.Use(CapeSea.Saved); Step("海"); }
+            log += "\n" + CapeLight.Put(Top); Step("日没直後の光の物");
             // ---- 光、カメラ、保存 ----
             DetailHouse.Lights(st, new GameObject[0], new[] { annex.transform }); float dist = Distance(); var views = new List<LookView> { new LookView { name = "固定アングル", focus = Focus, yaw = P.Yaw, pitch = P.Pitch, distance = dist, fov = P.Fov } }; for (int i = 1; i < 4; i++) views.Add(new LookView { name = $"全周の確かめ {i * 90}°", focus = Focus, yaw = P.Yaw + i * 90, pitch = P.Pitch, distance = dist * P.Back(i), fov = P.Fov });
             DetailHouse.Finish(st, views.ToArray()); Step("1回目の保存"); string gpu = BoardGpuStandard.Apply(ScenePath, true); DetailHouse.Finish(st, views.ToArray()); Step("2回目の保存");
