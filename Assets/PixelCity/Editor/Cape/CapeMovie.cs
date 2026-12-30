@@ -22,6 +22,22 @@ namespace PixelCity.EditorTools
         /// <summary>前の回の結果。</summary>
         public static string Last = ""; public static bool Busy { get; private set; }
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/6 動画の試し撮り（再生中。2秒、48枚の連番）")] static async void Menu() => Debug.Log("[PixelCity] " + await Shoot($"{DateTime.Now:yyyyMMdd}_Phase4_段1_4b_試し撮り_2秒_連番", From, 2 * Fps));
+        // ---- 12秒の動画（2026-12-30。指示：Phase 4 段1 その4c） ----
+        /// <summary>12秒の動画で、灯台の光を、いちばん右へ向ける動画の秒と、そのときの向き（度）。</summary>
+        public const float BeamAt = 7.5f, BeamTo = 155f;
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/7 動画 12秒（再生中。288枚の連番。保存した値で撮る）")] static async void Menu12() => Debug.Log("[PixelCity] " + await Shoot12($"{DateTime.Now:yyyyMMdd}_Phase4_段1_4c_動画_12秒_連番"));
+        /// <summary>
+        /// 12秒（288枚）を撮る。灯台の光の「始まりの向き」が、はじめの値のままなら、撮る間だけ、BeamAt 秒に BeamTo の向きになるように合わせて、終わったら戻す（保存した値は、変えない）。
+        /// 本人が、始まりの向きを変えて保存しているときは、その値のまま撮る。突風は、今の始まり（風の時計 14秒）で、2.7秒に、草地のまん中を通るので、風の時計は、ずらさない。
+        /// </summary>
+        public static async Awaitable<string> Shoot12(string folder)
+        {
+            var tune = UnityEngine.Object.FindFirstObjectByType<CapeTuning>(); if (!Application.isPlaying || tune == null || tune.dusk == null) return Last = "岬のシーン（Cape_Phase4）を再生してから使う";
+            var dusk = tune.dusk; float keep = dusk.turnStart; var i = tune.Find("turnStart"); bool fit = i.now == i.first; string how = $"始まりの向きは、保存した値 {keep:F0}° のまま";
+            try { if (fit) { dusk.turnStart = Mathf.Repeat(BeamTo - (From + BeamAt) * 360f / Mathf.Max(1f, dusk.turnSeconds), 360f); how = $"灯台の光の始まりの向きは、撮る間だけ {dusk.turnStart:F1}°（{BeamAt}秒に {BeamTo}°）"; } return Last = await Shoot(folder, From, 12 * Fps) + "\n" + how; }
+            finally { dusk.turnStart = keep; }
+        }
+
         /// <summary>連番から、1本の動画にする命令（Captures の中で行う）。</summary>
         public static string Command(string folder, string mp4) => $"ffmpeg -y -framerate {Fps} -i \"{folder}/%04d.png\" -vf scale=out_color_matrix=bt709:out_range=tv -c:v libx264 -preset slow -crf 14 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart \"{mp4}\"";
 
