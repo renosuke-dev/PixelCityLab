@@ -4,6 +4,7 @@
 // - _SKY：空と、沖の海（水平線の下）、夕日、雲、沖の海の光の道。
 // - _HAZE：遠くのもや。カメラのすぐ前の面1枚。画面の奥行きの絵を読み、遠い物ほど、その画素の空の色へ寄せる（3段。なめらかにしない）。空には、かけない。
 // - _BEAM：灯台の光の帯。軸に沿った細長い面。いつもカメラの方を向く。先へ行くほど、うすく、広い。カメラの方を向くほど、弱い。
+// 2026-12-31（段1 その5）：_BEAM は、うしろに空か海がある画素だけに描く（灯室から 1P ほどは、前のまま）。画面の奥行きの絵から、うしろの物の高さを求める。濃さの段は、幅の向きだけ（帯に沿う）。長さの向きは、段をなくした。_SKY に、遠くの岬と、沖の小さな岩（下の Far）を足した。
 // - _GLOW：明かりのにじみ（灯室のまわりの光の輪、窓の外の壁と地面に、もれる光）。4段。
 // 値は、Scripts/Cape/CapeDusk.cs が渡す（_Dusk で始まる値）。色は、この Properties の1か所。
 Shader "PixelCity/CapeDusk"
@@ -37,6 +38,7 @@ Shader "PixelCity/CapeDusk"
         _FarPath("沖の海の光の道：幅（夕日の半径の何倍か）、広がり、消え始める・消える下がり（度）", Vector) = (0.62,0.05,13,22)
         _Gold("光の道の色（内）", Color) = (1.22,0.70,0.34,1)
         _Gold2("光の道の色（外）", Color) = (0.72,0.33,0.22,1)
+        _FarCol("遠くの岬と沖の岩の、もやがないときの色", Color) = (0.070,0.050,0.115,1)
         [Header(Haze)]
         _HazeCol("もやに混ぜる色（A＝空の色との割合）", Color) = (0.22,0.135,0.27,0.45)
         [Header(Beam and glow)]
@@ -66,11 +68,12 @@ Shader "PixelCity/CapeDusk"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             TEXTURE2D(_Noise);
             CBUFFER_START(UnityPerMaterial)
-                float4 _B0, _B1, _B2, _B3, _B4, _B5, _B6, _B7, _BandA, _BandB, _Edge, _Cloud, _CloudLit, _CloudDim, _Sun, _S0, _S1, _S2, _S3, _S4, _SeaB, _FarPath, _Gold, _Gold2, _HazeCol, _Light; float _Power, _Shape;
+                float4 _B0, _B1, _B2, _B3, _B4, _B5, _B6, _B7, _BandA, _BandB, _Edge, _Cloud, _CloudLit, _CloudDim, _Sun, _S0, _S1, _S2, _S3, _S4, _SeaB, _FarPath, _Gold, _Gold2, _FarCol, _HazeCol, _Light; float _Power, _Shape;
             CBUFFER_END
             float4x4 _DuskTurn;   // 世界の向き → 空の向き（固定アングルでは、空を、画面に入る高さまで下げる）
             float4 _DuskSun;      // 太陽の方位（世界の x・z）、半径（度）、水平線からの高さ（度）
             float4 _DuskView;     // 空の高さの倍率（固定アングルは、狭い画面に全部の帯を入れる）、画面のドットの大きさ（画素）、時刻（秒）、光の帯の弱まり
+            float4 _DuskFar;      // 遠くの岬と沖の岩：大きさ（倍）、岬の長さ（倍）、もやの濃さ（岬、岩。0〜1）
             float4 _DuskHaze, _DuskHazeA; // もやの始まる奥行き（1〜3段。マス）、段ごとの濃さ
             struct A { float3 p : POSITION; float3 n : NORMAL; float4 uv : TEXCOORD0; };
             struct V { float4 pos : SV_POSITION; float3 d : TEXCOORD0; float4 uv : TEXCOORD1; float3 ax : TEXCOORD2; };
@@ -84,7 +87,7 @@ Shader "PixelCity/CapeDusk"
             #elif defined(_HAZE)
                 o.pos = float4(v.uv.xy, UNITY_NEAR_CLIP_VALUE, 1); float4 w = mul(UNITY_MATRIX_I_VP, float4(v.uv.xy, UNITY_NEAR_CLIP_VALUE, 1)); o.d = w.xyz / w.w - GetCameraPositionWS(); if (_ProjectionParams.x < 0) o.pos.y = -o.pos.y;
             #elif defined(_BEAM)
-                float3 w = TransformObjectToWorld(v.p), ax = normalize(TransformObjectToWorldDir(v.n)); o.ax = ax; float3 side = normalize(cross(ax, GetCameraPositionWS() - w)); w += side * (v.uv.x * v.uv.z); o.d = w; o.pos = TransformWorldToHClip(w);
+                float3 w = TransformObjectToWorld(v.p), ax = normalize(TransformObjectToWorldDir(v.n)); o.ax = ax; float3 side = normalize(cross(ax, GetCameraPositionWS() - w)); w += side * (v.uv.x * v.uv.z); o.uv.x = v.uv.x * v.uv.z; /* 幅で割るのは、画素ごと（先へ広がる面で、横の場所が、三角形の境で折れないように） */ o.d = w; o.pos = TransformWorldToHClip(w);
             #else
                 float3 w = TransformObjectToWorld(v.p); if (v.uv.z > 0 && _Shape < 0.5) w += (UNITY_MATRIX_V[0].xyz * v.uv.x + UNITY_MATRIX_V[1].xyz * v.uv.y) * v.uv.z; o.d = w; o.pos = TransformWorldToHClip(w);
             #endif
@@ -100,6 +103,25 @@ Shader "PixelCity/CapeDusk"
             float Near(float2 q) { float2 k = float2(q.x, (q.y - _DuskSun.w)); return exp(-length(k) / _Edge.w); }
             float3 Smooth(float2 q) { float e = q.y * _DuskView.x; if (e < 0) { float u = Seg(-e, 0, _SeaB.x) + Seg(-e, _SeaB.x, _SeaB.y) + Seg(-e, _SeaB.y, _SeaB.z) + Seg(-e, _SeaB.z, _SeaB.w), f0 = floor(u); return lerp(SeaBand(f0), SeaBand(f0 + 1), u - f0).rgb; } float t = clamp(BandAt(e, q.x, Near(q)), 0, 6.99), f = floor(t); return lerp(Band(f), Band(f + 1), t - f).rgb; }
 
+            // ---- 遠くの岬と、沖の岩 ---- 場所は、夕日のまん中からの度（固定アングルの大きさ。左が正）。絵は、画面のドットのまん中で計算するので、動かない
+            static const float Ridge[13] = { 0.20, 0.38, 0.42, 0.43, 0.56, 0.59, 0.58, 0.68, 0.74, 0.73, 0.77, 0.76, 0.78 }, Behind[13] = { 0, 0, 0.45, 0.58, 0.61, 0.75, 0.78, 0.77, 0.88, 0.91, 0.90, 0.94, 0.94 };
+            static const float4 Isle[3] = { float4(2.92, -1.04, 0.27, 0.34), float4(2.36, -0.92, 0.17, 0.21), float4(1.93, -1.20, 0.10, 0.13) };  // まん中、水ぎわの高さ、幅の半分、高さ
+            float3 FarMix(float2 q, float k) { return lerp(_FarCol.rgb, lerp(Smooth(float2(q.x, 0.5)), _HazeCol.rgb, _HazeCol.a), k); }
+            void Far(inout float3 c, float2 q, float th)
+            {
+                float2 p = q / _DuskFar.x; if (p.y >= 0)
+                {
+                    float u = (p.x - 2.30) / (4.4 * _DuskFar.y) * 12; if (u < 0 || u > 12) return; float2 st = float2(floor(u * 5), 0); float h1 = 0.030 * (Hash(st.x) - 0.5) + 0.05 * (Hash(floor(u * 1.7) + 9) - 0.5), k = min(u, 11.99); int a = (int)k; float f = lerp(Ridge[a], Ridge[a + 1], smoothstep(0.25, 0.75, k - a)) + h1, b = lerp(Behind[a], Behind[a + 1], smoothstep(0.25, 0.75, k - a)) + h1 * 0.6, z = 1 - _DuskFar.z, end = smoothstep(12, 10.2, u); f *= end; b *= end;
+                    // 3段：奥の尾根（いちばんうすい）、手前の岬、岬の下の方（海の近くの、もや）
+                    if (p.y < f) c = FarMix(q, 1 - z * (p.y + (th - 0.5) * 0.12 < 0.15 ? 0.70 : 1)); else if (p.y < b) c = FarMix(q, 1 - z * 0.52); return;
+                }
+                for (int j = 0; j < 3; j++)
+                {
+                    float4 r = Isle[j]; float x = (p.x - r.x) / r.z, y = (p.y - r.y) / r.w; if (abs(x) > 1.25 || y < -0.16 || y > 1.2) continue; float top = (1 - pow(abs(x + 0.18 * (j - 1)), 1.7)) * (0.86 + 0.28 * Hash(floor(x * 4) + j * 7));
+                    if (y >= 0 && y < top) c = FarMix(q, 1 - (1 - _DuskFar.w) * (x + (th - 0.5) * 0.3 < -0.25 && y > top * 0.35 ? 0.74 : 1)); /* 夕日の側の面は、明るい */ else if (y < 0 && abs(x) < 1.12 && Hash(floor(x * 6) + j * 5) > 0.3) c = lerp(c, FarMix(q, 0.75), 0.40); /* 水ぎわの線 */
+                }
+            }
+
             float4 Frag(V i) : SV_Target
             {
             #if defined(_SKY)
@@ -111,17 +133,21 @@ Shader "PixelCity/CapeDusk"
                     float2 u = float2(q.x * _Cloud.x + tm * _Cloud.w, e * _Cloud.y); float m = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_LinearRepeat, u, 0).b * 0.62 + SAMPLE_TEXTURE2D_LOD(_Noise, sampler_LinearRepeat, u * float2(2.7, 2.1) + 0.37, 0).b * 0.38, thin = saturate((e - 1.2) / 3) * saturate((30 - e) / 12); float body = (m - lerp(1.02, _Cloud.z, thin)) * 9 + (nz.r - 0.5) * 0.5;
                     if (body > th * 0.9) { float under = SAMPLE_TEXTURE2D_LOD(_Noise, sampler_LinearRepeat, u - float2(0, 0.045), 0).b * 0.62 + 0.19; float3 lit = lerp(_CloudDim.rgb, _CloudLit.rgb, saturate(exp(-abs(q.x) / 38) * 1.15)); c = lerp(c, lit * (under < _Cloud.z ? 1.25 : 0.80), body > 0.9 + th * 0.9 ? 0.85 : 0.50); }
                     // 夕日：水平線に、半分沈んだ円と、そのまわりの明るい輪（2段）
-                    float r = length(float2(q.x, q.y - _DuskSun.w)) / _DuskSun.z; if (r < 1) c = _Sun.rgb; else if (r < 1.45 + 0.2 * th) c = lerp(c, _Sun.rgb * 0.62, 0.75); else if (r < 2.1 + 0.6 * th) c = lerp(c, _B0.rgb, 0.55); return float4(c, 1);
+                    float r = length(float2(q.x, q.y - _DuskSun.w)) / _DuskSun.z; if (r < 1) c = _Sun.rgb; else if (r < 1.45 + 0.2 * th) c = lerp(c, _Sun.rgb * 0.62, 0.75); else if (r < 2.1 + 0.6 * th) c = lerp(c, _B0.rgb, 0.55); Far(c, q, th); return float4(c, 1);
                 }
                 // 沖の海：下ほど暗い。横長の細い波。夕日の下に、光の道
                 float dp = -e, row = floor(dp < 1.2 ? dp * 5 : 6 + (dp - 1.2) * 2.4), sg = floor((q.x + Hash(row) * 40) / (1.0 + 0.16 * dp)), h = Hash(row * 3.1 + sg * 1.7), t2 = Seg(dp, 0, _SeaB.x) + Seg(dp, _SeaB.x, _SeaB.y) + Seg(dp, _SeaB.y, _SeaB.z) + Seg(dp, _SeaB.z, _SeaB.w) + (nz.g - 0.5) * _Edge.x + 0.7 * smoothstep(20, 130, abs(q.x)) - 0.9 * exp(-abs(q.x) / 9) * exp(-dp / 5) + (h > 0.80 ? -0.45 : h < 0.16 ? 0.4 : 0) * saturate(1.2 - dp / 14), f2 = floor(t2); float3 c2 = SeaBand(clamp(f2 + (saturate((t2 - f2 - 0.5) / _Edge.y + 0.5) > th ? 1 : 0), 0, 4)).rgb;
-                float qx = q.x + q.y * _DuskHazeA.w, wd = _DuskSun.z * (_FarPath.x + _FarPath.y * dp), x = abs(qx) / wd, on = Hash(row * 7.7 + floor((qx + Hash(row * 1.9) * 9) / (0.35 + 0.05 * dp)) * 2.3 + (h > 0.90 ? floor(tm / 5 + h * 9) : 0) * 5.1); float gapRow = frac(dp < 1.2 ? dp * 5 : (dp - 1.2) * 2.4); if (x < 1 && on > 0.22 + 0.60 * x + 1.1 * Seg(dp, _FarPath.z, _FarPath.w) && gapRow < 0.62) c2 = x < 0.45 ? _Gold.rgb : _Gold2.rgb; return float4(c2, 1);
+                float qx = q.x + q.y * _DuskHazeA.w, wd = _DuskSun.z * (_FarPath.x + _FarPath.y * dp), x = abs(qx) / wd, on = Hash(row * 7.7 + floor((qx + Hash(row * 1.9) * 9) / (0.35 + 0.05 * dp)) * 2.3 + (h > 0.90 ? floor(tm / 5 + h * 9) : 0) * 5.1); float gapRow = frac(dp < 1.2 ? dp * 5 : (dp - 1.2) * 2.4); if (x < 1 && on > 0.22 + 0.60 * x + 1.1 * Seg(dp, _FarPath.z, _FarPath.w) && gapRow < 0.62) c2 = x < 0.45 ? _Gold.rgb : _Gold2.rgb; Far(c2, q, th); return float4(c2, 1);
             #elif defined(_HAZE)
                 float raw = LoadSceneDepth(uint2(i.pos.xy)); if (raw == UNITY_RAW_FAR_CLIP_VALUE) discard; float z = LinearEyeDepth(raw, _ZBufferParams), th = Ami(floor(i.pos.xy / _DuskView.y)); z += (th - 0.5) * _DuskHaze.w; float a = z > _DuskHaze.z ? _DuskHazeA.z : z > _DuskHaze.y ? _DuskHazeA.y : z > _DuskHaze.x ? _DuskHazeA.x : 0; clip(a - 0.002);
                 float2 q = SkyAt(i.d); q.y = max(q.y, 0.4); return float4(lerp(Smooth(q), _HazeCol.rgb, _HazeCol.a), a);
             #elif defined(_BEAM)
-                // uv：x 横（−1〜1）、y 道のり（0〜1）、z その所の半分の幅（マス）
-                float2 c = floor(i.pos.xy / _DuskView.y); float3 ax = i.ax; float al = abs(dot(ax, normalize(GetCameraPositionWS() - i.d))); /* 帯に沿って見るとき（前からも、うしろからも）は、弱める */ float x = abs(i.uv.x), l = i.uv.y, s = saturate((1 - x * x) * 1.25) * pow(saturate(1 - l), 1.25) * lerp(1.25, 1, saturate(l * 12)) * _Power * _DuskView.w * (1 - smoothstep(0.86, 0.985, al)), k = s * 6, f = floor(k); s = (f + (saturate((k - f - 0.5) / 0.6 + 0.5) > Ami(c) ? 1 : 0)) / 6; clip(s - 0.01); return float4(_Light.rgb * s, 0);
+                // uv：x 横（幅を掛けた物。マス）、y 道のり（0〜1）、z その所の半分の幅（マス）
+                // うしろの物：海の面より 9ドット高い物（建物・崖・階段・草地・岩・木）の前では、灯室から 1P より先を、消す
+                float keep = 1, raw = LoadSceneDepth(uint2(i.pos.xy)); if (raw != UNITY_RAW_FAR_CLIP_VALUE) { float3 back = ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(i.pos), raw, UNITY_MATRIX_I_VP); if (back.y > 9.0 / 128.0) keep = 1 - smoothstep(0.030, 0.060, i.uv.y); }
+                float2 c = floor(i.pos.xy / _DuskView.y); float al = abs(dot(i.ax, normalize(GetCameraPositionWS() - i.d))); /* 帯に沿って見るとき（前からも、うしろからも）は、弱める */ float x = abs(i.uv.x / max(i.uv.z, 1e-4)), l = i.uv.y;
+                // 濃さ：幅の向きは 5段（段の境は網点で、帯に沿う）。長さの向きは、段をつけない（段をつけると、帯を横切る、斜めの線になる）
+                float m = pow(saturate(1 - l), 1.25) * lerp(1.25, 1, saturate(l * 12)) * _Power * _DuskView.w * (1 - smoothstep(0.86, 0.985, al)) * keep; m *= smoothstep(0.035, 0.115, m); /* 前の、いちばん下の段が消えた濃さで、消える */ float k = saturate((1 - x * x) * 1.25) * 5, f = floor(k), s = (f + (saturate((k - f - 0.5) / 0.7 + 0.5) > Ami(c) ? 1 : 0)) / 5 * m; clip(s - 0.002); return float4(_Light.rgb * s, 0);
             #else
                 // uv：xy −1〜1、z 丸：半径（マス）、w 四角：角の丸み
                 float2 u = i.uv.xy; float r = _Shape < 0.5 ? length(u) : length(max(abs(u) - i.uv.w, 0)) / (1 - i.uv.w); float2 c = _Shape < 0.5 ? floor(i.pos.xy / _DuskView.y) : floor(float2(i.d.x + i.d.z, i.d.y + i.d.z) * 128); float s = saturate(1 - r); s = s * s * (1.6 - 0.6 * s); float k = s * 5, f = floor(k); s = (f + (saturate((k - f - 0.5) / 0.6 + 0.5) > Ami(c) ? 1 : 0)) / 5 * _Power; clip(s - 0.01); return float4(_Light.rgb * s, 0);

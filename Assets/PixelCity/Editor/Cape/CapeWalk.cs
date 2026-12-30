@@ -24,6 +24,8 @@ namespace PixelCity.EditorTools
     public static class CapeWalk
     {
         public const string RootName = "歩く仕組み", PersonName = "操作する人物（アニメ調・走りのコマ）", MapPath = CapeBuilder.Folder + "/Cape_WalkMap.bytes", MaterialName = "M_Person_Runner3D_Anime_Pix";
+        /// <summary>柵の、表を焼く時の形（段1 その5 で、見える横木を細くした。表は、前の形のまま焼く）。</summary>
+        public const string FencePath = CapeBuilder.Folder + "/木の柵_歩ける所用_Mesh.asset";
         const float Cell = 0.05f, X0 = -14f, Y0 = -9.6f, Radius = 0.2f, StepMax = 9f; const int NX = 546, NY = 352;
         /// <summary>今の人の半径（P）。Radius は、背丈 1P のときの半径。</summary>
         const float Body = Radius * P.Human, Slack = 0.01f; // Slack：歩く式（CapeWalkMap.Move）は、半径より 0.01 近い所まで通す。行ける所も、それに合わせる
@@ -82,7 +84,8 @@ namespace PixelCity.EditorTools
             // 1b. 沢（段1 その3d）：渡る石の上は、石の高さで平ら
             bool brook = CapeStream.Here; if (brook) for (int i = 0; i < n; i++) if (o.surf[i] > P.Mid - 14f && o.surf[i] < P.Mid + 4f && CapeStream.OnSlab(At(i))) o.surf[i] = CapeStream.SlabY;
             // 2. 崖の岩と柵：面の上の点を細かく取り、足もとから 6〜50ドットの高さにある所を、歩けない所にする
-            foreach (var mf in Under("崖").Concat(Under("柵"))) foreach (var t in Tris(mf)) Points(t.a, t.b, t.c, 0.035f, p => { int i = Index(Q(p)); if (i < 0) return; float h = p.y / P.D - o.surf[i]; if (h > 6f && h < 50f) o.solid[i] = true; });
+            var fence = CapeStream.Here ? AssetDatabase.LoadAssetAtPath<Mesh>(FencePath) : null; IEnumerable<(Vector3 a, Vector3 b, Vector3 c)> Rails() { var v = fence.vertices; for (int s = 0; s < fence.subMeshCount; s++) { var t = fence.GetTriangles(s); for (int i = 0; i < t.Length; i += 3) yield return (v[t[i]], v[t[i + 1]], v[t[i + 2]]); } }
+            foreach (var t in Under("崖").SelectMany(Tris).Concat(fence != null ? Rails() : Under("柵").SelectMany(Tris))) Points(t.a, t.b, t.c, 0.035f, p => { int i = Index(Q(p)); if (i < 0) return; float h = p.y / P.D - o.surf[i]; if (h > 6f && h < 50f) o.solid[i] = true; });
             // 3. 建物・木の幹・人：かんたんな形（円と長方形）
             var annex = GameObject.Find("付属の建物 " + CapeBuilder.AnnexName).transform; var inv = Quaternion.Inverse(annex.rotation); var round = new List<(Vector2 c, float r)> { (P.Lighthouse, 41f / P.Person) };
             foreach (Transform t in GameObject.Find("木").transform) round.Add((Q(t.position), 5f / P.Person)); foreach (Transform t in GameObject.Find("低木").transform) { int at = Index(Q(t.position)); if (at >= 0 && Mathf.Abs(o.surf[at] - t.position.y / P.D) < 6f) round.Add((Q(t.position), 8f / P.Person)); } /* 低木（段1 その2b）。崖の棚の低木は、除く */ foreach (Transform t in GameObject.Find("人物").transform) round.Add((Q(t.position), 6f / P.Person));

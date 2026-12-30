@@ -25,7 +25,7 @@ namespace PixelCity.EditorTools
         // ---- 12秒の動画（2026-12-30。指示：Phase 4 段1 その4c） ----
         /// <summary>12秒の動画で、灯台の光を、いちばん右へ向ける動画の秒と、そのときの向き（度）。</summary>
         public const float BeamAt = 7.5f, BeamTo = 155f;
-        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/7 動画 12秒（再生中。288枚の連番。保存した値で撮る）")] static async void Menu12() => Debug.Log("[PixelCity] " + await Shoot12($"{DateTime.Now:yyyyMMdd}_Phase4_段1_4c_動画_12秒_連番"));
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/7 動画 12秒（再生中。288枚の連番。保存した値で撮る）")] static async void Menu12() => Debug.Log("[PixelCity] " + await Shoot12($"{DateTime.Now:yyyyMMdd}_Phase4_段1_5_動画_12秒_連番"));
         /// <summary>
         /// 12秒（288枚）を撮る。灯台の光の「始まりの向き」が、はじめの値のままなら、撮る間だけ、BeamAt 秒に BeamTo の向きになるように合わせて、終わったら戻す（保存した値は、変えない）。
         /// 本人が、始まりの向きを変えて保存しているときは、その値のまま撮る。突風は、今の始まり（風の時計 14秒）で、2.7秒に、草地のまん中を通るので、風の時計は、ずらさない。

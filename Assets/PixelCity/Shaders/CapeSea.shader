@@ -65,6 +65,7 @@ Shader "PixelCity/CapeSea"
         [Header(Moving water)]
         _Swell2("動く水：うねりの明暗の強さ、色の段の動き（倍）、波の頭の線が出る傾き、岸で面を平らにする幅（P）", Vector) = (9,1.8,0.085,0.45)
         _FoamCut("動く水：泡（出始める量、いちばんこい量、こいドットの広がり、うすいドットの広がり）", Vector) = (0.06,0.70,0.72,0.84)
+        _FoamRock("動く水：岩のまわりの泡（こいドット・うすいドットが点く、いちばん低い順番、効く幅の終わり始め・終わり〔岩からの距離。P〕）", Vector) = (0.77,0.66,0.45,0.60)
         [Header(Waterfall)]
         _FallT("滝：面に沿った向き（世界の x・z）、面から外への向き", Vector) = (1,0,0,1)
         _FallO("滝：まん中の場所（世界の x・z）、落ち口の幅の半分、水の面の高さ（ドット）", Vector) = (0,0,12.5,204)
@@ -99,7 +100,7 @@ Shader "PixelCity/CapeSea"
             float4 _E; float _E5, _Rag, _Mesh, _MeshDot; half _WaterSun, _WaterAmb, _Warm;
             half _NetPower; float _NetDeep; float4 _NetSpeed;
             float _Period, _Gap, _Reach, _DryTime, _WetBed; float4 _Run, _FoamLight, _Ring;
-            half4 _FoamCol, _LineCol, _Lit, _Dim, _Cut0, _Cut1, _Cut2; float4 _IdColor, _Swell2, _FoamCut, _FallT, _FallO, _FallR0, _FallR1, _FallV, _FallL, _StreamS, _StreamV; half4 _FallC0, _FallC1, _FallC2; half _Glow, _Surface;
+            half4 _FoamCol, _LineCol, _Lit, _Dim, _Cut0, _Cut1, _Cut2; float4 _IdColor, _Swell2, _FoamCut, _FoamRock, _FallT, _FallO, _FallR0, _FallR1, _FallV, _FallL, _StreamS, _StreamV; half4 _FallC0, _FallC1, _FallC2; half _Glow, _Surface;
         CBUFFER_END
         float _DuskOn; float4 _DuskWater, _DuskPath, _DuskPathW, _DuskPathC0, _DuskPathC1; // 2026-12-30（その4a 日没直後の光）：Scripts/Cape/CapeDusk が渡す。_DuskOn＝0（前の光）のときは、何も変わらない
         float _CapeSeaTime, _CapeSeaB, _CapeSeaMove, _CapeFall; float4 _CapeFallAt; /* 滝の落ちる所（世界の x・z）と、面に沿った向き */ TEXTURE2D(_SeaNow); TEXTURE2D(_SeaFoam); TEXTURE2D(_SeaCarry); float4 _SeaCarryW; float4x4 _SeaUv; // 動く水：R 水位（ドット）、G 水の厚み（ドット）、BA 流れ（ドット/秒。割り付けの右・奥）／ 泡の量、砂の濡れ
@@ -302,7 +303,7 @@ Shader "PixelCity/CapeSea"
                     float st = length(tilt) + (n.g - 0.5) * 0.07 + (n.r - 0.5) * 0.05; half edge = lerp(1, saturate(g / 0.32), saturate((m.a - 0.75) * 4)); /* 砂浜の波打ちぎわでは、ちぎれて消える（その先は、水の先の泡の線が続ける） */ if (st > _Swell2.z && s.r > 0.3 && s.g > 0.6 && n.g > lerp(0.85, 0.22, edge)) { bool hot = st > _Swell2.z * 1.7 && lace > 0.34; line1 = 1; Over(c, _LineCol.rgb * foamL, hot ? 0.66 : lace > 0.5 ? 0.34 : 0.20); }
                 }
                 // ---- 泡：量の多い所ほど、多くのドットが点く。縁に、こい線 ----
-                if (s.g > 0.45 || !sheet && g < 0) { half f = saturate((fo.r - _FoamCut.x) / (_FoamCut.y - _FoamCut.x)), on = lace + (n.r - 0.5) * 0.12; if (_CapeFall > 0.5) { float2 e1 = xz - _CapeFallAt.xy; float fr = length(float2(dot(e1, _CapeFallAt.zw) / (0.42 * ONE), dot(e1, float2(-_CapeFallAt.w, _CapeFallAt.z)) / (0.27 * ONE))); on += f * 0.50 * saturate(1.45 - fr + (n.g - 0.5) * 0.9); /* 滝の落ちる所は、すき間の少ない、泡のかたまり */ } if (f > 0 && on > 1.02 - f * _FoamCut.z) foam = max(foam, 0.94); else if (f > 0 && on > 0.90 - f * _FoamCut.w) foam = max(foam, 0.34); }
+                if (s.g > 0.45 || !sheet && g < 0) { half f = saturate((fo.r - _FoamCut.x) / (_FoamCut.y - _FoamCut.x)), on = lace + (n.r - 0.5) * 0.12, rim = saturate(1.6 - abs(m.a - 0.5) * 4) * (1 - smoothstep(_FoamRock.z, _FoamRock.w, m.r)); /* 岩のまわり（段1 その5）：太いかたまりにせず、網の線だけを残す。離れた所の、流れに運ばれる泡は、前のまま */ if (_CapeFall > 0.5) { float2 e1 = xz - _CapeFallAt.xy; float fr = length(float2(dot(e1, _CapeFallAt.zw) / (0.42 * ONE), dot(e1, float2(-_CapeFallAt.w, _CapeFallAt.z)) / (0.27 * ONE))); on += f * 0.50 * saturate(1.45 - fr + (n.g - 0.5) * 0.9); /* 滝の落ちる所は、すき間の少ない、泡のかたまり */ rim *= saturate((fr - 1.2) * 2); } if (f > 0 && on > max(1.02 - f * _FoamCut.z, rim * _FoamRock.x)) foam = max(foam, 0.94); else if (f > 0 && on > max(0.90 - f * _FoamCut.w, rim * _FoamRock.y)) foam = max(foam, 0.34); }
                 if (_IdColor.a > 1.5) return half4(foam > 0.35 ? 1 : 0, line1, wetId, 1); if (foam > 0) Over(c, _FoamCol.rgb * foamL, foam); return c;
             }
         #endif

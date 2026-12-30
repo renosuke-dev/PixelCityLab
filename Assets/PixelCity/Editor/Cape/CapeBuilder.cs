@@ -28,12 +28,12 @@ namespace PixelCity.EditorTools
         // ================= 材質 =================
         static Material Lit(string name, string tex, float smooth = 0.1f) => CornerBuilder.Lit("Cape1/M_Cape_" + name, tex, Color.white, smooth);
         static Material Load(string n) => AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{n}.mat") ?? throw new InvalidOperationException("材質がない：" + n);
-        sealed class Mats { public Material rock, fringe, fence, grass, dirt, pave, stone, section, water, sea, sand, wet, white, red, slate, wood, black, glass, lantern, door; public Material[] shore; }
+        sealed class Mats { public Material rock, fringe, fence, grass, dirt, pave, stone, section, water, sea, sand, wet, white, red, slate, wood, black, glass, lantern, door, foot; public Material[] shore; }
         static Mats Make()
         {
             foreach (var f in new[] { MatFolder, Folder }) if (!AssetDatabase.IsValidFolder(f)) AssetDatabase.CreateFolder(System.IO.Path.GetDirectoryName(f).Replace('\\', '/'), System.IO.Path.GetFileName(f));
             string fp = PixelAssetUtil.TextureFolder + "/Cape1/grass_tuft_cape_fringe.png"; var ti = (TextureImporter)AssetImporter.GetAtPath(fp); if (ti.wrapModeU != TextureWrapMode.Repeat) { ti.wrapModeU = TextureWrapMode.Repeat; ti.wrapModeV = TextureWrapMode.Clamp; ti.SaveAndReimport(); }
-            var m = new Mats { rock = Lit("Rock", "Cape1/cape_rock.png"), pave = Lit("Paving", "Cape1/cape_paving.png"), stone = Lit("QuayWall", "Cape1/cape_quaywall.png"), section = Lit("Section", "Cape1/cape_section.png"), white = Lit("LhWall", "Cape1/cape_lhwall.png"), red = Lit("LhRed", "Cape1/cape_lhred.png"), slate = Lit("Slate", "Cape1/cape_slate.png") };
+            var m = new Mats { rock = Lit("Rock", "Cape1/cape_rock.png"), pave = Lit("Paving", "Cape1/cape_paving.png"), stone = Lit("QuayWall", "Cape1/cape_quaywall.png"), section = Lit("Section", "Cape1/cape_section.png"), white = Lit("LhWall", "Cape1/cape_lhwall_s.png"), red = Lit("LhRed", "Cape1/cape_lhred_s.png"), foot = Lit("LhFoot", "Cape1/cape_lhfoot_s.png"), slate = Lit("Slate", "Cape1/cape_slate.png") };
             m.fringe = PixelAssetUtil.EnsureCutoutMaterial("Cape1/M_Cape_Fringe", "Cape1/grass_tuft_cape_fringe.png", 0.1f); m.grass = Load("M_Grass"); m.dirt = Load("M_sea_trail_dirt"); m.water = Load("M_Seaside_SeaCut_1b"); m.sea = Load("M_Sea_SeaWater"); m.sand = Load("M_Sea_sea_sand"); m.wet = Load("M_Sea_sea_wetsand"); m.shore = new[] { Load("M_Seaside_SeaShore1"), Load("M_Seaside_SeaShore2"), Load("M_Seaside_SeaShore3") };
             m.wood = CornerC3.Materials().wood; m.fence = CornerBuilder.Lit("Cape1/M_Cape_Wood", AssetDatabase.GetAssetPath(m.wood.GetTexture("_BaseMap")).Substring(PixelAssetUtil.TextureFolder.Length + 1), new Color(0.60f, 0.54f, 0.50f), 0.1f); m.black = Load("M_Sea2_BlackMetal"); m.door = Load("M_Sea2_LhDoor"); m.glass = DetailHouse.LitGlass();
             // 灯室：窓の明かりの絵を、面の色と発光の両方に使う（試し4 の、点いた窓と同じ強さ）
@@ -49,18 +49,18 @@ namespace PixelCity.EditorTools
             return log + $"、瓦の段の線を外した {DetailHouse.DropCourseLines(h)}";
         }
 
-        /// <summary>灯台（ドット）：石の台 r40・高さ 12、塔 r32→23・高さ 120、回廊、灯室、瓦の円すい屋根。いちばん上が 194（人の背丈の 3.59倍）。石の段・瓦の段は 8ドット。</summary>
+        /// <summary>灯台（ドット）：石の台 r40・高さ 12、塔 r32→23・高さ 120、回廊、灯室、瓦の円すい屋根。いちばん上が 194（人の背丈の 3.59倍）。石の段は 6ドット（2026-12-31 まで 8）、瓦の段は 8ドット。</summary>
         static string BuildTower(Mats m)
         {
-            var k = new Dan2Kit(m.stone, m.white, m.red, m.black, m.slate, m.lantern, m.glass, m.door, m.wood).Sprite(6, 7); var c = Vector3.zero; const int N = 24;
+            var k = new Dan2Kit(m.stone, m.white, m.red, m.black, m.slate, m.lantern, m.glass, m.door, m.wood, m.foot).Sprite(6, 7); var c = Vector3.zero; const int N = 24;
             void Fr(int s, float r0, float r1, float y0, float y1, bool outw = true, int n = N) => k.Frustum(s, c, r0 * D, r1 * D, y0 * D, y1 * D, n, outw); void Ring(int s, float r0, float r1, float y, bool down = false) => k.Ring(s, c, r0 * D, r1 * D, y * D, N, down);
-            Fr(0, 41, 40, 0, 12); Ring(0, 30, 40, 12); float R(float y) => Mathf.Lerp(32f, 23f, (y - 12f) / 120f);
+            Fr(9, 41, 40, 0, 12); Ring(0, 30, 40, 12); float R(float y) => Mathf.Lerp(32f, 23f, (y - 12f) / 120f);
             foreach (var (y0, y1, s) in new[] { (12f, 48f, 1), (48f, 66f, 2), (66f, 92f, 1), (92f, 110f, 2), (110f, 132f, 1) }) Fr(s, R(y0), R(y1), y0, y1);
             Vector3 Dv(float a) => new Vector3(Mathf.Sin(a * Mathf.Deg2Rad), 0, -Mathf.Cos(a * Mathf.Deg2Rad)); // 0＝扉の向き（−Z）
             void Panel(int s, float a, float y, float w, float h, float off) { var n = Dv(a); var t = new Vector3(-n.z, 0, n.x); k.Panel(s, n * ((R(y - h * 0.5f) + off) * D) + Vector3.up * (y * D), t * (-w * 0.5f * D), Vector3.up * (h * 0.5f * D), n); }
             void Bx(int s, float a, float r, float y0, float y1, float w, float dep) { var n = Dv(a); k.b.SetTransform(Matrix4x4.TRS(n * (r * D) + Vector3.up * (y0 * D), Quaternion.LookRotation(-n, Vector3.up), Vector3.one)); k.Box(s, new Vector3(-w * 0.5f, 0, -dep * 0.5f) * D, new Vector3(w * 0.5f, y1 - y0, dep * 0.5f) * D); k.b.SetTransform(null); }
             Panel(7, 0, 28, 18, 32, 1.2f); Bx(8, 0, R(46) + 2, 45, 48, 24, 8); foreach (float x in new[] { -21f, 21f }) Bx(0, x, R(28) + 0.5f, 12, 45, 4, 4);
-            foreach (var (a, y) in new[] { (0f, 79f), (-75f, 56f), (-75f, 100f), (90f, 79f), (180f, 79f) }) { Panel(6, a, y, 10, 15, 1.4f); Bx(8, a, R(y - 8) + 1.5f, y - 10, y - 7.5f, 14, 5); Bx(8, a, R(y + 8) + 1.5f, y + 7.5f, y + 9.5f, 13, 4); }
+            foreach (var (a, y) in new[] { (0f, 79f), (-75f, 56f), (-75f, 100f), (90f, 79f), (180f, 79f) }) { /* 段1 その5：目標の絵の割合（灯台の高さの 5%・3%）へ。前は 10×15 */ Panel(6, a, y, 6, 10, 1.2f); Bx(8, a, R(y - 5.5f) + 1f, y - 6.5f, y - 5f, 8, 3.5f); Bx(8, a, R(y + 5.5f) + 1f, y + 5f, y + 6.3f, 8, 3); }
             // 回廊
             for (int i = 0; i < 12; i++) Bx(8, i * 30 + 15, 27.5f, 126, 132, 4, 9); Ring(3, 0, 34, 132, true); Fr(3, 34, 34, 132, 136); Ring(3, 0, 34, 136); for (int i = 0; i < 12; i++) Bx(3, i * 30, 32, 136, 150, 3.4f, 3.4f);
             foreach (var (y0, y1) in new[] { (141f, 143.5f), (148.5f, 151.5f) }) { Fr(3, 33.4f, 33.4f, y0, y1); Fr(3, 30.8f, 30.8f, y0, y1, false); Ring(3, 30.8f, 33.4f, y1); Ring(3, 30.8f, 33.4f, y0, true); }
@@ -82,6 +82,8 @@ namespace PixelCity.EditorTools
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2h 土台のシーンを作る（滝を直す前。水たまりから落ちる、2枚の面の滝）")] static void M2h() => Debug.Log("[PixelCity] " + Build(true, true, true, true, true, 1));
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2i 水が集まる所を計算し直して、沢の道から、土台のシーンを作る")] static void M2i() { CapeStream.Replan = true; Debug.Log("[PixelCity] " + Build()); }
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2d 草木の場所の表を、決まりから作り直して、土台のシーンを作る")] static void M2d() { CapePlants.Replan = true; Debug.Log("[PixelCity] " + Build()); }
+
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2j 土台のシーンを作る（踏み跡を足す前）")] static void M2j() { CapeTread.On = false; try { Debug.Log("[PixelCity] " + Build()); } finally { CapeTread.On = true; } }
 
         /// <summary>どこまで進んだかを、すぐにディスクへ書く（途中で PC が落ちても、どの段で落ちたかが残る）。</summary>
         static void Step(string s) { using var f = new System.IO.FileStream("Logs/cape_build.txt", System.IO.FileMode.Append); var b = System.Text.Encoding.UTF8.GetBytes($"{DateTime.Now:MM-dd HH:mm:ss.f} {s}（メモリ {GC.GetTotalMemory(false) / 1048576}MB）\n"); f.Write(b, 0, b.Length); f.Flush(true); }
@@ -197,13 +199,13 @@ namespace PixelCity.EditorTools
 
             Step("地面・岸壁・階段");
             // ---- 柵：太い杭と、横木2本（人の背丈の 0.31。いちばん奥でも 3画素より太い） ----
-            var fences = new Dan2Kit(m.fence); float[] rails = { 7f, 13f }; int posts = 0; Func<float, float, float> Rf = Rn; void Fence(params Vector3[] line) // x・y＝割り付け、z＝高さ（ドット）
+            var fences = new Dan2Kit(m.fence); float[] rails = carved ? new[] { 4.5f, 14.5f } : new[] { 7f, 13f }; float railH = carved ? 2.6f : 3.8f, railRn = carved ? 0.4f / 0.7f : 1f; float[] rails0 = { 7f, 13f }; Dan2Kit walk = null; /* 段1 その5：横木の間に、うしろの物が見えるように、間を広げて、細くした。walk：前の横木の形（歩ける所の表を焼く時だけ使う。表を変えないため） */ int posts = 0; Func<float, float, float> Rf = Rn; void Fence(params Vector3[] line) // x・y＝割り付け、z＝高さ（ドット）
             {
                 for (int i = 0; i + 1 < line.Length; i++)
                 {
                     Vector3 a = P.W(line[i].x, line[i].y, line[i].z), c = P.W(line[i + 1].x, line[i + 1].y, line[i + 1].z); float l = (c - a).magnitude / D; int n = Mathf.Max(1, Mathf.RoundToInt(l / 27f)); var yaw = Quaternion.LookRotation(Vector3.ProjectOnPlane(c - a, Vector3.up).normalized);
-                    for (int j = i == 0 ? 0 : 1; j <= n; j++) { fences.b.SetTransform(Matrix4x4.TRS(Vector3.Lerp(a, c, j / (float)n), yaw * Quaternion.Euler(0, Rf(-6, 6), 0), Vector3.one)); fences.Box(0, new Vector3(-2.7f, -3f, -2.7f) * D, new Vector3(2.7f, 17f + Rf(-1f, 1.5f), 2.7f) * D); posts++; }
-                    fences.b.SetTransform(null); foreach (float h in rails) for (int j = 0; j < n; j++) fences.Beam(0, Vector3.Lerp(a, c, j / (float)n) + Vector3.up * ((h + Rf(-0.7f, 0.7f)) * D), Vector3.Lerp(a, c, (j + 1f) / n) + Vector3.up * ((h + Rf(-0.7f, 0.7f)) * D), 3f * D, 3.8f * D);
+                    for (int j = i == 0 ? 0 : 1; j <= n; j++) { float turn = Rf(-6, 6); fences.b.SetTransform(Matrix4x4.TRS(Vector3.Lerp(a, c, j / (float)n), yaw * Quaternion.Euler(0, turn, 0), Vector3.one)); var top = new Vector3(2.7f, 17f + Rf(-1f, 1.5f), 2.7f) * D; fences.Box(0, new Vector3(-2.7f, -3f, -2.7f) * D, top); if (walk != null) { walk.b.SetTransform(Matrix4x4.TRS(Vector3.Lerp(a, c, j / (float)n), yaw * Quaternion.Euler(0, turn, 0), Vector3.one)); walk.Box(0, new Vector3(-2.7f, -3f, -2.7f) * D, top); walk.b.SetTransform(null); } posts++; }
+                    fences.b.SetTransform(null); for (int r = 0; r < rails.Length; r++) for (int j = 0; j < n; j++) { float j0 = Rf(-0.7f, 0.7f), j1 = Rf(-0.7f, 0.7f); Vector3 p0 = Vector3.Lerp(a, c, j / (float)n), p1 = Vector3.Lerp(a, c, (j + 1f) / n); fences.Beam(0, p0 + Vector3.up * ((rails[r] + j0 * railRn) * D), p1 + Vector3.up * ((rails[r] + j1 * railRn) * D), 3f * D, railH * D); walk?.Beam(0, p0 + Vector3.up * ((rails0[r] + j0) * D), p1 + Vector3.up * ((rails0[r] + j1) * D), 3f * D, 3.8f * D); }
                 }
             }
             Vector3 V3(float r, float f, float y) => new Vector3(r, f, y); float U = P.Up, Md = P.Mid;
@@ -215,16 +217,16 @@ namespace PixelCity.EditorTools
             Fence(On(P.MidP, 0, 1, -6.78f, Md), On(P.MidP, 0, 1, lip0, Md)); Fence(On(P.MidP, 0, 1, lip1, Md), In(P.MidP, 1, Md), In(P.MidP, 2, Md), In(P.MidP, 3, Md), On(P.MidP, 3, 5, lr - 0.05f, Md)); Fence(new[] { On(P.MidP, 3, 5, rr + 0.08f, Md) }.Concat(new[] { 5, 6, 7, 8 }.Select(i => In(P.MidP, i, Md))).ToArray());
             if (carved)
             {
-                fences = real; posts = 0; var fr = new System.Random(20261227); Rf = (a, b) => a + (float)fr.NextDouble() * (b - a); float Mf(float r) => On(P.MidP, r < P.MidP[1].x ? 0 : r < P.MidP[2].x ? 1 : 3, r < P.MidP[1].x ? 1 : r < P.MidP[2].x ? 2 : 5, r, Md).y;
+                fences = real; walk = new Dan2Kit(m.fence); posts = 0; var fr = new System.Random(20261227); Rf = (a, b) => a + (float)fr.NextDouble() * (b - a); float Mf(float r) => On(P.MidP, r < P.MidP[1].x ? 0 : r < P.MidP[2].x ? 1 : 3, r < P.MidP[1].x ? 1 : r < P.MidP[2].x ? 2 : 5, r, Md).y;
                 Fence(CapeRelief.Rail(carve.up, P.UpP[17].x, P.UpP[17].y, P.UpP[8].x - 0.12f, 3.98f, U)); Fence(CapeRelief.Rail(carve.up, P.UpP[9].x + 0.25f, 5.76f, P.UpP[15].x, P.UpP[15].y, U));
                 Fence(CapeRelief.Rail(carve.mid, -6.78f, Mf(-6.78f), lip0 - 0.06f, Mf(lip0), Md)); Fence(CapeRelief.Rail(carve.mid, lip1 + 0.06f, Mf(lip1), lr - 0.05f, Mf(lr - 0.05f), Md)); Fence(CapeRelief.Rail(carve.mid, rr + 0.08f, Mf(rr + 0.08f), P.MidP[8].x, P.MidP[8].y, Md)); Rf = Rn;
             }
             {
                 // 階段の柵は、横木を1本だけにする（段の面が見えるように）
-                rails = new[] { 12f }; Vector3 L(float x, float z, float y) { var p = P.Low(x, z); return V3(p.x, p.y, y); } Vector3 H(float x, float z, float y) { var p = P.High(x, z); return V3(p.x, p.y, y); }
+                rails = rails0 = new[] { 12f }; railH = 3.8f; railRn = 1f; Vector3 L(float x, float z, float y) { var p = P.Low(x, z); return V3(p.x, p.y, y); } Vector3 H(float x, float z, float y) { var p = P.High(x, z); return V3(p.x, p.y, y); }
                 Fence(L(5, -3.5f, P.Quay + 12f), L(runLow, -3.5f, Md + 3f), L(runLow + P.LandL + 3.5f, -3.5f, Md + 3f), L(runLow + P.LandL + 3.5f, 66, Md + 3f)); Fence(H(5, -3.5f, Md + 12f), H(runHigh, -3.5f, U + 3f));
             }
-            Put("柵", "木の柵", fences.b, new[] { m.fence }, true, true); Count("柵の杭", posts);
+            if (walk != null) PixelAssetUtil.SaveMesh(walk.b, CapeWalk.FencePath); Put("柵", "木の柵", fences.b, new[] { m.fence }, true, true); Count("柵の杭", posts);
 
             // ---- 建物・人 ----
             var used = new List<(Vector2 p, float r)>(); GameObject Pf(string n, string group, string kind, Vector2 at, float y, float yaw, float k, float r = 0f)

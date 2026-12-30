@@ -49,7 +49,7 @@ namespace PixelCity.EditorTools
         static List<(Vector3 c, Vector3 n, float w, float h)> Windows(MeshRenderer r)
         {
             var o = new List<(Vector3, Vector3, float, float)>(); var m = r.GetComponent<MeshFilter>().sharedMesh; var v = m.vertices; var g = new List<(Vector3 n, List<Vector3> p)>(); for (int k = 0; k < r.sharedMaterials.Length; k++) { if (r.sharedMaterials[k].name != "M_DS2_Lit_Window") continue; var t = m.GetTriangles(k); for (int i = 0; i < t.Length; i += 3) { Vector3 a = r.transform.TransformPoint(v[t[i]]), b = r.transform.TransformPoint(v[t[i + 1]]), c = r.transform.TransformPoint(v[t[i + 2]]), n = Vector3.Cross(b - a, c - a).normalized; var hit = g.FirstOrDefault(q => Vector3.Dot(q.n, n) > 0.95f && q.p.Any(p => (p - a).magnitude < 0.02f || (p - b).magnitude < 0.02f || (p - c).magnitude < 0.02f)); if (hit.p == null) g.Add(hit = (n, new List<Vector3>())); hit.p.AddRange(new[] { a, b, c }); } }
-            foreach (var (n, p) in g) { var b = new Bounds(p[0], Vector3.zero); foreach (var q in p) b.Encapsulate(q); var side = Vector3.Cross(Vector3.up, n).normalized; float w = p.Max(q => Vector3.Dot(q, side)) - p.Min(q => Vector3.Dot(q, side)); if (b.size.y > 0.06f && w > 0.05f) o.Add((b.center, n, w, b.size.y)); } return o;
+            foreach (var (n, p) in g) { var b = new Bounds(p[0], Vector3.zero); foreach (var q in p) b.Encapsulate(q); var side = Vector3.Cross(Vector3.up, n).normalized; float w = p.Max(q => Vector3.Dot(q, side)) - p.Min(q => Vector3.Dot(q, side)); if (b.size.y > 0.06f && w > (r.name.StartsWith("灯台") ? 0.03f : 0.05f)) o.Add((b.center, n, w, b.size.y)); } return o;
         }
         public static string Put(Func<string, Transform> root)
         {
