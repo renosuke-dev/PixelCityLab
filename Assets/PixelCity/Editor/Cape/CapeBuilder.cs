@@ -85,6 +85,8 @@ namespace PixelCity.EditorTools
 
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2j 土台のシーンを作る（踏み跡を足す前）")] static void M2j() { CapeTread.On = false; try { Debug.Log("[PixelCity] " + Build()); } finally { CapeTread.On = true; } }
 
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2k 土台のシーンを作る（前の台とカメラ。案ア。段2 その1b より前）")] static void M2k() { P.WideSea = false; try { Debug.Log("[PixelCity] " + Build()); } finally { P.WideSea = true; } }
+
         /// <summary>どこまで進んだかを、すぐにディスクへ書く（途中で PC が落ちても、どの段で落ちたかが残る）。</summary>
         static void Step(string s) { using var f = new System.IO.FileStream("Logs/cape_build.txt", System.IO.FileMode.Append); var b = System.Text.Encoding.UTF8.GetBytes($"{DateTime.Now:MM-dd HH:mm:ss.f} {s}（メモリ {GC.GetTotalMemory(false) / 1048576}MB）\n"); f.Write(b, 0, b.Length); f.Flush(true); }
 
@@ -279,17 +281,23 @@ namespace PixelCity.EditorTools
             Step($"草木（板 {boards}）"); if (sea) { log += "\n" + CapeSea.Put(Top); if (fall) log += "\n" + CapeFall.Put(Top, (k, n) => Count(k, n)); log += "\n" + "\n" + CapeSea.Use(CapeSea.Saved); Step("海"); }
             log += "\n" + CapeLight.Put(Top); Step("日没直後の光の物");
             // ---- 光、カメラ、保存 ----
-            DetailHouse.Lights(st, new GameObject[0], new[] { annex.transform }); float dist = Distance(); var views = new List<LookView> { new LookView { name = "固定アングル", focus = Focus, yaw = P.Yaw, pitch = P.Pitch, distance = dist, fov = P.Fov } }; for (int i = 1; i < 4; i++) views.Add(new LookView { name = $"全周の確かめ {i * 90}°", focus = Focus, yaw = P.Yaw + i * 90, pitch = P.Pitch, distance = dist * P.Back(i), fov = P.Fov });
+            DetailHouse.Lights(st, new GameObject[0], new[] { annex.transform }); float dist = CamDistance(); var views = new List<LookView> { new LookView { name = "固定アングル", focus = Focus, yaw = P.Yaw, pitch = P.Pitch, distance = dist, fov = P.Fov } }; for (int i = 1; i < 4; i++) views.Add(new LookView { name = $"全周の確かめ {i * 90}°", focus = Focus, yaw = P.Yaw + i * 90, pitch = P.Pitch, distance = dist * P.Back(i), fov = P.Fov });
             DetailHouse.Finish(st, views.ToArray()); Step("1回目の保存"); string gpu = BoardGpuStandard.Apply(ScenePath, true); DetailHouse.Finish(st, views.ToArray()); Step("2回目の保存");
             var bw = cliff.blockW.Concat(cliff2.blockW).Select(v => v / P.Person).ToList(); var bh = cliff.blockH.Concat(cliff2.blockH).Select(v => v / P.Person).ToList();
             return $"{log}\n{stairs}{(carved ? "（使っていない）前の崖の" : "")}岩のかたまり：幅 {bw.Min():F2}〜{bw.Max():F2}（平均 {bw.Average():F2}）、高さ {bh.Min():F2}〜{bh.Max():F2}\nカメラの距離 {dist:F3}\n{gpu}\n" + string.Join("、", count.Select(c => $"{c.Key} {c.Value}"));
         }
 
-        public static Vector3 Focus => P.W(P.Look.x, P.Look.z) + Vector3.up * (P.Look.y * P.S);
+        public static Vector3 FocusOf(Vector3 look) => P.W(look.x, look.z) + Vector3.up * (look.y * P.S);
+        public static Vector3 Focus => FocusOf(P.Look);
+        /// <summary>固定アングルのカメラの場所（世界）：前（案ア）と、今の版。</summary>
+        public static Vector3 EyeA => FocusOf(P.LookA) - Quaternion.Euler(P.Pitch, P.Yaw, 0f) * Vector3.forward * DistanceA();
+        public static Vector3 Eye => Focus - Quaternion.Euler(P.Pitch, P.Yaw, 0f) * Vector3.forward * CamDistance();
         /// <summary>合わせる所（中の段の踊り場）で、1P が、画面（縦 720）で RefPx 画素になる距離（人の大きさ Human を変えても、カメラは動かない）。</summary>
-        static float Distance()
+        public static float CamDistance() => P.WideSea ? P.DistI : DistanceA();
+        /// <summary>前のカメラ（案ア）の距離。</summary>
+        public static float DistanceA()
         {
-            var rot = Quaternion.Euler(P.Pitch, P.Yaw, 0); float px = 360f / Mathf.Tan(P.Fov * 0.5f * Mathf.Deg2Rad), lo = 3f, hi = 60f; var a = P.W(P.PersonRef, P.Mid); float Y(Vector3 p, float d) { var q = Quaternion.Inverse(rot) * (p - (Focus - rot * Vector3.forward * d)); return q.y / q.z * px; }
+            var rot = Quaternion.Euler(P.Pitch, P.Yaw, 0); float px = 360f / Mathf.Tan(P.Fov * 0.5f * Mathf.Deg2Rad), lo = 3f, hi = 60f; var a = P.W(P.PersonRef, P.Mid); float Y(Vector3 p, float d) { var q = Quaternion.Inverse(rot) * (p - (FocusOf(P.LookA) - rot * Vector3.forward * d)); return q.y / q.z * px; }
             for (int i = 0; i < 40; i++) { float d = (lo + hi) * 0.5f; if (Y(a + Vector3.up * (P.Person * D), d) - Y(a, d) > P.RefPx) lo = d; else hi = d; } return lo;
         }
     }

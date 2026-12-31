@@ -64,7 +64,13 @@ namespace PixelCity.EditorTools
             New("窓からもれる光", q.Save("窓からもれる光"), Mat("Pool", "_GLOW", (int)BlendMode.DstColor, 1, 4, 2950, 1f, new Color(1.9f, 1.25f, 0.62f), 0.8f), 1);
             // もや：画面いっぱいの面1枚
             q = new Quads(); q.Add(new[] { Vector3.zero, Vector3.up, Vector3.right, Vector3.one }, Vector3.up, new[] { new Vector4(-1, -1, 0, 0), new Vector4(-1, 1, 0, 0), new Vector4(1, -1, 0, 0), new Vector4(1, 1, 0, 0) }); New("遠くのもや", q.Save("遠くのもや", new Bounds(Vector3.zero, Vector3.one * 400f)), Mat("Haze", "_HAZE", (int)BlendMode.SrcAlpha, (int)BlendMode.OneMinusSrcAlpha, 8, 2984, 0f, Color.white, 1f), 4);
-            dusk.tower = tower; dusk.lanternSlot = Array.FindIndex(tower.sharedMaterials, m => m.name == "M_Cape_Lantern"); var from = P.W(new Vector2(13.0f, 7.7f)); dusk.pathFrom = new Vector2(from.x, from.z); EditorUtility.SetDirty(dusk); return $"日没直後の光：窓 {walls}（地面の光 {pools}）、灯室 {lamp.ToString("F2")}";
+            dusk.tower = tower; dusk.lanternSlot = Array.FindIndex(tower.sharedMaterials, m => m.name == "M_Cape_Lantern"); var at = new Vector2(13.0f, 7.7f); dusk.hazeEye = CapeBuilder.EyeA; /* もやの奥行きは、前のカメラで決めた値 */
+            if (P.WideSea)
+            {
+                // 案イのカメラ（段2 その1b）：夕日・水平線・光の道が、台の奥の縁に対して、画面で前と同じ所に来るように、場所と数字を計算する
+                var rot = Quaternion.Inverse(Quaternion.Euler(P.Pitch, P.Yaw, 0f)); float tan = Mathf.Tan(P.Fov * 0.5f * Mathf.Deg2Rad); Vector3 See(Vector2 p, Vector3 eye) => rot * (P.W(p) - eye); /* 画面の右・上・奥行き（マス） */ Vector3 a = See(at, CapeBuilder.EyeA), b = See(at, CapeBuilder.Eye); float gap = dusk.horizon - (0.5f + 0.5f * a.y / a.z / tan); /* 台の奥の縁から、水平線まで（画面の高さに対する割合） */ dusk.horizon = 0.5f + 0.5f * b.y / b.z / tan + gap; at.x += (a.x / a.z * b.z - b.x) / P.S; dusk.pathWide = b.z / a.z;
+            }
+            var from = P.W(at); dusk.pathFrom = new Vector2(from.x, from.z); EditorUtility.SetDirty(dusk); return $"日没直後の光：窓 {walls}（地面の光 {pools}）、灯室 {lamp.ToString("F2")}、水平線の高さ {dusk.horizon:F4}、光の道の奥の端 {at.x:F2}、幅 {dusk.pathWide:F3}倍";
         }
         /// <summary>試し用：開いているシーンの、光の物だけを作り直す。</summary>
         public static string Try() { Transform Root(string n) { var o = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(q => q.name == n); return (o != null ? o : new GameObject(n)).transform; } UnityEngine.Object.DestroyImmediate(Root(Name).gameObject); return Put(Root); }

@@ -23,7 +23,7 @@ namespace PixelCity.Cape
         [Header("割り付け（ます目の左手前の角、1ますのドット、画面の右と奥の向き、1P のドットとマス）")]
         public Vector2 origin; public float cell = 4f; public Vector3 right, forward; public float dotsPerP = 54f, unitsPerP = 0.421875f;
         [Header("水")] public float gravity = 330f; public float drag = 0.015f; [Tooltip("ゆっくりした潮の流れ（ドット/秒。右、奥）")] public Vector2 drift = new Vector2(8f, 2f);
-        [Header("うねり")] public float period = 6f; [Tooltip("周期の、早い・遅い（秒）")] public float jitter = 0.5f; [Tooltip("高さ（沖。ドット）：小さい波、大きい波")] public Vector2 height = new Vector2(2.8f, 6.8f); [Tooltip("向きの、ゆらぎ（度）")] public float sway = 9f;
+        [Header("うねり")] public float period = 6f; [Tooltip("周期の、早い・遅い（秒）")] public float jitter = 0.5f; [Tooltip("高さ（沖。ドット）：小さい波、大きい波")] public Vector2 height = new Vector2(2.8f, 6.8f); [Tooltip("向きの、ゆらぎ（度）")] public float sway = 9f; [Tooltip("うねりの時刻の、基準の所（ます目の左手前の角から。ドット）。0 なら、手前の縁のまん中")] public Vector2 swellMid;
         [Header("泡")] [Tooltip("生まれる目安：前の面の傾き、岩ぎわの上がる速さ（ドット/秒）、浅い所の速さ")] public Vector3 foamFrom = new Vector3(0.09f, 1.2f, 20f); [Tooltip("消える時間（秒）、生まれる強さ、集まってこくなる強さ、砂が乾く時間")] public Vector4 foamLife = new Vector4(4.2f, 6f, 1.4f, 9f);
         [Tooltip("泡の模様が水と一緒に動く、1回の長さ（秒）。2枚が半分ずつ遅れて交代する")] public float carry = 5f;
         public Pour[] pours = new Pour[0];
@@ -83,7 +83,7 @@ namespace PixelCity.Cape
         /// <summary>1刻み進める。</summary>
         void Step(Vector2 wind)
         {
-            float t = Steps * Dt, c = Mathf.Sqrt(gravity * 26f); int n0 = Mathf.FloorToInt((t - _shift - 6f) / period), used = 0; var mid = new Vector2(_nx * 0.5f, 40f) * cell; float a0 = Mathf.Atan2(wind.y, wind.x);
+            float t = Steps * Dt, c = Mathf.Sqrt(gravity * 26f); int n0 = Mathf.FloorToInt((t - _shift - 6f) / period), used = 0; var mid = swellMid != Vector2.zero ? swellMid : new Vector2(_nx * 0.5f, 40f) * cell; float a0 = Mathf.Atan2(wind.y, wind.x);
             for (int n = n0; n <= n0 + 4 && used < 8; n++) { if (n < 0) continue; var (at, high, turn) = Swell(n); float a = a0 + turn * Mathf.Deg2Rad; var s = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) / c; _swell[used++] = new Vector4(s.x, s.y, t - at + Vector2.Dot(s, mid) - 1.5f, high * Mathf.Clamp01(t)); }
             compute.SetVectorArray("_Swell", _swell); compute.SetInt("_Swells", used); int np = Mathf.Min(pours != null ? pours.Length : 0, 4); for (int i = 0; i < np; i++) { var p = pours[i]; var q = (p.at - origin) * dotsPerP; float k = 1f; if (p.period > 0f) { /* 短く、強く注ぐ：0.16秒ほどの山を、周期ごとに。平均は 1 のまま */ float x = (Mathf.Repeat(t / p.period, 1f) - 0.5f) * p.period / 0.16f; k = 1f + p.swing * (Mathf.Exp(-x * x) * p.period / (0.16f * 1.7725f) - 1f); } _pour[i] = new Vector4(q.x, q.y, p.radius * dotsPerP, p.rate * k); _pourB[i] = new Vector4(p.foamRadius * dotsPerP, p.foam, 0, 0); }
             compute.SetVectorArray("_Pour", _pour); compute.SetVectorArray("_PourB", _pourB); compute.SetInt("_Pours", np);

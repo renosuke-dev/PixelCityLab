@@ -31,6 +31,7 @@ Shader "PixelCity/CapeSea"
         _C3("段4", Color) = (0.06,0.67,0.53,0.76)
         _C4("段5", Color) = (0.03,0.60,0.48,0.92)
         _C5("段6 沖", Color) = (0.02,0.44,0.41,1)
+        _C6("段7 広げた海の、深い所（段2 その1b）", Color) = (0.016,0.335,0.355,1)
         _E("段の境 1〜4（厚み。人の背丈＝1）", Vector) = (0.035,0.12,0.30,0.62)
         _E5("段の境 5", Float) = 1.5
         _Rag("境のぎざぎざ（ドット）", Range(0,16)) = 5
@@ -96,7 +97,7 @@ Shader "PixelCity/CapeSea"
         TEXTURE2D(_Sand); SAMPLER(sampler_Sand); TEXTURE2D(_Rock); SAMPLER(sampler_Rock); TEXTURE2D(_Net); TEXTURE2D(_Foam); TEXTURE2D(_Noise); TEXTURE2D(_Map); TEXTURE2D(_Map2);
         CBUFFER_START(UnityPerMaterial)
             float4 _Size, _MapU, _MapV, _Fold;
-            half4 _C0, _C1, _C2, _C3, _C4, _C5;
+            half4 _C0, _C1, _C2, _C3, _C4, _C5, _C6;
             float4 _E; float _E5, _Rag, _Mesh, _MeshDot; half _WaterSun, _WaterAmb, _Warm;
             half _NetPower; float _NetDeep; float4 _NetSpeed;
             float _Period, _Gap, _Reach, _DryTime, _WetBed; float4 _Run, _FoamLight, _Ring;
@@ -182,12 +183,12 @@ Shader "PixelCity/CapeSea"
             // 水の厚み → 段（0〜5 の整数が、段の番号。小数は、段の中の位置）
             float Step6(float v)
             {
-                return v < _E.x ? v / _E.x : v < _E.y ? 1 + (v - _E.x) / (_E.y - _E.x) : v < _E.z ? 2 + (v - _E.y) / (_E.z - _E.y) : v < _E.w ? 3 + (v - _E.z) / (_E.w - _E.z) : v < _E5 ? 4 + (v - _E.w) / (_E5 - _E.w) : 5 + saturate((v - _E5) / _E5) * 0.9;
+                return v < _E.x ? v / _E.x : v < _E.y ? 1 + (v - _E.x) / (_E.y - _E.x) : v < _E.z ? 2 + (v - _E.y) / (_E.z - _E.y) : v < _E.w ? 3 + (v - _E.z) / (_E.w - _E.z) : v < _E5 ? 4 + (v - _E.w) / (_E5 - _E.w) : v < _E5 * 2.1111 ? 5 + (v - _E5) / _E5 * 0.9 : 6 + saturate((v - _E5 * 2.1111) / _E5) * 0.9;
             }
-            half4 StepCol(float s) { return s < 1 ? _C0 : s < 2 ? _C1 : s < 3 ? _C2 : s < 4 ? _C3 : s < 5 ? _C4 : _C5; }
+            half4 StepCol(float s) { return s < 1 ? _C0 : s < 2 ? _C1 : s < 3 ? _C2 : s < 4 ? _C3 : s < 5 ? _C4 : s < 6 ? _C5 : _C6; }
             // 海 B の網点：2×2 の決まった並び（4分の1、市松、4分の3 の3通りになる）。動かない
             float Ami(float2 cell) { float2 q = floor(cell / _MeshDot); q -= 2 * floor(q * 0.5); return q.x < 0.5 ? (q.y < 0.5 ? 0.125 : 0.875) : (q.y < 0.5 ? 0.625 : 0.375); }
-            half4 WaterCol(float v, float2 cell) { float s = Step6(max(v, 0)); if (_CapeSeaB > 0.5) s += (Ami(cell) - 0.5) * _Mesh; return StepCol(clamp(s, 0, 5.99)); }
+            half4 WaterCol(float v, float2 cell) { float s = Step6(max(v, 0)); if (_CapeSeaB > 0.5) s += (Ami(cell) - 0.5) * _Mesh; return StepCol(clamp(s, 0, 6.99)); }
 
         #if !defined(_SURFACE)
             // ================= 水の中の物 =================

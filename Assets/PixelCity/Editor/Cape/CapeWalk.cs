@@ -144,7 +144,7 @@ namespace PixelCity.EditorTools
             w.quiet = new Behaviour[] { rig, Object.FindFirstObjectByType<LookTest.NewTownViews>(), Object.FindFirstObjectByType<DepthOfFieldFocusFollow>(), Object.FindFirstObjectByType<Air.AirSwitcher>(), Object.FindFirstObjectByType<BoardGpu.BoardGpuSwitch>() }.Where(q => q != null).ToArray();
             // 人物の光（P3）の材質を、シーンの表に足す（今いる人と同じ扱い。ビルドでも抜けないように）
             var plm = Object.FindFirstObjectByType<PersonLightingMode>(); var p3 = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{MaterialName}{PersonLightingSetup.Suffix}.mat"); if (plm != null && p3 != null && !plm.p3From.Contains(mat)) { plm.p3From = plm.p3From.Append(mat).ToArray(); plm.p3To = plm.p3To.Append(p3).ToArray(); plm.Apply(); EditorUtility.SetDirty(plm); }
-            w.solid = Under("崖").Concat(Under(CapeBuilder.WalkRoot)).ToArray(); w.levels = new[] { P.Quay, P.Mid, P.Up };
+            w.solid = Under("崖").Concat(Under(CapeBuilder.WalkRoot)).ToArray(); w.tall = Under("建物"); w.levels = new[] { P.Quay, P.Mid, P.Up };
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
             return $"{b.log}\n止める物：{string.Join("、", w.quiet.Select(q => q.GetType().Name))}\n歩ける所の表 {new FileInfo(MapPath).Length / 1024f:F0}KB。カメラが中に入らないようにする形 {w.solid.Length}個（三角形 {w.solid.Sum(m => m.sharedMesh.triangles.Length / 3)}）\n";
         }

@@ -74,6 +74,8 @@ Shader "PixelCity/CapeDusk"
             float4 _DuskSun;      // 太陽の方位（世界の x・z）、半径（度）、水平線からの高さ（度）
             float4 _DuskView;     // 空の高さの倍率（固定アングルは、狭い画面に全部の帯を入れる）、画面のドットの大きさ（画素）、時刻（秒）、光の帯の弱まり
             float4 _DuskFar;      // 遠くの岬と沖の岩：大きさ（倍）、岬の長さ（倍）、もやの濃さ（岬、岩。0〜1）
+            float4 _DuskFar2;     // 岬の左の端（下の Ridge の番号。固定アングルは、崖のうしろまで続ける）
+            float4 _DuskBack, _DuskSlide; // 固定アングルのズームとパン（段2 その1b）：空は、台の奥の縁の所に立てた絵として写す。Back：見る向きと、その絵までの、今の奥行き（マス）。Slide：基準の位置からのカメラのずれ（マス）、w＝1 で使う
             float4 _DuskHaze, _DuskHazeA; // もやの始まる奥行き（1〜3段。マス）、段ごとの濃さ
             struct A { float3 p : POSITION; float3 n : NORMAL; float4 uv : TEXCOORD0; };
             struct V { float4 pos : SV_POSITION; float3 d : TEXCOORD0; float4 uv : TEXCOORD1; float3 ax : TEXCOORD2; };
@@ -99,19 +101,21 @@ Shader "PixelCity/CapeDusk"
             // 空の高さ（度）と、太陽からの方位の差（度）→ 帯の番号（小数つき）
             float BandAt(float e, float a, float near) { float t = Seg(e, 0, _BandA.x) + Seg(e, _BandA.x, _BandA.y) + Seg(e, _BandA.y, _BandA.z) + Seg(e, _BandA.z, _BandA.w) + Seg(e, _BandA.w, _BandB.x) + Seg(e, _BandB.x, _BandB.y) + Seg(e, _BandB.y, _BandB.z); return t + _BandB.w * smoothstep(12, 150, abs(a)) - _Edge.z * near; }
             // 見る向き → x 太陽からの方位の差（度）、y 高さ（度）
-            float2 SkyAt(float3 d) { d = normalize(mul((float3x3)_DuskTurn, d)); float2 s = _DuskSun.xy, h = d.xz; return float2(atan2(s.x * h.y - s.y * h.x, dot(s, h)), asin(clamp(d.y, -1, 1))) * 57.29578; }
+            float2 SkyAt(float3 d) { if (_DuskSlide.w > 0.5) d = d * (_DuskBack.w / max(dot(_DuskBack.xyz, d), 1e-3)) + _DuskSlide.xyz; /* 今のカメラから見て、空の絵のどこか → 基準の位置から見た向き */ d = normalize(mul((float3x3)_DuskTurn, d)); float2 s = _DuskSun.xy, h = d.xz; return float2(atan2(s.x * h.y - s.y * h.x, dot(s, h)), asin(clamp(d.y, -1, 1))) * 57.29578; }
             float Near(float2 q) { float2 k = float2(q.x, (q.y - _DuskSun.w)); return exp(-length(k) / _Edge.w); }
             float3 Smooth(float2 q) { float e = q.y * _DuskView.x; if (e < 0) { float u = Seg(-e, 0, _SeaB.x) + Seg(-e, _SeaB.x, _SeaB.y) + Seg(-e, _SeaB.y, _SeaB.z) + Seg(-e, _SeaB.z, _SeaB.w), f0 = floor(u); return lerp(SeaBand(f0), SeaBand(f0 + 1), u - f0).rgb; } float t = clamp(BandAt(e, q.x, Near(q)), 0, 6.99), f = floor(t); return lerp(Band(f), Band(f + 1), t - f).rgb; }
 
             // ---- 遠くの岬と、沖の岩 ---- 場所は、夕日のまん中からの度（固定アングルの大きさ。左が正）。絵は、画面のドットのまん中で計算するので、動かない
             static const float Ridge[13] = { 0.20, 0.38, 0.42, 0.43, 0.56, 0.59, 0.58, 0.68, 0.74, 0.73, 0.77, 0.76, 0.78 }, Behind[13] = { 0, 0, 0.45, 0.58, 0.61, 0.75, 0.78, 0.77, 0.88, 0.91, 0.90, 0.94, 0.94 };
             static const float4 Isle[3] = { float4(2.92, -1.04, 0.27, 0.34), float4(2.36, -0.92, 0.17, 0.21), float4(1.93, -1.20, 0.10, 0.13) };  // まん中、水ぎわの高さ、幅の半分、高さ
+            float RidgeAt(int a) { return a < 13 ? Ridge[min(a, 12)] : 0.58 + 0.26 * Hash(a * 3.7 + 2); }
+            float BehindAt(int a) { return a < 13 ? Behind[min(a, 12)] : RidgeAt(a) + 0.05 + 0.15 * Hash(a * 5.3 + 7); }
             float3 FarMix(float2 q, float k) { return lerp(_FarCol.rgb, lerp(Smooth(float2(q.x, 0.5)), _HazeCol.rgb, _HazeCol.a), k); }
             void Far(inout float3 c, float2 q, float th)
             {
                 float2 p = q / _DuskFar.x; if (p.y >= 0)
                 {
-                    float u = (p.x - 2.30) / (4.4 * _DuskFar.y) * 12; if (u < 0 || u > 12) return; float2 st = float2(floor(u * 5), 0); float h1 = 0.030 * (Hash(st.x) - 0.5) + 0.05 * (Hash(floor(u * 1.7) + 9) - 0.5), k = min(u, 11.99); int a = (int)k; float f = lerp(Ridge[a], Ridge[a + 1], smoothstep(0.25, 0.75, k - a)) + h1, b = lerp(Behind[a], Behind[a + 1], smoothstep(0.25, 0.75, k - a)) + h1 * 0.6, z = 1 - _DuskFar.z, end = smoothstep(12, 10.2, u); f *= end; b *= end;
+                    float last = _DuskFar2.x, u = (p.x - 2.30) / (4.4 * _DuskFar.y) * 12; if (u < 0 || u > last) return; float2 st = float2(floor(u * 5), 0); float h1 = 0.030 * (Hash(st.x) - 0.5) + 0.05 * (Hash(floor(u * 1.7) + 9) - 0.5), k = min(u, last - 0.01); int a = (int)k; float f = lerp(RidgeAt(a), RidgeAt(a + 1), smoothstep(0.25, 0.75, k - a)) + h1, b = lerp(BehindAt(a), BehindAt(a + 1), smoothstep(0.25, 0.75, k - a)) + h1 * 0.6, z = 1 - _DuskFar.z, end = smoothstep(last, last - 1.8, u); f *= end; b *= end;
                     // 3段：奥の尾根（いちばんうすい）、手前の岬、岬の下の方（海の近くの、もや）
                     if (p.y < f) c = FarMix(q, 1 - z * (p.y + (th - 0.5) * 0.12 < 0.15 ? 0.70 : 1)); else if (p.y < b) c = FarMix(q, 1 - z * 0.52); return;
                 }

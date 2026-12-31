@@ -12,6 +12,7 @@ namespace PixelCity.Cape
     ///   高さは、人物の足もとについていく。平らな段の上では、道の土の厚み（1ドットまで）で上下しないように、段の高さ（levels）に固定する。
     ///   カメラが崖や地面の中に入るときだけ（CapeSolid）、入らない所まで、人物の方へ近づける。近づくときと戻るときは、PullTime（0.3秒）ほどで、なめらかに（2026-12-28、その1g）。
     /// - 固定アングルのカメラの値は、変えない（始まりの値を覚えておき、そのまま戻す）。
+    /// - 固定アングルのズームとパン（2026-12-31。段2 その1b）：ホイール＝見ている向きに寄せる・引く、右ボタンを押したまま動かす／I（上）・M（下）・N（左）・,（右）＝画面を動かす、Z＝基準の位置（ズームなし・パンなし）へ戻す。中身は CapeZoom。人は、追わない。（G・K・L・O は、町から写した街灯・小物の光の切り替え〔LampLights・PropGlows〕が、このシーンでも使っているので、使わない）
     /// - 今までの見る仕組み（CameraRig など。quiet）は、キーが重なるので、再生の1コマ目のあとに止める。
     /// - 長さの単位は P（1P＝54ドット＝0.421875マス。CapePlan の注）。人の大きさ（person。背丈が何P か）は、岬では 0.7。速さ・半径・歩幅・カメラの距離が、いっしょに変わる（下の数字は、背丈 1P のときの値）。再生中に変えるのは、試し8 だけ（SetScale）。
     /// </summary>
@@ -40,7 +41,7 @@ namespace PixelCity.Cape
         [Tooltip("Q・E の速さ（度/秒）")] public float turnSpeed = 110f;
         [Tooltip("横へ進むときに、後ろへ回りこむ速さ（度/秒。0 で回りこまない）")] public float followTurn = 40f;
         [Tooltip("平らな段の高さ（ドット。海面＝0）")] public float[] levels = new float[0];
-        [Tooltip("崖と地面の形（カメラが、この中に入らないようにする）")] public MeshFilter[] solid = new MeshFilter[0];
+        [Tooltip("崖と地面の形（カメラが、この中に入らないようにする）")] public MeshFilter[] solid = new MeshFilter[0]; [Tooltip("建物（固定アングルのズームで、近づきすぎないようにする）")] public MeshFilter[] tall = new MeshFilter[0];
 
         public bool ThirdPerson { get; private set; }
         public bool ShowHelp { get; set; } = true;
@@ -66,6 +67,32 @@ namespace PixelCity.Cape
         [System.NonSerialized] public bool mouseBusy, coverHelp;
         /// <summary>確かめ用：キーの代わりに、割り付けの向きで動かす（null でキーに戻る）。</summary>
         [System.NonSerialized] public Vector2? scripted;
+
+        // ---- 固定アングルのズームとパン ----
+        CapeZoom _zoom; Vector2 _drag; bool _dragging;
+        /// <summary>固定アングルの、基準の位置（ズームなし・パンなし）のカメラの場所。基準の位置にいるか。</summary>
+        public Vector3 HomeEye => _zoom != null ? _zoom.Home : cam.transform.position; public bool AtHome => _zoom == null || _zoom.AtHome;
+        /// <summary>ズームとパンの今の値（確かめの道具も使う）。最初に使う前は null。</summary>
+        public CapeZoom Zoom { get { SetHome(false); return _zoom; } }
+        /// <summary>今のカメラの場所を、固定アングルの基準の位置にする。again＝false は、まだ決めていないときだけ。</summary>
+        public void SetHome(bool again = true) { if (_zoom != null && !again || ThirdPerson) return; _zoom = new CapeZoom(cam, _map.person * Scale, solid, tall); }
+        /// <summary>基準の位置へ戻す。now＝true は、すぐに。</summary>
+        public void ViewHome(bool now) { if (_zoom == null) return; _zoom.GoHome(now); if (now && !ThirdPerson) _zoom.Put(cam); }
+        /// <summary>撮る道具用：基準の位置にする。元のズームとパンに戻す手続きを返す。</summary>
+        public System.Action KeepView() { if (AtHome) return () => { }; var (p, z) = (_zoom.Pan, _zoom.In); ViewHome(true); return () => { _zoom.Set(p, z); if (!ThirdPerson) _zoom.Put(cam); }; }
+        void MoveView(float dt)
+        {
+            var kb = Keyboard.current; var m = Mouse.current; if (kb != null && kb.zKey.wasPressedThisFrame) ViewHome(false);
+            if (kb != null) { var d = new Vector2((kb.commaKey.isPressed ? 1 : 0) - (kb.nKey.isPressed ? 1 : 0), (kb.iKey.isPressed ? 1 : 0) - (kb.mKey.isPressed ? 1 : 0)); if (d != Vector2.zero) Zoom.Move(d.normalized * (KeyPan * dt), false); }
+            if (m != null)
+            {
+                var at = m.position.ReadValue(); bool over = !mouseBusy && at.x >= 0 && at.y >= 0 && at.x < Screen.width && at.y < Screen.height; float s = m.scroll.ReadValue().y; if (Mathf.Abs(s) >= 60f) s /= 120f; if (s != 0 && over) Zoom.Wheel(s);
+                if (m.rightButton.wasPressedThisFrame) { _dragging = over; _drag = at; } if (!m.rightButton.isPressed) _dragging = false; if (_dragging) { if (at != _drag) Zoom.Move((_drag - at) / Screen.height, true); _drag = at; }
+            }
+            if (_zoom != null) { _zoom.Tick(dt); _zoom.Put(cam); }
+        }
+        /// <summary>キーで画面を動かす速さ（1秒に、画面の高さの何倍か）。</summary>
+        const float KeyPan = 0.7f;
 
         CapeWalkMap _map; CapeSolid _solid; readonly CapeCamera _eye = new CapeCamera(); Vector2 _vel; float _phase, _height, _pull = 1f, _pullVel; int _view = -1; bool _quieted;
         Vector3 _fixedPos; Quaternion _fixedRot; float _fixedFov, _fixedNear; GUIStyle _style;
@@ -103,7 +130,7 @@ namespace PixelCity.Cape
         {
             if (on == ThirdPerson) return;
             ThirdPerson = on;
-            if (on) { _fixedPos = cam.transform.position; _fixedRot = cam.transform.rotation; _fixedFov = cam.fieldOfView; _fixedNear = cam.nearClipPlane; _eye.Snap(CameraYaw, WantSize); Place(); }
+            if (on) { ThirdPerson = false; SetHome(false); ThirdPerson = true; _fixedPos = cam.transform.position; _fixedRot = cam.transform.rotation; _fixedFov = cam.fieldOfView; _fixedNear = cam.nearClipPlane; _eye.Snap(CameraYaw, WantSize); Place(); }
             else { cam.transform.SetPositionAndRotation(_fixedPos, _fixedRot); cam.fieldOfView = _fixedFov; cam.nearClipPlane = _fixedNear; }
             _view = -1;
         }
@@ -148,7 +175,7 @@ namespace PixelCity.Cape
                 }
             }
             if (ThirdPerson && !mouseBusy && Mouse.current != null) { float s = Mouse.current.scroll.ReadValue().y; if (Mathf.Abs(s) >= 60f) s /= 120f; if (s != 0) WantSize = Mathf.Clamp(WantSize * Mathf.Exp(0.12f * s), farPx, nearPx); }
-            Step(move, dt); Turn(turn, dt);
+            if (!ThirdPerson && _quieted) MoveView(Mathf.Min(Time.unscaledDeltaTime, 0.1f)); Step(move, dt); Turn(turn, dt);
         }
 
         void Step(Vector2 move, float dt)
@@ -177,7 +204,7 @@ namespace PixelCity.Cape
 
         void LateUpdate()
         {
-            if (!_quieted) { _quieted = true; foreach (var q in quiet) if (q != null) q.enabled = false; }
+            if (!_quieted) { _quieted = true; foreach (var q in quiet) if (q != null) q.enabled = false; SetHome(false); }
             if (ThirdPerson) Place(Mathf.Min(Time.deltaTime, 0.1f));
             Picture();
         }
@@ -213,7 +240,7 @@ namespace PixelCity.Cape
         {
             if (!ShowHelp || coverHelp || Event.current.type != EventType.Repaint) return;
             _style ??= new GUIStyle(GUI.skin.box) { fontSize = 13, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(10, 10, 6, 6), normal = { textColor = Color.white } };
-            var text = new GUIContent($"{(note != "" ? note + "\n" : "")}今：{(ThirdPerson ? "3人称視点" : "固定アングル")}（C で切り替え）\nW A S D・矢印：歩く　R：始まりの位置へ\nQ・E：カメラを回す　ホイール：寄せる・引く（3人称のとき）\nU・J：見下ろしを上げる・下げる（3人称のとき。今 {_eye.WantPitch:F0}°）\nH：この説明を消す・出す{(more != "" ? "\n" + more : "")}");
+            var text = new GUIContent($"{(note != "" ? note + "\n" : "")}今：{(ThirdPerson ? "3人称視点" : "固定アングル")}（C で切り替え）\nW A S D・矢印：歩く　R：始まりの位置へ\nQ・E：カメラを回す　ホイール：寄せる・引く（3人称のとき）\nU・J：見下ろしを上げる・下げる（3人称のとき。今 {_eye.WantPitch:F0}°）\n固定アングルのとき…ホイール：寄せる・引く　Z：基準の位置へ戻す\n　　画面を動かす…右ボタンを押したまま動かす、または I（上）M（下）N（左）,（右）\nH：この説明を消す・出す{(more != "" ? "\n" + more : "")}");
             var size = _style.CalcSize(text); _style.Draw(new Rect(10, Screen.height - size.y - 10, size.x, size.y), text, false, false, false, false);
         }
     }

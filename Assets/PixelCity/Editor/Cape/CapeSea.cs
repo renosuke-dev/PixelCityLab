@@ -92,9 +92,16 @@ namespace PixelCity.EditorTools
                 float b = g.beach[i], q = g.quay[i], r = g.rock[i], s = g.stone[i]; float m = b, kd = 1f; if (Mathf.Abs(q) < Mathf.Abs(m)) { m = q; kd = 0f; } if (Mathf.Abs(r) < Mathf.Abs(m)) { m = r; kd = 0.5f; } g.main[i] = m; g.all[i] = Mathf.Abs(s) < Mathf.Abs(m) ? s : m; g.kind[i] = Mathf.Abs(s) < Mathf.Abs(m) ? 0.5f : kd;
                 var p = g.At(i); float ab = Mathf.Abs(b), aq = Mathf.Abs(q), ar = Mathf.Abs(r), av = Mathf.Abs(s); if (g.all[i] < 0f) { ab = Mathf.Max(b, 0f); aq = Mathf.Max(q, 0f); ar = Mathf.Max(r, 0f); av = Mathf.Max(s, 0f); }
                 float big = Mura(p.x, p.y, 1.7f, 3.1f) - 0.5f; float wr = Mathf.Exp(-Mathf.Min(ar, av + 0.15f) / 0.55f), wb = Mathf.Exp(-ab / 0.8f) + 0.16f; g.rocky[i] = Sm(0.30f, 0.62f, wr / (wr + wb) + 0.16f * big);
-                float v = SMin(SMin(BeachDeep(ab), RockDeep(ar), 0.12f), SMin(StoneDeep(av), QuayDeep(aq), 0.12f), 0.12f); v *= 1f + 0.30f * big * Sm(0.25f, 0.9f, v); g.deep[i] = Mathf.Clamp(v, 0f, Deepest);
+                float v = SMin(SMin(BeachDeep(ab), RockDeep(ar), 0.12f), SMin(StoneDeep(av), QuayDeep(aq), 0.12f), 0.12f); v *= 1f + 0.30f * big * Sm(0.25f, 0.9f, v); g.deep[i] = Mathf.Clamp(v, 0f, Deepest); float ext = P.Beyond(p); if (ext > 0f) (g.deep[i], g.rocky[i]) = Off(p, ext, g.deep[i], g.rocky[i], big);
             }
             Roof(g); return g;
+        }
+        /// <summary>広げた海（段2 その1b。前の台の右の縁より外）の底：岸壁から離れるほど深く（1P 進むと 0.34P。見せる深さ）。ところどころに、浅い所（場所、広さの半分、いちばん浅い所の見せる深さ、岩の割合）。前の台の中は、変えない。</summary>
+        static readonly (Vector2 c, float r, float top, float rock)[] Shoals = { (new Vector2(12.6f, -7.6f), 1.0f, 0.50f, 0.95f), (new Vector2(16.9f, -5.0f), 1.5f, 0.42f, 0.95f), (new Vector2(17.6f, -1.6f), 1.3f, 0.80f, 0.10f), (new Vector2(14.6f, 1.4f), 1.5f, 0.70f, 0.10f), (new Vector2(17.3f, 5.6f), 1.3f, 0.55f, 0.90f) };
+        static (float deep, float rocky) Off(Vector2 q, float ext, float deep, float rocky, float big)
+        {
+            float w = Sm(0f, 1.3f, ext), v = Mathf.Min(deep, Deepest) + 0.34f * ext * (1f + 0.6f * big), rk = rocky; foreach (var s in Shoals) { float d = (q - s.c).magnitude / s.r + (Mura(q.x, q.y, 0.75f, 7.7f) - 0.5f) * 0.9f + (Mura(q.x, q.y, 0.28f, 2.3f) - 0.5f) * 0.35f; v = SMin(v, s.top + 1.3f * s.r * Mathf.Max(0f, d - 0.35f), 0.35f); rk = Mathf.Max(rk, s.rock * (1f - Sm(0.55f, 1.25f, d))); }
+            return (Mathf.Lerp(deep, Mathf.Max(v, 0.2f), w), Mathf.Lerp(rocky, rk, w));
         }
         /// <summary>屋根の下（洞窟の中、アーチの下）の暗さ：上に岩がある水のますで、屋根のない水までの距離。口のすぐ内がわから暗くなり、0.75 でいちばん暗い。</summary>
         static void Roof(Field g)
@@ -188,14 +195,18 @@ namespace PixelCity.EditorTools
         /// <summary>水の中の石：岩の多い所の底に、半分うまった石を散らす。空けておく所（桟橋と船の海、滝つぼ、洞窟の口の前）には置かない。いちばん上は、海の面から 4ドットより下。</summary>
         static int Stones(Field g, Shape s, int seed = 20261229)
         {
-            var rnd = new System.Random(seed); float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a); var put = new List<(Vector2 p, float r)>(); float x0 = P.Base.Min(q => q.x), x1 = P.Base.Max(q => q.x), y0 = P.Base.Min(q => q.y), y1 = 1.5f;
-            for (int i = 0; i < 5200 && put.Count < 95; i++)
+            var rnd = new System.Random(seed); float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a); var put = new List<(Vector2 p, float r)>();
+            foreach (bool off in P.WideSea ? new[] { false, true } : new[] { false }) /* 前の台の中の石は、前と同じ場所（乱数も、台の形も、前のまま）。off：そのあと、広げた海（段2 その1b）の浅い所にも、散らす */
             {
-                var q = new Vector2(R(x0, x1), R(y0, y1)); float size = R(0f, 1f), rad = Mathf.Lerp(4.5f, 17f, size * size) / Per; if (!P.Inside(P.Base, q) || P.EdgeDist(P.Base, q) < rad + 0.06f) continue; float all = g.Read(g.all, q), v = g.Read(g.deep, q), rk = g.Read(g.rocky, q); if (all < rad * 0.8f + 0.04f || v < 0.16f || v > 0.72f || R(0f, 1f) > (rk > 0.5f ? 1f : 0.30f)) continue; if (P.SeaKeeps.Any(k => k.name.Contains("滝つぼ") && k.In(q, rad)) || Mathf.Abs(g.Read(g.quay, q)) < 1.2f || QuayFront(q, rad) || CaveFront(q, rad) || put.Any(o => (o.p - q).magnitude < (o.r + rad) * 1.05f)) continue;
+            var rimP = off ? P.Base : P.BaseA; int first = put.Count, most = off ? 34 : 95; float x0 = off ? 8f : rimP.Min(q => q.x), x1 = rimP.Max(q => q.x), y0 = rimP.Min(q => q.y), y1 = off ? rimP.Max(q => q.y) : 1.5f;
+            for (int i = 0; i < 5200 && put.Count - first < most; i++)
+            {
+                var q = new Vector2(R(x0, x1), R(y0, y1)); if (off && P.Beyond(q) < 0.5f) continue; float size = R(0f, 1f), rad = Mathf.Lerp(4.5f, 17f, size * size) / Per; if (!P.Inside(rimP, q) || P.EdgeDist(rimP, q) < rad + 0.06f) continue; float all = g.Read(g.all, q), v = g.Read(g.deep, q), rk = g.Read(g.rocky, q); if (all < rad * 0.8f + 0.04f || v < 0.16f || v > (off ? 1.0f : 0.72f) || R(0f, 1f) > (rk > 0.5f ? 1f : 0.30f)) continue; if (P.SeaKeeps.Any(k => k.name.Contains("滝つぼ") && k.In(q, rad)) || Mathf.Abs(g.Read(g.quay, q)) < 1.2f || QuayFront(q, rad) || CaveFront(q, rad) || put.Any(o => (o.p - q).magnitude < (o.r + rad) * 1.05f)) continue;
                 float by = BedY(g, q), top = Mathf.Min(rad * Per * R(0.55f, 0.85f), -by - 4f); if (top < 2.5f) continue; put.Add((q, rad)); int n = rad * Per > 9f ? 8 : 6; float a0 = R(0f, 6.28f), asp = R(0.72f, 1f), turn = R(0f, 6.28f); var ring = new Vector3[3, 9]; float[] rr = { 1.08f, 0.80f, 0.34f }, hh = { -3f, 0.62f, 1f };
                 for (int k = 0; k < 3; k++) for (int j = 0; j < n; j++) { float a = a0 + (j + R(-0.22f, 0.22f)) * 6.2832f / n, m = rad * rr[k] * R(0.86f, 1.12f), cx = Mathf.Cos(a) * m, cy = Mathf.Sin(a) * m * asp; var o = q + new Vector2(cx * Mathf.Cos(turn) - cy * Mathf.Sin(turn), cx * Mathf.Sin(turn) + cy * Mathf.Cos(turn)); ring[k, j] = P.W(o, k == 0 ? BedY(g, o) - 3f : by + top * hh[k] * R(0.88f, 1.05f)); }
                 var mid = P.W(q, by); Vector4 U(Vector3 p) => new Vector4(p.x + p.y * 0.5f, p.z + p.y * 0.8f, 1f, -1f); for (int k = 0; k < 2; k++) for (int j = 0; j < n; j++) { Vector3 a = ring[k, j], b = ring[k + 1, j], c = ring[k + 1, (j + 1) % n], d = ring[k, (j + 1) % n]; s.Quad(a, b, c, d, U(a), U(b), U(c), U(d), (a + c) * 0.5f - mid + Vector3.up * 0.02f); }
                 var peak = P.W(q, by + top * 1.04f); for (int j = 0; j < n; j++) s.Flat(ring[2, j], ring[2, (j + 1) % n], peak, U(ring[2, j]), U(ring[2, (j + 1) % n]), U(peak), Vector3.up);
+            }
             }
             StonesPut = put; return put.Count;
         }

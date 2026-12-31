@@ -46,7 +46,7 @@ namespace PixelCity.EditorTools
         {
             if (!Application.isPlaying || EditorSceneManager.GetActiveScene().path != CapeBuilder.ScenePath) return Last = "岬のシーン（Cape_Phase4）を再生してから使う"; if (Busy) return "撮っている途中"; if (Screen.width != Wide || Screen.height != High) return Last = $"Game の画面が {Screen.width}×{Screen.height}。{Wide}×{High} にする";
             Busy = true; var clock = UnityEngine.Object.FindFirstObjectByType<CapeSeaClock>(); var wind = UnityEngine.Object.FindFirstObjectByType<PixelWind>(); var water = UnityEngine.Object.FindFirstObjectByType<CapeWater>(); var walk = UnityEngine.Object.FindFirstObjectByType<CapeWalker>(); var tune = UnityEngine.Object.FindFirstObjectByType<CapeTuning>(); string dir = $"Captures/{folder}"; Directory.CreateDirectory(dir); foreach (var f in Directory.GetFiles(dir, "????.png")) File.Delete(f);
-            bool third = walk.ThirdPerson; walk.SetThirdPerson(false); var show = tune != null ? tune.HideForShot() : null; var men = GameObject.Find("人物"); bool menOn = men != null && men.activeSelf; var own = walk.board; bool ownOn = own.enabled; if (!people) { if (men != null) men.SetActive(false); own.enabled = false; } float scale = Time.timeScale, t0 = Time.realtimeSinceStartup, first = 0f, longest = 0f; long bytes = 0; Time.timeScale = 0f; var pic = new Texture2D(Wide, High, TextureFormat.RGB24, false);
+            bool third = walk.ThirdPerson; walk.SetThirdPerson(false); var view = walk.KeepView(); /* いつも、固定アングルの基準の位置（ズームなし・パンなし）で撮る。終わったら、元に戻す */ var show = tune != null ? tune.HideForShot() : null; var men = GameObject.Find("人物"); bool menOn = men != null && men.activeSelf; var own = walk.board; bool ownOn = own.enabled; if (!people) { if (men != null) men.SetActive(false); own.enabled = false; } float scale = Time.timeScale, t0 = Time.realtimeSinceStartup, first = 0f, longest = 0f; long bytes = 0; Time.timeScale = 0f; var pic = new Texture2D(Wide, High, TextureFormat.RGB24, false);
             try
             {
                 water.Restart(); for (int i = 0; i < frames; i++)
@@ -57,7 +57,7 @@ namespace PixelCity.EditorTools
                 float all = Time.realtimeSinceStartup - t0; Last = $"{frames}枚：{all:F1}秒（1コマ目 {first:F2}秒〔水を {from:F0}秒ぶん進める分を含む〕、そのあとは 1コマ {(all - first) / Mathf.Max(1, frames - 1):F3}秒、いちばん長いコマ {longest:F3}秒）。大きさ 合わせて {bytes / 1048576f:F1}MB。{dir}\n動画にする：{Command(folder, folder.Replace("_連番", "") + ".mp4")}";
             }
             catch (Exception e) { Last = "撮れなかった：" + e.Message; Debug.LogException(e); }
-            finally { Time.timeScale = scale; clock.Hold = -1f; wind.Hold = -1f; UnityEngine.Object.Destroy(pic); if (!people) { if (men != null) men.SetActive(menOn); own.enabled = ownOn; } show?.Invoke(); if (third) walk.SetThirdPerson(true); Busy = false; }
+            finally { Time.timeScale = scale; clock.Hold = -1f; wind.Hold = -1f; UnityEngine.Object.Destroy(pic); if (!people) { if (men != null) men.SetActive(menOn); own.enabled = ownOn; } show?.Invoke(); view(); if (third) walk.SetThirdPerson(true); Busy = false; }
             return Last;
         }
     }

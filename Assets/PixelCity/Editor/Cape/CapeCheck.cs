@@ -113,7 +113,7 @@ namespace PixelCity.EditorTools
         }
 
         // ---- 上から見た高さの表（ます 0.05）。1点ずつ線を下ろすより、ずっと速い ----
-        const float Cell = 0.05f, X0 = -15f, Y0 = -11f; const int NX = 600, NY = 420;
+        const float Cell = 0.05f, X0 = -15f, Y0 = -11f; const int NX = 720, NY = 420; /* 段2 その1b：広げた台（右の縁 19.2）まで */
         /// <summary>それぞれのますで、from（ドット）より低い面のうち、いちばん高い面の高さ（ドット）と物。立った面（柵の横木の側面など）も、ますにかかれば数える。</summary>
         static (float[] y, int[] obj) Map(List<Tri> tris, float from)
         {

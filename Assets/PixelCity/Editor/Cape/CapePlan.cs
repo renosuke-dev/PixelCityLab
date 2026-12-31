@@ -34,7 +34,13 @@ namespace PixelCity.EditorTools
         public static float YawTo(float r, float f) { var d = Dir(new Vector2(r, f)).normalized; return Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg; }
 
         static Vector2[] P(params float[] v) { var o = new Vector2[v.Length / 2]; for (int i = 0; i < o.Length; i++) o[i] = new Vector2(v[2 * i], v[2 * i + 1]); return o; }
-        public static readonly Vector2[] Base = P(-13.7f, -4.6f, -13.0f, -7.0f, -9.6f, -8.75f, -4.6f, -9.3f, 8.1f, -9.3f, 12.9f, -5.4f, 12.9f, 7.7f, -13.7f, 7.7f);
+        /// <summary>台とカメラの版（段2 その1b。2026-12-31 に本人が案イに決めた）。true＝案イ：台を右へ広げ（幅 32.9P）、カメラを引く。false＝前の台とカメラ（案ア。幅 26.6P）。前の版は、メニュー「2k」で作り直すときだけ使う。</summary>
+        public static bool WideSea = true;
+        /// <summary>台の外形：前（A）と、広げた形（I）。左の縁・左手前・奥の縁は同じ。右の縁を 12.9 → 19.2 へ。</summary>
+        public static readonly Vector2[] BaseA = P(-13.7f, -4.6f, -13.0f, -7.0f, -9.6f, -8.75f, -4.6f, -9.3f, 8.1f, -9.3f, 12.9f, -5.4f, 12.9f, 7.7f, -13.7f, 7.7f), BaseI = P(-13.7f, -4.6f, -13.0f, -7.0f, -9.6f, -8.75f, -4.6f, -9.3f, 14.2f, -9.3f, 19.2f, -5.2f, 19.2f, 7.7f, -13.7f, 7.7f);
+        public static Vector2[] Base => WideSea ? BaseI : BaseA;
+        /// <summary>前の台の右の縁から、外へ出た長さ（P）。前の台の中と、左・奥では 0。広げた分の、海の底を決めるのに使う。</summary>
+        public static float Beyond(Vector2 q) { Vector2 a = BaseA[4], d = (BaseA[5] - a).normalized; return WideSea ? Mathf.Max(0f, Mathf.Max(q.x - BaseA[5].x, Vector2.Dot(q - a, new Vector2(d.y, -d.x)))) : 0f; }
         /// <summary>砂浜：波打ちぎわの線（岸壁の左の壁の中から、手前の壁の中まで）と、岸壁の下に隠れる線。高さは、波打ちぎわからの距離で、BeachRun までに BeachTop（ドット）へ上がり、そこから平ら。</summary>
         static readonly Vector2[] Shore = P(-2.4f, -2.95f, -3.7f, -3.45f, -4.9f, -4.2f, -5.75f, -5.1f, -5.75f, -6.3f, -4.8f, -7.6f, -3.6f, -7.5f, -2.7f, -7.9f, -1.7f, -8.65f, -0.3f, -8.75f, 0.6f, -8.1f, 0.85f, -7.1f, 0.6f, -5.6f);
         public static readonly Vector2[] BeachBack = P(-0.6f, -5.3f, -2.0f, -4.8f, -2.2f, -4.0f);
@@ -64,7 +70,10 @@ namespace PixelCity.EditorTools
         /// <summary>人：岸壁の広場に1人、灯台のそばに1人。人の大きさを合わせる所（踊り場の手前の端）。</summary>
         public static readonly Vector2 PersonQuay = new Vector2(2.5f, -4.2f), PersonUp = new Vector2(-8.35f, -1.85f), PersonRef = new Vector2(4.43f, -1.61f);
         /// <summary>固定アングル：見る点（海面からの高さ。P）と、合わせる所での 1P の、画面での長さ（画素。人は、この Human 倍に写る）。</summary>
-        public static readonly Vector3 Look = new Vector3(-0.38f, 2.048f, -0.72f); public const float RefPx = 40.1f;
+        public static readonly Vector3 LookA = new Vector3(-0.38f, 2.048f, -0.72f); public const float RefPx = 40.1f;
+        /// <summary>案イ（段2 その1b）：見る点と、カメラの距離（マス）。向き・見下ろし・画角は、前と同じ。画面の余りは、左右 約20画素、下 約25画素、残りを全部、上（空）へ。</summary>
+        public static readonly Vector3 LookI = new Vector3(2.72f, 3.65f, -0.72f); public const float DistI = 15.9f;
+        public static Vector3 Look => WideSea ? LookI : LookA;
 
         /// <summary>空けておく所（何も置かない、平らな長方形）：中心、横、奥行き、向き（度。右の端が奥へ寄る角度）。階段の下り口・上り口の長方形は、階段の向きに合わせてある。</summary>
         public sealed class Keep

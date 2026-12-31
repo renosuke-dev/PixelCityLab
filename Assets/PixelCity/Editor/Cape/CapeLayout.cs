@@ -23,7 +23,6 @@ namespace PixelCity.EditorTools
         public const string ScenePath = "Assets/PixelCity/Scenes/Candidates/Cape_T9_Layout.unity", TablePath = CapeBuilder.Folder + "/Cape_Layout.txt", RootName = "割り付けの箱"; const string Menu = "PixelCity/灯台の岬（Phase 4 段2）/割り付け "; const float D = P.D, S = P.S;
         /// <summary>案イ：広げた台の形、カメラの見る点（横・高さ・奥。P）と、距離（マス）。</summary>
         public static readonly Vector2[] Wide = { new Vector2(8.1f, -9.3f), new Vector2(14.2f, -9.3f), new Vector2(19.2f, -5.2f), new Vector2(19.2f, 7.7f), new Vector2(12.9f, 7.7f), new Vector2(12.9f, -5.4f) };
-        public static readonly Vector3 LookI = new Vector3(2.75f, 2.30f, -0.72f); public const float DistI = 16.2f;
 
         public sealed class Row { public string opt, grp, name; public float r, f, y, w, d, h, a, eave; public int roof; public bool tag; }
         public static List<Row> Read() { float F(string v) => float.Parse(v, CultureInfo.InvariantCulture); return File.ReadAllLines(TablePath).Where(l => l.Length > 0 && l[0] != '#').Skip(1).Select(l => l.Split('\t')).Select(c => new Row { opt = c[0], grp = c[1], name = c[2], r = F(c[3]), f = F(c[4]), y = F(c[5]), w = F(c[6]), d = F(c[7]), h = F(c[8]), a = F(c[9]), roof = int.Parse(c[10]), eave = F(c[11]), tag = c[12].Trim() == "1" }).ToList(); }
@@ -38,11 +37,11 @@ namespace PixelCity.EditorTools
         public static string Use(string opt)
         {
             var root = EditorSceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(g => g.name == RootName); if (root == null) return "割り付けのシーン（Cape_T9_Layout）を開いてから使う"; foreach (Transform t in root.transform) t.gameObject.SetActive(t.name == "共" || t.name == opt);
-            var w = UnityEngine.Object.FindFirstObjectByType<CapeWalker>(); bool third = w.ThirdPerson; if (third) w.SetThirdPerson(false); bool wide = opt == "イ"; var rot = Quaternion.Euler(P.Pitch, P.Yaw, 0f); var look = wide ? LookI : P.Look; float dist = wide ? DistI : Dist(); w.cam.transform.SetPositionAndRotation(P.W(look.x, look.z) + Vector3.up * (look.y * S) - rot * Vector3.forward * dist, rot);
-            var d = CapeLight.Find(); if (d != null) { float more = wide ? DistI - Dist() : 0f; d.hazeFixed = new Vector4(13.6f + more, 14.7f + more, 15.8f + more, 0.25f); } if (third) w.SetThirdPerson(true); return "案" + opt;
+            var w = UnityEngine.Object.FindFirstObjectByType<CapeWalker>(); bool third = w.ThirdPerson; if (third) w.SetThirdPerson(false); bool wide = opt == "イ"; var rot = Quaternion.Euler(P.Pitch, P.Yaw, 0f); var look = wide ? P.LookI : P.LookA; float dist = wide ? P.DistI : Dist(); w.cam.transform.SetPositionAndRotation(P.W(look.x, look.z) + Vector3.up * (look.y * S) - rot * Vector3.forward * dist, rot); if (Application.isPlaying) w.SetHome();
+            var d = CapeLight.Find(); if (d != null && d.hazeEye == Vector3.zero) { /* 段2 その1b の後に作ったシーンでは、もやは、カメラの場所から、自動で合う */ float more = wide ? P.DistI - Dist() : 0f; d.hazeFixed = new Vector4(13.6f + more, 14.7f + more, 15.8f + more, 0.25f); } if (third) w.SetThirdPerson(true); return "案" + opt;
         }
         /// <summary>今の固定アングルの、カメラの距離（岬のシーンの視点の値）。</summary>
-        public static float Dist() { var rot = Quaternion.Euler(P.Pitch, P.Yaw, 0f); float px = 360f / Mathf.Tan(P.Fov * 0.5f * Mathf.Deg2Rad), lo = 3f, hi = 60f; var a = P.W(P.PersonRef, P.Mid); float Y(Vector3 p, float d) { var q = Quaternion.Inverse(rot) * (p - (CapeBuilder.Focus - rot * Vector3.forward * d)); return q.y / q.z * px; } for (int i = 0; i < 50; i++) { float m = (lo + hi) * 0.5f; if (Y(a + Vector3.up * S, m) - Y(a, m) > P.RefPx) lo = m; else hi = m; } return lo; }
+        public static float Dist() => CapeBuilder.DistanceA();
 
         // ================= 組み立て =================
         static Material Mat(string key, Color c, float glow) { string p = $"{CapeBuilder.MatFolder}/M_Cape_T9_{key}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(p); if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, p); } m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", 0f); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; m.SetColor("_EmissionColor", c * glow); EditorUtility.SetDirty(m); return m; }
@@ -69,8 +68,8 @@ namespace PixelCity.EditorTools
             var wall = new List<Vector3[]>(); foreach (var (at, y0, k) in new (Func<float, float, Vector2>, float, float)[] { (P.Low, P.Quay, (P.Mid - P.Quay) / P.Riser), (P.High, P.Mid, (P.Up - P.Mid) / P.Riser) }) { float x1 = (k - 1) * P.Tread + 4f; foreach (var (z0, z1) in new[] { (-8f, 0.5f), (P.StairW - 0.5f, P.StairW + 8f) }) { float Y(float x) => y0 + P.Riser * (x / P.Tread + 0.5f); Vector3 V(float x, float z, float up) => P.W(at(x, z), Y(x) + up); var q = new[] { (0f, z0), (0f, z1), (x1, z1), (x1, z0) }; if (at(10, 0).x < at(0, 0).x) Array.Reverse(q); wall.AddRange(Hexa(q.Select(p => V(p.Item1, p.Item2, -4f)).ToArray(), q.Select(p => V(p.Item1, p.Item2, 16f)).ToArray())); } }
             Put("共", "港・階段の石の低い壁", Save("T9_階段の壁", wall), "港", Vector3.zero, P.Yaw, Vector3.one);
             // 案イの、足す海（平らな板と、台の横の面）
-            var sea = P.Tris(Wide).Select(t => new[] { P.W(Wide[t.a]), P.W(Wide[t.c]), P.W(Wide[t.b]) }).ToList(); for (int i = 0; i < 3; i++) { Vector2 a = Wide[i], c = Wide[i + 1]; sea.Add(new[] { P.W(a, P.Bottom), P.W(a), P.W(c), P.W(c, P.Bottom) }); } Put("イ", "海・広げる分の海（板）", Save("T9_広げる海", sea), "海", Vector3.zero, P.Yaw, Vector3.one);
-            Use("ア"); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); return $"割り付けのシーン：{ScenePath}。箱 {n}行。カメラの距離 今 {Dist():F3}・案イ {DistI}";
+            var sea = P.Tris(Wide).Select(t => new[] { P.W(Wide[t.a]), P.W(Wide[t.c]), P.W(Wide[t.b]) }).ToList(); for (int i = 0; i < 3; i++) { Vector2 a = Wide[i], c = Wide[i + 1]; sea.Add(new[] { P.W(a, P.Bottom), P.W(a), P.W(c), P.W(c, P.Bottom) }); } if (!P.WideSea) /* 広げた台（段2 その1b）では、本物の海がある */ Put("イ", "海・広げる分の海（板）", Save("T9_広げる海", sea), "海", Vector3.zero, P.Yaw, Vector3.one);
+            Use(P.WideSea ? "イ" : "ア"); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); return $"割り付けのシーン：{ScenePath}。箱 {n}行。カメラの距離 今 {Dist():F3}・案イ {P.DistI}";
         }
     }
 }
