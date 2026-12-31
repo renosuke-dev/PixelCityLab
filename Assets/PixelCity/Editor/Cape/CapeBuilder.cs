@@ -89,6 +89,8 @@ namespace PixelCity.EditorTools
 
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2l 土台のシーンを作る（家・倉庫・低い建物を入れる前。段2 その2 より前）")] static void M2l() { CapeHouses.On = false; try { Debug.Log("[PixelCity] " + Build()); } finally { CapeHouses.On = true; } }
 
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2m 土台のシーンを作る（港の物を入れる前。桟橋・防波堤・階段の壁・足した柵なし。段2 その3）")] static void M2m() { CapeHarbor.On = false; try { Debug.Log("[PixelCity] " + Build()); } finally { CapeHarbor.On = true; } }
+
         /// <summary>どこまで進んだかを、すぐにディスクへ書く（途中で PC が落ちても、どの段で落ちたかが残る）。</summary>
         static void Step(string s) { using var f = new System.IO.FileStream("Logs/cape_build.txt", System.IO.FileMode.Append); var b = System.Text.Encoding.UTF8.GetBytes($"{DateTime.Now:MM-dd HH:mm:ss.f} {s}（メモリ {GC.GetTotalMemory(false) / 1048576}MB）\n"); f.Write(b, 0, b.Length); f.Flush(true); }
 
@@ -99,7 +101,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>carved：彫った崖（CapeRelief。段1 その2a）。false なら、前の、柱を並べた崖（CapeCliff）で作り直す。mix：組み合わせ A の草木（CapePlants。段1 その2b）。false なら、前の草木（町の草木を縮めた物）を、前と同じ場所に置く。rocks：洞窟・アーチ・海の岩（CapeRocks。段1 その2c）。sea：深さの色・透け・泡・寄せる波のある海（CapeSea。段1 その3a）。false なら、前の海（2枚の板）だけ。</summary>
-        public static string Build(bool carved = true, bool mix = true, bool rocks = true, bool sea = true, bool fall = true, int fallVer = 2) { string log; bool houses = CapeHouses.On; CapeHouses.On = houses && carved && mix && rocks && sea && fall && fallVer == 2 && CapeTread.On && P.WideSea; /* 段2 その2：家と倉庫は、今の形の岬だけに置く */ try { CapeFall.On = fall && carved && mix && rocks && sea; CapeFall.Ver = fallVer; using (new CapeSaveGuard()) { log = Scene(carved, carved && mix, carved && mix && rocks, carved && mix && rocks && sea, fall); Step("歩く仕組み"); log += "\n" + CapeWalk.AddToScene(); if (carved && mix && rocks && sea && fall && fallVer == 2) log += "\n" + CapeTune.AddToScene(); /* 段1 その4b：調整の画面。今の形の岬だけに置く */ } } finally { CapeHouses.On = houses; } return log + "\n" + CapeSaveGuard.Last; }
+        public static string Build(bool carved = true, bool mix = true, bool rocks = true, bool sea = true, bool fall = true, int fallVer = 2) { string log; bool houses = CapeHouses.On, harbor = CapeHarbor.On; CapeHouses.On = houses && carved && mix && rocks && sea && fall && fallVer == 2 && CapeTread.On && P.WideSea; /* 段2 その2：家と倉庫は、今の形の岬だけに置く */ CapeHarbor.On = harbor && CapeHouses.On; /* 段2 その3：港の物も、同じ */ try { CapeFall.On = fall && carved && mix && rocks && sea; CapeFall.Ver = fallVer; using (new CapeSaveGuard()) { log = Scene(carved, carved && mix, carved && mix && rocks, carved && mix && rocks && sea, fall); Step("歩く仕組み"); log += "\n" + CapeWalk.AddToScene(); if (carved && mix && rocks && sea && fall && fallVer == 2) log += "\n" + CapeTune.AddToScene(); /* 段1 その4b：調整の画面。今の形の岬だけに置く */ } } finally { CapeHouses.On = houses; CapeHarbor.On = harbor; } return log + "\n" + CapeSaveGuard.Last; }
 
         static string Scene(bool carved, bool mix, bool rocks, bool sea, bool fall)
         {
@@ -223,12 +225,13 @@ namespace PixelCity.EditorTools
             {
                 fences = real; walk = new Dan2Kit(m.fence); posts = 0; var fr = new System.Random(20261227); Rf = (a, b) => a + (float)fr.NextDouble() * (b - a); float Mf(float r) => On(P.MidP, r < P.MidP[1].x ? 0 : r < P.MidP[2].x ? 1 : 3, r < P.MidP[1].x ? 1 : r < P.MidP[2].x ? 2 : 5, r, Md).y;
                 Fence(CapeRelief.Rail(carve.up, P.UpP[17].x, P.UpP[17].y, P.UpP[8].x - 0.12f, 3.98f, U)); Fence(CapeRelief.Rail(carve.up, P.UpP[9].x + 0.25f, 5.76f, P.UpP[15].x, P.UpP[15].y, U));
-                Fence(CapeRelief.Rail(carve.mid, -6.78f, Mf(-6.78f), lip0 - 0.06f, Mf(lip0), Md)); Fence(CapeRelief.Rail(carve.mid, lip1 + 0.06f, Mf(lip1), lr - 0.05f, Mf(lr - 0.05f), Md)); Fence(CapeRelief.Rail(carve.mid, rr + 0.08f, Mf(rr + 0.08f), P.MidP[8].x, P.MidP[8].y, Md)); Rf = Rn;
+                Fence(CapeRelief.Rail(carve.mid, -6.78f, Mf(-6.78f), lip0 - 0.06f, Mf(lip0), Md)); Fence(CapeRelief.Rail(carve.mid, lip1 + 0.06f, Mf(lip1), lr - 0.05f, Mf(lr - 0.05f), Md)); Fence(CapeRelief.Rail(carve.mid, rr + 0.08f, Mf(rr + 0.08f), P.MidP[8].x, P.MidP[8].y, Md));
+                if (CapeHarbor.On) { /* 段2 その3：足した柵 4か所。作りは同じ。歩けない所は、CapeHarbor.Solid */ var keep = (fences, walk, posts); fences = new Dan2Kit(m.fence); walk = null; posts = 0; fr = new System.Random(20261231); foreach (var l in CapeHarbor.FenceLines) Fence(l); Put("柵", CapeHarbor.Fences, fences.b, new[] { m.fence }); Count("足した柵の杭", posts); (fences, walk, posts) = keep; } Rf = Rn;
             }
             {
                 // 階段の柵は、横木を1本だけにする（段の面が見えるように）
                 rails = rails0 = new[] { 12f }; railH = 3.8f; railRn = 1f; Vector3 L(float x, float z, float y) { var p = P.Low(x, z); return V3(p.x, p.y, y); } Vector3 H(float x, float z, float y) { var p = P.High(x, z); return V3(p.x, p.y, y); }
-                Fence(L(5, -3.5f, P.Quay + 12f), L(runLow, -3.5f, Md + 3f), L(runLow + P.LandL + 3.5f, -3.5f, Md + 3f), L(runLow + P.LandL + 3.5f, 66, Md + 3f)); Fence(H(5, -3.5f, Md + 12f), H(runHigh, -3.5f, U + 3f));
+                if (CapeHarbor.On) Fence(L(runLow + 10f, -3.5f, Md + 3f), L(runLow + P.LandL + 3.5f, -3.5f, Md + 3f), L(runLow + P.LandL + 3.5f, 66, Md + 3f)); /* 段2 その3：階段の両側は、石の低い壁になったので、柵は、踊り場だけ */ else { Fence(L(5, -3.5f, P.Quay + 12f), L(runLow, -3.5f, Md + 3f), L(runLow + P.LandL + 3.5f, -3.5f, Md + 3f), L(runLow + P.LandL + 3.5f, 66, Md + 3f)); Fence(H(5, -3.5f, Md + 12f), H(runHigh, -3.5f, U + 3f)); }
             }
             if (walk != null) PixelAssetUtil.SaveMesh(walk.b, CapeWalk.FencePath); Put("柵", "木の柵", fences.b, new[] { m.fence }, true, true); Count("柵の杭", posts);
 
@@ -280,7 +283,7 @@ namespace PixelCity.EditorTools
                 boards = cards.Count;
             }
 
-            if (CapeHouses.On) { log += CapeHouses.Put(Top, Count); Step("家と倉庫"); }
+            if (CapeHouses.On) { log += CapeHouses.Put(Top, Count); Step("家と倉庫"); } if (CapeHarbor.On) { log += CapeHarbor.Put(Top, Count); Step("港の物"); }
             Step($"草木（板 {boards}）"); if (sea) { log += "\n" + CapeSea.Put(Top); if (fall) log += "\n" + CapeFall.Put(Top, (k, n) => Count(k, n)); log += "\n" + "\n" + CapeSea.Use(CapeSea.Saved); Step("海"); }
             log += "\n" + CapeLight.Put(Top); Step("日没直後の光の物");
             // ---- 光、カメラ、保存 ----

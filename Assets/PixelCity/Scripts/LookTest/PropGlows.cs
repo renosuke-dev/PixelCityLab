@@ -180,7 +180,7 @@ namespace PixelCity.LookTest
         {
             if (!Application.isPlaying) return;
             var kb = Keyboard.current; if (kb == null) return;
-            if (kb.kKey.wasPressedThisFrame) on = !on;
+            if (kb.kKey.wasPressedThisFrame && !LampLights.CapeScene) on = !on; // 岬のシーンでは、何もしない（2026-12-31）
         }
     }
 }

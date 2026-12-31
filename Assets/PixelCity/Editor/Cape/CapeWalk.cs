@@ -26,7 +26,8 @@ namespace PixelCity.EditorTools
         public const string RootName = "歩く仕組み", PersonName = "操作する人物（アニメ調・走りのコマ）", MapPath = CapeBuilder.Folder + "/Cape_WalkMap.bytes", MaterialName = "M_Person_Runner3D_Anime_Pix";
         /// <summary>柵の、表を焼く時の形（段1 その5 で、見える横木を細くした。表は、前の形のまま焼く）。</summary>
         public const string FencePath = CapeBuilder.Folder + "/木の柵_歩ける所用_Mesh.asset";
-        const float Cell = 0.05f, X0 = -14f, Y0 = -9.6f, Radius = 0.2f, StepMax = 9f; const int NX = 546, NY = 352;
+        const float Cell = 0.05f, X0 = -14f, Y0 = -9.6f, Radius = 0.2f, StepMax = 9f; const int NY = 352; /// <summary>表の横のますの数。港の物（段2 その3）があるときは、桟橋の先（r 17.9）まで広げる。Bake の始めに決める。</summary>
+        static int NX = 546;
         /// <summary>今の人の半径（P）。Radius は、背丈 1P のときの半径。</summary>
         const float Body = Radius * P.Human, Slack = 0.01f; // Slack：歩く式（CapeWalkMap.Move）は、半径より 0.01 近い所まで通す。行ける所も、それに合わせる
         /// <summary>始まりの位置（岸壁の広場の左。固定アングルで、今いる男性と重ならない所）。向きは、奥（階段の側）。</summary>
@@ -73,7 +74,7 @@ namespace PixelCity.EditorTools
 
         static Baked Bake()
         {
-            int n = NX * NY; var o = new Baked { surf = Enumerable.Repeat(-1e9f, n).ToArray(), dist = new float[n], height = new float[n], solid = new bool[n], blocked = new bool[n], reach = new bool[n] }; var sb = new StringBuilder();
+            bool port = CapeHarbor.Here; NX = port ? 660 : 546; int n = NX * NY; var o = new Baked { surf = Enumerable.Repeat(-1e9f, n).ToArray(), dist = new float[n], height = new float[n], solid = new bool[n], blocked = new bool[n], reach = new bool[n] }; var sb = new StringBuilder();
             // 1. 歩ける面の、いちばん上の高さ（上向きの面だけ）
             foreach (var mf in Under(CapeBuilder.WalkRoot)) foreach (var (a3, b3, c3) in Tris(mf))
             {
@@ -83,6 +84,8 @@ namespace PixelCity.EditorTools
             }
             // 1b. 沢（段1 その3d）：渡る石の上は、石の高さで平ら
             bool brook = CapeStream.Here; if (brook) for (int i = 0; i < n; i++) if (o.surf[i] > P.Mid - 14f && o.surf[i] < P.Mid + 4f && CapeStream.OnSlab(At(i))) o.surf[i] = CapeStream.SlabY;
+            // 1c. 桟橋の床（段2 その3）：板のすき間も、平らな面とみなす
+            if (port) for (int i = 0; i < n; i++) if (o.surf[i] < CapeHarbor.DeckTop - 20f && CapeHarbor.OnDeck(At(i))) o.surf[i] = CapeHarbor.DeckTop;
             // 2. 崖の岩と柵：面の上の点を細かく取り、足もとから 6〜50ドットの高さにある所を、歩けない所にする
             var fence = CapeStream.Here ? AssetDatabase.LoadAssetAtPath<Mesh>(FencePath) : null; IEnumerable<(Vector3 a, Vector3 b, Vector3 c)> Rails() { var v = fence.vertices; for (int s = 0; s < fence.subMeshCount; s++) { var t = fence.GetTriangles(s); for (int i = 0; i < t.Length; i += 3) yield return (v[t[i]], v[t[i + 1]], v[t[i + 2]]); } }
             foreach (var t in Under("崖").SelectMany(Tris).Concat(fence != null ? Rails() : Under("柵").SelectMany(Tris))) Points(t.a, t.b, t.c, 0.035f, p => { int i = Index(Q(p)); if (i < 0) return; float h = p.y / P.D - o.surf[i]; if (h > 6f && h < 50f) o.solid[i] = true; });
@@ -91,6 +94,7 @@ namespace PixelCity.EditorTools
             foreach (Transform t in GameObject.Find("木").transform) round.Add((Q(t.position), 5f / P.Person)); foreach (Transform t in GameObject.Find("低木").transform) { int at = Index(Q(t.position)); if (at >= 0 && Mathf.Abs(o.surf[at] - t.position.y / P.D) < 6f) round.Add((Q(t.position), 8f / P.Person)); } /* 低木（段1 その2b）。崖の棚の低木は、除く */ foreach (Transform t in GameObject.Find("人物").transform) round.Add((Q(t.position), 6f / P.Person));
             for (int i = 0; i < n; i++) { var q = At(i); if (o.surf[i] < -1e8f) continue; var d = inv * (P.W(q) - P.W(P.Annex)) / P.D; if (o.surf[i] > P.Up - 5f && Mathf.Abs(d.x) < 57f && Mathf.Abs(d.z) < 39f || round.Any(r => (r.c - q).sqrMagnitude < r.r * r.r)) o.solid[i] = true; }
             if (CapeHouses.Here) for (int i = 0; i < n; i++) if (o.surf[i] > -1e8f && CapeHouses.Solid(At(i), o.surf[i])) o.solid[i] = true; // 3b. 家・倉庫・低い建物（段2 その2）
+            if (port) for (int i = 0; i < n; i++) if (o.surf[i] > -1e8f && CapeHarbor.Solid(At(i), o.surf[i])) o.solid[i] = true; // 3c. 杭・係船の柱・階段の壁の柱・足した柵（段2 その3）
             // 4. 滝の口：柵の線（縁から 0.17）の続き
             var lip = P.Keeps.First(k => k.name.EndsWith("滝の口")); Vector2 l0 = P.Inset(P.MidP, 0, 0.17f), l1 = P.Inset(P.MidP, 1, 0.17f);
             for (int i = 0; i < n; i++) { var q = At(i); if (Mathf.Abs(q.x - lip.c.x) < lip.size.x * 0.5f + 0.2f && P.SegDist(l0, l1, q) < 0.05f) o.solid[i] = true; }
@@ -121,7 +125,7 @@ namespace PixelCity.EditorTools
             float l = Mathf.Max((b - a).magnitude, Mathf.Max((c - b).magnitude, (a - c).magnitude)) / P.S; int n = Mathf.Clamp(Mathf.CeilToInt(l / step), 1, 400); for (int i = 0; i <= n; i++) for (int j = 0; i + j <= n; j++) put(a + (b - a) * (i / (float)n) + (c - a) * (j / (float)n));
         }
 
-        static string Zone(float h, Vector2 q) => OnStair(q, out _) ? h < P.Quay ? "砂浜への階段" : h < P.Mid ? "階段（岸壁→中の段）" : "階段（中の段→上の段）" : h < 16f ? "砂浜" : h < 60f ? "岸壁" : h < 210f ? "中の段と踊り場" : "上の段";
+        static string Zone(float h, Vector2 q) => OnStair(q, out _) ? h < P.Quay ? "砂浜への階段" : h < P.Mid ? "階段（岸壁→中の段）" : "階段（中の段→上の段）" : h < 16f ? "砂浜" : h < 60f && CapeHarbor.Here && CapeHarbor.OnDeck(q) ? "桟橋" : h < 60f ? "岸壁" : h < 210f ? "中の段と踊り場" : "上の段";
         static string Areas(Baked o)
         {
             var g = Enumerable.Range(0, o.surf.Length).Where(i => !o.blocked[i]).GroupBy(i => Zone(o.height[i], At(i))).OrderBy(z => z.Min(i => o.height[i]));
@@ -169,7 +173,7 @@ namespace PixelCity.EditorTools
         /// <summary>歩いた跡（割り付けの場所と、足もとの高さ〔ドット〕）を、表を使わずに、シーンの形そのもので調べる：面から外れた点（高さの差が 6ドットより大きい）、めり込んだ点（人の中心から 0.13 の円の中の、足もとから 8〜top ドットに、崖・柵・建物の面がある）。top の 50 は、人の背丈が 1P のときの値。今の人（38ドット）で、屋根の下を通るときは、40 にする。</summary>
         public static string CheckPath(IList<Vector3> path, float top = 50f)
         {
-            var surf = Bake().surf; const float R = 0.13f; const int G = 4; var grid = new Dictionary<(int, int), List<Vector3>>(); foreach (var mf in Under("崖").Concat(Under("柵")).Concat(Under("建物"))) foreach (var t in Tris(mf)) Points(t.a, t.b, t.c, 0.05f, p => { var q = Q(p); var k = (Mathf.FloorToInt(q.x * G), Mathf.FloorToInt(q.y * G)); if (!grid.TryGetValue(k, out var l)) grid[k] = l = new List<Vector3>(); l.Add(new Vector3(q.x, q.y, p.y / P.D)); });
+            var surf = Bake().surf; const float R = 0.13f; const int G = 4; var grid = new Dictionary<(int, int), List<Vector3>>(); foreach (var mf in Under("崖").Concat(Under("柵")).Concat(Under("建物")).Concat(CapeHarbor.Here ? Under(CapeHarbor.Root) : new MeshFilter[0])) foreach (var t in Tris(mf)) Points(t.a, t.b, t.c, 0.05f, p => { var q = Q(p); var k = (Mathf.FloorToInt(q.x * G), Mathf.FloorToInt(q.y * G)); if (!grid.TryGetValue(k, out var l)) grid[k] = l = new List<Vector3>(); l.Add(new Vector3(q.x, q.y, p.y / P.D)); });
             int off = 0, inside = 0; float worst = 0; var why = new List<string>(); foreach (var p in path)
             {
                 float s = surf[Index(new Vector2(p.x, p.y))], d = Mathf.Abs(s - p.z); worst = Mathf.Max(worst, d); if (d > 6f) { off++; if (why.Count < 8) why.Add($"面から外れた ({p.x:F2}, {p.y:F2}) 面 {s:F1}・足もと {p.z:F1}"); }

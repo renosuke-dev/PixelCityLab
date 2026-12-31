@@ -22,16 +22,18 @@ namespace PixelCity.EditorTools
 
         static void BakeWater(Field g)
         {
+            bool port = CapeHarbor.Here;
             const int K = WaterCell / 2; int w = (g.w + K - 1) / K, h = (g.h + K - 1) / K, n = w * h; var b = new float[n]; var open = new float[n]; var id = new int[n]; float cell = g.cell * K;
             for (int i = 0; i < n; i++)
             {
-                int x = i % w, y = i / w; var q = new Vector2(g.r0 + (x + 0.5f) * cell, g.f0 + (y + 0.5f) * cell); float all = g.Read(g.all, q), kind = g.Read(g.kind, q); bool stone = kind < 0.75f && kind > 0.25f && all < 0f, quay = P.Inside(P.QuayP, q), sand = !quay && !stone && P.Inside(P.Beach, q), land = stone || quay || all < 0f && !sand || P.Inside(P.UpP, q) && P.EdgeDist(P.UpP, q) > 0.6f; /* 崖の中は、岩 */
+                int x = i % w, y = i / w; var q = new Vector2(g.r0 + (x + 0.5f) * cell, g.f0 + (y + 0.5f) * cell); float all = g.Read(g.all, q), kind = g.Read(g.kind, q); bool stone = kind < 0.75f && kind > 0.25f && all < 0f, quay = P.Inside(P.QuayP, q) || port && (CapeHarbor.InMole(q) || CapeHarbor.InPile(q)), sand = !quay && !stone && P.Inside(P.Beach, q), land = stone || quay || all < 0f && !sand || P.Inside(P.UpP, q) && P.EdgeDist(P.UpP, q) > 0.6f; /* 崖の中は、岩 */
                 b[i] = sand ? P.SandY(q) : land ? 0f : BedY(g, q); float e = P.EdgeDist(P.Base, q); bool rim = x == 0 || y == 0 || x == w - 1 || y == h - 1; open[i] = rim || land ? -1f : !P.Inside(P.Base, q) ? 0.30f : 0.30f * Mathf.Pow(Mathf.Clamp01(1f - e / Rim), 2f); id[i] = open[i] < 0f ? -1 : i;
             }
             // 沖とつながっていない水（崖の中の、形の計算で水に見える所）は、岩と同じにする
             var seen = new bool[n]; var go = new Queue<int>(); for (int i = 0; i < n; i++) if (open[i] > 0f) { seen[i] = true; go.Enqueue(i); } while (go.Count > 0) { int i = go.Dequeue(); foreach (int j in new[] { i - 1, i + 1, i - w, i + w }) if (j >= 0 && j < n && !seen[j] && open[j] >= 0f) { seen[j] = true; go.Enqueue(j); } } for (int i = 0; i < n; i++) if (!seen[i] && open[i] >= 0f) { open[i] = -1f; id[i] = -1; b[i] = 0f; }
             // 岩のますから、いちばん近い水のます（12ますまで）
             for (int pass = 0; pass < 12; pass++) { var o = (int[])id.Clone(); for (int y = 1; y < h - 1; y++) for (int x = 1; x < w - 1; x++) { int i = y * w + x; if (id[i] >= 0) continue; int best = -1; float bd = 1e9f; for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) { int j = id[i + dy * w + dx]; if (j < 0) continue; float d = new Vector2(j % w - x, j / w - y).sqrMagnitude; if (d < bd) { bd = d; best = j; } } o[i] = best; } id = o; }
+            if (port) for (int i = 0; i < n; i++) if (open[i] == 0f) { float calm = CapeHarbor.Calm(new Vector2(g.r0 + (i % w + 0.5f) * cell, g.f0 + (i / w + 0.5f) * cell)); if (calm > 0.0002f) open[i] = 1f + calm * 50f; /* 小さすぎる値は、絵に入れると 1 に丸まり、沖の縁と間違えられるので、入れない */ } /* 段2 その3：1 より大きい値＝港の中の、波を弱める強さ（÷50 が、1刻みあたり） */
             var c = new Color[n]; for (int i = 0; i < n; i++) { int j = id[i] < 0 ? i : id[i]; c[i] = new Color(b[i], open[i], j % w, j / w); } var t = new Texture2D(w, h, TextureFormat.RGBAHalf, false, true); t.SetPixels(c); t.Apply(); Write(WaterBed, t, true); Pic(WaterBed, false, FilterMode.Point, false, TextureWrapMode.Clamp);
             var ti = (TextureImporter)AssetImporter.GetAtPath(PixelAssetUtil.TextureFolder + "/" + Tex + WaterBed); if (!ti.isReadable) { ti.isReadable = true; ti.SaveAndReimport(); }
         }

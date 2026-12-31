@@ -35,6 +35,7 @@ namespace PixelCity.EditorTools
         static Open Win(Side d, float s, float y, float w, float h, int nx, int ny) => new Open { kind = 'w', side = d, s = s, y = y, w = w, h = h, nx = nx, ny = ny };
         /// <summary>窓台の出を小さくした窓（家と家の間など、せまい所に向いた面）。</summary>
         static Open Side1(Side d) { var o = Win(d, 0, 20, 20, 21, 2, 2); o.sill = 3.6f; return o; }
+        static Open Low(Open o) { o.sill = 3.6f; return o; }
         static Open Arch(Side d, float s, float y, float w, float h) => new Open { kind = 'a', side = d, s = s, y = y, w = w, h = h };
         static Open Vent(Side d, float s, float y) => new Open { kind = 'v', side = d, s = s, y = y, w = 8, h = 7 };
         static Open Door(Side d, float s, int pic) => new Open { kind = 'd', side = d, s = s, y = 3, w = 24, h = DoorHigh, pic = pic };
@@ -46,7 +47,7 @@ namespace PixelCity.EditorTools
             new Spec { row = "家1", prefab = "Cape_House1", tile = "tile8_slate", course = 8, eaveOut = 5, vergeOut = 7, foot = 12, footOut = 3, chimney = new Vector3(30, 10, 107), open = new[] { Door(Side.F, -30, 0), Win(Side.F, 4, 20, 18, 21, 2, 2), Win(Side.F, 35, 20, 18, 21, 2, 2), Side1(Side.L), Side1(Side.R), Vent(Side.L, 0, 62), Vent(Side.R, 0, 62) } },
             new Spec { row = "家2", prefab = "Cape_House2", tile = "tile8_red", course = 8, eaveOut = 5, vergeOut = 7, foot = 12, footOut = 3, chimney = new Vector3(-28, 10, 107), open = new[] { Win(Side.F, -23, 20, 32, 21, 3, 2), Door(Side.F, 28, 1), Side1(Side.L), Side1(Side.R), Vent(Side.L, 0, 62), Vent(Side.R, 0, 62) } },
             new Spec { row = "家3", prefab = "Cape_House3", tile = "tile10_brown", course = 10, eaveOut = 5, vergeOut = 7, foot = 12, footOut = 3, chimney = new Vector3(8, -26, 103), open = new[] { Win(Side.L, -27, 20, 26, 21, 2, 2), Door(Side.L, 15, 0), Win(Side.F, 0, 20, 20, 21, 2, 2), Win(Side.B, 0, 20, 20, 21, 2, 2), Vent(Side.L, 0, 62), Vent(Side.R, 0, 62) } },
-            new Spec { row = "石の倉庫", prefab = "Cape_Warehouse", tile = "tile11_dark", wall = Stone, course = 11, eaveOut = 6, vergeOut = 8, foot = 8, footOut = 3, chimney = new Vector3(56, 26, 168), open = new[] { Gate(Side.L, 0, 72, 66), Arch(Side.L, 0, 84, 26, 24), Win(Side.F, -34, 27, 27, 27, 2, 2), Win(Side.F, 52, 27, 27, 27, 2, 2), Win(Side.R, 0, 30, 24, 24, 2, 2), Win(Side.B, -30, 30, 24, 24, 2, 2), Win(Side.B, 44, 30, 24, 24, 2, 2) } },
+            new Spec { row = "石の倉庫", prefab = "Cape_Warehouse", tile = "tile11_dark", wall = Stone, course = 11, eaveOut = 6, vergeOut = 8, foot = 8, footOut = 3, chimney = new Vector3(56, 26, 168), open = new[] { Gate(Side.F, 0, 72, 66), Win(Side.F, -67, 27, 20, 27, 2, 2), Win(Side.F, 67, 27, 20, 27, 2, 2), Arch(Side.L, 0, 84, 26, 24), Low(Win(Side.L, 0, 30, 24, 24, 2, 2)), /* 段2 その3 D1：大きい扉を、左の妻から、広場に向いた表の面へ（本人の決定）。窓は、扉の両わき。左の妻には、上が丸い窓と、小さい窓 */ Win(Side.R, 0, 30, 24, 24, 2, 2), Win(Side.B, -30, 30, 24, 24, 2, 2), Win(Side.B, 44, 30, 24, 24, 2, 2) } },
             new Spec { row = "低い建物", prefab = "Cape_Shed", tile = "tile6_dark", wall = Boards, course = 6, eaveOut = 4, vergeOut = 5, foot = 17, footOut = 2, open = new[] { Door(Side.F, -24, 0), Win(Side.F, 20, 21, 20, 18, 2, 2), Win(Side.L, 0, 22, 16, 17, 2, 2) } }
         };
 
@@ -227,7 +228,7 @@ namespace PixelCity.EditorTools
             // 小石
             var mat = Lit("Stone", "Cape1/cape_bld_stone.png"); var b = new PixelMeshBuilder(1); b.SetUvScale(0, PixelAssetUtil.UvScaleFor(mat)); var rng = new System.Random(20261231); int n = 0; foreach (var (q, y, _) in Around(rng, 0.36f, 5f, 12f)) { float w = 3f + (float)rng.NextDouble() * 4f, h = w * 0.55f, t = w * 0.62f; b.SetTransform(Matrix4x4.TRS(P.W(q, y), Quaternion.Euler(0, rng.Next(360), 0), Vector3.one)); float u = rng.Next(128), v = rng.Next(16) * 8f; Vector2 T(float a, float c) => new Vector2(u + a, v + 1f + c) * D; Vector3 V(float a, float c, float e) => new Vector3(a, c, e) * D; var up = Vector3.up; for (int i = 0; i < 4; i++) { Quaternion r = Quaternion.Euler(0, i * 90, 0); b.AddQuad(0, r * V(-w * 0.5f, -1f, -w * 0.5f), r * V(-t * 0.5f, h, -t * 0.5f), r * V(t * 0.5f, h, -t * 0.5f), r * V(w * 0.5f, -1f, -w * 0.5f), T(0, 0), T(0, h), T(w, h), T(w, 0), up, up, up, up, r * Vector3.back + Vector3.up * 0.3f); } b.AddQuadFacing(0, V(-t * 0.5f, h, -t * 0.5f), V(-t * 0.5f, h, t * 0.5f), V(t * 0.5f, h, t * 0.5f), V(t * 0.5f, h, -t * 0.5f), T(0, 0), T(0, t), T(t, t), T(t, 0), Vector3.up); n++; }
             b.SetTransform(null); var o = new GameObject(Pebbles); o.transform.SetParent(root("草と花"), false); o.AddComponent<MeshFilter>().sharedMesh = PixelAssetUtil.SaveMesh(b, $"{CapeBuilder.Folder}/{Pebbles}_Mesh.asset"); o.AddComponent<MeshRenderer>().sharedMaterial = mat; count(Pebbles, n);
-            return CapePlants.PutExtra(root, Greens, Own, Plan, root("崖").GetComponentsInChildren<MeshFilter>().Select(f => f.sharedMesh), count);
+            return CapePlants.PutExtra(root, Greens, Own, Plan, root("崖").GetComponentsInChildren<MeshFilter>().Select(f => f.sharedMesh), count, e => !Blocked(e.Q, e.y)); // 表の行は、そのまま。扉の前と、扉の前の短い道に当たる行は、置かない（段2 その3）
         }
 
         /// <summary>建物の足もとの点：壁に沿って、gap（P）ほどの間で。扉の前・となりの建物とのせまい間は、除く。off0〜off1（ドット）＝土台の外への出。</summary>
@@ -238,6 +239,8 @@ namespace PixelCity.EditorTools
                 float h = (d == Side.L || d == Side.R ? l.s.H : l.s.L) * 0.5f; for (float s = -h + R(0f, gap * Per); s < h + 2f; s += gap * Per * R(0.55f, 1.45f)) { var (q, o) = l.Foot(d, s, l.s.footOut + R(off0, off1)); float deg = Mathf.Atan2(o.y, o.x) * Mathf.Rad2Deg; if (Free(q, l, 3f)) yield return (q, l.y, deg); }
             }
         }
+        /// <summary>扉の前（左右 6ドット広く、前 0.6P）か、扉の前の短い道の上か。</summary>
+        static bool Blocked(Vector2 q, float y) { foreach (var l in Lots) if (l.y == y) foreach (var o in l.s.open.Where(o => o.kind == 'd' || o.kind == 'g')) { var (a, n) = l.Foot(o.side, o.s, 0f); var e = q - a; float t = Vector2.Dot(e, n); if (t > -0.1f && t < 0.6f && Mathf.Abs(e.x * n.y - e.y * n.x) < (o.w * 0.5f + 6f) / Per) return true; } return y == P.Mid && Trails.Any(t => t.line.Any(p => (p - q).magnitude < 0.26f)); }
         /// <summary>足もとの草・石を置いてよい所か：扉の前（左右 9ドット広く、前 0.9P）、細い道、ほかの建物の近く（0.5P）、段の外は、だめ。</summary>
         static bool Free(Vector2 q, Lot own, float margin)
         {
@@ -255,15 +258,14 @@ namespace PixelCity.EditorTools
         public static bool NoPlant(Vector2 q, float y) { if (!On) return false; foreach (var l in Lots) if (l.y == y && l.Out(q) < (l.s.footOut + 4f) / Per) return true; return false; }
         /// <summary>歩けない所か：建物の土台の外まで。窓の所は、窓台の出まで。扉の前の石の段も。全部の面を窓台の出まで広げると、倉庫の右の角と岸壁の縁の間、家の裏が、通れなくなる。</summary>
         public static bool Solid(Vector2 q, float ground) { foreach (var l in Lots) { if (Mathf.Abs(ground - l.y) > 6f) continue; if (l.Out(q) < l.s.footOut / Per) return true; foreach (var o in l.s.open) { bool win = o.kind == 'w' && o.sill > 4f; if (!win && o.kind != 'd') continue; var (a, n) = l.Foot(o.side, o.s, 0f); var e = q - a; float t = Vector2.Dot(e, n) * Per; if (t > 0f && t < (win ? o.sill + 0.5f : Maker.StepOut) && Mathf.Abs(e.x * n.y - e.y * n.x) * Per < o.w * 0.5f + (win ? 8f : 6f)) return true; } } return false; }
-        /// <summary>扉の前の、人が立つ所（扉から off（P）。倉庫は、となりの建物との間がせまいので、0.25 まで）と、扉へ向く角度（0＝奥、90＝右）。</summary>
-        public static List<(string name, Vector2 at, float heading)> Doors(float off = 0.42f) => Lots.SelectMany(l => l.s.open.Where(o => o.kind == 'd' || o.kind == 'g').Select(o => { var (a, n) = l.Foot(o.side, o.s, (o.kind == 'g' ? Mathf.Min(off, 0.25f) : off) * Per); return (l.name, a, Mathf.Atan2(-n.x, -n.y) * Mathf.Rad2Deg); })).ToList();
+        /// <summary>扉の前の、人が立つ所（扉から off（P））と、扉へ向く角度（0＝奥、90＝右）。</summary>
+        public static List<(string name, Vector2 at, float heading)> Doors(float off = 0.42f) => Lots.SelectMany(l => l.s.open.Where(o => o.kind == 'd' || o.kind == 'g').Select(o => { var (a, n) = l.Foot(o.side, o.s, off * Per); return (l.name, a, Mathf.Atan2(-n.x, -n.y) * Mathf.Rad2Deg); })).ToList();
 
         /// <summary>扉の前から、今ある道までの細い道（CapeTread が、ほかの細い道と同じ作りで張る）。</summary>
         public static CapeTread.Trail[] Trails => _trails ??= MakeTrails(); static CapeTread.Trail[] _trails;
-        static CapeTread.Trail[] MakeTrails()
-        {
-            CapeTread.Trail T(string row, params float[] to) { var l = Lots.First(k => k.name == row); var o = l.s.open.First(k => k.kind == 'd'); var (a, n) = l.Foot(o.side, o.s, Maker.StepOut - 1f); var line = new List<Vector2> { a, a + n * 0.4f }; for (int i = 0; i < to.Length; i += 2) line.Add(new Vector2(to[i], to[i + 1])); return CapeTread.Make($"{row} の扉 → 道", false, true, true, line.ToArray()); } // 始まりは、石の段の下（丸い先は、付けない）
-            return new[] { T("家1", -3.50f, 0.45f, -3.40f, 0.0f), T("家2", 0.30f, 0.85f, 0.42f, 0.25f), T("家3", 5.32f, 2.0f, 4.90f, 1.46f) };
-        }
+        /// <summary>土の道の縁まで（P。道の中は負）。</summary>
+        static float Road(Vector2 q) { float w = 9f; for (int i = 0; i < P.MidPaths.Length; i++) w = Mathf.Min(w, P.LineDist(RoadLine[i], q) - (i == 0 ? P.MainPath : 13f) / Per); return w; } static readonly Vector2[][] RoadLine = P.MidPaths.Select(l => P.Smooth(l, 0.15f).ToArray()).ToArray();
+        /// <summary>段2 その3 D3：扉の前の石の段から、土の道まで、扉の正面へまっすぐ。道の縁から 0.15P 中まで入って終わる。</summary>
+        static CapeTread.Trail[] MakeTrails() => new[] { "家1", "家2", "家3" }.Select(row => { var l = Lots.First(k => k.name == row); var o = l.s.open.First(k => k.kind == 'd'); var (a, n) = l.Foot(o.side, o.s, Maker.StepOut - 1f); float t = 0f; while (t < 4f && Road(a + n * t) > -0.15f) t += 0.02f; return CapeTread.Make($"{row} の扉 → 道", false, true, true, new[] { a, a + n * (t * 0.5f), a + n * t }); }).ToArray(); // 始まりは、石の段の下（丸い先は、付けない）
     }
 }

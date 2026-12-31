@@ -97,10 +97,14 @@ namespace PixelCity.LookTest
             foreach (var h in halos) if (h != null) h.transform.rotation = rot;
         }
 
+        /// <summary>岬のシーン（Cape_ で始まる名前。試し用のシーンも）か。町の写しから作ったシーンなので、町の切り替えのキー（G・K・L・O）が残っている。岬では、何もしない（2026-12-31。Phase 4 段2 その3 の D2）。</summary>
+        public static bool CapeScene => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.StartsWith("Cape_", System.StringComparison.Ordinal);
+
         void Update()
         {
             if (!Application.isPlaying) return;
             var kb = Keyboard.current; if (kb == null) return;
+            if ((kb.lKey.wasPressedThisFrame || kb.oKey.wasPressedThisFrame || kb.gKey.wasPressedThisFrame) && CapeScene) return;
             if (kb.lKey.wasPressedThisFrame) lightsOn = !lightsOn;
             if (kb.oKey.wasPressedThisFrame) halosOn = !halosOn;
             if (kb.gKey.wasPressedThisFrame && shopLight != null) shopLight.SetActive(!shopLight.activeSelf);

@@ -21,14 +21,16 @@ namespace PixelCity.EditorTools
         const float D = P.D, Per = P.Person;
         /// <summary>false にすると、踏み跡のない岬を作る（比べる時用。メニュー 2j）。</summary>
         public static bool On = true;
+        /// <summary>踏み跡の細い道（下の Base の3本）を張るか。段2 その3 の D3（2026-12-31。本人：「無駄な道に見えます」）で、やめた。計算と場所は、残してある。扉の前の短い道（CapeHouses.Trails）は、これに関係なく張る。</summary>
+        public static bool Narrow = false;
         /// <summary>幅の半分（ドット。22ドット＝0.41P）、端の広がり（倍）と、広がりの長さ（P）。Clear：道と細い道の縁から、草花の群れを離す幅（P）。</summary>
         public const float Half = 11f, Flare = 1.45f, FlareL = 0.42f, Clear = 0.30f;
         /// <summary>細い道：名前、上の段か、線の点（割り付け）、始まりと終わりが、今ある道の中か（中なら、丸い先は付けない）。</summary>
         public sealed class Trail { public string name; public bool top, in0, in1; public Vector2[] line; }
         static Trail T(string n, bool top, bool in0, bool in1, params float[] v) => Make(n, top, in0, in1, Enumerable.Range(0, v.Length / 2).Select(i => new Vector2(v[2 * i], v[2 * i + 1])).ToArray());
         public static Trail Make(string n, bool top, bool in0, bool in1, Vector2[] v) => new Trail { name = n, top = top, in0 = in0, in1 = in1, line = P.Smooth(v, 4f / Per).ToArray() };
-        /// <summary>細い道の全部：下の3本と、建物を入れたとき（段2 その2）の、扉の前から道までの3本。</summary>
-        public static Trail[] Trails => CapeHouses.On ? _both ??= Base.Concat(CapeHouses.Trails).ToArray() : Base; static Trail[] _both;
+        /// <summary>張る細い道の全部：建物を入れたとき（段2 その2）の、扉の前から道までの3本。Narrow なら、下の3本も。</summary>
+        public static Trail[] Trails { get { int k = (Narrow ? 1 : 0) + (CapeHouses.On ? 2 : 0); if (_all == null || _key != k) { _key = k; _all = (Narrow || !CapeHouses.On ? Base : new Trail[0]).Concat(CapeHouses.On ? CapeHouses.Trails : new Trail[0]).ToArray(); } return _all; } } static Trail[] _all; static int _key; /* 建物を入れる前の岬（メニュー 2l など）は、前のまま3本 */
         static readonly Trail[] Base =
         {
             T("家の場所1・2 の前 → 上の階段の下", false, true, true, 0.45f, 0.20f, 0.90f, 0.62f, 1.10f, 1.45f, 1.10f, 2.45f, 1.30f, 3.35f, 1.72f, 4.08f),

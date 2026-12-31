@@ -227,7 +227,7 @@ Shader "PixelCity/CapeSea"
             // ---- その4a：夕日の光の道。太陽の方から手前へ、短い横の線が並ぶ（場所は動かない）。一部の線だけが、点いたり消えたりする。crest：うねりの明るい所 ----
             void PathOn(inout half4 c, float2 cell, float crest, float open)
             {
-                float2 r = cell - _DuskPath.xy * 128.0; float p = dot(r, _DuskPath.zw), q = dot(r, float2(_DuskPath.w, -_DuskPath.z)), wide = _DuskPathW.x + max(p, 0) * _DuskPathW.y * 0.01, x = abs(q) / wide; if (p < -40 || x > 1 || open < 0.05) return;
+                /* 段2 その3：桟橋の下（_Map2 の暗さ）には、夕日が映らない */ open *= saturate(1 - 1.4 * SAMPLE_TEXTURE2D_LOD(_Map2, sampler_LinearClamp, float2(dot(_MapU.xyz, float3(cell / 128.0, 1)), dot(_MapV.xyz, float3(cell / 128.0, 1))), 0).r); float2 r = cell - _DuskPath.xy * 128.0; float p = dot(r, _DuskPath.zw), q = dot(r, float2(_DuskPath.w, -_DuskPath.z)), wide = _DuskPathW.x + max(p, 0) * _DuskPathW.y * 0.01, x = abs(q) / wide; if (p < -40 || x > 1 || open < 0.05) return;
                 float row = floor(p / 6), h0 = Hash(row * 1.7 + 0.3), len = lerp(13, 34, h0), sq = (q + h0 * 97) / len, sg = floor(sq), h = Hash(row * 3.1 + sg * 7.7), h2 = Hash(row * 5.9 + sg * 2.3 + 11); if (h2 < _DuskPathW.w) h = Hash(row * 3.1 + sg * 7.7 + floor(_CapeSeaTime / 5 + h2 * 37) * 1.9);
                 float dens = _DuskPathW.z * (1 - 0.75 * x * x) * (0.82 + 0.35 * saturate(crest)), in1 = frac(sq), thick = 2 + (h2 > 0.55 ? 1 : 0); if (h > dens || in1 > 0.55 + 0.4 * h2 || p - row * 6 > thick) return; bool core = x < 0.42 + 0.25 * (h2 - 0.5) || crest > 0.9; Over(c, core ? _DuskPathC0.rgb : _DuskPathC1.rgb, (core ? 0.92 : 0.78) * saturate(open * 3));
             }
