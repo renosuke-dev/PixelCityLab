@@ -33,11 +33,11 @@ namespace PixelCity.EditorTools
         public static string Begin() { var d = Find(); if (d != null && d.on) return "日没直後の光"; return Phase4Look.On ? "" : Phase4Look.Apply(); }
 
         // ================= 材質 =================
-        static Material Mat(string name, string key, int src, int dst, int ztest, int queue, float shape, Color light, float power)
+        internal static Material Mat(string name, string key, int src, int dst, int ztest, int queue, float shape, Color light, float power)
         {
             string p = $"{PixelAssetUtil.MaterialFolder}/Cape1/M_Cape_Dusk{name}.mat"; var sh = AssetDatabase.LoadAssetAtPath<Shader>("Assets/PixelCity/Shaders/CapeDusk.shader") ?? throw new InvalidOperationException("シェーダーがない：CapeDusk"); var m = AssetDatabase.LoadAssetAtPath<Material>(p); if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); } m.shader = sh; CapeSea.Defaults(m); m.shaderKeywords = new[] { key }; m.SetTexture("_Noise", CapeSea.Mat("M_Cape_SeaTop").GetTexture("_Noise")); m.SetFloat("_Src", src); m.SetFloat("_Dst", dst); m.SetFloat("_ZT", ztest); m.SetFloat("_ZW", 0f); m.SetFloat("_Shape", shape); m.SetColor("_Light", light); m.SetFloat("_Power", power); m.renderQueue = queue; EditorUtility.SetDirty(m); return m;
         }
-        sealed class Quads
+        internal sealed class Quads
         {
             readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); readonly List<Vector4> uv = new List<Vector4>(); readonly List<int> t = new List<int>();
             public void Add(Vector3[] p, Vector3 nn, Vector4[] u) { int i = v.Count; v.AddRange(p); for (int k = 0; k < p.Length; k++) n.Add(nn); uv.AddRange(u); for (int k = 0; k + 3 < p.Length; k += 2) t.AddRange(new[] { i + k, i + k + 1, i + k + 3, i + k, i + k + 3, i + k + 2 }); }
@@ -46,7 +46,7 @@ namespace PixelCity.EditorTools
 
         // ================= 組み立て =================
         /// <summary>明かりの付いた窓（まん中、外の向き、大きさ）：窓の材質の面を、向きと近さでまとめる。</summary>
-        static List<(Vector3 c, Vector3 n, float w, float h)> Windows(MeshRenderer r)
+        internal static List<(Vector3 c, Vector3 n, float w, float h)> Windows(MeshRenderer r)
         {
             var o = new List<(Vector3, Vector3, float, float)>(); var m = r.GetComponent<MeshFilter>().sharedMesh; var v = m.vertices; var g = new List<(Vector3 n, List<Vector3> p)>(); for (int k = 0; k < r.sharedMaterials.Length; k++) { if (r.sharedMaterials[k].name != "M_DS2_Lit_Window") continue; var t = m.GetTriangles(k); for (int i = 0; i < t.Length; i += 3) { Vector3 a = r.transform.TransformPoint(v[t[i]]), b = r.transform.TransformPoint(v[t[i + 1]]), c = r.transform.TransformPoint(v[t[i + 2]]), n = Vector3.Cross(b - a, c - a).normalized; var hit = g.FirstOrDefault(q => Vector3.Dot(q.n, n) > 0.95f && q.p.Any(p => (p - a).magnitude < 0.02f || (p - b).magnitude < 0.02f || (p - c).magnitude < 0.02f)); if (hit.p == null) g.Add(hit = (n, new List<Vector3>())); hit.p.AddRange(new[] { a, b, c }); } }
             foreach (var (n, p) in g) { var b = new Bounds(p[0], Vector3.zero); foreach (var q in p) b.Encapsulate(q); var side = Vector3.Cross(Vector3.up, n).normalized; float w = p.Max(q => Vector3.Dot(q, side)) - p.Min(q => Vector3.Dot(q, side)); if (b.size.y > 0.06f && w > (r.name.StartsWith("灯台") ? 0.03f : 0.05f)) o.Add((b.center, n, w, b.size.y)); } return o;
@@ -60,7 +60,7 @@ namespace PixelCity.EditorTools
             // 灯室のまわりの光の輪（光の帯より先に描く。あとに描くと、足し算の順が入れ替わり、同じ時刻でも、まれに 1段だけ違う画素が出る）
             q = new Quads(); void Halo(Vector3 c, float r) => q.Add(new[] { c, c, c, c }, Vector3.up, new[] { new Vector4(-1, -1, r, 0), new Vector4(-1, 1, r, 0), new Vector4(1, -1, r, 0), new Vector4(1, 1, r, 0) }); Halo(lamp, 0.46f); New("灯室の光の輪", q.Save("灯室の光の輪", new Bounds(lamp, Vector3.one * 1.2f)), Mat("Halo", "_GLOW", 1, 1, 4, 2940, 0f, new Color(1f, 0.72f, 0.40f), 0.55f), 0);
             // 窓の外の、壁と地面
-            q = new Quads(); int walls = 0, pools = 0; var up = Vector3.up; var tower = root("建物").Find("灯台 " + CapeBuilder.TowerName).GetComponent<MeshRenderer>(); var annex = root("建物").Find("付属の建物 " + CapeBuilder.AnnexName).GetComponent<MeshRenderer>(); foreach (var r in new[] { tower, annex }) foreach (var (c, n, w, h) in Windows(r)) { var side = Vector3.Cross(up, n).normalized; float k = 0.95f; Vector3 e = c + n * (2.2f * D), a = side * (w * k + 0.02f), b = up * (h * k * 0.92f); q.Add(new[] { e - a - b, e - a + b, e + a - b, e + a + b }, n, new[] { new Vector4(-1, -1, 0, 0.30f), new Vector4(-1, 1, 0, 0.30f), new Vector4(1, -1, 0, 0.30f), new Vector4(1, 1, 0, 0.30f) }); walls++; if (r != annex) continue; /* 地面：窓の前。壁ぎわから、外へ */ float y = P.Up * D + 1.3f * D; Vector3 f = new Vector3(c.x, y, c.z) + n * 0.02f, o = n * 0.30f, s0 = side * (w * 0.75f), s1 = side * (w * 1.15f); q.Add(new[] { f - s0, f - s1 + o, f + s0, f + s1 + o }, up, new[] { new Vector4(-1, -0.35f, 0, 0.15f), new Vector4(-1, 1, 0, 0.15f), new Vector4(1, -0.35f, 0, 0.15f), new Vector4(1, 1, 0, 0.15f) }); pools++; }
+            q = new Quads(); int walls = 0, pools = 0; var up = Vector3.up; var tower = root("建物").Find("灯台 " + CapeBuilder.TowerName).GetComponent<MeshRenderer>(); var annex = root("建物").Find("付属の建物 " + CapeBuilder.AnnexName).GetComponent<MeshRenderer>(); foreach (var r in CapeLantern.On ? new[] { tower } : new[] { tower, annex }) /* 段2 その4：付属の建物の窓は、点く秒があるので、CapeLantern が作る */ foreach (var (c, n, w, h) in Windows(r)) { var side = Vector3.Cross(up, n).normalized; float k = 0.95f; Vector3 e = c + n * (2.2f * D), a = side * (w * k + 0.02f), b = up * (h * k * 0.92f); q.Add(new[] { e - a - b, e - a + b, e + a - b, e + a + b }, n, new[] { new Vector4(-1, -1, 0, 0.30f), new Vector4(-1, 1, 0, 0.30f), new Vector4(1, -1, 0, 0.30f), new Vector4(1, 1, 0, 0.30f) }); walls++; if (r != annex) continue; /* 地面：窓の前。壁ぎわから、外へ */ float y = P.Up * D + 1.3f * D; Vector3 f = new Vector3(c.x, y, c.z) + n * 0.02f, o = n * 0.30f, s0 = side * (w * 0.75f), s1 = side * (w * 1.15f); q.Add(new[] { f - s0, f - s1 + o, f + s0, f + s1 + o }, up, new[] { new Vector4(-1, -0.35f, 0, 0.15f), new Vector4(-1, 1, 0, 0.15f), new Vector4(1, -0.35f, 0, 0.15f), new Vector4(1, 1, 0, 0.15f) }); pools++; }
             New("窓からもれる光", q.Save("窓からもれる光"), Mat("Pool", "_GLOW", (int)BlendMode.DstColor, 1, 4, 2950, 1f, new Color(1.9f, 1.25f, 0.62f), 0.8f), 1);
             // もや：画面いっぱいの面1枚
             q = new Quads(); q.Add(new[] { Vector3.zero, Vector3.up, Vector3.right, Vector3.one }, Vector3.up, new[] { new Vector4(-1, -1, 0, 0), new Vector4(-1, 1, 0, 0), new Vector4(1, -1, 0, 0), new Vector4(1, 1, 0, 0) }); New("遠くのもや", q.Save("遠くのもや", new Bounds(Vector3.zero, Vector3.one * 400f)), Mat("Haze", "_HAZE", (int)BlendMode.SrcAlpha, (int)BlendMode.OneMinusSrcAlpha, 8, 2984, 0f, Color.white, 1f), 4);
@@ -73,6 +73,6 @@ namespace PixelCity.EditorTools
             var from = P.W(at); dusk.pathFrom = new Vector2(from.x, from.z); EditorUtility.SetDirty(dusk); return $"日没直後の光：窓 {walls}（地面の光 {pools}）、灯室 {lamp.ToString("F2")}、水平線の高さ {dusk.horizon:F4}、光の道の奥の端 {at.x:F2}、幅 {dusk.pathWide:F3}倍";
         }
         /// <summary>試し用：開いているシーンの、光の物だけを作り直す。</summary>
-        public static string Try() { Transform Root(string n) { var o = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(q => q.name == n); return (o != null ? o : new GameObject(n)).transform; } UnityEngine.Object.DestroyImmediate(Root(Name).gameObject); return Put(Root); }
+        public static string Try() { if (CapeLantern.Here) return CapeLantern.Try(); Transform Root(string n) { var o = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(q => q.name == n); return (o != null ? o : new GameObject(n)).transform; } UnityEngine.Object.DestroyImmediate(Root(Name).gameObject); return Put(Root); }
     }
 }

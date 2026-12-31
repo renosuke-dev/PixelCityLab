@@ -14,7 +14,7 @@ namespace PixelCity.Cape
     /// </summary>
     public sealed class CapeTuningPanel : MonoBehaviour
     {
-        const float W = 300f, Pad = 10f, RowH = 42f, HeadH = 25f;
+        const float W = 300f, Pad = 10f, RowH = 38f, HeadH = 21.5f; /* 段2 その4：組が10になったので、少しつめた（いちばん多い「明かり」7行でも、下のボタンに重ならない） */
         [NonSerialized] public CapeTuning tuning; [NonSerialized] public bool right;
         /// <summary>押せる所：組の名前（group）、数字の行（item。track がスライダー）、ボタン（text）。座標は、画面の高さを 720 としたとき。左上が 0。</summary>
         public sealed class Zone { public Rect rect, track; public int group = -1; public CapeTuning.Item item; public string text; public Action click; }
@@ -40,7 +40,7 @@ namespace PixelCity.Cape
             for (int g = 0; g < CapeTuning.Groups.Length; g++)
             {
                 int k = g; Zones.Add(new Zone { rect = new Rect(x, y, w, HeadH - 3f), group = g, click = () => tuning.Group = k }); y += HeadH; if (g != tuning.Group) continue;
-                foreach (var i in tuning.Items) if (i.group == CapeTuning.Groups[g]) { Zones.Add(new Zone { rect = new Rect(x, y, w, RowH), track = new Rect(x + 40f, y + 21f, w - 80f, 18f), item = i }); y += RowH; } y += 4f;
+                foreach (var i in tuning.Items) if (i.group == CapeTuning.Groups[g]) { Zones.Add(new Zone { rect = new Rect(x, y, w, RowH), track = new Rect(x + 40f, y + 19f, w - 80f, 18f), item = i }); y += RowH; } y += 4f;
             }
             y = 720f - 150f; _hintY = y; y += 52f; Button(new Rect(x, y, w, 26f), "この組を、保存してある値に戻す", () => tuning.ResetGroup(tuning.Group)); y += 30f; Button(new Rect(x, y, w, 26f), "全部を、はじめの値に戻す", tuning.ResetAll); y += 30f; Button(new Rect(x, y, w, 30f), tuning.Unsaved > 0 ? $"保存（{tuning.Unsaved}個の変更）" : "保存", () => tuning.Save());
         }

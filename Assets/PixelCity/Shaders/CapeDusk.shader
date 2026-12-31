@@ -5,6 +5,7 @@
 // - _HAZE：遠くのもや。カメラのすぐ前の面1枚。画面の奥行きの絵を読み、遠い物ほど、その画素の空の色へ寄せる（3段。なめらかにしない）。空には、かけない。
 // - _BEAM：灯台の光の帯。軸に沿った細長い面。いつもカメラの方を向く。先へ行くほど、うすく、広い。カメラの方を向くほど、弱い。
 // 2026-12-31（段1 その5、段2 その1c）：_BEAM は、うしろに空か海がある画素では、そのままの濃さ、物（木・崖・建物・草地）がある画素では、_DuskBeam 倍に弱める（灯室から 1P ほどは、そのまま）。画面の奥行きの絵から、うしろの物の高さを求める。濃さの段は、幅の向きだけ（帯に沿う）。長さの向きは、段をなくした。_SKY に、遠くの岬と、沖の小さな岩（下の Far）を足した。
+// - _LAMP：ランタンと窓の光が、地面・壁・階段などに当たる所（段2 その4。2027-01-01）。
 // - _GLOW：明かりのにじみ（灯室のまわりの光の輪、窓の外の壁と地面に、もれる光）。4段。
 // 値は、Scripts/Cape/CapeDusk.cs が渡す（_Dusk で始まる値）。色は、この Properties の1か所。
 Shader "PixelCity/CapeDusk"
@@ -63,9 +64,10 @@ Shader "PixelCity/CapeDusk"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma shader_feature_local _SKY _HAZE _BEAM _GLOW
+            #pragma shader_feature_local _SKY _HAZE _BEAM _GLOW _LAMP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareNormalsTexture.hlsl"
             TEXTURE2D(_Noise);
             CBUFFER_START(UnityPerMaterial)
                 float4 _B0, _B1, _B2, _B3, _B4, _B5, _B6, _B7, _BandA, _BandB, _Edge, _Cloud, _CloudLit, _CloudDim, _Sun, _S0, _S1, _S2, _S3, _S4, _SeaB, _FarPath, _Gold, _Gold2, _FarCol, _HazeCol, _Light; float _Power, _Shape;
@@ -78,6 +80,7 @@ Shader "PixelCity/CapeDusk"
             float4 _DuskFar2;     // 岬の左の端（下の Ridge の番号。固定アングルは、崖のうしろまで続ける）
             float4 _DuskBack, _DuskSlide; // 固定アングルのズームとパン（段2 その1b）：空は、台の奥の縁の所に立てた絵として写す。Back：見る向きと、その絵までの、今の奥行き（マス）。Slide：基準の位置からのカメラのずれ（マス）、w＝1 で使う
             float4 _DuskHaze, _DuskHazeA; // もやの始まる奥行き（1〜3段。マス）、段ごとの濃さ
+            float4 _CapeLampA, _CapeLampB, _CapeOn0, _CapeOn1; // 段2 その4：Scripts/Cape/CapeLamps が渡す。A：ランタンの明るさ、届く半径（マス）、輪のゆらぎ、窓からもれる光。B.z：時刻。On0・On1：建物ごとの、窓の点きぐあい
             struct A { float3 p : POSITION; float3 n : NORMAL; float4 uv : TEXCOORD0; };
             struct V { float4 pos : SV_POSITION; float3 d : TEXCOORD0; float4 uv : TEXCOORD1; float3 ax : TEXCOORD2; };
             float Hash(float k) { return frac(sin(k * 12.9898 + 4.137) * 43758.5453); }
@@ -91,8 +94,12 @@ Shader "PixelCity/CapeDusk"
                 o.pos = float4(v.uv.xy, UNITY_NEAR_CLIP_VALUE, 1); float4 w = mul(UNITY_MATRIX_I_VP, float4(v.uv.xy, UNITY_NEAR_CLIP_VALUE, 1)); o.d = w.xyz / w.w - GetCameraPositionWS(); if (_ProjectionParams.x < 0) o.pos.y = -o.pos.y;
             #elif defined(_BEAM)
                 float3 w = TransformObjectToWorld(v.p), ax = normalize(TransformObjectToWorldDir(v.n)); o.ax = ax; float3 side = normalize(cross(ax, GetCameraPositionWS() - w)); w += side * (v.uv.x * v.uv.z); o.uv.x = v.uv.x * v.uv.z; /* 幅で割るのは、画素ごと（先へ広がる面で、横の場所が、三角形の境で折れないように） */ o.d = w; o.pos = TransformWorldToHClip(w);
+            #elif defined(_LAMP)
+                // 明かり1つ＝四角1枚。まん中 v.p、uv：xy 角、z 半径（ランタンは、_CapeLampA.y の何倍か。窓は、マス）、w 0＝ランタン、1〜＝窓（建物の番号）。n：窓の外への向き
+                float id = v.uv.w; float3 w = TransformObjectToWorld(v.p), eye = GetCameraPositionWS(); float R = id < 0.5 ? _CapeLampA.y * v.uv.z : v.uv.z, on = id < 0.5 ? _CapeLampA.x : _CapeLampA.w * (id < 4.5 ? _CapeOn0[(int)(id - 0.5)] : _CapeOn1[(int)(id - 4.5)]), d = distance(eye, w); o.d = w; o.ax = v.n; o.uv = float4(0, 0, R, on * (id < 0.5 ? 1 : -0.8)); /* 窓は、ランタンより弱い */
+                if (abs(on) < 0.003 || dot(w - eye, -UNITY_MATRIX_V[2].xyz) < -R) o.pos = float4(2, 2, 2, 1); else if (d < R * 1.25) { o.pos = float4(v.uv.xy, UNITY_NEAR_CLIP_VALUE, 1); } else { float s = R * d / sqrt(d * d - R * R); o.pos = TransformWorldToHClip(w + (UNITY_MATRIX_V[0].xyz * v.uv.x + UNITY_MATRIX_V[1].xyz * v.uv.y) * s * 1.05); }
             #else
-                float3 w = TransformObjectToWorld(v.p); if (v.uv.z > 0 && _Shape < 0.5) w += (UNITY_MATRIX_V[0].xyz * v.uv.x + UNITY_MATRIX_V[1].xyz * v.uv.y) * v.uv.z; o.d = w; o.pos = TransformWorldToHClip(w);
+                float3 w = TransformObjectToWorld(v.p); if (_Shape < 0.5 && v.uv.w > 0) { /* ランタンの輪：明るさだけが、1秒に 3.3回まで、−1・0・＋1 段に変わる（ランタンごとに、時刻をずらす） */ float h = Hash(floor(_CapeLampB.z * 3.3 + v.uv.w * 7.13) + v.uv.w * 3.7); o.ax = float3((h < 0.33 ? -1 : h < 0.67 ? 0 : 1) * _CapeLampA.z, _CapeLampA.x - 1, 0); w += normalize(GetCameraPositionWS() - w) * 0.09; } if (v.uv.z > 0 && _Shape < 0.5) w += (UNITY_MATRIX_V[0].xyz * v.uv.x + UNITY_MATRIX_V[1].xyz * v.uv.y) * v.uv.z; o.d = w; o.pos = TransformWorldToHClip(w);
             #endif
                 return o;
             }
@@ -153,9 +160,14 @@ Shader "PixelCity/CapeDusk"
                 float2 c = floor(i.pos.xy / _DuskView.y); float al = abs(dot(i.ax, normalize(GetCameraPositionWS() - i.d))); /* 帯に沿って見るとき（前からも、うしろからも）は、弱める */ float x = abs(i.uv.x / max(i.uv.z, 1e-4)), l = i.uv.y;
                 // 濃さ：幅の向きは 5段（段の境は網点で、帯に沿う）。長さの向きは、段をつけない（段をつけると、帯を横切る、斜めの線になる）
                 float m = pow(saturate(1 - l), 1.25) * lerp(1.25, 1, saturate(l * 12)) * _Power * _DuskView.w * (1 - smoothstep(0.86, 0.985, al)); m = m * keep * smoothstep(0.035, 0.115, _DuskBeam > 0 ? m : m * keep); /* 前の、いちばん下の段が消えた濃さで、消える。物の手前でも、空の上と同じ所まで続く（0 のときは、その5 と同じ式） */ float k = saturate((1 - x * x) * 1.25) * 5, f = floor(k), s = (f + (saturate((k - f - 0.5) / 0.7 + 0.5) > Ami(c) ? 1 : 0)) / 5 * m; clip(s - 0.002); return float4(_Light.rgb * s, 0);
+            #elif defined(_LAMP)
+                // 段2 その4：地面・壁・階段・杭・人に当たる、明かりの光。画面の深さの絵から、うしろの物の場所と向きを求めて、明かりまでの距離で明るくする（材質を問わず、当たる。本物の光源は使わない）。場所は、1ドット単位にそろえる
+                float raw = LoadSceneDepth(uint2(i.pos.xy)); clip(raw == UNITY_RAW_FAR_CLIP_VALUE ? -1 : 1); float3 q = ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(i.pos), raw, UNITY_MATRIX_I_VP), n = LoadSceneNormals(uint2(i.pos.xy)); clip(q.y - 0.3 / 128.0); /* 海の面より下には、当てない（水面の映り込みは、別に描く） */ q = (floor(q * 128.0) + 0.5) / 128.0; float3 e = i.d - q; bool win = i.uv.w < 0; float pow1 = abs(i.uv.w);
+                float3 g = e; g.y *= win ? 0.7 : 0.5; /* 足もとまで、よく届くように、縦の距離を縮める */ float r = length(g) / i.uv.z; clip(1 - r); float a = 1 - r * r; a = a * a; float3 l = e / max(length(e), 1e-4); float nl = dot(n, n) > 0.25 ? saturate(dot(normalize(n), l) * 0.75 + 0.25) : 0.6; if (win) { float f = dot(-e, i.ax); a *= smoothstep(-0.03, 0.02, f); /* 窓の内がわ（うしろの壁の中）へは、もれない */ nl = max(nl, 0.55); } else a *= smoothstep(0.045, 0.085, length(e)); /* 明かりそのものは、のぞく */
+                float s = a * nl * pow1 * _Power; clip(s - 0.004); return float4(_Light.rgb * s, 0);
             #else
                 // uv：xy −1〜1、z 丸：半径（マス）、w 四角：角の丸み
-                float2 u = i.uv.xy; float r = _Shape < 0.5 ? length(u) : length(max(abs(u) - i.uv.w, 0)) / (1 - i.uv.w); float2 c = _Shape < 0.5 ? floor(i.pos.xy / _DuskView.y) : floor(float2(i.d.x + i.d.z, i.d.y + i.d.z) * 128); float s = saturate(1 - r); s = s * s * (1.6 - 0.6 * s); float k = s * 5, f = floor(k); s = (f + (saturate((k - f - 0.5) / 0.6 + 0.5) > Ami(c) ? 1 : 0)) / 5 * _Power; clip(s - 0.01); return float4(_Light.rgb * s, 0);
+                float2 u = i.uv.xy; float r = _Shape < 0.5 ? length(u) : length(max(abs(u) - i.uv.w, 0)) / (1 - i.uv.w); float2 c = _Shape < 0.5 ? floor(i.pos.xy / _DuskView.y) : floor(float2(i.d.x + i.d.z, i.d.y + i.d.z) * 128); float s = saturate(1 - r); s = s * s * (1.6 - 0.6 * s); float k = s * 5, f = floor(k); s = (f + (saturate((k - f - 0.5) / 0.6 + 0.5) > Ami(c) ? 1 : 0)) / 5 * _Power; if (_Shape < 0.5) s *= (1 + i.ax.x) * (1 + i.ax.y); clip(s - 0.01); return float4(_Light.rgb * s, 0);
             #endif
             }
             ENDHLSL

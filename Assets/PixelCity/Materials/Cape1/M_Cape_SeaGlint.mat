@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Cape_SeaGlint
+  m_Shader: {fileID: 4800000, guid: 57cfe19fe1906ef4b8b7cbbc5fa5bbbe, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _FALL
+  - _SURFACE
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2962
+  stringTagMap:
+    RenderType: Transparent
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Foam:
+        m_Texture: {fileID: 2800000, guid: ac77b453f82e5244387d32f64789eb50, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Map:
+        m_Texture: {fileID: 2800000, guid: 6ca3a7fc0a55db14496eff5e3f598a8b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Map2:
+        m_Texture: {fileID: 2800000, guid: 288a6b82e26238e488f636085b28b09e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Net:
+        m_Texture: {fileID: 2800000, guid: 89630becadff79a49a4d3f6cfe2d66f2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Noise:
+        m_Texture: {fileID: 2800000, guid: aa98e2234b5dc574594b3d145c7905f3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Rock:
+        m_Texture: {fileID: 2800000, guid: 210acfb82321a304a8ba38396f5af969, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Sand:
+        m_Texture: {fileID: 2800000, guid: 58c3bbcb818575e41a4ef50112dd3ece, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _DryTime: 1.5
+    - _Dst: 10
+    - _E5: 1.5
+    - _Gap: 0.9
+    - _Glow: 0.18
+    - _Mesh: 0.75
+    - _MeshDot: 2
+    - _NetDeep: 0.5
+    - _NetPower: 0.9
+    - _Off: 0
+    - _Period: 6
+    - _Rag: 5
+    - _Reach: 2.6
+    - _Src: 1
+    - _Surface: 1
+    - _Warm: 0.35
+    - _WaterAmb: 1
+    - _WaterSun: 0.35
+    - _WetBed: 0.64
+    - _ZW: 0
+    m_Colors:
+    - _C0: {r: 0.6, g: 0.95, b: 0.84, a: 0.17}
+    - _C1: {r: 0.4, g: 0.88, b: 0.74, a: 0.42}
+    - _C2: {r: 0.18, g: 0.78, b: 0.6, a: 0.58}
+    - _C3: {r: 0.06, g: 0.67, b: 0.53, a: 0.76}
+    - _C4: {r: 0.03, g: 0.6, b: 0.48, a: 0.92}
+    - _C5: {r: 0.02, g: 0.44, b: 0.41, a: 1}
+    - _C6: {r: 0.016, g: 0.335, b: 0.355, a: 1}
+    - _Cut0: {r: 0.7, g: 0.95, b: 0.9, a: 0.85}
+    - _Cut1: {r: 0.3, g: 0.72, b: 0.68, a: 0.45}
+    - _Cut2: {r: 0.08, g: 0.34, b: 0.44, a: 0.62}
+    - _Dim: {r: 0.01, g: 0.19, b: 0.24, a: 0.3}
+    - _E: {r: 0.035, g: 0.12, b: 0.3, a: 0.62}
+    - _FallC0: {r: 0.93, g: 0.98, b: 0.97, a: 0.96}
+    - _FallC1: {r: 0.6, g: 0.85, b: 0.87, a: 0.86}
+    - _FallC2: {r: 0.24, g: 0.55, b: 0.62, a: 0.52}
+    - _FallL: {r: 210, g: 192, b: 0, a: 0}
+    - _FallO: {r: -2.136604, g: 1.3237995, b: 12.5, a: 204}
+    - _FallR0: {r: -9, g: 72, b: 11, a: 0}
+    - _FallR1: {r: 10, g: 134, b: 13, a: 0}
+    - _FallT: {r: 0.7357143, g: -0.677292, b: -0.677292, a: -0.7357143}
+    - _FallV: {r: 165, g: 122, b: 0.8, a: 0.3}
+    - _FoamCol: {r: 0.88, g: 0.97, b: 0.95, a: 1}
+    - _FoamCut: {r: 0.06, g: 0.7, b: 0.72, a: 0.84}
+    - _FoamLight: {r: 1.3, g: 0.6, b: 0, a: 0}
+    - _FoamRock: {r: 0.77, g: 0.66, b: 0.45, a: 0.6}
+    - _Fold: {r: 0.3, g: 0.2185, b: 0, a: 0}
+    - _IdColor: {r: 0, g: 0, b: 0, a: 0}
+    - _LineCol: {r: 0.62, g: 0.88, b: 0.86, a: 0.6}
+    - _Lit: {r: 0.3, g: 0.76, b: 0.76, a: 0.28}
+    - _MapU: {r: 0.05000534, g: -0.05000534, b: 0.41756904, a: 0}
+    - _MapV: {r: 0.09527333, g: 0.09527333, b: 0.5454737, a: 0}
+    - _NetSpeed: {r: 3, g: 1.6, b: -2.2, a: 2.6}
+    - _Ring: {r: 0.07, g: 0.3, b: 0, a: 0}
+    - _Run: {r: 0.32, g: 0.6, b: 0, a: 0}
+    - _Size: {r: 208, g: 132, b: 160, a: 176}
+    - _StreamS: {r: 50, g: 100, b: 150, a: 200}
+    - _StreamV: {r: 32, g: 0.5, b: 0.5, a: 0}
+    - _Swell2: {r: 9, g: 1.8, b: 0.085, a: 0.45}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

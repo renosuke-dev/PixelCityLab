@@ -25,7 +25,7 @@ namespace PixelCity.Cape
         public const Key OpenKey = Key.T, CompareKey = Key.X;
 
         [Tooltip("保存した値のファイル（エディタでは、ファイルを直接読む）")] public TextAsset file;
-        public CapeDusk dusk; public CapeWater water; public CapeMist mist; public PixelWind wind; public CapeWalker walker;
+        public CapeDusk dusk; public CapeWater water; public CapeMist mist; public PixelWind wind; public CapeWalker walker; [Tooltip("段2 その4：ランタンと窓の明かり、煙突の煙")] public CapeLamps lamps; public CapeSmoke[] smoke = new CapeSmoke[0];
         [Tooltip("空、灯台の光の帯、滝、草木")] public Material sky, beam, fall, plant; [Tooltip("海の材質（泡の色を持つ物）")] public Material[] sea = new Material[0];
 
         public sealed class Item
@@ -37,8 +37,8 @@ namespace PixelCity.Cape
             /// <summary>決まった刻みと、幅の中にそろえる。</summary>
             public float Fit(float v) => Mathf.Clamp((float)Math.Round(Math.Round(v / (double)step) * step, 4), min, max);
         }
-        public static readonly string[] Groups = { "光", "空", "光の道", "灯台の光", "もや", "風", "海", "滝" };
-        /// <summary>日没直後の光の物（今までの光〔16:30〕では、動かせない）は、始めの5組。</summary>
+        public static readonly string[] Groups = { "光", "空", "光の道", "灯台の光", "もや", "風", "海", "滝", "明かり", "煙" };
+        /// <summary>日没直後の光の物（今までの光〔16:30〕では、動かせない）は、始めの5組と、「明かり」。</summary>
         const int DuskGroups = 5;
 
         public List<Item> Items { get; private set; } = new List<Item>();
@@ -95,6 +95,25 @@ namespace PixelCity.Cape
             Add("mist", "水けむりの濃さ", "倍", 1f, 0.5f, 1.5f, 0.05f, () => 1f, v => mist.dense = dense * v, "滝つぼの水けむりの濃さ");
             Add("mistUp", "水けむりの上がる速さ", "倍", 1f, 0.5f, 1.5f, 0.05f, () => 1f, v => mist.rise = rise * v, "水けむりが、わき上がる速さ。速いほど、高くまで上がる");
             Add("mistBlow", "水けむりが風で流れる速さ", "倍", 1f, 0.5f, 1.5f, 0.05f, () => 1f, v => mist.blow = blow * v, "水けむりが、風下へ流れる速さ");
+            // 段2 その4（2027-01-01）：はじめの値は、その4 で作った見え方
+            if (lamps != null)
+            {
+                g = "明かり"; var l = lamps;
+                Add("lamp", "ランタンの明るさ", "倍", 1f, 0f, 2f, 0.05f, () => l.lamp, v => l.lamp = v, "ランタンの明かり・光の輪・まわりの地面と壁に当たる光の、明るさ");
+                Add("lampReach", "ランタンの光が届く広さ", "P", 1.6f, 0.8f, 2.6f, 0.05f, () => l.reach, v => l.reach = v, "ランタンの光が、地面と壁に届く半径。人の背丈は 0.7P");
+                Add("lampFlicker", "ゆらぎの大きさ", "%", 5f, 0f, 20f, 1f, () => l.flicker * 100f, v => l.flicker = v / 100f, "光の輪が、明るくなったり暗くなったりする幅。0 で、ゆらがない");
+                Add("window", "窓の明るさ", "倍", 1f, 0.3f, 2f, 0.05f, () => l.window, v => l.window = v, "点いている窓の明るさ（灯台は、のぞく）");
+                Add("windowSpill", "窓のもれる光の強さ", "倍", 1f, 0f, 2.5f, 0.05f, () => l.spill, v => l.spill = v, "窓のまわりの壁と、窓の下の地面に当たる光の強さ");
+                Add("glint", "映り込みの濃さ", "倍", 1f, 0f, 1.6f, 0.05f, () => l.glint, v => l.glint = v, "水面に映る、ランタンと窓の光の濃さ");
+                Add("glintLong", "映り込みの長さ", "倍", 2.2f, 1f, 3.5f, 0.1f, () => l.glintLong, v => l.glintLong = v, "映り込みが、手前へ伸びる長さ。明かりの高さの何倍か");
+            }
+            if (smoke != null && smoke.Length > 0)
+            {
+                g = "煙"; void Each(Action<CapeSmoke> f) { foreach (var s in smoke) f(s); }
+                Add("smoke", "煙の量", "粒/秒", 2.5f, 0f, 3.5f, 0.1f, () => smoke[0].rate, v => Each(s => s.rate = Mathf.Max(0.01f, v)), "煙突1本から、1秒に出る煙のかたまりの数。0 で、煙なし");
+                Add("smokeUp", "上がる速さ", "倍", 1f, 0.4f, 2f, 0.05f, () => smoke[0].up, v => Each(s => s.up = v), "煙が上がる速さ。速いほど、高くまで上がる");
+                Add("smokeLife", "消えるまでの秒", "秒", 6f, 3f, 8f, 0.1f, () => smoke[0].life, v => Each(s => s.life = v), "煙のかたまりが、うすくなって消えるまでの時間");
+            }
         }
         /// <summary>風の時計を直して、波の場所が飛ばないようにする（時刻を決めて撮っているときは、しない）。</summary>
         void Keep(Func<float, float> f) { if (wind.Hold < 0f && wind.Time > 0f) wind.SetTime(f(wind.Time)); }
@@ -120,7 +139,7 @@ namespace PixelCity.Cape
         /// <summary>撮る道具用：帯と、左下の説明が写らないようにする。元に戻す手続きを返す。</summary>
         public Action HideForShot() { bool open = Open; if (open) _panel.enabled = false; bool help = walker != null && walker.ShowHelp; if (walker != null) walker.ShowHelp = false; return () => { if (_panel != null && open) _panel.enabled = Open; if (walker != null) walker.ShowHelp = help; }; }
         /// <summary>この組は、今、動かせるか。</summary>
-        public bool Live(int group) => group >= DuskGroups || dusk.on;
+        public bool Live(int group) => group >= DuskGroups && Groups[group] != "明かり" || dusk.on;
         public bool Live(Item i) => Live(Array.IndexOf(Groups, i.group)) && (i.key != "swell" && i.key != "period" || water.Running);
         public Item Find(string key) => Items.First(i => i.key == key);
         void Show(Item i, float v) { i.shown = v; i.set(v); if (i.group == "光") dusk.Refresh(); }

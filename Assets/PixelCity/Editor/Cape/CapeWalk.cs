@@ -97,6 +97,7 @@ namespace PixelCity.EditorTools
             for (int i = 0; i < n; i++) { var q = At(i); if (o.surf[i] < -1e8f) continue; var d = inv * (P.W(q) - P.W(P.Annex)) / P.D; if (o.surf[i] > P.Up - 5f && Mathf.Abs(d.x) < 57f && Mathf.Abs(d.z) < 39f || round.Any(r => (r.c - q).sqrMagnitude < r.r * r.r)) o.solid[i] = true; }
             if (CapeHouses.Here) for (int i = 0; i < n; i++) if (o.surf[i] > -1e8f && CapeHouses.Solid(At(i), o.surf[i])) o.solid[i] = true; // 3b. 家・倉庫・低い建物（段2 その2）
             if (port) for (int i = 0; i < n; i++) if (o.surf[i] > -1e8f && CapeHarbor.Solid(At(i), o.surf[i])) o.solid[i] = true; // 3c. 杭・係船の柱・階段の壁の柱・足した柵（段2 その3）
+            if (CapeLantern.Here) for (int i = 0; i < n; i++) if (o.surf[i] > -1e8f && CapeLantern.Solid(At(i), o.surf[i])) o.solid[i] = true; // 3d. 地面に立つランタンの柱（段2 その4）
             // 4. 滝の口：柵の線（縁から 0.17）の続き
             var lip = P.Keeps.First(k => k.name.EndsWith("滝の口")); Vector2 l0 = P.Inset(P.MidP, 0, 0.17f), l1 = P.Inset(P.MidP, 1, 0.17f);
             for (int i = 0; i < n; i++) { var q = At(i); if (Mathf.Abs(q.x - lip.c.x) < lip.size.x * 0.5f + 0.2f && P.SegDist(l0, l1, q) < 0.05f) o.solid[i] = true; }

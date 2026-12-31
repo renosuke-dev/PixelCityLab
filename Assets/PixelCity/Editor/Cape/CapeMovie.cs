@@ -21,7 +21,7 @@ namespace PixelCity.EditorTools
         public const float From = 14f;
         /// <summary>前の回の結果。</summary>
         public static string Last = ""; public static bool Busy { get; private set; }
-        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/6 動画の試し撮り（再生中。2秒、48枚の連番）")] static async void Menu() => Debug.Log("[PixelCity] " + await Shoot($"{DateTime.Now:yyyyMMdd}_Phase4_段1_4b_試し撮り_2秒_連番", From, 2 * Fps));
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/6 動画の試し撮り（再生中。2秒、48枚の連番。12秒の動画の 3.0〜5.0秒＝窓が点く所）")] static async void Menu() => Debug.Log("[PixelCity] " + await ShootPart($"{DateTime.Now:yyyyMMdd}_Phase4_段2_4_試し撮り_2秒_連番", 3f, 2 * Fps));
         // ---- 12秒の動画（2026-12-30。指示：Phase 4 段1 その4c） ----
         /// <summary>12秒の動画で、灯台の光を、いちばん右へ向ける動画の秒と、そのときの向き（度）。</summary>
         public const float BeamAt = 7.5f, BeamTo = 155f;
@@ -30,11 +30,13 @@ namespace PixelCity.EditorTools
         /// 12秒（288枚）を撮る。灯台の光の「始まりの向き」が、はじめの値のままなら、撮る間だけ、BeamAt 秒に BeamTo の向きになるように合わせて、終わったら戻す（保存した値は、変えない）。
         /// 本人が、始まりの向きを変えて保存しているときは、その値のまま撮る。突風は、今の始まり（風の時計 14秒）で、2.7秒に、草地のまん中を通るので、風の時計は、ずらさない。
         /// </summary>
-        public static async Awaitable<string> Shoot12(string folder)
+        public static async Awaitable<string> Shoot12(string folder) => await ShootPart(folder, 0f, 12 * Fps);
+        /// <summary>12秒の動画の、at 秒から frames 枚（段2 その4 の試し撮り）。灯台の光の向きは、12秒の動画と同じ。</summary>
+        public static async Awaitable<string> ShootPart(string folder, float at, int frames)
         {
             var tune = UnityEngine.Object.FindFirstObjectByType<CapeTuning>(); if (!Application.isPlaying || tune == null || tune.dusk == null) return Last = "岬のシーン（Cape_Phase4）を再生してから使う";
             var dusk = tune.dusk; float keep = dusk.turnStart; var i = tune.Find("turnStart"); bool fit = i.now == i.first; string how = $"始まりの向きは、保存した値 {keep:F0}° のまま";
-            try { if (fit) { dusk.turnStart = Mathf.Repeat(BeamTo - (From + BeamAt) * 360f / Mathf.Max(1f, dusk.turnSeconds), 360f); how = $"灯台の光の始まりの向きは、撮る間だけ {dusk.turnStart:F1}°（{BeamAt}秒に {BeamTo}°）"; } return Last = await Shoot(folder, From, 12 * Fps) + "\n" + how; }
+            try { if (fit) { dusk.turnStart = Mathf.Repeat(BeamTo - (From + BeamAt) * 360f / Mathf.Max(1f, dusk.turnSeconds), 360f); how = $"灯台の光の始まりの向きは、撮る間だけ {dusk.turnStart:F1}°（{BeamAt}秒に {BeamTo}°）"; } return Last = await Shoot(folder, From + at, frames) + "\n" + how; }
             finally { dusk.turnStart = keep; }
         }
 
