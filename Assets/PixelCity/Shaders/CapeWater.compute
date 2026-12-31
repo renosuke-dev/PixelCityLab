@@ -15,9 +15,8 @@
 Texture2D<float4> _Bed, _W, _Coast; Texture2D<float2> _F; RWTexture2D<float4> _WOut, _Out; RWTexture2D<float2> _FOut; Texture2D<float4> _D; RWTexture2D<float4> _DOut; float4 _Fresh; SamplerState sampler_LinearClamp;
 int2 _N, _FN; float _Dt, _Dx, _G, _Drag, _Time, _FoamDt; float4 _Swell[8]; int _Swells; float4 _Drift; float4 _Pour[4], _PourB[4]; int _Pours; float4 _FoamK, _FoamS; float2 _CoastK;
 static const float Dry = 0.02;
-// 底の絵の G：−1＝岩、0〜1＝沖の縁で、うねりに合わせる強さ、1 より大きい＝港の中で、波を弱める強さ（1＋50倍した値。2026-12-31 段2 その3。奥の縁の防波堤だけでは、手前から来るうねりが、港の中で小さくならないため）
+// 底の絵の G：−1＝岩、0〜1＝沖の縁で、うねりに合わせる強さ、1 より大きい＝防波堤の、波を消す石の前（波が砕けて、泡がたくさん出る所。2027-01-01 段2 その3b。水の動きは、ほかの所と同じ）
 float RimOf(float g) { return g > 1 ? 0 : g; }
-float CalmOf(float g) { return g > 1 ? (g - 1) * 0.02 : 0; }
 
 // 沖から来るうねり：q（ドット）の所の水位。_Swell：xy＝進む向き÷速さ、z＝今からの時間のずれ、w＝高さ。山は細く、前後の谷は浅く広い（足すと 0）
 float SwellAt(float2 q, out float2 dir)
@@ -36,7 +35,7 @@ float SwellAt(float2 q, out float2 dir)
         float4 was = _W.SampleLevel(sampler_LinearClamp, (i + 0.5 - vel * (_Dt / _Dx)) / _N, 0); float u = a == 0 ? was.g : was.b;
         u -= _G * _Dt * (er - el) / _Dx; float hf = max(c.r, d.r); u /= 1 + _Dt * _Drag * length(vel) / max(hf, 0.4);
         if ((c.r <= Dry && el >= er) || (d.r <= Dry && er >= el) || hf <= Dry) u = 0; // 水の無い高いますから、水は来ない
-        float calm = (CalmOf(b.g) + CalmOf(bb.g)) * 0.5; if (calm > 0) u *= 1 - calm; float r = (RimOf(b.g) + RimOf(bb.g)) * 0.5; if (r > 0) { float2 dir; SwellAt((i + 0.5 + s * 0.5) * _Dx, dir); float hm = max(-(b.r + bb.r) * 0.5, 6); float2 want = dir * sqrt(_G / hm) + _Drift.xy; u = lerp(u, a == 0 ? want.x : want.y, r); }
+        float r = (RimOf(b.g) + RimOf(bb.g)) * 0.5; if (r > 0) { float2 dir; SwellAt((i + 0.5 + s * 0.5) * _Dx, dir); float hm = max(-(b.r + bb.r) * 0.5, 6); float2 want = dir * sqrt(_G / hm) + _Drift.xy; u = lerp(u, a == 0 ? want.x : want.y, r); }
         u = clamp(u, -0.42 * _Dx / _Dt, 0.42 * _Dx / _Dt); if (a == 0) v.x = u; else v.y = u;
     }
     _WOut[i] = float4(c.r, v, c.a);
@@ -50,7 +49,7 @@ float Share(int2 i, float4 c) { float o = max(c.g, 0) + max(c.b, 0) + max(-_W[i 
     int2 X = int2(1, 0), Y = int2(0, 1); float4 r = _W[i + X], l = _W[i - X], t = _W[i + Y], d = _W[i - Y]; float k = Share(i, c) * c.r;
     float fr = c.g > 0 ? c.g * k : c.g * r.r * Share(i + X, r), ft = c.b > 0 ? c.b * k : c.b * t.r * Share(i + Y, t), fl = l.g > 0 ? l.g * l.r * Share(i - X, l) : l.g * k, fd = d.b > 0 ? d.b * d.r * Share(i - Y, d) : d.b * k;
     float h = max(c.r + _Dt / _Dx * (fl - fr + fd - ft), 0); float2 q = (i + 0.5) * _Dx;
-    if (b.g > 1) h = lerp(h, max(-b.r, 0), CalmOf(b.g)); else if (b.g > 0) { float2 dir; h = lerp(h, max(SwellAt(q, dir) - b.r, 0), b.g); }
+    if (RimOf(b.g) > 0) { float2 dir; h = lerp(h, max(SwellAt(q, dir) - b.r, 0), b.g); }
     for (int p = 0; p < _Pours; p++) { float2 e = (q - _Pour[p].xy) / _Pour[p].z; h = max(h + _Pour[p].w * _Dt * exp(-dot(e, e)), 0); } // 水が注ぐ所
     _WOut[i] = float4(h, c.g, c.b, lerp(c.a, (h - c.r) / _Dt, 0.25));
 }
@@ -75,7 +74,7 @@ float FoamCubic(float2 uv)
     if (c.r > 0.3)
     {
         src += saturate((steep - _FoamK.x) * 6) * (rise > 0 ? 0.8 : 0.1) * (0.25 + 0.75 * thin);           // 波の前の面が、急になった所（浅い所ほど）
-        src += b.g > 1 ? saturate((abs(rise) - 0.25) / 2.5) * saturate(1.3 - coast / 10) : saturate((abs(rise) - _FoamK.y) / 7) * saturate(1.3 - coast / 10); /* 港の中は、波が小さいので、小さい上がり下がりでも泡が出る */                            // 岩・岸壁に当たって、水が上がり下がりする所
+        src += b.g > 1 ? saturate((rise - 0.8) / 5) * saturate(1.5 - coast / 16) : saturate((abs(rise) - _FoamK.y) / 7) * saturate(1.3 - coast / 10); /* 波を消す石の前：水が上がるときに、広く、早く泡になる */                            // 岩・岸壁に当たって、水が上がり下がりする所
         src += saturate((speed - _FoamK.z) / 30) * thin * saturate(1 - coast / 40);                       // 浅くて速い所
     }
     for (int p = 0; p < _Pours; p++) { float2 e = ((uv * size) - _Pour[p].xy) / max(_PourB[p].x, 1); src += _PourB[p].y * exp(-dot(e, e)); }

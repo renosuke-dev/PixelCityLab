@@ -147,6 +147,12 @@ Shader "PixelCity/CapeSea"
             #endif
             #if defined(_FALL)
                 if (v.uv.x > 7.9 && v.uv.x < 8.95) { float ln = length(v.n); hitN = ln - 1; float3 side = cross(v.n / ln, GetCameraPositionWS() - o.wp); o.wp += side * (v.uv.y / 128.0 / max(length(side), 1e-4)); }
+                else if (v.uv.x > 19.5)
+                {
+                    // 段2 その3b：防波堤の、波を消す石に当たって上がるしぶき。v.n.xz＝沖への向き、uv.y＝粒の番号。沖の側の水位が高いときだけ、高く上がる（水位が下がると、消える）
+                    float no = v.uv.y, hit = _CapeSeaMove > 0.5 ? saturate((SeaLevel(o.wp.xz + v.n.xz * (14.0 / 128.0)) - 1.6) / 4.2) : 0, life = lerp(0.55, 1.0, Hash(no * 3.1 + 1)), at = _CapeSeaTime / life + Hash(no * 7.7 + 2), k = floor(at), age = (at - k) * life, r1 = Hash(no * 5.3 + k * 1.9 + 3), r2 = Hash(no * 2.9 + k * 3.7 + 4), r3 = Hash(no * 8.3 + k * 2.3 + 5), up = lerp(45, 172, r1 * r1) * hit, y = up * age - 165 * age * age; float2 side = float2(-v.n.z, v.n.x);
+                    o.wp.xz += (side * ((r2 - 0.5) * 34 * age + (r3 - 0.5) * 9) + v.n.xz * ((r3 - 0.35) * 26 * age + (r2 - 0.5) * 14)) / 128.0; o.wp.y += (SeaLevel(o.wp.xz) + y) / 128.0; o.wp = (floor(o.wp * 128.0) + 0.5) / 128.0; float size = y < 1 || hit < 0.08 ? 0 : (r1 > 0.75 ? 3 : r3 > 0.6 ? 5 : r3 > 0.3 ? 4 : 3) * (1 - 0.4 * age / life); o.wp += (UNITY_MATRIX_V[0].xyz * v.uv.z + UNITY_MATRIX_V[1].xyz * v.uv.w) * size / 128.0;
+                }
                 else if (v.uv.x > 8.95)
                 {
                     // 束から離れて落ちる粒：始めの高さから、海の面まで。場所は、1ドット単位にそろえる

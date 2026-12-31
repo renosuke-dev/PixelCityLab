@@ -12,7 +12,8 @@ using P = PixelCity.EditorTools.CapePlan;
 namespace PixelCity.EditorTools
 {
     /// <summary>
-    /// 2026-12-31（指示：Phase 4 段2 その3 港の物）：岬の、木の桟橋、石の防波堤2本、階段の両側の石の低い壁、柵4か所。
+    /// 2026-12-31（指示：Phase 4 段2 その3 港の物）：岬の、木の桟橋、石の防波堤、階段の両側の石の低い壁、柵4か所。
+    /// 2027-01-01（指示：段2 その3b 直し）：防波堤を、うねりの来る側（手前〜右）へ移した。主の防波堤は、岸壁の右手前の角につながり、弧を描いて奥へ折れる（上を歩ける）。副の防波堤は、崖の根元から。沖の側に、波を消す石を積む。階段の壁と柱は、段の幅の外側へ出した。
     /// - 場所・大きさ・向きは、割り付けの箱の表（Cape_Layout.txt の「港」の行。桟橋と防波堤は「イ」）。箱にない数字（板の幅、杭の太さ、壁の厚みなど）は、このファイルだけに書く。
     /// - 長さはドット（1P＝54ドット）。箱の中の座標：x＝箱の横、z＝奥、y＝海の面からの高さ。階段の壁は、階段の座標（CapePlan.Low・High）。
     /// - 石は、岸壁と同じ絵（cape_quaywall）・同じ段の高さ（12ドット）。木とロープの絵は Pipeline/phase4_d3/make_textures.py（Cape1/cape_har_*）。
@@ -39,7 +40,7 @@ namespace PixelCity.EditorTools
         }
         static Dictionary<string, Box> _rows;
         public static Dictionary<string, Box> Rows { get { if (_rows != null) return _rows; float F(string v) => float.Parse(v, CultureInfo.InvariantCulture); return _rows = File.ReadAllLines(CapeBuilder.Folder + "/Cape_Layout.txt").Select(l => l.Split('\t')).Where(c => c.Length > 9 && (c[0] == "共" || c[0] == "イ") && c[1] == "港").ToDictionary(c => c[2], c => new Box { name = c[2], c = new Vector2(F(c[3]), F(c[4])), y = F(c[5]), w = F(c[6]) * Per, d = F(c[7]) * Per, h = F(c[8]) * Per, ang = F(c[9]) }); } }
-        public static Box Pier => Rows["桟橋"]; public static Box[] Moles => new[] { Rows["防波堤1"], Rows["防波堤2"] };
+        public static Box Pier => Rows["桟橋"];
 
         // ================= 桟橋の数字 =================
         /// <summary>床の上の高さ（岸壁の敷石は 38、縁の石は 39.5）、板の厚み、杭の太さ（半径）、杭のまん中の、床の縁からの出。</summary>
@@ -68,10 +69,12 @@ namespace PixelCity.EditorTools
         public const float WallH = 0.3f * Per, CapT = 5.8f, CapW = 10.5f, WallW = 7.6f, Post = 14f;
         public sealed class Stair { public string name; public Func<float, float, Vector2> at; public float y0, y1, run; public float Y(float x) => y0 + P.Riser * (x / P.Tread + 0.5f); }
         public static readonly Stair[] Stairs = { new Stair { name = "下", at = P.Low, y0 = P.Quay, y1 = P.Mid, run = ((P.Mid - P.Quay) / P.Riser - 1) * P.Tread + 4f }, new Stair { name = "上", at = P.High, y0 = P.Mid, y1 = P.Up, run = ((P.Up - P.Mid) / P.Riser - 1) * P.Tread + 4f } };
-        /// <summary>壁のまん中の z：手前（縁の石の上）、奥。</summary>
-        static readonly float[] WallZ = { -3.5f, P.StairW + 3.5f };
-        /// <summary>端の柱（ランタンを置く台）：階段、まん中の x・z、下の地面、柱のいちばん上。</summary>
-        public static IEnumerable<(Stair s, string name, float x, float z, float ground, float top)> Posts() { foreach (var s in Stairs) foreach (float z in WallZ) { yield return (s, $"{s.name}の階段の下の端・{(z < 0 ? "手前" : "奥")}", 6f, z, s.y0, s.y0 + 27f); yield return (s, $"{s.name}の階段の上の端・{(z < 0 ? "手前" : "奥")}", s.run - 5f, z, s.y1, s.y1 + 23f); } }
+        /// <summary>段の両わきの、縁の石の幅（CapeBuilder の Stair と同じ）。壁は、その外側に立てる（その3b。段と縁の石に、壁も柱もかからないように）。</summary>
+        const float Curb = 7f;
+        /// <summary>壁のまん中の z：手前（階段の横の面の外）、奥（崖との間の石の上）。</summary>
+        static readonly float[] WallZ = { -Curb - WallW * 0.5f, P.StairW + CapW * 0.5f + 0.3f }; /* 奥の柱は太いので、さらに外へ（PostZ） */ static float PostZ(float z) => z < 0f ? z : P.StairW + Post * 0.5f + 1.8f + 0.3f;
+        /// <summary>端の柱（ランタンを置く台）：階段、まん中の x・z、下の地面、柱のいちばん上。上の石の出（8.8）まで入れて、上り口・踊り場の石畳と、段に、かからない所。</summary>
+        public static IEnumerable<(Stair s, string name, float x, float z, float ground, float top)> Posts() { foreach (var s in Stairs) foreach (float z in WallZ) { yield return (s, $"{s.name}の階段の下の端・{(z < 0 ? "手前" : "奥")}", 9f, PostZ(z), s.y0, s.y0 + 27f); yield return (s, $"{s.name}の階段の上の端・{(z < 0 ? "手前" : "奥")}", s.run - 9f, PostZ(z), s.y1, s.y1 + 23f); } }
 
         // ================= 柵 =================
         /// <summary>柵の線（x・y＝割り付け、z＝高さ）。作りは、CapeBuilder の今の柵と同じ。</summary>
@@ -80,16 +83,16 @@ namespace PixelCity.EditorTools
         // ================= 歩けない所 =================
         public static bool Solid(Vector2 q, float ground)
         {
-            foreach (var (s, _, x, z, gy, top) in Posts()) if (ground < top && ground > gy - 170f) { var c = s.at(x, z); var u = (s.at(x + 10f, z) - c).normalized; var e = (q - c) * Per; if (Mathf.Abs(Vector2.Dot(e, u)) < Post * 0.5f + 0.8f && Mathf.Abs(e.x * u.y - e.y * u.x) < Post * 0.5f + 0.8f && Mathf.Abs(ground - gy) < 14f) return true; }
-            foreach (var l in FenceLines) if (Mathf.Abs(ground - l[0].z) < 6f && P.SegDist(l[0], l[1], q) * Per < 3f) return true;
-            if (Mathf.Abs(ground - P.Quay) > 6f) return false; foreach (var p in Piles) if ((p.q - q).magnitude * Per < p.r + 0.5f) return true; var bo = Pier.In(q) - Bollard; if (new Vector2(bo.x, Mathf.Max(0f, Mathf.Abs(bo.y) - 4f)).magnitude < 7f) return true;
-            { var a = P.LowStair; var u = (P.Low(10, 0) - a).normalized; var e = (q - a) * Per; float x = Vector2.Dot(e, u), z = -(e.x * u.y - e.y * u.x); if (x > 0f && x < 60f && z > -3.5f - CapW * 0.5f - 0.5f && z < 0f) return true; } return false; // 下の階段の、手前の壁の下の端（笠の石の出まで）
+            foreach (var (s, _, x, z, gy, top) in Posts()) if (ground < top && ground > gy - 170f) { var c = s.at(x, z); var u = (s.at(x + 10f, z) - c).normalized; var e = (q - c) * Per; if (Mathf.Abs(Vector2.Dot(e, u)) < Post * 0.5f + 2.3f && Mathf.Abs(e.x * u.y - e.y * u.x) < Post * 0.5f + 2.3f && Mathf.Abs(ground - gy) < 14f) return true; }
+            foreach (var l in FenceLines) if (Mathf.Abs(ground - l[0].z) < 6f && P.SegDist(l[0], l[1], q) * Per < 5f) return true;
+            if (Mathf.Abs(ground - P.Quay) > 6f) return false; foreach (var m in Moles) if (m.walk) { var l = m.Local(q) - new Vector2(Head(m), -HeadOut(m) / Per); if (Mathf.Max(Mathf.Abs(l.x), Mathf.Abs(l.y)) * Per < 10.5f) return true; } foreach (var p in Piles) if ((p.q - q).magnitude * Per < p.r + 0.5f) return true; var bo = Pier.In(q) - Bollard; if (new Vector2(bo.x, Mathf.Max(0f, Mathf.Abs(bo.y) - 4f)).magnitude < 7f) return true;
+            { var a = P.LowStair; var u = (P.Low(10, 0) - a).normalized; var e = (q - a) * Per; float x = Vector2.Dot(e, u), z = -(e.x * u.y - e.y * u.x); if (x > 0f && x < 60f && z > WallZ[0] - CapW * 0.5f - 0.5f && z < 0f) return true; } return false; // 下の階段の、手前の壁の下の端（笠の石の出まで）
         }
 
         // ================= 形 =================
-        const int Wood = 0, Log = 1, End = 2, Rope = 3, Stone = 4, Rock = 5, Cap = 6, Subs = 7;
+        const int Wood = 0, Log = 1, End = 2, Rope = 3, Stone = 4, Rock = 5, Cap = 6, Iron = 7, Subs = 8;
         static Material Lit(string name, string tex, float r = 1f, float g = 1f, float b = 1f) => CornerBuilder.Lit("Cape1/M_Cape_" + name, tex, new Color(r, g, b), 0.1f);
-        static Material[] Mats() => new[] { Lit("Har_Plank", "Cape1/cape_har_plank.png"), Lit("Har_Pile", "Cape1/cape_har_pile.png"), Lit("Har_End", "Cape1/cape_har_end.png"), Lit("Har_Rope", "Cape1/cape_har_rope.png"), Lit("Har_Stone", "Cape1/cape_quaywall.png", 1f, 0.97f, 0.92f), Lit("Har_Rubble", "Cape1/cape_rock.png", 1.0f, 0.97f, 0.93f), Lit("Har_Cap", "Cape1/cape_quaywall.png", 1.34f, 1.27f, 1.18f) }; // Cap：笠の石。段と同じ明るさだと、固定アングルで、壁と段が見分けられないので、明るくした
+        static Material[] Mats() => new[] { Lit("Har_Plank", "Cape1/cape_har_plank.png"), Lit("Har_Pile", "Cape1/cape_har_pile.png"), Lit("Har_End", "Cape1/cape_har_end.png"), Lit("Har_Rope", "Cape1/cape_har_rope.png"), Lit("Har_Stone", "Cape1/cape_quaywall.png", 1f, 0.97f, 0.92f), Lit("Har_Rubble", "Cape1/cape_rock.png", 1.38f, 1.28f, 1.20f), Lit("Har_Cap", "Cape1/cape_quaywall.png", 1.34f, 1.27f, 1.18f), Lit("Har_Iron", "Cape1/cape_har_pile.png", 0.30f, 0.30f, 0.36f) }; // Cap：笠の石。段と同じ明るさだと、固定アングルで、壁と段が見分けられないので、明るくした
 
         /// <summary>組み立ての道具。点も UV もドット。</summary>
         sealed class Maker
@@ -148,32 +151,107 @@ namespace PixelCity.EditorTools
             { var at = new Vector3(Bollard.x, 0, Bollard.y); k.Cyl(Log, at, 5.6f, 5.4f, DeckTop - 1f, DeckTop + 19f, Vector2.zero, true, 0.2f); k.Bar(new Vector3(at.x - 2.7f, DeckTop + 10.5f, at.z - 10.5f), new Vector3(at.x + 2.7f, DeckTop + 16.2f, at.z + 10.5f), 2); k.Wind(at, 5.6f, DeckTop + 1f, 2); } k.m.SetTransform(null); sea.m.SetTransform(null); return $"桟橋：板 {planks}枚、杭 {Piles.Count}本（ロープ {Piles.Count(p => p.rope)}）";
         }
 
-        static void BuildMole(Maker k, Box b)
+        // ================= 防波堤（その3b） =================
+        /// <summary>防波堤1本：まん中の線（割り付けの場所）と、幅の半分（P）。left＝港の側が、進む向きの左か。</summary>
+        public sealed class Mole1
         {
-            // 岸壁の縁と同じ作り：石積みの壁（下ほど、少し広い）、上に厚み 6 の縁の石。上の面は平ら（石 3列）
-            k.m.SetTransform(b.Frame); float hx = b.w * 0.5f, hz = b.d * 0.5f, top = b.y + b.h, y0 = top - 6f, yb = -8f; Vector3 V(float x, float y, float z) => new Vector3(x, y, z); void Side(Vector2 a, Vector2 c, Vector2 o, float u) { float l = (c - a).magnitude; Vector3 W(Vector2 q, float y) { float e = y >= y0 - 0.01f ? -1.6f : 1.4f; return V(q.x + (Mathf.Sign(q.x)) * e, y, q.y + Mathf.Sign(q.y) * e); } k.Q(Stone, W(a, yb), W(a, y0), W(c, y0), W(c, yb), new Vector2(u, yb), new Vector2(u, y0), new Vector2(u + l, y0), new Vector2(u + l, yb), V(o.x, 0.05f, o.y)); k.Q(Stone, V(a.x, y0, a.y), V(a.x, top, a.y), V(c.x, top, c.y), V(c.x, y0, c.y), Maker.Co(u, 2, 7), Maker.Co(u, 2, 0), Maker.Co(u + l, 2, 0), Maker.Co(u + l, 2, 7), V(o.x, 0, o.y)); Vector2 i = (a + c) * 0.5f; k.Q(Stone, V(a.x, y0, a.y), V(a.x - Mathf.Sign(a.x) * 2f, y0, a.y - Mathf.Sign(a.y) * 2f), V(c.x - Mathf.Sign(c.x) * 2f, y0, c.y - Mathf.Sign(c.y) * 2f), V(c.x, y0, c.y), Maker.Co(u, 4, 2), Maker.Co(u, 4, 0), Maker.Co(u + l, 4, 0), Maker.Co(u + l, 4, 2), Vector3.down); }
-            Vector2 A = new Vector2(-hx, -hz), B = new Vector2(hx, -hz), C = new Vector2(hx, hz), E = new Vector2(-hx, hz); Side(A, B, Vector2.down, 0f); Side(B, C, Vector2.right, 37f); Side(C, E, Vector2.up, 11f); Side(E, A, Vector2.left, 61f);
-            float w = b.d / 3f; for (int r = 0; r < 3; r++) { float z = -hz + r * w; int c = new[] { 2, 5, 3 }[r]; float u = r * 23f; k.Q(Stone, V(-hx, top, z), V(-hx, top, z + w), V(hx, top, z + w), V(hx, top, z), Maker.Co(u, c, 11.9f), Maker.Co(u, c, 0.1f), Maker.Co(u + b.w, c, 0.1f), Maker.Co(u + b.w, c, 11.9f), Vector3.up); }
-            float e = Head(b); k.Block(e - 8.5f, e + 8.5f, -8.5f, 8.5f, top, top + 7f, 1, 9f); k.Block(e - 10f, e + 10f, -10f, 10f, top + 7f, top + 12.8f, 6, 40f, true); k.m.SetTransform(null);
+            public string name; public List<Vector2> c = new List<Vector2>(); public List<float> half = new List<float>(), s = new List<float>(); public float top; public bool left, walk; public float Len => s[s.Count - 1];
+            public Vector2 T(int i) => (c[Mathf.Min(i + 1, c.Count - 1)] - c[Mathf.Max(i - 1, 0)]).normalized;
+            /// <summary>港の側へ向く、横の向き。</summary>
+            public Vector2 In(int i) { var t = T(i); return left ? new Vector2(-t.y, t.x) : new Vector2(t.y, -t.x); }
+            public (Vector2 q, Vector2 t, Vector2 inn, float half) At(float d) { int i = 0; while (i < c.Count - 2 && s[i + 1] < d) i++; float k = (d - s[i]) / (s[i + 1] - s[i]); var t = Vector2.Lerp(T(i), T(i + 1), k).normalized; return (Vector2.LerpUnclamped(c[i], c[i + 1], k), t, left ? new Vector2(-t.y, t.x) : new Vector2(t.y, -t.x), Mathf.Lerp(half[i], half[i + 1], k)); }
+            /// <summary>まん中の線の、どこか（道のり。始めの前は負、先の先は Len より大きい）と、横の離れ（港の側が正。P）。</summary>
+            public Vector2 Local(Vector2 q) { float best = 1e9f; var o = Vector2.zero; for (int i = 0; i + 1 < c.Count; i++) { Vector2 e = c[i + 1] - c[i]; float l = e.magnitude, u = Vector2.Dot(q - c[i], e) / l, w = i == 0 ? u : Mathf.Max(u, 0f); w = i == c.Count - 2 ? w : Mathf.Min(w, l); var n = left ? new Vector2(-e.y, e.x) / l : new Vector2(e.y, -e.x) / l; float d = (q - c[i] - e / l * Mathf.Clamp(u, 0f, l)).sqrMagnitude; if (d < best) { best = d; o = new Vector2(s[i] + w, Vector2.Dot(q - c[i], n)); } } return o; }
+            /// <summary>上の面の中か（more＝外へ広げる量。P）。</summary>
+            public bool On(Vector2 q, float more = 0f) { if (q.x < _lo.x - more || q.x > _hi.x + more || q.y < _lo.y - more || q.y > _hi.y + more) return false; var l = Local(q); if (l.x < -more || l.x > Len + more) return false; return Mathf.Abs(l.y) < At(Mathf.Clamp(l.x, 0f, Len)).half + more; }
+            Vector2 _lo, _hi; public Mole1 Done() { s.Clear(); s.Add(0f); for (int i = 1; i < c.Count; i++) s.Add(s[i - 1] + (c[i] - c[i - 1]).magnitude); float m = half.Max(); _lo = new Vector2(c.Min(q => q.x) - m, c.Min(q => q.y) - m); _hi = new Vector2(c.Max(q => q.x) + m, c.Max(q => q.y) + m); return this; }
         }
-        /// <summary>防波堤の先の端（2本の間の、港の口の側）の、ランタンを置く台の x（箱の座標）。</summary>
-        public static float Head(Box b) => (b.name.EndsWith("1") ? 1f : -1f) * (b.w * 0.5f - 13f);
+        static Mole1[] _moles;
+        /// <summary>主（根元の箱と、先の箱を、中心線の交わる所へ向かう弧でつなぐ）と、副（箱1つ）。箱の w が、長さ。</summary>
+        public static Mole1[] Moles
+        {
+            get
+            {
+                if (_moles != null) return _moles; const float Step = 0.2f; Box a = Rows["防波堤（主）の根元"], b = Rows["防波堤（主）の先"], e = Rows["防波堤（副）"]; Vector2 E(Box x, float s) => x.At(s * x.w * 0.5f, 0f); var m = new Mole1 { name = "主", top = a.y + a.h, left = true, walk = true }; void Line(Mole1 o, Vector2 p, Vector2 q, float h0, float h1, bool last) { int n = Mathf.Max(1, Mathf.RoundToInt((q - p).magnitude / Step)); for (int i = 0; i < n + (last ? 1 : 0); i++) { o.c.Add(Vector2.Lerp(p, q, i / (float)n)); o.half.Add(Mathf.Lerp(h0, h1, i / (float)n)); } }
+                Vector2 a0 = E(a, -1f), a1 = E(a, 1f), b0 = E(b, -1f), b1 = E(b, 1f), u = (a1 - a0).normalized, v = (b1 - b0).normalized; float k = ((b0.x - a1.x) * v.y - (b0.y - a1.y) * v.x) / (u.x * v.y - u.y * v.x); var x = a1 + u * k; float ha = a.d * 0.5f / Per, hb = b.d * 0.5f / Per; Line(m, a0, a1, ha, ha, false); const int N = 28; for (int i = 0; i < N; i++) { float t = i / (float)N; m.c.Add((1 - t) * (1 - t) * a1 + 2f * t * (1 - t) * x + t * t * b0); m.half.Add(Mathf.Lerp(ha, hb, t)); } Line(m, b0, b1, hb, hb, true); m.Done();
+                var s2 = new Mole1 { name = "副", top = e.y + e.h, left = false }; Line(s2, E(e, -1f), E(e, 1f), e.d * 0.5f / Per, e.d * 0.5f / Per, true); return _moles = new[] { m, s2.Done() };
+            }
+        }
+        /// <summary>陸（岸壁）の中に、かくれる所か。</summary>
+        static bool Buried(Vector2 q, float deep) => P.Inside(P.QuayP, q) && P.EdgeDist(P.QuayP, q) > deep;
+        /// <summary>先の端の、ランタンを置く台のまん中（道のり）。</summary>
+        public static float Head(Mole1 m) => m.Len - 13f / Per;
+        /// <summary>台を、沖の側へ寄せる量（ドット）。主の防波堤だけ（港の側を、人が通って、先の端まで行けるように）。</summary>
+        static float HeadOut(Mole1 m) => m.walk ? 7f : 0f;
+        /// <summary>台の上の面のまん中（場所と、高さ〔ドット〕）。ランタンを置く。</summary>
+        public static (Vector2 at, float y) HeadTop(Mole1 m) { var h = m.At(Head(m)); return (h.q - h.inn * (HeadOut(m) / Per), m.top + 12.8f); }
+        /// <summary>防波堤のまわりの線：沖の側を、根元から先へ、先の端を回って、港の側を、根元へ。p＝場所、m＝外への向き（角では、2つの面の和）。</summary>
+        static List<(Vector2 p, Vector2 m)> Around(Mole1 m)
+        {
+            var o = new List<(Vector2, Vector2)>(); int n = m.c.Count; for (int i = 0; i < n; i++) { var d = -m.In(i); o.Add((m.c[i] + d * m.half[i], i == n - 1 ? d + m.T(i) : d)); } for (int i = n - 1; i >= 0; i--) { var d = m.In(i); o.Add((m.c[i] + d * m.half[i], i == n - 1 ? d + m.T(i) : d)); } return o;
+        }
+        /// <summary>港の側の小さい階段：始めの道のり（P）、段の数、段の長さ・出・高さ（ドット）。</summary>
+        const float StepAt = 4.6f, StepLen = 11f, StepOut = 18f; const int StepN = 4;
+        static bool OnSteps(Mole1 m, Vector2 q) { if (!m.walk) return false; var l = m.Local(q); float h = m.At(StepAt).half; return l.x > StepAt && l.x < StepAt + StepN * StepLen / Per && l.y > h - 0.02f && l.y < h + StepOut / Per; }
 
-        /// <summary>防波堤の足もとの石：沖（奥）の側と、両方の端に、大きさの違う石を並べる。港の口の角だけ、手前にも少し。台の縁から出ない所だけ。</summary>
+        static void BuildMole(Maker k, Mole1 m)
+        {
+            // 岸壁の縁と同じ作り：石積みの壁（下ほど、少し広い）、上に厚み 6 の縁の石。上の面は平ら（石 5列）
+            float top = m.top, y0 = top - 6f, yb = -8f; Vector3 W(Vector2 q, Vector2 o, float e, float y) { var w = P.W(q + o * (e / Per)) / D; w.y = y; return w; } var c = Around(m); int cap = c.Count - 1; if (!m.walk) c.Add(c[0]); /* 副の根元の端：崖の裏（奥）から見えるので、ふさぐ */ float u = 0f; for (int i = 0; i + 1 < c.Count; i++)
+            {
+                var (a, ma) = c[i]; var (b, mb) = c[i + 1]; float l = (b - a).magnitude * Per; if (l < 0.01f) continue; if (Buried(a, 0.1f) && Buried(b, 0.1f)) { u += l; continue; } var f = P.Dir(new Vector2(ma.x + mb.x, ma.y + mb.y)).normalized; if (i == m.c.Count - 1) f = P.Dir(m.T(m.c.Count - 1)); else if (i == cap) f = -P.Dir(m.T(0)); float v = u + l;
+                k.Q(Stone, W(a, ma, 1.4f, yb), W(a, ma, -1.6f, y0), W(b, mb, -1.6f, y0), W(b, mb, 1.4f, yb), new Vector2(u, yb), new Vector2(u, y0), new Vector2(v, y0), new Vector2(v, yb), f + Vector3.up * 0.05f); k.Q(Stone, W(a, ma, 0f, y0), W(a, ma, 0f, top), W(b, mb, 0f, top), W(b, mb, 0f, y0), Maker.Co(u, 2, 7), Maker.Co(u, 2, 0), Maker.Co(v, 2, 0), Maker.Co(v, 2, 7), f); k.Q(Stone, W(a, ma, 0f, y0), W(a, ma, -2f, y0), W(b, mb, -2f, y0), W(b, mb, 0f, y0), Maker.Co(u, 4, 2), Maker.Co(u, 4, 0), Maker.Co(v, 4, 0), Maker.Co(v, 4, 2), Vector3.down); u = v;
+            }
+            const int Rows5 = 5; int[] course = { 6, 3, 5, 2, 6 }; for (int i = 0; i + 1 < m.c.Count; i++) for (int r = 0; r < Rows5; r++) { Vector3 G(int j, float t) { var q = m.c[j] + m.In(j) * (m.half[j] * (2f * t - 1f)); return W(q, Vector2.zero, 0f, P.Inside(P.QuayP, q) ? top - 0.6f : top); } /* 岸壁の敷石の下では、少し下げる */ float ua = m.s[i] * Per + r * 23f, ub = m.s[i + 1] * Per + r * 23f, t0 = r / (float)Rows5, t1 = (r + 1f) / Rows5; if (Buried(m.c[i], 0.6f) && Buried(m.c[i + 1], 0.6f)) continue; k.Q(Stone, G(i, t0), G(i, t1), G(i + 1, t1), G(i + 1, t0), Maker.Co(ua, course[r], 11.9f), Maker.Co(ua, course[r], 0.1f), Maker.Co(ub, course[r], 0.1f), Maker.Co(ub, course[r], 11.9f), Vector3.up); }
+            // 先の端の、ランタンを置く台
+            Matrix4x4 Frame(float at) { var (q, t, _, _) = m.At(at); return Matrix4x4.TRS(P.W(q), Quaternion.Euler(0f, P.Yaw - Mathf.Atan2(t.y, t.x) * Mathf.Rad2Deg, 0f), Vector3.one); } float hz = -HeadOut(m); k.m.SetTransform(Frame(Head(m))); k.Block(-8.5f, 8.5f, hz - 8.5f, hz + 8.5f, top, top + 7f, 1, 9f); k.Block(-10f, 10f, hz - 10f, hz + 10f, top + 7f, top + 12.8f, 6, 40f, true);
+            // 港の側：水ぎわへ下りる小さい階段と、船をつなぐ輪 2つ
+            if (m.walk) { k.m.SetTransform(Frame(StepAt)); float h = m.At(StepAt).half * Per; for (int i = 0; i < StepN; i++) k.Block(i * StepLen, (i + 1) * StepLen, h - 1.6f, h + StepOut, -8f, top - (i + 1) * 8f, 1 + i % 3, 13f * i); foreach (float at in new[] { StepAt - 1.1f, StepAt + 2.4f }) { k.m.SetTransform(Frame(at)); Ring(k, new Vector3(0f, 21f, m.At(at).half * Per + 1.2f), 6.5f, 1.7f); } } k.m.SetTransform(null);
+        }
+        /// <summary>壁に掛かる輪（8角。太さは、横の面から見て w×2）。</summary>
+        static void Ring(Maker k, Vector3 at, float r, float w)
+        {
+            const int N = 8; Vector3 V(int i, float q, float z) { float a = (i + 0.5f) * Mathf.PI * 2f / N; return at + new Vector3(Mathf.Cos(a) * q, Mathf.Sin(a) * q, z); } for (int i = 0; i < N; i++) { float a = (i + 1f) * Mathf.PI * 2f / N; var o = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f); foreach (var (p, q, z0, z1, n) in new[] { (r - w, r + w, w * 2f, w * 2f, Vector3.forward), (r + w, r + w, 0f, w * 2f, o), (r - w, r - w, 0f, w * 2f, -o) }) k.Q(Iron, V(i, p, z0), V(i, q, z1), V(i + 1, q, z1), V(i + 1, p, z0), new Vector2(0, 0), new Vector2(0, 3), new Vector2(5, 3), new Vector2(5, 0), n); }
+        }
+
+        /// <summary>波を消す石の列：沖の面からの離れ、まん中の高さ、大きさ（半分）の小さい方・大きい方、となりとの間（大きさの何倍）。上の列は、堤の肩の近くまで。下の2列は、水の中。</summary>
+        static readonly (float d, float y, float r0, float r1, float gap)[] Armor = { (3f, 18f, 14f, 19f, 1.35f), (21f, 8f, 15f, 21f, 1.3f), (39f, -5f, 14f, 20f, 1.4f), (54f, -15f, 11f, 15f, 1.9f) };
+        /// <summary>波を消す石を積む、沖の側の長さ（ドット。水ぎわまで）と、しぶきの上がる所。</summary>
+        static readonly List<(Vector2 q, Vector2 o)> _front = new List<(Vector2, Vector2)>();
         static int BuildRubble(Maker k)
         {
-            int n = 0; foreach (var b in Moles)
+            int n = 0; _front.Clear(); foreach (var m in Moles)
             {
-                float hx = b.w * 0.5f, hz = b.d * 0.5f, mouth = Mathf.Sign(Head(b)); void Put(float x, float z, float rad)
+                // 石を並べる線：沖の側の全部、先の端、港の側は、先から 0.5P だけ
+                var line = Around(m); int c = m.c.Count; var use = new List<(Vector2 p, Vector2 m)>(); for (int i = 0; i < c; i++) if (!P.Inside(P.QuayP, line[i].p)) use.Add((line[i].p, -m.In(i))); { var e = line[c - 1].p; var t = m.T(c - 1); for (int j = 1; j < 4; j++) use.Add((e, Vector2.Lerp(-m.In(c - 1), t, j / 3f).normalized)); e = line[c].p; for (int j = 0; j < 4; j++) use.Add((e, Vector2.Lerp(t, m.In(c - 1), j / 3f).normalized)); } for (int i = c + 1; i < c + 3; i++) use.Add((line[i].p, m.In(c - 1)));
+                var room = use.Select(e => { float x = 0f; while (x < 60f && P.Inside(P.Base, e.p + e.m * (x / Per)) && P.EdgeDist(P.Base, e.p + e.m * (x / Per)) * Per > 14f) x += 1f; return x; }).ToList(); int endAt = use.Count - 10; bool main = m.walk; for (int row = 0; row < Armor.Length; row++)
                 {
-                    var q = b.At(x, z); if (!P.Inside(P.Base, q) || P.EdgeDist(P.Base, q) * Per < rad * 1.2f + 2.5f) return; n++; const int N = 7; float a0 = k.R(0, 6.28f), top = rad * k.R(0.65f, 1.05f), u0 = k.g.Next(90), v0 = k.g.Next(90); float[] rr = { 1.16f, 1.02f, 0.70f }, yy = { -13f, top * 0.35f, top * 0.86f }; var v = new Vector3[3, N]; var o = P.W(q) / D; for (int j = 0; j < 3; j++) for (int i = 0; i < N; i++) { float a = a0 + (i + k.R(-0.24f, 0.24f)) * Mathf.PI * 2f / N, r = rad * rr[j] * k.R(0.86f, 1.1f); v[j, i] = new Vector3(o.x + Mathf.Cos(a) * r, yy[j] * (j > 0 ? k.R(0.85f, 1.1f) : 1f), o.z + Mathf.Sin(a) * r); }
-                    Vector2 U(Vector3 p, bool flat, bool alongX) => flat ? new Vector2(p.x + u0, p.z + v0) : new Vector2((alongX ? p.x : p.z) + u0, p.y + v0); for (int j = 0; j < 2; j++) for (int i = 0; i < N; i++) { Vector3 a = v[j, i], c = v[j + 1, i], d = v[j + 1, (i + 1) % N], e = v[j, (i + 1) % N], f = (a + d) * 0.5f - new Vector3(o.x, 0, o.z); f.y = 0.5f; bool ax = Mathf.Abs(f.z) > Mathf.Abs(f.x); k.T(Rock, a, c, d, U(a, false, ax), U(c, false, ax), U(d, false, ax), f); k.T(Rock, a, d, e, U(a, false, ax), U(d, false, ax), U(e, false, ax), f); }
-                    var pk = new Vector3(o.x + k.R(-1f, 1f), top, o.z + k.R(-1f, 1f)); for (int i = 0; i < N; i++) k.T(Rock, v[2, i], v[2, (i + 1) % N], pk, U(v[2, i], true, true), U(v[2, (i + 1) % N], true, true), U(pk, true, true), Vector3.up);
+                    var w = Armor[row]; if (!main && row == 3) continue; float next = k.R(0f, 8f), at = 0f; for (int i = 0; i + 1 < use.Count; i++)
+                    {
+                        // 石の間は、石を置く線（面から d 離れた線）の上で測る
+                        float K(int j) => Mathf.Min(1f, room[j] / 54f) * (j > endAt ? 0.40f : 1f); Vector2 a = use[i].p + use[i].m * (w.d * K(i) / Per), b = use[i + 1].p + use[i + 1].m * (w.d * K(i + 1) / Per); float l = (b - a).magnitude * Per; if (l < 1e-3f) continue; if (row > 1 && i >= endAt) break; /* 先の端は、港の口がせまくならないように、2列だけ、堤に寄せて積む */ while (next < at + l) { float t = (next - at) / l, kk = Mathf.Lerp(K(i), K(i + 1), t), rad = k.R(w.r0, w.r1) * Mathf.Lerp(0.82f, 1f, kk); var q = Vector2.Lerp(a, b, t); if (P.Inside(P.Base, q)) rad = Mathf.Min(rad, (P.EdgeDist(P.Base, q) * Per - 1.5f) / 1.16f); /* 台の縁の近くでは、縁から出ない大きさに */ if (rad > 6f && P.Inside(P.Base, q) && !(P.Inside(P.QuayP, q) || CapePlan.EdgeDist(P.QuayP, q) * Per < rad * 0.4f && row > 1)) { Boulder(k, q, w.y * (row < 2 ? 1f : Mathf.Lerp(0.6f, 1f, kk)) + k.R(-2f, 2f), rad, m.top - 3f); n++; } next += Mathf.Max(rad, 6f) * w.gap * k.R(0.9f, 1.15f); } at += l;
+                    }
                 }
-                for (float x = -hx + 4f; x < hx; x += k.R(8f, 14f)) { float rad = k.R(5.5f, 9.5f); Put(x, hz + rad * 0.55f + k.R(0f, 2f), rad); if (k.R(0, 1) < 0.6f) { rad = k.R(4f, 6.5f); Put(x + 5f, hz + 13f + k.R(0f, 5f), rad); } }
-                foreach (float s in new[] { -1f, 1f }) { for (float z = -hz; z < hz + 6f; z += k.R(8f, 12f)) { float rad = k.R(5.5f, 9.5f); Put(s * (hx + rad * 0.6f + k.R(0f, 2f)), z, rad); if (k.R(0, 1) < 0.55f) { rad = k.R(4f, 6f); Put(s * (hx + 14f + k.R(0f, 5f)), z + 4f, rad); } } }
-                for (float x = 0f; x < 30f; x += k.R(8f, 12f)) { float rad = k.R(4.5f, 7.5f); Put(mouth * (hx - x), -hz - rad * 0.55f, rad); }
+                for (int i = 0; i < use.Count - 6; i++) if (main) _front.Add((use[i].p + use[i].m * (Mathf.Min(room[i], 54f) * 0.80f / Per), use[i].m));
             } return n;
+        }
+        /// <summary>波が砕けて、泡になる所か：主の防波堤の、沖の側（上の面の縁から 1.5P まで）。</summary>
+        public static bool Breaks(Vector2 q) { var m = Moles[0]; if (!m.On(q, 1.5f)) return false; var l = m.Local(q); return l.y < 0f || l.x > m.Len; }
+        public const string SprayName = "防波堤のしぶき"; const int SprayEach = 16;
+        /// <summary>石に当たって上がるしぶきの粒（1粒＝四角1枚。動きは、CapeSea のシェーダーが、水位と時刻から計算する。uv.x 20＝しぶき）。材質は、滝と同じ作り（別の写し）。海を作ったあとに呼ぶ。</summary>
+        public static string PutSpray(Transform home)
+        {
+            var old = home.Find(SprayName); if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject); var g = new System.Random(77); float R(float a, float b) => a + (float)g.NextDouble() * (b - a); var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector4>(); var t = new List<int>(); int no = 0; for (int i = 0; i + 1 < _front.Count; i++) for (int j = 0; j < SprayEach; j++) { var q = Vector2.Lerp(_front[i].q, _front[i + 1].q, R(0f, 1f)); var o = P.Dir(_front[i].o).normalized; int a = v.Count; no++; foreach (var (x, y) in new[] { (-0.5f, -0.5f), (0.5f, -0.5f), (0.5f, 0.5f), (-0.5f, 0.5f) }) { v.Add(P.W(q)); n.Add(o); uv.Add(new Vector4(20f, no, x, y)); } t.AddRange(new[] { a, a + 2, a + 1, a, a + 3, a + 2 }); }
+            string path = $"{CapeBuilder.Folder}/港_{SprayName}_Mesh.asset"; var m = AssetDatabase.LoadAssetAtPath<Mesh>(path); bool fresh = m == null; if (fresh) m = new Mesh(); m.Clear(); m.name = $"港_{SprayName}_Mesh"; m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateBounds(); var bo = m.bounds; bo.Expand(new Vector3(1f, 1f, 1f)); m.bounds = bo; if (fresh) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
+            var go = new GameObject(SprayName); go.transform.SetParent(home, false); go.AddComponent<MeshFilter>().sharedMesh = m; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = CapeFall.Mat("M_Cape_SeaSpray", CapeSea.Mat("M_Cape_SeaTop"), true); r.shadowCastingMode = ShadowCastingMode.Off; r.sortingOrder = 1; return $"\nしぶき：粒 {no}、三角形 {t.Count / 3}";
+        }
+        /// <summary>大きい石1つ：まん中の高さ y、大きさ（半分）r。4段の輪（7角）を、ずらして、少し傾ける。平らな面ばかりの、角ばった形。</summary>
+        static void Boulder(Maker k, Vector2 q, float y, float r, float most)
+        {
+            const int N = 7; float a0 = k.R(0f, 6.28f), flat = k.R(0.72f, 1f), turn = k.R(0f, 6.28f), tx = k.R(-0.2f, 0.2f), tz = k.R(-0.2f, 0.2f), u0 = k.g.Next(90), v0 = k.g.Next(90); float[] rr = { 1.06f, 1.04f, 0.92f, 0.55f } /* 下ほど広い：水ぎわで、石が水の上へ張り出さないように */, yy = { -0.85f, -0.25f, 0.34f, 0.80f }; var o = P.W(q) / D; o.y = 0f; var v = new Vector3[4, N]; float ct = Mathf.Cos(turn), st = Mathf.Sin(turn);
+            Vector3 At(float x, float h, float z) { z *= flat; float X = x * ct - z * st, Z = x * st + z * ct; return new Vector3(o.x + X, Mathf.Min(most, y + h + X * tx + Z * tz), o.z + Z); } for (int j = 0; j < 4; j++) for (int i = 0; i < N; i++) { float a = a0 + (i + (j & 1) * 0.35f + k.R(-0.2f, 0.2f)) * Mathf.PI * 2f / N, s = r * rr[j] * k.R(0.86f, 1.12f); v[j, i] = At(Mathf.Cos(a) * s, r * yy[j] * k.R(0.88f, 1.1f), Mathf.Sin(a) * s); }
+            var mid = At(0f, 0f, 0f); void Tri(Vector3 a, Vector3 b, Vector3 c) { var f = (a + b + c) / 3f - mid; var nn = Vector3.Cross(b - a, c - a).normalized; if (Vector3.Dot(nn, f) < 0f) nn = -nn; Vector2 U(Vector3 p) => Mathf.Abs(nn.y) > 0.7f ? new Vector2(p.x + u0, p.z + v0) : new Vector2((Mathf.Abs(nn.z) > Mathf.Abs(nn.x) ? p.x : p.z) + u0, p.y + v0); k.T(Rock, a, b, c, U(a), U(b), U(c), f); }
+            for (int j = 0; j < 3; j++) for (int i = 0; i < N; i++) { int e = (i + 1) % N; Tri(v[j, i], v[j + 1, i], v[j + 1, e]); Tri(v[j, i], v[j + 1, e], v[j, e]); } var pk = At(k.R(-0.1f, 0.1f) * r, r * 0.92f, k.R(-0.1f, 0.1f) * r); for (int i = 0; i < N; i++) Tri(v[3, i], v[3, (i + 1) % N], pk);
         }
 
         static void BuildWall(Maker k, Stair s)
@@ -183,18 +261,19 @@ namespace PixelCity.EditorTools
                 float u = 40f * side++; float T(float x) => s.Y(x) + WallH; float za = zc - WallW * 0.5f, zb = zc + WallW * 0.5f, ca = zc - CapW * 0.5f, cb = zc + CapW * 0.5f; Vector2 F(float x, float y) => new Vector2(x + u, y);
                 // 壁：石積みの段は、下の階段の横の壁と、続けて見えるように、水平。笠の石：坂に沿った、平たい石
                 foreach (var (z, d) in new[] { (za, -1f), (zb, 1f) }) { float lo0 = T(x0) - WallH - 7f, lo1 = T(x1) - WallH - 7f, hi0 = T(x0) - CapT + 0.3f, hi1 = T(x1) - CapT + 0.3f; k.Q(Stone, V(x0, z, lo0), V(x0, z, hi0), V(x1, z, hi1), V(x1, z, lo1), F(x0, lo0), F(x0, hi0), F(x1, hi1), F(x1, lo1), oz * d); }
+                if (zc < 0f) { /* 手前の壁は、階段の横の面から外へ出るので、下を、ななめの持ち送りで受ける */ float a0 = T(x0) - WallH - 7f, a1 = T(x1) - WallH - 7f, down = WallW + 3f; k.Q(Stone, V(x0, -Curb, a0 - down), V(x0, za, a0), V(x1, za, a1), V(x1, -Curb, a1 - down), F(x0, a0 - down), F(x0, a0), F(x1, a1), F(x1, a1 - down), -oz - Vector3.up); }
                 float L0 = x0 * len + u, L1 = x1 * len + u; var up = (Vector3.up - ox * slope).normalized; k.Q(Cap, V(x0, ca, T(x0)), V(x0, cb, T(x0)), V(x1, cb, T(x1)), V(x1, ca, T(x1)), Maker.Co(L0, 2, CapW + 0.6f), Maker.Co(L0, 2, 0.1f), Maker.Co(L1, 2, 0.1f), Maker.Co(L1, 2, CapW + 0.6f), up);
                 foreach (var (z, d) in new[] { (ca, -1f), (cb, 1f) }) { k.Q(Cap, V(x0, z, T(x0) - CapT), V(x0, z, T(x0)), V(x1, z, T(x1)), V(x1, z, T(x1) - CapT), Maker.Co(L0, 2, 6f), Maker.Co(L0, 2, 0f), Maker.Co(L1, 2, 0f), Maker.Co(L1, 2, 6f), oz * d); float zi = d < 0 ? za : zb; k.Q(Cap, V(x0, z, T(x0) - CapT), V(x0, zi, T(x0) - CapT), V(x1, zi, T(x1) - CapT), V(x1, z, T(x1) - CapT), Maker.Co(L0, 4, 2f), Maker.Co(L0, 4, 0f), Maker.Co(L1, 4, 0f), Maker.Co(L1, 4, 2f), -up); }
             }
-            foreach (var p in Posts()) { if (p.s != s) continue; var at = s.at(p.x, p.z); var e = s.at(p.x + 10f, p.z) - at; float ang = Mathf.Atan2(e.y, e.x) * Mathf.Rad2Deg; k.m.SetTransform(Matrix4x4.TRS(P.W(at), Quaternion.Euler(0f, P.Yaw - ang, 0f), Vector3.one)); float h = Post * 0.5f, c = h + 1.8f, low = Mathf.Min(p.ground, s.Y(p.x)) - 10f; k.Block(-h, h, -h, h, low, p.top - CapT, 1 + k.g.Next(3), k.g.Next(60)); k.Block(-c, c, -c, c, p.top - CapT, p.top, 5 + k.g.Next(2), k.g.Next(60), true, Cap); k.m.SetTransform(null); }
+            foreach (var p in Posts()) { if (p.s != s) continue; var at = s.at(p.x, p.z); var e = s.at(p.x + 10f, p.z) - at; float ang = Mathf.Atan2(e.y, e.x) * Mathf.Rad2Deg; k.m.SetTransform(Matrix4x4.TRS(P.W(at), Quaternion.Euler(0f, P.Yaw - ang, 0f), Vector3.one)); float h = Post * 0.5f, c = h + 1.8f, low = Mathf.Min(p.ground, s.Y(p.x)) - 10f; k.Block(-h, h, -h, h, low, p.top - CapT, 1 + k.g.Next(3), k.g.Next(60)); k.Block(-c, c, -c, c, p.top - CapT, p.top, 5 + k.g.Next(2), k.g.Next(60), true, Cap); if (p.z < 0f && p.x > 60f) { /* 上の端の、手前の柱：階段の横の面から受ける、2段の持ち送り */ k.Block(-h, h, -h + 3.5f, h, low - 7f, low, 4, 11f, true); k.Block(-h, h, -h + 7f, h, low - 14f, low - 7f, 3, 29f, true); } k.m.SetTransform(null); }
         }
 
         // ================= 岬に置く =================
         public static string Put(Func<string, Transform> root, Action<string, int> count)
         {
-            _rows = null; _piles = null; var mats = Mats(); string log = "\n港の物："; int tri = 0; void Add(string name, Maker k, Material[] ms, bool shadow = true) { var used = k.m.KeepUsed(ms); var g = new GameObject(name); g.transform.SetParent(root(Root), false); var mesh = PixelAssetUtil.SaveMesh(k.m, $"{CapeBuilder.Folder}/港_{name}_Mesh.asset"); g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = used; r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off; tri += mesh.triangles.Length / 3; log += $"{name} 三角形 {mesh.triangles.Length / 3}・"; count("港の物", 1); }
+            _rows = null; _piles = null; _moles = null; var mats = Mats(); string log = "\n港の物："; int tri = 0; void Add(string name, Maker k, Material[] ms, bool shadow = true) { var used = k.m.KeepUsed(ms); var g = new GameObject(name); g.transform.SetParent(root(Root), false); var mesh = PixelAssetUtil.SaveMesh(k.m, $"{CapeBuilder.Folder}/港_{name}_Mesh.asset"); g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = used; r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off; tri += mesh.triangles.Length / 3; log += $"{name} 三角形 {mesh.triangles.Length / 3}・"; count("港の物", 1); }
             var pier = new Maker(mats, 301); var wet = new Maker(mats, 302); string p = BuildPier(pier, wet); Add("桟橋", pier, mats); AddWet(root, wet, ref log); var mole = new Maker(mats, 303); foreach (var b in Moles) BuildMole(mole, b); Add(Mole, mole, mats); var rub = new Maker(mats, 304); int stones = BuildRubble(rub); Add(Rubble, rub, mats);
-            foreach (var s in Stairs) { var k = new Maker(mats, 305); BuildWall(k, s); Add($"階段の壁（{s.name}）", k, mats); } return log + $"合計 {tri}。{p}、足もとの石 {stones}個";
+            foreach (var s in Stairs) { var k = new Maker(mats, 305); BuildWall(k, s); Add($"階段の壁（{s.name}）", k, mats); } return log + $"合計 {tri}。{p}、波を消す石 {stones}個、防波堤の長さ {string.Join("・", Moles.Select(m => $"{m.name} {m.Len:F1}P"))}";
         }
         /// <summary>杭の、水の中の所：海の材質（CapeSea。海の面より上は、シェーダーが切る）。絵は、杭の木。</summary>
         static void AddWet(Func<string, Transform> root, Maker k, ref string log)
@@ -208,21 +287,14 @@ namespace PixelCity.EditorTools
         public static string Try() { Transform Of(string n) { var o = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(q => q.name == n); return (o != null ? o : new GameObject(n)).transform; } var old = GameObject.Find(Root); if (old != null) UnityEngine.Object.DestroyImmediate(old); return Put(Of, (a, n) => { }) + "\n" + CapeSea.Put(Of) + "\n" + CapeSea.Use(CapeSea.Saved); }
 
         // ================= 海 =================
-        /// <summary>防波堤の中か（水を動かすます目で、岩と同じにする）。</summary>
-        public static bool InMole(Vector2 q) { foreach (var b in Moles) { var l = b.In(q); if (Mathf.Abs(l.x) < b.w * 0.5f && Mathf.Abs(l.y) < b.d * 0.5f) return true; } return false; }
+        /// <summary>防波堤（港の側の小さい階段も）の中か（水を動かすます目で、岩と同じにする）。</summary>
+        public static bool InMole(Vector2 q) => Moles.Any(m => m.On(q) || OnSteps(m, q));
+        /// <summary>歩ける防波堤の、上の面か（高さも返す）。</summary>
+        public static bool OnMole(Vector2 q, out float y) { foreach (var m in Moles) if (m.walk && m.On(q)) { y = m.top; return true; } y = 0f; return false; }
         public static bool InPile(Vector2 q) { foreach (var p in Piles) if ((p.q - q).sqrMagnitude * Per * Per < p.r * p.r) return true; return false; }
         /// <summary>海の底の石を置かない所か（杭のまわり、防波堤のまわり）。</summary>
-        public static bool Near(Vector2 q, float rad) { foreach (var p in Piles) if ((p.q - q).magnitude < rad + p.r / Per) return true; foreach (var b in Moles) { var l = b.In(q); if (Mathf.Abs(l.x) < b.w * 0.5f + 10f + rad * Per && Mathf.Abs(l.y) < b.d * 0.5f + 10f + rad * Per) return true; } return false; }
+        public static bool Near(Vector2 q, float rad) { foreach (var p in Piles) if ((p.q - q).magnitude < rad + p.r / Per) return true; return Moles.Any(m => m.On(q, rad + 0.9f)); }
         /// <summary>桟橋の下の暗さ（0〜1。海の絵の「屋根の下の暗さ」に入れる）。</summary>
         public static float Shade(Vector2 q) { var l = Pier.In(q); float x = Mathf.Min(Pier.w * 0.5f - l.x, Off(q) * Per + 8f), z = Pier.d * 0.5f - Mathf.Abs(l.y); return l.x < -Pier.w ? 0f : 0.80f * Mathf.Clamp01((Mathf.Min(x, z) + 4f) / 7f); }
-        /// <summary>
-        /// 港の中（桟橋より奥、2本の防波堤より手前、右は桟橋の先と防波堤2 の右の端を結ぶ線まで）の、波を弱める強さ（1刻みあたり。0 なら、何もしない）。
-        /// 足した理由：うねりは、手前の沖から奥へ進むので、奥の縁にある防波堤だけでは、内側の波が小さくならない（測った値は、報告に）。まわりの 1.6P で、なめらかに 0 へ。
-        /// </summary>
-        public const float CalmMost = 0.006f;
-        public static float Calm(Vector2 q)
-        {
-            float a = Pier.In(q).y / Per - 0.2f; Vector2 t = Pier.At(Pier.w * 0.5f, 0), m = Moles[1].At(Moles[1].w * 0.5f, 0), u = (m - t).normalized; float c = u.y * (t.x - q.x) + u.x * (q.y - t.y); /* 右の線の、内側が正 */ float d = Mathf.Min(a, c, Off(q) + 1.6f); return CalmMost * Mathf.SmoothStep(0f, 1f, d / 1.6f);
-        }
     }
 }

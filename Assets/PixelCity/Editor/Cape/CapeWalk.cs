@@ -86,6 +86,8 @@ namespace PixelCity.EditorTools
             bool brook = CapeStream.Here; if (brook) for (int i = 0; i < n; i++) if (o.surf[i] > P.Mid - 14f && o.surf[i] < P.Mid + 4f && CapeStream.OnSlab(At(i))) o.surf[i] = CapeStream.SlabY;
             // 1c. 桟橋の床（段2 その3）：板のすき間も、平らな面とみなす
             if (port) for (int i = 0; i < n; i++) if (o.surf[i] < CapeHarbor.DeckTop - 20f && CapeHarbor.OnDeck(At(i))) o.surf[i] = CapeHarbor.DeckTop;
+            // 1d. 主の防波堤の上（段2 その3b）
+            if (port) for (int i = 0; i < n; i++) if (o.surf[i] < P.Quay - 6f && CapeHarbor.OnMole(At(i), out float my)) o.surf[i] = my;
             // 2. 崖の岩と柵：面の上の点を細かく取り、足もとから 6〜50ドットの高さにある所を、歩けない所にする
             var fence = CapeStream.Here ? AssetDatabase.LoadAssetAtPath<Mesh>(FencePath) : null; IEnumerable<(Vector3 a, Vector3 b, Vector3 c)> Rails() { var v = fence.vertices; for (int s = 0; s < fence.subMeshCount; s++) { var t = fence.GetTriangles(s); for (int i = 0; i < t.Length; i += 3) yield return (v[t[i]], v[t[i + 1]], v[t[i + 2]]); } }
             foreach (var t in Under("崖").SelectMany(Tris).Concat(fence != null ? Rails() : Under("柵").SelectMany(Tris))) Points(t.a, t.b, t.c, 0.035f, p => { int i = Index(Q(p)); if (i < 0) return; float h = p.y / P.D - o.surf[i]; if (h > 6f && h < 50f) o.solid[i] = true; });
@@ -125,7 +127,7 @@ namespace PixelCity.EditorTools
             float l = Mathf.Max((b - a).magnitude, Mathf.Max((c - b).magnitude, (a - c).magnitude)) / P.S; int n = Mathf.Clamp(Mathf.CeilToInt(l / step), 1, 400); for (int i = 0; i <= n; i++) for (int j = 0; i + j <= n; j++) put(a + (b - a) * (i / (float)n) + (c - a) * (j / (float)n));
         }
 
-        static string Zone(float h, Vector2 q) => OnStair(q, out _) ? h < P.Quay ? "砂浜への階段" : h < P.Mid ? "階段（岸壁→中の段）" : "階段（中の段→上の段）" : h < 16f ? "砂浜" : h < 60f && CapeHarbor.Here && CapeHarbor.OnDeck(q) ? "桟橋" : h < 60f ? "岸壁" : h < 210f ? "中の段と踊り場" : "上の段";
+        static string Zone(float h, Vector2 q) => OnStair(q, out _) ? h < P.Quay ? "砂浜への階段" : h < P.Mid ? "階段（岸壁→中の段）" : "階段（中の段→上の段）" : h < 16f ? "砂浜" : h < 60f && CapeHarbor.Here && CapeHarbor.OnDeck(q) ? "桟橋" : h < 60f && CapeHarbor.Here && !P.Inside(P.QuayP, q) && CapeHarbor.OnMole(q, out _) ? "主の防波堤" : h < 60f ? "岸壁" : h < 210f ? "中の段と踊り場" : "上の段";
         static string Areas(Baked o)
         {
             var g = Enumerable.Range(0, o.surf.Length).Where(i => !o.blocked[i]).GroupBy(i => Zone(o.height[i], At(i))).OrderBy(z => z.Min(i => o.height[i]));
