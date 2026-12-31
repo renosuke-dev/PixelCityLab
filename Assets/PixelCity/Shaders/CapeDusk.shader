@@ -4,7 +4,7 @@
 // - _SKY：空と、沖の海（水平線の下）、夕日、雲、沖の海の光の道。
 // - _HAZE：遠くのもや。カメラのすぐ前の面1枚。画面の奥行きの絵を読み、遠い物ほど、その画素の空の色へ寄せる（3段。なめらかにしない）。空には、かけない。
 // - _BEAM：灯台の光の帯。軸に沿った細長い面。いつもカメラの方を向く。先へ行くほど、うすく、広い。カメラの方を向くほど、弱い。
-// 2026-12-31（段1 その5）：_BEAM は、うしろに空か海がある画素だけに描く（灯室から 1P ほどは、前のまま）。画面の奥行きの絵から、うしろの物の高さを求める。濃さの段は、幅の向きだけ（帯に沿う）。長さの向きは、段をなくした。_SKY に、遠くの岬と、沖の小さな岩（下の Far）を足した。
+// 2026-12-31（段1 その5、段2 その1c）：_BEAM は、うしろに空か海がある画素では、そのままの濃さ、物（木・崖・建物・草地）がある画素では、_DuskBeam 倍に弱める（灯室から 1P ほどは、そのまま）。画面の奥行きの絵から、うしろの物の高さを求める。濃さの段は、幅の向きだけ（帯に沿う）。長さの向きは、段をなくした。_SKY に、遠くの岬と、沖の小さな岩（下の Far）を足した。
 // - _GLOW：明かりのにじみ（灯室のまわりの光の輪、窓の外の壁と地面に、もれる光）。4段。
 // 値は、Scripts/Cape/CapeDusk.cs が渡す（_Dusk で始まる値）。色は、この Properties の1か所。
 Shader "PixelCity/CapeDusk"
@@ -74,6 +74,7 @@ Shader "PixelCity/CapeDusk"
             float4 _DuskSun;      // 太陽の方位（世界の x・z）、半径（度）、水平線からの高さ（度）
             float4 _DuskView;     // 空の高さの倍率（固定アングルは、狭い画面に全部の帯を入れる）、画面のドットの大きさ（画素）、時刻（秒）、光の帯の弱まり
             float4 _DuskFar;      // 遠くの岬と沖の岩：大きさ（倍）、岬の長さ（倍）、もやの濃さ（岬、岩。0〜1）
+            float _DuskBeam;      // 灯台の光の帯の、物の手前での濃さ（空と海の上に対する割合。0〜1）
             float4 _DuskFar2;     // 岬の左の端（下の Ridge の番号。固定アングルは、崖のうしろまで続ける）
             float4 _DuskBack, _DuskSlide; // 固定アングルのズームとパン（段2 その1b）：空は、台の奥の縁の所に立てた絵として写す。Back：見る向きと、その絵までの、今の奥行き（マス）。Slide：基準の位置からのカメラのずれ（マス）、w＝1 で使う
             float4 _DuskHaze, _DuskHazeA; // もやの始まる奥行き（1〜3段。マス）、段ごとの濃さ
@@ -147,11 +148,11 @@ Shader "PixelCity/CapeDusk"
                 float2 q = SkyAt(i.d); q.y = max(q.y, 0.4); return float4(lerp(Smooth(q), _HazeCol.rgb, _HazeCol.a), a);
             #elif defined(_BEAM)
                 // uv：x 横（幅を掛けた物。マス）、y 道のり（0〜1）、z その所の半分の幅（マス）
-                // うしろの物：海の面より 9ドット高い物（建物・崖・階段・草地・岩・木）の前では、灯室から 1P より先を、消す
-                float keep = 1, raw = LoadSceneDepth(uint2(i.pos.xy)); if (raw != UNITY_RAW_FAR_CLIP_VALUE) { float3 back = ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(i.pos), raw, UNITY_MATRIX_I_VP); if (back.y > 9.0 / 128.0) keep = 1 - smoothstep(0.030, 0.060, i.uv.y); }
+                // うしろの物：海の面より 9ドット高い物（建物・崖・階段・草地・岩・木）の前では、灯室から 1P より先を、弱める（_DuskBeam。0 なら消える）
+                float keep = 1, raw = LoadSceneDepth(uint2(i.pos.xy)); if (raw != UNITY_RAW_FAR_CLIP_VALUE) { float3 back = ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(i.pos), raw, UNITY_MATRIX_I_VP); if (back.y > 9.0 / 128.0) keep = lerp(1, _DuskBeam, smoothstep(0.030, lerp(0.060, 0.20, saturate(_DuskBeam * 2.2)), i.uv.y)); }
                 float2 c = floor(i.pos.xy / _DuskView.y); float al = abs(dot(i.ax, normalize(GetCameraPositionWS() - i.d))); /* 帯に沿って見るとき（前からも、うしろからも）は、弱める */ float x = abs(i.uv.x / max(i.uv.z, 1e-4)), l = i.uv.y;
                 // 濃さ：幅の向きは 5段（段の境は網点で、帯に沿う）。長さの向きは、段をつけない（段をつけると、帯を横切る、斜めの線になる）
-                float m = pow(saturate(1 - l), 1.25) * lerp(1.25, 1, saturate(l * 12)) * _Power * _DuskView.w * (1 - smoothstep(0.86, 0.985, al)) * keep; m *= smoothstep(0.035, 0.115, m); /* 前の、いちばん下の段が消えた濃さで、消える */ float k = saturate((1 - x * x) * 1.25) * 5, f = floor(k), s = (f + (saturate((k - f - 0.5) / 0.7 + 0.5) > Ami(c) ? 1 : 0)) / 5 * m; clip(s - 0.002); return float4(_Light.rgb * s, 0);
+                float m = pow(saturate(1 - l), 1.25) * lerp(1.25, 1, saturate(l * 12)) * _Power * _DuskView.w * (1 - smoothstep(0.86, 0.985, al)); m = m * keep * smoothstep(0.035, 0.115, _DuskBeam > 0 ? m : m * keep); /* 前の、いちばん下の段が消えた濃さで、消える。物の手前でも、空の上と同じ所まで続く（0 のときは、その5 と同じ式） */ float k = saturate((1 - x * x) * 1.25) * 5, f = floor(k), s = (f + (saturate((k - f - 0.5) / 0.7 + 0.5) > Ami(c) ? 1 : 0)) / 5 * m; clip(s - 0.002); return float4(_Light.rgb * s, 0);
             #else
                 // uv：xy −1〜1、z 丸：半径（マス）、w 四角：角の丸み
                 float2 u = i.uv.xy; float r = _Shape < 0.5 ? length(u) : length(max(abs(u) - i.uv.w, 0)) / (1 - i.uv.w); float2 c = _Shape < 0.5 ? floor(i.pos.xy / _DuskView.y) : floor(float2(i.d.x + i.d.z, i.d.y + i.d.z) * 128); float s = saturate(1 - r); s = s * s * (1.6 - 0.6 * s); float k = s * 5, f = floor(k); s = (f + (saturate((k - f - 0.5) / 0.6 + 0.5) > Ami(c) ? 1 : 0)) / 5 * _Power; clip(s - 0.01); return float4(_Light.rgb * s, 0);

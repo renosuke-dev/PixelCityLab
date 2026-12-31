@@ -58,7 +58,7 @@ namespace PixelCity.Cape
             var path = dusk.path; var haze = dusk.haze; Vector4 hz0 = dusk.hazeFixed, hz1 = dusk.hazeThird; var size = dusk.sunSize; var swell = water.height; Vector2 rise = mist.rise, blow = mist.blow; var dense = mist.dense;
 
             g = "光";
-            Add("sun", "太陽の強さ", "", 0.60f, 0.3f, 1f, 0.01f, () => dusk.sunIntensity, v => dusk.sunIntensity = v, "岩・木・灯台に当たる、だいだい色の光の強さ");
+            Add("sun", "太陽の強さ", "", 0.60f, 0.3f, 1.6f, 0.01f, () => dusk.sunIntensity, v => dusk.sunIntensity = v, "岩・木・灯台に当たる、だいだい色の光の強さ");
             Add("sunDir", "光の向き", "°", 110f, 80f, 130f, 1f, () => dusk.lightAzimuth, v => dusk.lightAzimuth = v, "岩や木を照らす光が来る向き。小さい＝右の奥から、大きい＝右の手前から");
             Add("sunHigh", "太陽の高さ", "°", 12f, 6f, 20f, 0.5f, () => dusk.sunHeight, v => dusk.sunHeight = v, "照らす光の高さ。低いほど、影が長い（絵の夕日は、動かない）");
             Add("bright", "画面の明るさ", "", 0.34f, 0f, 0.7f, 0.01f, () => dusk.exposure, v => dusk.exposure = v, "画面全体の明るさ。1 上がると、2倍");
@@ -73,7 +73,8 @@ namespace PixelCity.Cape
             Add("pathWide", "奥の幅", "ドット", 60f, 30f, 120f, 2f, () => path.x * 2f, v => { var p = dusk.path; p.x = v * 0.5f; dusk.path = p; var f = sky.GetVector("_FarPath"); f.x = far.x * (v / 60f); sky.SetVector("_FarPath", f); }, "光の道の、奥の端の幅。沖の海の光の道も、同じ割合で変わる");
             g = "灯台の光";
             Add("turn", "1回りの秒", "秒", 36f, 30f, 45f, 0.5f, () => dusk.turnSeconds, v => dusk.SetTurn(v), "光が1回りする時間。大きいほど、ゆっくり");
-            Add("beam", "強さ", "", 0.60f, 0.3f, 0.9f, 0.01f, () => power, v => beam.SetFloat("_Power", v), "光の帯の明るさ");
+            Add("beam", "強さ", "", 0.60f, 0.3f, 1.5f, 0.01f, () => power, v => beam.SetFloat("_Power", v), "光の帯の明るさ");
+            Add("beamFront", "物の手前での濃さ", "%", 45f, 0f, 100f, 1f, () => dusk.beamFront * 100f, v => dusk.beamFront = v / 100f, "木・崖・建物・草地の手前での、光の帯の濃さ。空と海の上に対する割合。0 で消え、100 で同じ");
             Add("turnStart", "始まりの向き", "°", 95f, 0f, 360f, 1f, () => dusk.turnStart, v => dusk.turnStart = v, "時刻 0 の光の向き。固定アングルでは、130 が画面の真右、155 が右の少し下、310 が左");
             g = "もや";
             Add("haze", "遠くのもやの濃さ", "%", 17f, 0f, 30f, 0.5f, () => haze.z * 100f, v => dusk.haze = haze * (v / 17f), "いちばん遠い段の濃さ。手前の2段も、同じ割合で変わる");
