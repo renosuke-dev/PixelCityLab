@@ -7,11 +7,12 @@ color	27	光：彩度
 cloud	65	空：雲の多さ
 cloudSpeed	2	空：雲の流れる速さ
 sunSize	1.05	空：夕日の大きさ
-lines	86	光の道：線の多さ
-blink	10	光の道：点いたり消えたりする割合
-pathWide	60	光の道：奥の幅
+lines	90	光の道：線の多さ
+blink	20	光の道：点いたり消えたりする割合
+pathWide	120	光の道：奥の幅
 turn	36	灯台の光：1回りの秒
 beam	0.9	灯台の光：強さ
+beamFront	45	灯台の光：物の手前での濃さ
 turnStart	95	灯台の光：始まりの向き
 haze	17	もや：遠くのもやの濃さ
 hazeFrom	13.6	もや：始まる奥行き
