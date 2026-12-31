@@ -25,8 +25,11 @@ namespace PixelCity.EditorTools
         public const float Half = 11f, Flare = 1.45f, FlareL = 0.42f, Clear = 0.30f;
         /// <summary>細い道：名前、上の段か、線の点（割り付け）、始まりと終わりが、今ある道の中か（中なら、丸い先は付けない）。</summary>
         public sealed class Trail { public string name; public bool top, in0, in1; public Vector2[] line; }
-        static Trail T(string n, bool top, bool in0, bool in1, params float[] v) => new Trail { name = n, top = top, in0 = in0, in1 = in1, line = P.Smooth(Enumerable.Range(0, v.Length / 2).Select(i => new Vector2(v[2 * i], v[2 * i + 1])).ToArray(), 4f / Per).ToArray() };
-        public static readonly Trail[] Trails =
+        static Trail T(string n, bool top, bool in0, bool in1, params float[] v) => Make(n, top, in0, in1, Enumerable.Range(0, v.Length / 2).Select(i => new Vector2(v[2 * i], v[2 * i + 1])).ToArray());
+        public static Trail Make(string n, bool top, bool in0, bool in1, Vector2[] v) => new Trail { name = n, top = top, in0 = in0, in1 = in1, line = P.Smooth(v, 4f / Per).ToArray() };
+        /// <summary>細い道の全部：下の3本と、建物を入れたとき（段2 その2）の、扉の前から道までの3本。</summary>
+        public static Trail[] Trails => CapeHouses.On ? _both ??= Base.Concat(CapeHouses.Trails).ToArray() : Base; static Trail[] _both;
+        static readonly Trail[] Base =
         {
             T("家の場所1・2 の前 → 上の階段の下", false, true, true, 0.45f, 0.20f, 0.90f, 0.62f, 1.10f, 1.45f, 1.10f, 2.45f, 1.30f, 3.35f, 1.72f, 4.08f),
             T("灯台の前の道 → 滝が見える縁", true, true, false, -7.62f, -0.30f, -7.86f, -0.95f, -7.66f, -1.70f, -7.76f, -2.50f),

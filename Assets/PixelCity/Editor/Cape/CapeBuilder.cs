@@ -87,6 +87,8 @@ namespace PixelCity.EditorTools
 
         [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2k 土台のシーンを作る（前の台とカメラ。案ア。段2 その1b より前）")] static void M2k() { P.WideSea = false; try { Debug.Log("[PixelCity] " + Build()); } finally { P.WideSea = true; } }
 
+        [MenuItem("PixelCity/灯台の岬（Phase 4 段1）/2l 土台のシーンを作る（家・倉庫・低い建物を入れる前。段2 その2 より前）")] static void M2l() { CapeHouses.On = false; try { Debug.Log("[PixelCity] " + Build()); } finally { CapeHouses.On = true; } }
+
         /// <summary>どこまで進んだかを、すぐにディスクへ書く（途中で PC が落ちても、どの段で落ちたかが残る）。</summary>
         static void Step(string s) { using var f = new System.IO.FileStream("Logs/cape_build.txt", System.IO.FileMode.Append); var b = System.Text.Encoding.UTF8.GetBytes($"{DateTime.Now:MM-dd HH:mm:ss.f} {s}（メモリ {GC.GetTotalMemory(false) / 1048576}MB）\n"); f.Write(b, 0, b.Length); f.Flush(true); }
 
@@ -97,7 +99,7 @@ namespace PixelCity.EditorTools
         }
 
         /// <summary>carved：彫った崖（CapeRelief。段1 その2a）。false なら、前の、柱を並べた崖（CapeCliff）で作り直す。mix：組み合わせ A の草木（CapePlants。段1 その2b）。false なら、前の草木（町の草木を縮めた物）を、前と同じ場所に置く。rocks：洞窟・アーチ・海の岩（CapeRocks。段1 その2c）。sea：深さの色・透け・泡・寄せる波のある海（CapeSea。段1 その3a）。false なら、前の海（2枚の板）だけ。</summary>
-        public static string Build(bool carved = true, bool mix = true, bool rocks = true, bool sea = true, bool fall = true, int fallVer = 2) { string log; CapeFall.On = fall && carved && mix && rocks && sea; CapeFall.Ver = fallVer; using (new CapeSaveGuard()) { log = Scene(carved, carved && mix, carved && mix && rocks, carved && mix && rocks && sea, fall); Step("歩く仕組み"); log += "\n" + CapeWalk.AddToScene(); if (carved && mix && rocks && sea && fall && fallVer == 2) log += "\n" + CapeTune.AddToScene(); /* 段1 その4b：調整の画面。今の形の岬だけに置く */ } return log + "\n" + CapeSaveGuard.Last; }
+        public static string Build(bool carved = true, bool mix = true, bool rocks = true, bool sea = true, bool fall = true, int fallVer = 2) { string log; bool houses = CapeHouses.On; CapeHouses.On = houses && carved && mix && rocks && sea && fall && fallVer == 2 && CapeTread.On && P.WideSea; /* 段2 その2：家と倉庫は、今の形の岬だけに置く */ try { CapeFall.On = fall && carved && mix && rocks && sea; CapeFall.Ver = fallVer; using (new CapeSaveGuard()) { log = Scene(carved, carved && mix, carved && mix && rocks, carved && mix && rocks && sea, fall); Step("歩く仕組み"); log += "\n" + CapeWalk.AddToScene(); if (carved && mix && rocks && sea && fall && fallVer == 2) log += "\n" + CapeTune.AddToScene(); /* 段1 その4b：調整の画面。今の形の岬だけに置く */ } } finally { CapeHouses.On = houses; } return log + "\n" + CapeSaveGuard.Last; }
 
         static string Scene(bool carved, bool mix, bool rocks, bool sea, bool fall)
         {
@@ -278,6 +280,7 @@ namespace PixelCity.EditorTools
                 boards = cards.Count;
             }
 
+            if (CapeHouses.On) { log += CapeHouses.Put(Top, Count); Step("家と倉庫"); }
             Step($"草木（板 {boards}）"); if (sea) { log += "\n" + CapeSea.Put(Top); if (fall) log += "\n" + CapeFall.Put(Top, (k, n) => Count(k, n)); log += "\n" + "\n" + CapeSea.Use(CapeSea.Saved); Step("海"); }
             log += "\n" + CapeLight.Put(Top); Step("日没直後の光の物");
             // ---- 光、カメラ、保存 ----

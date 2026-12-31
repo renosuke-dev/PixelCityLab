@@ -90,6 +90,7 @@ namespace PixelCity.EditorTools
             var annex = GameObject.Find("付属の建物 " + CapeBuilder.AnnexName).transform; var inv = Quaternion.Inverse(annex.rotation); var round = new List<(Vector2 c, float r)> { (P.Lighthouse, 41f / P.Person) };
             foreach (Transform t in GameObject.Find("木").transform) round.Add((Q(t.position), 5f / P.Person)); foreach (Transform t in GameObject.Find("低木").transform) { int at = Index(Q(t.position)); if (at >= 0 && Mathf.Abs(o.surf[at] - t.position.y / P.D) < 6f) round.Add((Q(t.position), 8f / P.Person)); } /* 低木（段1 その2b）。崖の棚の低木は、除く */ foreach (Transform t in GameObject.Find("人物").transform) round.Add((Q(t.position), 6f / P.Person));
             for (int i = 0; i < n; i++) { var q = At(i); if (o.surf[i] < -1e8f) continue; var d = inv * (P.W(q) - P.W(P.Annex)) / P.D; if (o.surf[i] > P.Up - 5f && Mathf.Abs(d.x) < 57f && Mathf.Abs(d.z) < 39f || round.Any(r => (r.c - q).sqrMagnitude < r.r * r.r)) o.solid[i] = true; }
+            if (CapeHouses.Here) for (int i = 0; i < n; i++) if (o.surf[i] > -1e8f && CapeHouses.Solid(At(i), o.surf[i])) o.solid[i] = true; // 3b. 家・倉庫・低い建物（段2 その2）
             // 4. 滝の口：柵の線（縁から 0.17）の続き
             var lip = P.Keeps.First(k => k.name.EndsWith("滝の口")); Vector2 l0 = P.Inset(P.MidP, 0, 0.17f), l1 = P.Inset(P.MidP, 1, 0.17f);
             for (int i = 0; i < n; i++) { var q = At(i); if (Mathf.Abs(q.x - lip.c.x) < lip.size.x * 0.5f + 0.2f && P.SegDist(l0, l1, q) < 0.05f) o.solid[i] = true; }
@@ -144,7 +145,7 @@ namespace PixelCity.EditorTools
             w.quiet = new Behaviour[] { rig, Object.FindFirstObjectByType<LookTest.NewTownViews>(), Object.FindFirstObjectByType<DepthOfFieldFocusFollow>(), Object.FindFirstObjectByType<Air.AirSwitcher>(), Object.FindFirstObjectByType<BoardGpu.BoardGpuSwitch>() }.Where(q => q != null).ToArray();
             // 人物の光（P3）の材質を、シーンの表に足す（今いる人と同じ扱い。ビルドでも抜けないように）
             var plm = Object.FindFirstObjectByType<PersonLightingMode>(); var p3 = AssetDatabase.LoadAssetAtPath<Material>($"{PixelAssetUtil.MaterialFolder}/{MaterialName}{PersonLightingSetup.Suffix}.mat"); if (plm != null && p3 != null && !plm.p3From.Contains(mat)) { plm.p3From = plm.p3From.Append(mat).ToArray(); plm.p3To = plm.p3To.Append(p3).ToArray(); plm.Apply(); EditorUtility.SetDirty(plm); }
-            w.solid = Under("崖").Concat(Under(CapeBuilder.WalkRoot)).ToArray(); w.tall = Under("建物"); w.levels = new[] { P.Quay, P.Mid, P.Up };
+            w.solid = Under("崖").Concat(Under(CapeBuilder.WalkRoot)).Concat(CapeHouses.Here ? CapeHouses.Lots.SelectMany(l => GameObject.Find("建物/" + CapeHouses.ObjectName(l)).GetComponentsInChildren<MeshFilter>()) : Enumerable.Empty<MeshFilter>()).ToArray(); /* 段2 その2：家・倉庫・低い建物の中にも、カメラが入らないように */ w.tall = Under("建物"); w.levels = new[] { P.Quay, P.Mid, P.Up };
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
             return $"{b.log}\n止める物：{string.Join("、", w.quiet.Select(q => q.GetType().Name))}\n歩ける所の表 {new FileInfo(MapPath).Length / 1024f:F0}KB。カメラが中に入らないようにする形 {w.solid.Length}個（三角形 {w.solid.Sum(m => m.sharedMesh.triangles.Length / 3)}）\n";
         }
@@ -165,14 +166,14 @@ namespace PixelCity.EditorTools
             return b.log + $"でたらめに歩かせた：{walkers}人×{steps}歩、歩いたます {seen.Count(v => v)}／{spots.Length}。物に近すぎる {near}、行けないはずの所 {lost}、高さが急に変わった {jump}（1歩の最大 {most:F1}ドット）、物までの距離の最小 {least:F3}（人の半径 {Body:F2}）\n" + string.Join("\n", why);
         }
 
-        /// <summary>歩いた跡（割り付けの場所と、足もとの高さ〔ドット〕）を、表を使わずに、シーンの形そのもので調べる：面から外れた点（高さの差が 6ドットより大きい）、めり込んだ点（人の中心から 0.13 の円の中の、足もとから 8〜50ドットに、崖・柵・建物の面がある）。</summary>
-        public static string CheckPath(IList<Vector3> path)
+        /// <summary>歩いた跡（割り付けの場所と、足もとの高さ〔ドット〕）を、表を使わずに、シーンの形そのもので調べる：面から外れた点（高さの差が 6ドットより大きい）、めり込んだ点（人の中心から 0.13 の円の中の、足もとから 8〜top ドットに、崖・柵・建物の面がある）。top の 50 は、人の背丈が 1P のときの値。今の人（38ドット）で、屋根の下を通るときは、40 にする。</summary>
+        public static string CheckPath(IList<Vector3> path, float top = 50f)
         {
             var surf = Bake().surf; const float R = 0.13f; const int G = 4; var grid = new Dictionary<(int, int), List<Vector3>>(); foreach (var mf in Under("崖").Concat(Under("柵")).Concat(Under("建物"))) foreach (var t in Tris(mf)) Points(t.a, t.b, t.c, 0.05f, p => { var q = Q(p); var k = (Mathf.FloorToInt(q.x * G), Mathf.FloorToInt(q.y * G)); if (!grid.TryGetValue(k, out var l)) grid[k] = l = new List<Vector3>(); l.Add(new Vector3(q.x, q.y, p.y / P.D)); });
             int off = 0, inside = 0; float worst = 0; var why = new List<string>(); foreach (var p in path)
             {
                 float s = surf[Index(new Vector2(p.x, p.y))], d = Mathf.Abs(s - p.z); worst = Mathf.Max(worst, d); if (d > 6f) { off++; if (why.Count < 8) why.Add($"面から外れた ({p.x:F2}, {p.y:F2}) 面 {s:F1}・足もと {p.z:F1}"); }
-                bool hit = false; for (int dy = -1; dy <= 1 && !hit; dy++) for (int dx = -1; dx <= 1 && !hit; dx++) if (grid.TryGetValue((Mathf.FloorToInt(p.x * G) + dx, Mathf.FloorToInt(p.y * G) + dy), out var l)) hit = l.Any(v => v.z > p.z + 8f && v.z < p.z + 50f && (v.x - p.x) * (v.x - p.x) + (v.y - p.y) * (v.y - p.y) < R * R); if (hit) { inside++; if (why.Count < 8) why.Add($"めり込んだ ({p.x:F2}, {p.y:F2})"); }
+                bool hit = false; for (int dy = -1; dy <= 1 && !hit; dy++) for (int dx = -1; dx <= 1 && !hit; dx++) if (grid.TryGetValue((Mathf.FloorToInt(p.x * G) + dx, Mathf.FloorToInt(p.y * G) + dy), out var l)) hit = l.Any(v => v.z > p.z + 8f && v.z < p.z + top && (v.x - p.x) * (v.x - p.x) + (v.y - p.y) * (v.y - p.y) < R * R); if (hit) { inside++; if (why.Count < 8) why.Add($"めり込んだ ({p.x:F2}, {p.y:F2})"); }
             }
             return $"調べた点 {path.Count}、面から外れた点 {off}（差の最大 {worst:F1}ドット。階段の坂は、段との差が 4ドットまである）、めり込んだ点 {inside}\n" + string.Join("\n", why);
         }
