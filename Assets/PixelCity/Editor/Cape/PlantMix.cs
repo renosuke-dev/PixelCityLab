@@ -114,15 +114,16 @@ namespace PixelCity.EditorTools
             return m;
         }
 
-        /// <summary>針葉樹。up いちばん下の段を上げる量（背丈の割合。試し6 は 0）、near 下の2段の、カメラを向く枝の長さ（倍）、apart 段の間（倍）。</summary>
-        public static MixMesh Conifer(MixSheet s, float H, int seed, float up = 0.055f, float near = 0.50f, float apart = 1.16f, float cap = 25f, float taper = 0.90f)
+        /// <summary>針葉樹。up いちばん下の段を上げる量（背丈の割合。試し6 は 0）、near 下の2段の、カメラを向く枝の長さ（倍）、apart 段の間（倍）。full：大きく育てた木（段2 その6）。段の間を、背丈に比べてではなく、ドットで決め（下 13.5・上 7.5）、枝を、まわりの長さに合わせて増やし、内側に短い枝を足す。幹とゆれも、背丈に合わせる。</summary>
+        public static MixMesh Conifer(MixSheet s, float H, int seed, float up = 0.055f, float near = 0.50f, float apart = 1.16f, float cap = 25f, float taper = 0.90f, bool full = false)
         {
-            var g = new System.Random(seed); float R(float a, float b) => a + (float)g.NextDouble() * (b - a); var m = new MixMesh(); float bow = R(-2f, 2f), bowZ = R(-2f, 2f), y0 = H * (R(0.265f, 0.295f) + up), sway = 3.2f; Vector3 At(float y) { float h = y / H; return new Vector3(bow * Mathf.Sin(h * 3f), y, bowZ * Mathf.Sin(h * 3f)) + Lee * (0.035f * H * h * h); } float Lean(float y) => sway * Mathf.Pow(Mathf.Clamp01(y / H), 1.8f);
+            var g = new System.Random(seed); float R(float a, float b) => a + (float)g.NextDouble() * (b - a); var m = new MixMesh(); float bow = R(-2f, 2f), bowZ = R(-2f, 2f), y0 = H * (full ? R(0.235f, 0.28f) : R(0.265f, 0.295f) + up), sway = full ? 3.2f * H / 100f : 3.2f, thick = full ? H / 105f : 1f; Vector3 At(float y) { float h = y / H; return new Vector3(bow * Mathf.Sin(h * 3f), y, bowZ * Mathf.Sin(h * 3f)) + Lee * (0.035f * H * h * h); } float Lean(float y) => sway * Mathf.Pow(Mathf.Clamp01(y / H), 1.8f);
             MixSheet.Pic[] bough = s["bough"], twig = s["twig"], fan = s["fan"], spire = s["spire"]; var tip = new List<(Vector3 a, Vector3 b, Vector3 dir, float len, float t)>(); float y = y0, az = R(0, 360); int step = 0; while (y < H - cap)
             {
-                float t = (y - y0) / (H - y0), L = 0.285f * H * Mathf.Pow(1f - t, taper) + 4.5f; int n = Mathf.RoundToInt(Mathf.Lerp(6.6f, 4.6f, t)); az += 137.5f * R(0.8f, 1.2f);
-                for (int i = 0; i < n; i++) { float a = az + 360f / n * i + R(-14, 14), len = L * R(0.84f, 1.10f), dip = Mathf.Lerp(-17f, 12f, Mathf.Pow(t, 0.8f)) + R(-5, 5); var d = Quaternion.AngleAxis(-a, Vector3.up) * Vector3.right; float face = Vector3.Dot(d, -P.F); if (step < 2) len *= Mathf.Lerp(1f, step == 0 ? near : (1f + near) * 0.5f, Mathf.InverseLerp(0.25f, 0.75f, face)); d = (d * Mathf.Cos(dip * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(dip * Mathf.Deg2Rad)).normalized; var p = At(y + R(-2f, 2f)); tip.Add((p, p + d * len, d, len, t)); }
-                y += Mathf.Lerp(0.108f, 0.064f, t) * apart * H * R(0.92f, 1.08f); step++;
+                float t = (y - y0) / (H - y0), L = 0.285f * H * Mathf.Pow(1f - t, taper) + 4.5f; int n = Mathf.RoundToInt(Mathf.Lerp(6.6f, 4.6f, t) * (full ? Mathf.Max(1f, L / 33f) : 1f)); az += 137.5f * R(0.8f, 1.2f);
+                for (int i = 0; i < n; i++) { float a = az + 360f / n * i + R(-14, 14), len = L * R(0.84f, 1.10f), dip = Mathf.Lerp(-17f, 12f, Mathf.Pow(t, 0.8f)) + R(-5, 5); var d = Quaternion.AngleAxis(-a, Vector3.up) * Vector3.right; float face = Vector3.Dot(d, -P.F); if (step < (full ? 3 : 2)) len *= Mathf.Lerp(1f, step == 0 ? near : (1f + near) * 0.5f, Mathf.InverseLerp(0.25f, 0.75f, face)); d = (d * Mathf.Cos(dip * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(dip * Mathf.Deg2Rad)).normalized; var p = At(y + R(-2f, 2f)); tip.Add((p, p + d * len, d, len, t)); }
+                if (full && L > 24f && step > 0) for (int i = 0, k = Mathf.RoundToInt(n * 0.6f); i < k; i++) { float a = az + 360f / k * (i + 0.5f) + R(-20, 20), len = L * R(0.46f, 0.64f), dip = Mathf.Lerp(-6f, 16f, t) + R(-6, 6); var d = Quaternion.AngleAxis(-a, Vector3.up) * Vector3.right; d = (d * Mathf.Cos(dip * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(dip * Mathf.Deg2Rad)).normalized; var p = At(y + R(3f, 7f)); tip.Add((p, p + d * len, d, len, t)); }
+                y += (full ? Mathf.Lerp(13.5f, 7.5f, t) : Mathf.Lerp(0.108f, 0.064f, t) * apart * H) * R(0.92f, 1.08f); step++;
             }
             var sky = PlantGrow.Sky(tip.Select(e => Vector3.Lerp(e.a, e.b, 0.72f)).ToList(), 7f); for (int j = 0; j < tip.Count; j++)
             {
@@ -132,7 +133,7 @@ namespace PixelCity.EditorTools
                 if (len > 13f) m.Card(fan[g.Next(fan.Length)], Vector3.Lerp(a, b, len > 19f ? 0.70f : 0.45f) - Vector3.up * 2f, n, col, ao, W(len > 19f ? 0.7f : 0.45f), 5, g.Next(2) == 0, 0f, false, d); m.thin++; m.clumps++;
             }
             { var sp = spire[g.Next(spire.Length)]; m.Card(sp, At(H - sp.h + 1f), Vector3.up, new Color(1.10f, 1.08f, 0.92f), 1f, new MixMesh.Wind { tree = Lean(H - 10f), phase = R(0, 1) }, 2, g.Next(2) == 0, 0f, true); m.clumps++; }
-            var q = new List<Vector3>(); var r = new List<float>(); for (float h = 0; h < H - 16f; h += h < 1f ? 6f : 12f) { q.Add(At(h) - Vector3.up * (h < 1f ? 2f : 0f)); r.Add(Mathf.Max(2.05f, Mathf.Lerp(4.8f, 1.7f, h / H)) * (1f + 0.7f * Mathf.Exp(-h / 5f))); } m.Tube(s["bark"][2], q, r, 7, i => (q[i].y < y0 ? 0.9f : 0.55f, new MixMesh.Wind { tree = Lean(q[i].y) }), Color.white, g); m.thick++; return m;
+            var q = new List<Vector3>(); var r = new List<float>(); for (float h = 0; h < H - 16f; h += h < 1f ? 6f : 12f) { q.Add(At(h) - Vector3.up * (h < 1f ? 2f : 0f)); r.Add(Mathf.Max(2.05f, Mathf.Lerp(4.8f * thick, 1.7f, h / H)) * (1f + 0.7f * Mathf.Exp(-h / 5f))); } m.Tube(s["bark"][2], q, r, 7, i => (q[i].y < y0 ? 0.9f : 0.55f, new MixMesh.Wind { tree = Lean(q[i].y) }), Color.white, g); m.thick++; return m;
         }
 
         // ================= 草地・草花・縁 =================

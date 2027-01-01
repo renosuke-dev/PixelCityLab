@@ -4,7 +4,7 @@
 #   cape_rock          1024×704  岩のかたまり：12種 × 幅 5通り（24〜48）× 高さ 3通り（40・50・60）を、50×66 の格子に並べた物。大きさは縮めず、真ん中を切り詰めて合わせる（まわりの割れ目と、上の明るい線が、どの大きさでも残る）。y=600 から、横の暗い面 8枚（48×62）、y=664 から、段の上の面 16枚（48×32。半分は、こけ）
 #   grass_tuft_cape_fringe 128×128  崖の上の縁から垂れる草 4段（1段 32ドット。背景は透明）
 #   cape_paving        130×130   岸壁の敷石（10列）
-#   cape_quaywall      96×96     石垣（8段。1段 12ドット）
+#   cape_quaywall      96×96     石垣（8段。1段 12ドット）。cape_step は、色を変える前の、同じ絵（階段の段）
 #   cape_section       96×34     台の断面（橙の土・濃い土・岩）
 #   cape_lhwall / cape_lhred  96×96  灯台の壁（12段。1段 8ドット）と、赤い帯
 #   cape_slate         128×64    付属の建物と灯台の屋根の瓦（試し4 の瓦の絵の色ちがい）
@@ -22,6 +22,11 @@ def read(name, w, h, keep=.5):
     return o
 def quant(a, n): return np.asarray(Image.fromarray(a.clip(0, 255).round().astype('uint8')).quantize(n, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')).astype(float)
 def sat(a, k): l = lum(a)[..., None]; return l + (a - l) * k
+# 段2 その6（2027-01-02）：日没直後の光（紫がかって、緑が弱い）の下で、茶・だいだい寄りに見えるように、石を、あたたかい灰茶へ寄せる。明るさの差（石ごとのむら）は残し、色みは 55% を1つの色 to へそろえる（青みの石が、緑に見えないように）。to＝平均の色（sRGB）
+def warm(a, to):
+    L = lambda x: np.where(x / 255 <= .04045, x / 255 / 12.92, ((x / 255 + .055) / 1.055) ** 2.4); G = lambda x: 255 * np.where(np.clip(x, 0, 1) <= .0031308, np.clip(x, 0, 1) * 12.92, 1.055 * np.clip(x, 0, 1) ** (1 / 2.4) - .055)
+    c, t = L(a), L(np.array(to, float)); m = c.reshape(-1, 3).mean(0); y = lum(c)[..., None] / lum(m); o = c * (t / m) * .45 + y * t * .55
+    return np.round(G(o))
 out = {}
 # ---- 岩 ----
 r = read('cliffrock', 192, 192); chunk = []
@@ -44,7 +49,7 @@ out['cape_rock'] = atlas
 # ---- 草の縁 ----
 g = read('cliffgrass', 128, 128, .4); key = (g[..., 0] > 150) & (g[..., 2] > 150) & (g[..., 1] < 110); gq = quant(np.where(key[..., None], [0x33, 0x52, 0x2A], g), 28); out['grass_tuft_cape_fringe'] = np.dstack([gq, np.where(key, 0, 255)])
 # ---- 敷石・石垣・断面・灯台 ----
-out['cape_paving'] = quant(read('paving', 130, 130), 28); out['cape_quaywall'] = quant(read('quaywall', 96, 96), 28)
+out['cape_paving'] = warm(quant(read('paving', 130, 130), 28), (178, 150, 107)); out['cape_step'] = quant(read('quaywall', 96, 96), 28); out['cape_quaywall'] = warm(out['cape_step'], (163, 137, 99))   # cape_step：階段の段だけ、前の色のまま
 s = read('section', 96, 96); s = np.concatenate([s[23:34], s[47:58], s[71:83]], 0); s[:11] = sat(s[:11], .55) * .72; s[11:22] = sat(s[11:22], .7) * .82; out['cape_section'] = quant(s, 24)
 w = quant(read('lhwall', 96, 96), 24); out['cape_lhwall'] = w; l = lum(w) / lum(w).max(); red = np.clip(np.array([0xA2, 0x30, 0x30]) * (l[..., None] ** 1.15) * 1.02, 0, 255); joint = l < .62; red[joint] = [0x5E, 0x22, 0x22]; out['cape_lhred'] = quant(red, 16)
 t = np.asarray(Image.open(TEX / 'DensitySample2/ds2_roof_tile.png').convert('RGB')).astype(float); l = lum(t); out['cape_slate'] = np.clip(np.array([0x5C, 0x66, 0x7C]) * (l / l.mean())[..., None], 0, 255)

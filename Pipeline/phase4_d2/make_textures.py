@@ -59,6 +59,11 @@ def tile(s, mean, mono=0., wide=1., cols=16, rows=8):
             for side, kx in ((0, 0), (1, s - 2)):
                 if P[k]['notch'][side]: im[y + s - 2, (x + kx) % W] = j
     return im
+# 段2 その6（2027-01-02）：日没直後の光（紫がかって、緑が弱い）の下で、茶・だいだい寄りに見えるように、石を、あたたかい灰茶へ寄せる。明るさの差（石ごとのむら）は残し、色みは 55% を1つの色 to へそろえる（青みの石が、緑に見えないように）。to＝平均の色（sRGB）
+def warm(a, to):
+    L = lambda x: np.where(x / 255 <= .04045, x / 255 / 12.92, ((x / 255 + .055) / 1.055) ** 2.4); G = lambda x: 255 * np.where(np.clip(x, 0, 1) <= .0031308, np.clip(x, 0, 1) * 12.92, 1.055 * np.clip(x, 0, 1) ** (1 / 2.4) - .055)
+    c, t = L(a), L(np.array(to, float)); m = c.reshape(-1, 3).mean(0); y = lum(c)[..., None] / lum(m); o = c * (t / m) * .45 + y * t * .55
+    return np.round(G(o))
 out = {'cape_bld_tile8_slate': tile(8, (0x68, 0x6C, 0x76), 0, 1.1), 'cape_bld_tile8_red': tile(8, (0xB2, 0x56, 0x3E), .35, 1.05), 'cape_bld_tile10_brown': tile(10, (0x88, 0x6E, 0x5A), .15, 1.1), 'cape_bld_tile11_dark': tile(11, (0x52, 0x56, 0x60), 0, 1.15), 'cape_bld_tile6_dark': tile(6, (0x52, 0x56, 0x60), 0, .85, 20)}
 cap = np.zeros((16, 128, 3)); base = np.array([0x9A, 0x90, 0x86], float)
 for y in range(0, 16, 8):
@@ -69,7 +74,7 @@ out['cape_bld_cap'] = cap
 # ---- 石積み：岸壁の原案（8段）を、1段 8ドットで読み直し、段を入れ替えて 16段・128ドット幅に ----
 q = quant(read(load('p4s1-quaywall-codex-20261226.png'), 64, 64), 26); q = np.clip(sat(q, .95) * np.array([1.22, 1.17, 1.08]), 0, 255); st = np.zeros((128, 128, 3)); order = [0, 3, 6, 1, 4, 7, 2, 5, 3, 0, 5, 7, 1, 6, 4, 2]
 for k, r in enumerate(order): st[k * 8:k * 8 + 8] = np.roll(np.tile(q[r * 8:r * 8 + 8], (1, 2, 1)), int(rng.integers(0, 64)), 1)
-out['cape_bld_stone'] = st
+out['cape_bld_stone'] = warm(st, (200, 166, 119))
 pl = read(load('p4d2-plaster-codex-20261231.png'), 96, 96); dk = lum(pl) < 185; a1, a2 = pl.copy(), pl.copy(); a1[dk] = np.median(pl[~dk], 0); a2[~dk] = np.median(pl[dk], 0); out['cape_bld_plaster'] = np.where(dk[..., None], quant(a2, 10), quant(a1, 12))   # はがれた所の石は、色の数を別に取る（まとめると、1色につぶれる）
 bd = quant(read(load('p4d2-boards-codex-20261231.png'), 96, 96), 24); out['cape_bld_boards'] = bd * 1.12; out['cape_bld_beam'] = np.clip(bd * np.array([1.42, 1.38, 1.32]), 0, 255)
 # ---- 扉 ----

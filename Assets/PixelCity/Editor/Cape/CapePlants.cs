@@ -40,13 +40,13 @@ namespace PixelCity.EditorTools
         public static List<Row> Read(string path = TablePath) { float F(string v) => float.Parse(v, CultureInfo.InvariantCulture); return File.ReadAllLines(path).Where(l => l.Length > 0 && l[0] != '#').Skip(1).Select(l => l.Split('\t')).Select(c => new Row { kind = c[0], name = c[1], r = F(c[2]), f = F(c[3]), y = F(c[4]), a = F(c[5]), b = F(c[6]), c = F(c[7]), d = F(c[8]), seed = int.Parse(c[9]) }).ToList(); }
 
         // ================= 木の背丈 =================
-        /// <summary>木の背丈と、図面の場所からのずらし（横・奥）、形の種（0 なら、順番から決める）。CapePlan.UpTrees・MidTrees の順。奥の列（f 5.3 から奥）は、固定アングルの画面の上の端で、背丈が決まる（広葉樹は、葉の先が背丈より 1割ほど高い）。</summary>
+        /// <summary>木の背丈と、図面の場所からのずらし（横・奥）、形の種（0 なら、順番から決める）。CapePlan.UpTrees・MidTrees の順。段2 その6（2027-01-02）：カメラを引いて、画面の上が空いたので、高くした。針葉樹 2.3〜2.9（いちばん高い木が、灯台の 約8割）、広葉樹と花の木 1.8〜2.4。場所は、変えていない。</summary>
         static readonly (float h, float dr, float df, int seed)[] UpSize =
         {
-            (2.75f, 0, 0, 0), (2.50f, -0.05f, 0, 0), (1.90f, -0.12f, 0, 0), (2.02f, 0, 0, 0), (1.74f, 0, 0, 0), (1.52f, 0, 0, 0), (1.52f, 0, 0, 0), (1.56f, 0, 0, 0), (1.42f, 0, 0, 0), (1.46f, 0, 0, 0), (1.58f, -0.08f, 0, 0),
-            (1.46f, 0, 0, 0), (1.46f, 0, 0, 0), (1.50f, 0, 0, 0), (1.56f, 0, 0, 0), (1.66f, 0, 0, 0), (1.36f, 0, 0, 0), (1.44f, 0, 0, 0)
+            (2.85f, 0, 0, 0), (2.52f, -0.05f, 0, 0), (2.10f, -0.12f, 0, 0), (2.70f, 0, 0, 0), (2.38f, 0, 0, 0), (2.80f, 0, 0, 0), (1.92f, 0, 0, 0), (2.44f, 0, 0, 0), (2.72f, 0, 0, 0), (2.34f, 0, 0, 0), (2.60f, -0.08f, 0, 0),
+            (2.46f, 0, 0, 0), (2.04f, 0, 0, 0), (2.66f, 0, 0, 0), (2.20f, 0, 0, 0), (2.40f, 0, 0, 0), (2.78f, 0, 0, 0), (1.86f, 0, 0, 0)
         };
-        static readonly (float h, float dr, float df, int seed)[] MidSize = { (1.70f, 0.23f, 0, 2807), (2.40f, 0.25f, 0, 0) };
+        static readonly (float h, float dr, float df, int seed)[] MidSize = { (1.90f, 0.23f, 0, 2807), (2.40f, 0.25f, 0, 0) };
         /// <summary>低木のずらし（上の段・中の段・岸壁の、図面の順の番号 → 横・奥・背丈の差）。2・7＝針葉樹の根元の幹を、手前で隠していた物。10＝滝の口のわき、13＝下の階段の上り口の前のわき（葉がかからないように）。14・15＝図面では、土の道の終わりに乗っていた物（低木は、人がぶつかる物になったので、道の外へ）。</summary>
         static readonly Dictionary<int, Vector3> ShrubMove = new Dictionary<int, Vector3> { { 2, new Vector3(0.10f, 0, -0.05f) }, { 7, new Vector3(-0.15f, -0.05f, 0) }, { 10, new Vector3(-0.03f, 0.03f, 0) }, { 13, new Vector3(-0.09f, 0.03f, 0) }, { 14, new Vector3(-0.10f, 0.32f, 0) }, { 15, new Vector3(0.11f, 0.55f, 0) } };
 
@@ -189,8 +189,8 @@ namespace PixelCity.EditorTools
         }
 
         // ================= 2. 形を作る =================
-        /// <summary>背の低い針葉樹（1.9 未満）：葉の段を、上から Cap ドットの所まで続け、上ほど細くする（もとの値 25・0.9 だと、てっぺんの三角だけが離れて見える）。</summary>
-        public static float Cap = 12f, Taper = 1.5f;
+        /// <summary>木の形だけを、表から作り直す（シーンの置き場所は、変えない）。背丈や種を見比べるとき用。</summary>
+        public static string TreesOnly() { var k = new Maker(); int no = 0, tri = 0; foreach (var e in Read().Where(e => e.kind == "木" || e.kind == "低木")) { no++; if (e.kind != "木") continue; var m = k.Tree(e); m.Save($"{CapeBuilder.Folder}/A_木_{no:00}_Mesh.asset"); tri += m.Triangles; } return $"木の三角形 {tri}"; }
         sealed class Maker
         {
             public readonly MixSheet s = new MixSheet(PlantMixScene.Tex + "/sheet_a.txt"), size = new MixSheet(PlantMixScene.Tex + "/sheet_b.txt"); public Land land; public Probe pr; public Row[] stand; /// <summary>海の空けておく所の上でも、つるを止めない（アーチの岩。段1 その2c）。</summary>
@@ -250,7 +250,9 @@ namespace PixelCity.EditorTools
                 if (all <= p.h) m.Strip(p, q, p.h - all, 1, At, g.Next(2) == 0); else { int cut = 0; float run = 0; while (run < all - p.h + 10f) { cut++; run += (q[cut] - q[cut - 1]).magnitude; } bool mi = g.Next(2) == 0; m.Strip(s["vine"][g.Next(2)], q.Take(cut + 2).ToList(), 0f, 1, At, !mi); int c0 = cut; m.Strip(p, q.Skip(c0).ToList(), Mathf.Max(0f, p.h - (all - run)), 1, i => At(i + c0), mi); }
                 var fl = s[col == 0 ? "vinePink" : "vineWhite"]; var lf = s["vineLeaf"]; if (lip) m.Card(R(0, 1) < 0.5f ? fl[g.Next(3)] : lf[g.Next(2)], q[1] + ou * 1.5f + Up * R(-1f, 3f), (ou + Up).normalized, hue * 1.04f, 1f, Wd(0.05f), 1, g.Next(2) == 0, 2.5f); for (int i = 3; i < n; i++) if (R(0, 1) < 0.10f) m.Card(fl[g.Next(3)], q[i] + ou * 2f + t * R(-4f, 4f), nn, hue, 0.95f, Wd(i / (n - 1f)), 1, g.Next(2) == 0, 2f);
             }
-            public MixMesh Tree(Row e) { float H = e.a * Per; return e.name == "針葉樹" ? (e.a < 1.9f ? PlantMix.Conifer(s, H, e.seed, cap: Cap, taper: Taper) : PlantMix.Conifer(s, H, e.seed)) : e.name == "花の咲く木" ? PlantMix.Tree(s, TreeRule.Blossom(H), e.seed, PlantMix.For(1)) : e.name == "広葉樹" ? PlantMix.Tree(s, TreeRule.Broad(H), e.seed, PlantMix.For(0)) : PlantMix.Tree(s, TreeRule.Shrub(H), e.seed, PlantMix.For(3)); }
+            /// <summary>大きく育てた木の決まり（段2 その6）：幹の太さ・ゆれは背丈に合わせ、光の点（枝先の数）は、葉の広がりの面に合わせて増やす。葉の房の大きさと間は、変えない（房の数が増える）。</summary>
+            static TreeRule Big(TreeRule k) { float s = k.height / 85f; k.trunk *= s; k.light = Mathf.RoundToInt(k.light * s * s); k.swayTree *= k.height / 100f; k.reach *= Mathf.Max(1f, s * 1.1f); /* 枝先が、光の点に届くように */ return k; }
+            public MixMesh Tree(Row e) { float H = e.a * Per; return e.name == "針葉樹" ? PlantMix.Conifer(s, H, e.seed, cap: 14f, taper: 1.05f, full: true) : e.name == "花の咲く木" ? PlantMix.Tree(s, Big(TreeRule.Blossom(H)), e.seed, PlantMix.For(1)) : e.name == "広葉樹" ? PlantMix.Tree(s, Big(TreeRule.Broad(H)), e.seed, PlantMix.For(0)) : PlantMix.Tree(s, TreeRule.Shrub(H), e.seed, PlantMix.For(3)); }
         }
 
         /// <summary>草地の地面：草の面を、升目（24ドット）で切り分けた、1枚の絵の面（試し6b と同じ絵・同じ色のむら）。絵の縦を、画面の奥の向きにそろえる。試し6b と違い、前の草の面に重ねず、入れ替える（高さは、もとの面のまま）。</summary>
