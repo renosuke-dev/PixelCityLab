@@ -65,6 +65,18 @@ namespace PixelCity.EditorTools
         public static Vector2 Low(float x, float z) => Turn(LowStair, 1f, LowAng, x, z);
         public static Vector2 High(float x, float z) => Turn(HighStair, -1f, HighAng, x, z);
         public const float LandL = 66f, LandDepth = 82f;
+        /// <summary>石の面と、土の道・草地との境を、しめる縁の石（段2 その5）：幅（ドット。見下ろし 30°の固定アングルで 3画素より太い）と、地面からの高さ（土の道の面は、地面の 0.4〜0.8 上。それより上）。</summary>
+        public const float RimW = 10f, RimH = 1f;
+        /// <summary>上の階段の、いちばん上の段の、上る向きの長さ。</summary>
+        public const float TopStep = 20f;
+        /// <summary>石の面（縁の石まで。反時計回り）：踊り場、上の階段の上の端。土の道は、この中へ入らない（段2 その5。その前は、道の始まりの 20ドットほどが、石の上にかぶっていた）。</summary>
+        public static Vector2[][] Paved { get { Vector2[] B(System.Func<float, float, Vector2> g, float x0, float x1, float z0, float z1) { var b = new[] { g(x0, z0), g(x1, z0), g(x1, z1), g(x0, z1) }; if (Area(b) < 0f) System.Array.Reverse(b); return b; } float xl = ((Mid - Quay) / Riser - 1) * Tread + 4f, xh = ((Up - Mid) / Riser - 1) * Tread; return new[] { B(Low, xl - 20f, xl + LandL + 7f, -7f, LandDepth + RimW), B(High, xh - 20f, xh + TopStep + RimW, -7f, StairW + 24f) }; } }
+        /// <summary>凸の多角形 s から、凸の多角形 hole（反時計回り）の中を、切り落とした残り（いくつかの凸の多角形）。重ならなければ null。</summary>
+        public static List<List<Vector2>> Cutout(List<Vector2> s, Vector2[] hole)
+        {
+            List<Vector2> Half(List<Vector2> p, Vector2 o, Vector2 n) { var r = new List<Vector2>(); for (int i = 0; i < p.Count; i++) { Vector2 a = p[i], b = p[(i + 1) % p.Count]; float fa = Vector2.Dot(a - o, n), fb = Vector2.Dot(b - o, n); if (fa >= 0f) r.Add(a); if (fa >= 0f != fb >= 0f) r.Add(Vector2.Lerp(a, b, fa / (fa - fb))); } return r; }
+            const float Small = 1e-7f; var o2 = new List<List<Vector2>>(); var rest = s; for (int i = 0; i < hole.Length && rest.Count > 2; i++) { Vector2 a = hole[i], e = (hole[(i + 1) % hole.Length] - a).normalized, n = new Vector2(e.y, -e.x); var outer = Half(rest, a, n); if (outer.Count > 2 && Mathf.Abs(Area(outer)) > Small) o2.Add(outer); rest = Half(rest, a, -n); } return rest.Count > 2 && Mathf.Abs(Area(rest)) > Small ? o2 : null;
+        }
 
         public static readonly Vector2 Lighthouse = new Vector2(-10.01f, -1.35f), Annex = new Vector2(-8.47f, 2.51f), AnnexDoor = new Vector2(-8.34f, 1.66f);
         /// <summary>人：岸壁の広場に1人、灯台のそばに1人。人の大きさを合わせる所（踊り場の手前の端）。</summary>
